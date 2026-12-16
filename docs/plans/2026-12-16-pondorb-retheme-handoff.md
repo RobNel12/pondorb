@@ -45,14 +45,18 @@ Skipping this makes the next sync deliver the change as an upstream edit.
 ## Verification state
 
 - Run tests in a clean environment: the owner's terminal exports `HC_*`, `PI_*`, `CLAUDECODE`, and `OMPCODE`, which make backend autodetection tests fail.
-  Use `env -i HOME="$HOME" USER="$USER" PATH="$PATH" LANG=C.UTF-8 TERM=xterm-256color bash tests/<name>.test.sh` from a Linux-filesystem clone; `/mnt/d` is slow.
-- A full-suite run against the first retheme commit, under the contaminated environment, surfaced the tasks-axi coupling, which the protections now fix.
-  A clean full-suite run has not completed; compare any failure against upstream commit `cbac7892` before treating it as a retheme regression.
+  Use `/usr/bin/env -i HOME="$HOME" USER="$USER" PATH="$PATH" LANG=C.UTF-8 TERM=xterm-256color /usr/bin/bash tests/<name>.test.sh` from a Linux-filesystem clone; `/mnt/d` is slow.
+  Spell out `/usr/bin/env` and `/usr/bin/bash` inside an agent shell, whose builtin `env` and emulated `bash` hand out fake process ids that break `tests/lib.sh`.
+- Upstream CI is green at the synced upstream commit, so every fork-only CI failure is a retheme regression until shown otherwise; compare against a pristine upstream worktree before blaming a rule.
+- The retheme regressions from the first fork CI run are fixed by flavor rules: tasks-axi hold-kind values in help stubs, wrapped hold calls, and the watcher's due-hold awk; terminal-box fixture rows that must keep their border column; the Claude session title in composer fixtures; the AGENTS.md role-line test; sorted test-path runs; sha256 pins of rewritten files; hex spellings of renamed text; and the lane-capacity comparison against a pre-retheme revision.
+  Each fixed test passed locally in a clean environment.
+- After the vocabulary sweep, most affected tests passed locally; `fm-session-start`, `fm-codex-stop-park`, `fm-apprentice-restart`, `fm-control-relaunch`, `fm-pr-check-security`, `fm-public-followup`, and `fm-watch-triage-busy` failed or timed out under heavy local parallel load and were not rerun alone, so read the next CI run before trusting or blaming them.
+  In the agent sandbox, Node's refusal to load `.ts` Pi extension libraries and `fm-session-lock-ancestry` fail the same way on pristine upstream, so they are environment failures there; `fm-turnend-guard`, `fm-watch-doorbell`, and `fm-watch-beacon-progress` failed both before and after the sweep but were not compared against pristine upstream.
 - `bin/fm-test-run.sh --check-coverage`, `bin/fm-doc-audience-check.sh`, ShellCheck on `bin/fm-upstream-sync.sh`, and actionlint on the new workflow pass.
 
 ## Open items
 
-- Run the complete suite clean, ideally on GitHub Actions once the owner enables them, and fix real regressions through flavor-script rules.
+- Confirm the CI run on the push after this sweep is green, and fix any remaining regression through a flavor-script rule; the macOS job has repeatedly waited for a runner and been cancelled, which is GitHub capacity, not a code failure.
 - Singular crew is a guarded rule (`CREW_ONE`): a singular determiner, optionally followed by listed adjectives, and no following compound noun.
   When upstream adds a new compound ("crew <noun>") or adjective, extend the lists, and review the rule's matches after every sync.
 - Operator-facing "worker" strings in scripts are mapped by exact phrases in `LITERAL_PHRASES`, so new upstream messages stay "worker" until a phrase is added.
