@@ -27,7 +27,7 @@
 // position. State is never a module-level or process-global singleton.
 
 // The three-cell wizard's hat - two brim triangles around a star - is the sail, centered
-// over a five-cell hull, so the wizard's barge drifts across the pond. The whole barge
+// over a five-cell hull, so the wizard's barge drifts along the tower moat. The whole barge
 // (both hat halves, star, and hull) is one color so the sprite reads as one shape.
 // The hull's inner cells retain zero-height water glyphs instead of interrupting the trough.
 const LEFT_SAIL = "◢";

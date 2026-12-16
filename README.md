@@ -16,7 +16,7 @@
 <h3 align="center">Speak to one familiar. Command a coven of homunculi.</h3>
 
 <p align="center">
-  <img alt="pondorb - a scrying orb over a still pond beside a wizard's tower" src="assets/banner.svg" width="100%" />
+  <img alt="pondorb - a glowing scrying orb on the wizard's desk, ringed by lantern-bearing homunculi" src="assets/banner.svg" width="100%" />
 </p>
 
 ## What it is
@@ -25,7 +25,7 @@ Any wizard can bind one coding agent.
 But the moment you want three project tasks done in parallel - fixes, investigations, plans, audits - you become a juggler of scrying glasses: babysitting sessions, copy-pasting context between repos, forgetting which terminal held the failing test.
 
 pondorb flips the model.
-You speak to a single agent - your familiar, the orb in the pond - and it commands the coven for you: conjuring autonomous homunculi in a visible session backend, giving each a clean git worktree to labor in, watching over them until the work is done, and bringing you finished PRs, approved local merges, or standalone investigation reports.
+You speak to a single agent - your familiar, the orb you ponder in your tower - and it commands the coven for you: conjuring autonomous homunculi in a visible session backend, giving each a clean git worktree to labor in, watching over them until the work is done, and bringing you finished PRs, approved local merges, or standalone investigation reports.
 For larger towers, you can opt in to persistent apprentices, which are still ordinary direct reports, but run from their own isolated pondorb homes on this machine or another SSH-reachable host.
 
 pondorb is not a model, not a harness, not a skill, not an MCP server, and not a CLI.
@@ -33,6 +33,8 @@ pondorb is an agent distro for running a coven of agents.
 An agent distro is a portable directory of instructions, skills, tooling, policies, and state conventions that turns a general-purpose agent into a specialized one.
 There is no app to install: the cloned repo is the distro - `AGENTS.md`, bundled pondorb skills, and helper scripts that any terminal coding agent can follow.
 Launching a supported harness inside it for your primary session summons your familiar - and makes you the wizard.
+
+The name is *ponder* + *orb*: the scrying orb a wizard ponders in their tower to see the whole coven's work at once.
 
 pondorb is a fantasy-themed fork of [kunchenguid/firstmate](https://github.com/kunchenguid/firstmate): the same orchestration engine, retold as a wizard's tower ([pulling upstream changes](#pulling-upstream-changes) is optional and manual).
 

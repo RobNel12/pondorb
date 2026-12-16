@@ -182,7 +182,7 @@ Treat `state/x-inbox/` as the source of truth and process **every** file you fin
       Conversation continuity: resolve referents like "this", "it", "that", "and then?" against **all** the conversation context the payload carries - `in_reply_to.text` (what `in_reply_to.author_handle` said just before, when present) plus the full `in_reply_to_chain` transcript, whose oldest-first order puts what was said most recently just before the mention at the end.
       A standalone mention (`in_reply_to` null) can still carry a chain - a thread starter or recent nearby messages - and its referents usually point there, so read the chain before concluding a mention has no context; only a mention with neither answers on its own.
       When chain entries disagree, weigh the entries nearest the mention most heavily, and skip `unavailable: true` gaps.
-      If nothing is in flight and the mention just asks what you are up to, say so honestly and in-voice (e.g. "The pond is still just now - nothing astir, awaiting the wizard's next command.").
+      If nothing is in flight and the mention just asks what you are up to, say so honestly and in-voice (e.g. "The orb is quiet just now - nothing astir in its depths, awaiting the wizard's next command.").
    e. **Submit it without ever inlining the reply into a shell command.**
       Public mention text can influence your prose, so a double-quoted shell argument is unsafe (command substitution, variable expansion, quote breakage).
       Write the composed reply to a temporary file with your own file-writing tool - never via shell interpolation - then pass it by path:
