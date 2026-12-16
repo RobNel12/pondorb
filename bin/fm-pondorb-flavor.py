@@ -25,7 +25,13 @@ native-adapter channel `firstmate:native-tools` and MCP name `pi_firstmate`;
 the process-event-adapter/1 package protocol (`firstmate-extension.json`,
 `firstmate.extension-*.v1`, `FIRSTMATE_EXTENSION_*`); and markers shared with
 firstmate installs (`firstmate:maintained-by-project`, `firstmate-server-*`).
+
+Values pinned to the old wording are kept in step: a sha256 pin of a tracked
+file the flavor rewrites is re-pinned to the rewritten content, the sorted
+proven-isolated test list is re-sorted, and the fixed-cap comparison against a
+pre-retheme upstream revision maps that revision's field names.
 """
+import hashlib
 import os
 import re
 import subprocess
@@ -76,6 +82,16 @@ ARTICLES = [
     (re.compile(r"\b([Aa]) (?=stow\b)"), r"\1n "),
 ]
 
+# The proven-isolated candidate heredoc in fm-test-isolation-proof.sh and
+# fm-test-run.sh is asserted to be sorted, and two of its names change order.
+PROVEN_ISOLATED = "\n".join("tests/fm-%s.test.sh" % name for name in (
+    "captain-hold-lifecycle", "cd-pretool-check", "composer-ghost", "composer-lib",
+    "crew-state", "ensure-agents-md", "grok-harness", "herdr-lab", "lint", "park",
+    "pi-primary-types", "pr-merge", "review-diff", "send-popup-settle", "send-settle",
+    "send-strict", "spawn-batch", "supervision-instructions", "t3-mcp", "test-run",
+    "tmux-submit-busy", "transition-lib", "x-mode",
+))
+
 PAIRS = [
     # whole phrases and glyphs first
     ("Captain, shipshape.", "Wizard, the wards hold."),
@@ -83,6 +99,14 @@ PAIRS = [
     ("firstmate-sessionstart-nudge,fm-branch-merge,fm-branch-process",
      "fm-branch-merge,fm-branch-process,pondorb-sessionstart-nudge"),
     ("cmux-task,scout-task,secondmate-task,ship-task", "apprentice-task,cmux-task,scout-task,ship-task"),
+    (PROVEN_ISOLATED, "\n".join(sorted(
+        PROVEN_ISOLATED.replace("fm-captain-", "fm-wizard-").replace("fm-crew-", "fm-coven-").split("\n")))),
+    # The lane-capacity fixed-cap comparison runs an upstream revision that
+    # predates the retheme; map its two renamed output fields before comparing.
+    # Bracketed letters keep the rewritten line stable under a second flavor run.
+    ("      a=$(printf '%s\\n' \"$a\" | sed -E 's/\"generated_epoch\": ?[0-9]+/\"generated_epoch\":0/')",
+     "      a=$(printf '%s\\n' \"$a\" | sed -E -e 's/\"generated_epoch\": ?[0-9]+/\"generated_epoch\":0/' \\\n"
+     "        -e 's/ second[m]ates=/ apprentices=/' -e 's/\"capt[a]in\":/\"wizard\":/')"),
     ("Calm seas just now - nothing underway, standing by for the captain's next orders.",
      "The pond is still just now - nothing astir, awaiting the wizard's next command."),
     ("persistent secondmates: second mates that", "persistent apprentices, which"),
@@ -225,6 +249,7 @@ def transform_path(path: str) -> str:
 
 
 TOKEN_RE = re.compile(r"[A-Za-z0-9_-]+")
+SHA256_RE = re.compile(rb"\b[0-9a-f]{64}\b")
 
 
 def git(*args, **kw):
@@ -239,6 +264,8 @@ def main(argv):
     check_only = "--check" in argv[2:]
     listing = git("ls-files", "-s", "-z", capture_output=True).stdout
     mapping = defaultdict(set)
+    repin = {}
+    texts = []
     changed = renamed = 0
     for rec in filter(None, listing.split(b"\0")):
         meta, raw_path = rec.split(b"\t", 1)
@@ -264,14 +291,26 @@ def main(argv):
             new_text = transform_text(path, text)
             if new_text != text:
                 changed += 1
+                new_raw = new_text.encode("utf-8", errors="surrogateescape")
+                repin[hashlib.sha256(raw).hexdigest().encode()] = hashlib.sha256(new_raw).hexdigest().encode()
                 if not check_only:
                     with open(path, "wb") as fh:
-                        fh.write(new_text.encode("utf-8", errors="surrogateescape"))
+                        fh.write(new_raw)
+            texts.append(new_path)
         if new_path != path:
             renamed += 1
             if not check_only:
                 os.makedirs(os.path.dirname(new_path) or ".", exist_ok=True)
                 git("mv", path, new_path)
+    # A sha256 pin of a file the flavor rewrote (the remote entrypoint's trusted
+    # doctor identity) must name the rewritten content.
+    for path in texts if repin and not check_only else ():
+        with open(path, "rb") as fh:
+            raw = fh.read()
+        new_raw = SHA256_RE.sub(lambda m: repin.get(m.group(0), m.group(0)), raw)
+        if new_raw != raw:
+            with open(path, "wb") as fh:
+                fh.write(new_raw)
     print(f"fm-pondorb-flavor: content changed: {changed}, paths renamed: {renamed}")
     for new, olds in sorted(mapping.items()):
         if len(olds) > 1 and any("_" in old for old in olds):
