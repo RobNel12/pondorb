@@ -373,7 +373,7 @@ test_restart_e2e_delivers_exactly_once() {
   log="$home/curl.log"; : > "$log"
   printf '%s\n' fmdev > "$child/.fm-apprentice-home"
   fm_write_meta "$home/state/fmdev.meta" "kind=apprentice" "home=$child"
-  seed_commitment "$home" pf-restart req-restart discord apprentice:fmdev work-code-q1
+  seed_commitment "$home" pf-restart req-restart discord secondmate:fmdev work-code-q1
   fm_write_meta "$child/state/work-code-q1.meta" \
     "x_request=req-restart" "x_request_ts=1700000000" "x_followups=1"
 
@@ -390,7 +390,7 @@ test_restart_e2e_delivers_exactly_once() {
 
   # The child home reports its terminal result as typed data. This is the step
   # whose absence left the obligation stranded at pending-work.
-  emit_terminal "$home" "$home" pf-restart apprentice:fmdev work-code-q1 >/dev/null \
+  emit_terminal "$home" "$home" pf-restart secondmate:fmdev work-code-q1 >/dev/null \
     || fail "the child could not report its typed terminal result"
 
   # Simulate compaction/restart: nothing but disk survives, and the drained inbox
@@ -509,7 +509,7 @@ test_invalid_events_are_refused_and_quarantined() {
   # because the owning home's own registration disagrees.
   expect_failure "a wrong source home must be refused" \
     "$EMIT" --home "$home" --obligation pf-refuse --relation rel-code \
-    --source-home apprentice:other --work-id work-real --generation 1 \
+    --source-home secondmate:other --work-id work-real --generation 1 \
     --outcome pr-merged --deliverable pr_url=https://example.invalid/example/repo/pulls/1 \
     --outcome-text 'x'
   assert_contains "$EXPECT_OUT" "does not match this home's registration" \
@@ -697,11 +697,11 @@ test_outward_delivery_stays_with_the_owning_home() {
   log="$owner/curl.log"; : > "$log"
   printf '%s\n' child > "$child/.fm-apprentice-home"
   fm_write_meta "$owner/state/child.meta" "kind=apprentice" "home=$child"
-  seed_commitment "$owner" pf-own req-own discord apprentice:child work-child
+  seed_commitment "$owner" pf-own req-own discord secondmate:child work-child
   fm_write_meta "$child/state/work-child.meta" \
     "x_request=req-own" "x_request_ts=1700000000" "x_followups=1"
 
-  FAKE_CURL_LOG="$log" emit_terminal "$owner" "$owner" pf-own apprentice:child work-child >/dev/null \
+  FAKE_CURL_LOG="$log" emit_terminal "$owner" "$owner" pf-own secondmate:child work-child >/dev/null \
     || fail "the child could not report its typed result"
   [ "$(followup_posts "$log")" -eq 0 ] \
     || fail "reporting a terminal result must never post publicly"
@@ -751,7 +751,7 @@ test_apprentice_teardown_requires_parent_binding() {
   parent=$(make_home teardown-parent)
   child=$(make_home teardown-child)
   printf '%s\n' mate > "$child/.fm-apprentice-home"
-  seed_commitment "$parent" pf-teardown req-teardown x apprentice:mate work-child
+  seed_commitment "$parent" pf-teardown req-teardown x secondmate:mate work-child
   fm_write_meta "$parent/state/mate.meta" "kind=apprentice" "home=$child"
   fm_write_meta "$child/state/work-child.meta" \
     "window=pondorb:fm-work-child" "endpoint_task_id=work-child" \
@@ -775,7 +775,7 @@ test_apprentice_teardown_requires_parent_binding() {
     || fail "home-seed validation rejected a punctuation-bearing operational registry record"
   registry_before=$(cat "$parent/data/apprentices.md")
   marker_before=$(cat "$child/.fm-apprentice-home")
-  seed_commitment "$parent" pf-teardown-valid req-teardown-valid x apprentice:mate work-child
+  seed_commitment "$parent" pf-teardown-valid req-teardown-valid x secondmate:mate work-child
   fm_write_meta "$parent/state/mate.meta" "kind=apprentice" "home=$child"
   fm_write_meta "$child/state/work-child.meta" \
     "window=pondorb:fm-work-child" "endpoint_task_id=work-child" \
@@ -884,7 +884,7 @@ test_apprentice_teardown_resolves_parent_from_durable_record_when_env_lost() {
 
   assert_local_apprentice_parent_record "$child" "$parent_resolved"
 
-  seed_commitment "$parent" pf-durable req-durable x apprentice:mate work-child
+  seed_commitment "$parent" pf-durable req-durable x secondmate:mate work-child
   fm_write_meta "$parent/state/mate.meta" "kind=apprentice" "home=$child"
   fm_write_meta "$child/state/work-child.meta" \
     "window=pondorb:fm-work-child" "endpoint_task_id=work-child" \
@@ -1183,7 +1183,7 @@ test_apprentice_parent_binding_matches_literal_id() {
   printf '%s\n' 'mate.id' > "$child/.fm-apprentice-home"
   printf -- '- mateXid - synthetic (home: %s; scope: synthetic; projects: ; added 2026-07-30)\n' \
     "$child" > "$parent/data/apprentices.md"
-  seed_commitment "$parent" pf-teardown-literal req-teardown-literal x apprentice:mate.id work-literal
+  seed_commitment "$parent" pf-teardown-literal req-teardown-literal x secondmate:mate.id work-literal
   fm_write_meta "$parent/state/mate.id.meta" "kind=apprentice" "home=$child"
   fm_write_meta "$child/state/work-literal.meta" \
     "window=pondorb:fm-work-literal" "endpoint_task_id=work-literal" \
@@ -1209,7 +1209,7 @@ test_traversal_registration_is_refused_before_delivery() {
   emit_terminal "$home" "$home" pf-traversal main work-traversal >/dev/null \
     || fail "emit failed for traversal registration"
   run_pf "$home" consume >/dev/null || fail "consume failed before traversal registration damage"
-  sed -i.bak 's/^work_home=.*/work_home=apprentice:..\/..\/x/' \
+  sed -i.bak 's/^work_home=.*/work_home=secondmate:..\/..\/x/' \
     "$home/state/public-followup/registry/pf-traversal"
   rm -f "$home/state/public-followup/registry/pf-traversal.bak"
 
@@ -1512,11 +1512,11 @@ test_dropped_baton_now_surfaces_open_loop() {
   log="$TMP_ROOT/curl.log"; : > "$log"
 
   seed_repro_commitment "$parent" public-final-pi-rearm-repro req-pirearm \
-    apprentice:mate pi-rearm-loop-repro-s1
+    secondmate:mate pi-rearm-loop-repro-s1
   fm_write_meta "$parent/state/mate.meta" "kind=apprentice" "home=$child"
 
   "$EMIT" --home "$parent" --obligation public-final-pi-rearm-repro --relation rel-code \
-    --source-home apprentice:mate --work-id pi-rearm-loop-repro-s1 --generation 1 \
+    --source-home secondmate:mate --work-id pi-rearm-loop-repro-s1 --generation 1 \
     --outcome report-ready --deliverable report_path=data/pi-rearm-loop-repro-s1/report.md \
     --outcome-text 'Reproduced the loop. A bounded fix is scoped and waiting on you, wizard.' >/dev/null \
     || fail "emit failed"
@@ -1531,7 +1531,7 @@ test_dropped_baton_now_surfaces_open_loop() {
     "worktree=$child" "project=$child" "kind=ship" "mode=local-only" "spawn_gen=public-followup-fixture"
 
   PATH="$parent/fakebin:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$parent" \
-    FM_STATE_OVERRIDE="$parent/state" "$PF" guard-work apprentice:mate pi-rearm-loop-fix-r1 \
+    FM_STATE_OVERRIDE="$parent/state" "$PF" guard-work secondmate:mate pi-rearm-loop-fix-r1 \
     || fail "guard-work unexpectedly blocked the unregistered follow-on"
 
   run_pf "$parent" pending > "$TMP_ROOT/pending.out"
@@ -1560,7 +1560,7 @@ test_control_registered_followon_is_guarded() {
   make_fake_curl "$child" >/dev/null
   fm_fake_exit0 "$child/fakebin" tmux treehouse no-mistakes gh gh-axi
   seed_repro_commitment "$parent" public-final-pi-rearm-ship req-pirearm2 \
-    apprentice:mate pi-rearm-loop-fix-r1
+    secondmate:mate pi-rearm-loop-fix-r1
   fm_write_meta "$parent/state/mate.meta" "kind=apprentice" "home=$child"
   fm_write_meta "$child/state/pi-rearm-loop-fix-r1.meta" \
     "window=pondorb:fm-pi-rearm-loop-fix-r1" "endpoint_task_id=pi-rearm-loop-fix-r1" \
@@ -1903,9 +1903,9 @@ test_retire_after_apprentice_home_removal() {
   printf 'mate\n' > "$child/.fm-apprentice-home"
   fm_write_meta "$home/state/mate.meta" "kind=apprentice" "home=$child"
   log="$home/curl.log"; : > "$log"
-  seed_repro_commitment "$home" pf-removed-mate req-removed-mate apprentice:mate scout-removed
+  seed_repro_commitment "$home" pf-removed-mate req-removed-mate secondmate:mate scout-removed
   "$EMIT" --home "$home" --obligation pf-removed-mate --relation rel-code \
-    --source-home apprentice:mate --work-id scout-removed --generation 1 \
+    --source-home secondmate:mate --work-id scout-removed --generation 1 \
     --outcome report-ready --deliverable report_path=data/scout-removed/report.md \
     --outcome-text 'The removed child completed its investigation.' >/dev/null || fail "emit failed"
   run_pf "$home" consume >/dev/null || fail "consume failed"
@@ -1933,9 +1933,9 @@ test_retire_refuses_unbound_existing_apprentice() {
   printf 'mate\n' > "$child/.fm-apprentice-home"
   fm_write_meta "$home/state/mate.meta" "kind=apprentice" "home=$child"
   log="$home/curl.log"; : > "$log"
-  seed_repro_commitment "$home" pf-unbound-mate req-unbound-mate apprentice:mate scout-unbound
+  seed_repro_commitment "$home" pf-unbound-mate req-unbound-mate secondmate:mate scout-unbound
   "$EMIT" --home "$home" --obligation pf-unbound-mate --relation rel-code \
-    --source-home apprentice:mate --work-id scout-unbound --generation 1 \
+    --source-home secondmate:mate --work-id scout-unbound --generation 1 \
     --outcome report-ready --deliverable report_path=data/scout-unbound/report.md \
     --outcome-text 'The unbound child completed its investigation.' >/dev/null || fail "emit failed"
   run_pf "$home" consume >/dev/null || fail "consume failed"
@@ -1968,9 +1968,9 @@ test_retire_refuses_reassigned_apprentice_home() {
   printf 'mate\n' > "$original/.fm-apprentice-home"
   fm_write_meta "$home/state/mate.meta" "kind=apprentice" "home=$original"
   log="$home/curl.log"; : > "$log"
-  seed_repro_commitment "$home" pf-reassigned-mate req-reassigned-mate apprentice:mate scout-reassigned
+  seed_repro_commitment "$home" pf-reassigned-mate req-reassigned-mate secondmate:mate scout-reassigned
   "$EMIT" --home "$home" --obligation pf-reassigned-mate --relation rel-code \
-    --source-home apprentice:mate --work-id scout-reassigned --generation 1 \
+    --source-home secondmate:mate --work-id scout-reassigned --generation 1 \
     --outcome report-ready --deliverable report_path=data/scout-reassigned/report.md \
     --outcome-text 'The original child completed its investigation.' >/dev/null || fail "emit failed"
   run_pf "$home" consume >/dev/null || fail "consume failed"
@@ -2344,9 +2344,9 @@ test_apprentice_promotion_uses_teardown_parent_resolution() {
     "$child" > "$parent/data/apprentices.md"
   fm_write_meta "$parent/state/mate.meta" "kind=apprentice" "home=$child"
   mkdir -p "$parent/state/public-followup/registry" "$stale/state/public-followup/registry"
-  printf 'obligation_id=pf-valid\nwork_home=apprentice:mate\nwork_id=promote-legacy\nstate=delivered\n' \
+  printf 'obligation_id=pf-valid\nwork_home=secondmate:mate\nwork_id=promote-legacy\nstate=delivered\n' \
     > "$parent/state/public-followup/registry/pf-valid"
-  printf 'obligation_id=pf-stale\nwork_home=apprentice:mate\nwork_id=promote-conflict\nstate=delivered\n' \
+  printf 'obligation_id=pf-stale\nwork_home=secondmate:mate\nwork_id=promote-conflict\nstate=delivered\n' \
     > "$stale/state/public-followup/registry/pf-stale"
   chmod 600 "$parent/state/public-followup/registry/pf-valid" \
     "$stale/state/public-followup/registry/pf-stale"
@@ -2375,7 +2375,7 @@ test_apprentice_promotion_uses_teardown_parent_resolution() {
     || fail "legacy parent recovery must not block promotion: $out"
   assert_contains "$out" "next: FM_HOME=" \
     "a recovered legacy parent must identify the consent-holding home"
-  assert_contains "$out" "--from pf-valid --work-home apprentice:mate --work-id promote-legacy" \
+  assert_contains "$out" "--from pf-valid --work-home secondmate:mate --work-id promote-legacy" \
     "legacy parent recovery must print the rechain hint"
 
   remote_child=$(make_home promote-remote-child relay-off)
@@ -2522,7 +2522,7 @@ test_remote_apprentice_loop_delivers_and_retires() {
   home=$(make_home remote-retire)
   remote=$(make_remote_route "$home" mini-default)
   log="$home/curl.log"; : > "$log"
-  seed_repro_commitment "$home" pf-remote-close req-remote-close apprentice:mini-default work-remote
+  seed_repro_commitment "$home" pf-remote-close req-remote-close secondmate:mini-default work-remote
   fm_write_meta "$remote/state/work-remote.meta" \
     "x_request=req-remote-close" "x_request_ts=1700000000" "x_followups=1"
 
@@ -2532,7 +2532,7 @@ test_remote_apprentice_loop_delivers_and_retires() {
     || fail "a remote work home must register with no local path"
 
   "$EMIT" --home "$home" --obligation pf-remote-close --relation rel-code \
-    --source-home apprentice:mini-default --work-id work-remote --generation 1 \
+    --source-home secondmate:mini-default --work-id work-remote --generation 1 \
     --outcome report-ready --deliverable report_path=data/work-remote/report.md \
     --outcome-text 'The remote lane finished its investigation.' >/dev/null \
     || fail "emit failed"
@@ -2560,12 +2560,12 @@ test_delivered_remote_registration_skips_offline_route() {
   home=$(make_home remote-delivered-skip)
   remote=$(make_remote_route "$home" mini-default)
   log="$home/curl.log"; : > "$log"
-  seed_repro_commitment "$home" pf-remote-delivered req-remote-delivered apprentice:mini-default work-delivered
+  seed_repro_commitment "$home" pf-remote-delivered req-remote-delivered secondmate:mini-default work-delivered
   fm_write_meta "$remote/state/work-delivered.meta" \
     "x_request=req-remote-delivered" "x_request_ts=1700000000" "x_followups=1"
 
   "$EMIT" --home "$home" --obligation pf-remote-delivered --relation rel-code \
-    --source-home apprentice:mini-default --work-id work-delivered --generation 1 \
+    --source-home secondmate:mini-default --work-id work-delivered --generation 1 \
     --outcome report-ready --deliverable report_path=data/work-delivered/report.md \
     --outcome-text 'The remote lane completed its work.' >/dev/null \
     || fail "emit failed"
@@ -2593,8 +2593,8 @@ test_remote_retire_force_semantics_unchanged() {
   remote_fixture_prepare
   home=$(make_home remote-force)
   remote=$(make_remote_route "$home" mini-default)
-  seed_repro_commitment "$home" pf-remote-open req-remote-open apprentice:mini-default work-open
-  seed_repro_commitment "$home" pf-remote-forced req-remote-forced apprentice:mini-default work-forced
+  seed_repro_commitment "$home" pf-remote-open req-remote-open secondmate:mini-default work-open
+  seed_repro_commitment "$home" pf-remote-forced req-remote-forced secondmate:mini-default work-forced
   fm_write_meta "$remote/state/work-open.meta" \
     "x_request=req-remote-open" "x_request_ts=1700000000" "x_followups=1"
   fm_write_meta "$remote/state/work-forced.meta" \
@@ -2624,11 +2624,11 @@ test_remote_retire_refuses_reassigned_route() {
   home=$(make_home remote-reassigned)
   original=$(make_remote_route "$home" mate)
   log="$home/curl.log"; : > "$log"
-  seed_repro_commitment "$home" pf-remote-reassigned req-remote-original apprentice:mate work-reused
+  seed_repro_commitment "$home" pf-remote-reassigned req-remote-original secondmate:mate work-reused
   fm_write_meta "$original/state/work-reused.meta" \
     "x_request=req-remote-original" "x_request_ts=1700000000" "x_followups=1"
   "$EMIT" --home "$home" --obligation pf-remote-reassigned --relation rel-code \
-    --source-home apprentice:mate --work-id work-reused --generation 1 \
+    --source-home secondmate:mate --work-id work-reused --generation 1 \
     --outcome report-ready --deliverable report_path=data/work-reused/report.md \
     --outcome-text 'The original remote route finished its work.' >/dev/null || fail "emit failed"
   run_pf_remote "$home" consume >/dev/null || fail "consume failed"
@@ -2664,7 +2664,7 @@ test_remote_retire_refuses_unreadable_state() {
   remote_fixture_prepare
   home=$(make_home remote-unreadable)
   remote=$(make_remote_route "$home" mate)
-  seed_repro_commitment "$home" pf-remote-unreadable req-remote-unreadable apprentice:mate work-unreadable
+  seed_repro_commitment "$home" pf-remote-unreadable req-remote-unreadable secondmate:mate work-unreadable
   meta="$remote/state/work-unreadable.meta"
   fm_write_meta "$meta" \
     "status=working" "x_request=req-remote-unreadable" "x_request_ts=1700000000" "x_followups=1"
@@ -2691,7 +2691,7 @@ test_remote_retire_refuses_nonwritable_state() {
   remote_fixture_prepare
   home=$(make_home remote-nonwritable)
   remote=$(make_remote_route "$home" mate)
-  seed_repro_commitment "$home" pf-remote-nonwritable req-remote-nonwritable apprentice:mate work-nonwritable
+  seed_repro_commitment "$home" pf-remote-nonwritable req-remote-nonwritable secondmate:mate work-nonwritable
   meta="$remote/state/work-nonwritable.meta"
   fm_write_meta "$meta" \
     "status=working" "x_request=req-remote-nonwritable" "x_request_ts=1700000000" "x_followups=1"
@@ -2717,7 +2717,7 @@ test_remote_retire_accepts_nonwritable_absence() {
   remote_fixture_prepare
   home=$(make_home remote-no-link)
   remote=$(make_remote_route "$home" mate)
-  seed_repro_commitment "$home" pf-remote-no-link req-remote-no-link apprentice:mate work-no-link
+  seed_repro_commitment "$home" pf-remote-no-link req-remote-no-link secondmate:mate work-no-link
   fm_write_meta "$remote/state/work-no-link.meta" "status=done"
   chmod 555 "$remote/state"
 
@@ -2749,7 +2749,7 @@ test_remote_retire_refuses_unacquirable_lock_without_hanging() {
   remote_fixture_prepare
   home=$(make_home remote-lock-bound)
   remote=$(make_remote_route "$home" mate)
-  seed_repro_commitment "$home" pf-remote-lock req-remote-lock apprentice:mate work-lock
+  seed_repro_commitment "$home" pf-remote-lock req-remote-lock secondmate:mate work-lock
   meta="$remote/state/work-lock.meta"
   fm_write_meta "$meta" \
     "status=working" "x_request=req-remote-lock" "x_request_ts=1700000000" "x_followups=1"
@@ -2799,7 +2799,7 @@ test_remote_unconfirmed_clear_is_unknown_completion() {
   remote_fixture_prepare
   home=$(make_home remote-unknown)
   remote=$(make_remote_route "$home" mini-default)
-  seed_repro_commitment "$home" pf-remote-unknown req-remote-unknown apprentice:mini-default work-unknown
+  seed_repro_commitment "$home" pf-remote-unknown req-remote-unknown secondmate:mini-default work-unknown
   fm_write_meta "$remote/state/work-unknown.meta" \
     "x_request=req-remote-unknown" "x_request_ts=1700000000" "x_followups=1"
 
@@ -2838,7 +2838,7 @@ test_remote_work_home_emit_reaches_owning_home() {
   remote_fixture_prepare
   home=$(make_home remote-emit)
   remote=$(make_remote_route "$home" mini-default)
-  seed_repro_commitment "$home" pf-remote-emit req-remote-emit apprentice:mini-default work-remote
+  seed_repro_commitment "$home" pf-remote-emit req-remote-emit secondmate:mini-default work-remote
 
   out=$(run_pf "$home" brief pf-remote-emit) || fail "brief failed: $out"
   command=$(brief_emit_command "$out")
@@ -2894,7 +2894,7 @@ test_remote_promise_without_deliverables_is_briefable() {
   home=$(make_home remote-explicit)
   remote=$(make_remote_route "$home" mini-default)
   seed_typed_commitment "$home" pf-remote-explicit req-remote-explicit explicit-answer '[]' \
-    apprentice:mini-default work-explicit
+    secondmate:mini-default work-explicit
 
   out=$(run_pf "$home" brief pf-remote-explicit) || fail "brief failed: $out"
   command=$(brief_emit_command "$out")
@@ -2922,7 +2922,7 @@ test_remote_collection_is_idempotent() {
   remote_fixture_prepare
   home=$(make_home remote-emit-twice)
   remote=$(make_remote_route "$home" mini-default)
-  seed_repro_commitment "$home" pf-remote-twice req-remote-twice apprentice:mini-default work-twice
+  seed_repro_commitment "$home" pf-remote-twice req-remote-twice secondmate:mini-default work-twice
 
   out=$(run_pf "$home" brief pf-remote-twice) || fail "brief failed: $out"
   command=$(brief_emit_command "$out")
@@ -2964,7 +2964,7 @@ test_stage_in_refuses_ambiguous_or_unusable_homes() {
   mkdir -p "$unrelated/state"
   expect_failure "an ordinary directory with state must not pass as a staging home" \
     "$EMIT" --stage-in "$unrelated" --obligation pf-stage-refuse \
-    --relation rel-code --source-home apprentice:mate --work-id work-stage --generation 1 \
+    --relation rel-code --source-home secondmate:mate --work-id work-stage --generation 1 \
     --outcome report-ready --deliverable report_path=data/work-stage/report.md \
     --outcome-text 'Nowhere to be collected from.'
   assert_contains "$EXPECT_OUT" "pondorb home" \
@@ -2975,7 +2975,7 @@ test_stage_in_refuses_ambiguous_or_unusable_homes() {
   printf 'someone-else\n' > "$unrelated/.fm-apprentice-home"
   expect_failure "a staging home's identity must match --source-home" \
     "$EMIT" --stage-in "$unrelated" --obligation pf-stage-refuse \
-    --relation rel-code --source-home apprentice:mate --work-id work-stage --generation 1 \
+    --relation rel-code --source-home secondmate:mate --work-id work-stage --generation 1 \
     --outcome report-ready --deliverable report_path=data/work-stage/report.md \
     --outcome-text 'Wrong home.'
   assert_absent "$unrelated/state/public-followup" \
@@ -2991,7 +2991,7 @@ test_remote_collection_transport_failure_is_loud() {
   remote_fixture_prepare
   home=$(make_home remote-emit-down)
   remote=$(make_remote_route "$home" mini-default)
-  seed_repro_commitment "$home" pf-remote-down req-remote-down apprentice:mini-default work-down
+  seed_repro_commitment "$home" pf-remote-down req-remote-down secondmate:mini-default work-down
 
   FM_FAKE_SSH_MODE=unreachable expect_failure \
     "an unreachable work home must not pass as an empty inbox" \
@@ -3010,7 +3010,7 @@ test_remote_collection_refuses_unreadable_outbox() {
   remote_fixture_prepare
   home=$(make_home remote-outbox-unreadable)
   remote=$(make_remote_route "$home" mini-default)
-  seed_repro_commitment "$home" pf-outbox-unreadable req-outbox-unreadable apprentice:mini-default work-unreadable
+  seed_repro_commitment "$home" pf-outbox-unreadable req-outbox-unreadable secondmate:mini-default work-unreadable
 
   out=$(run_pf "$home" brief pf-outbox-unreadable) || fail "brief failed: $out"
   command=$(brief_emit_command "$out")
@@ -3038,7 +3038,7 @@ test_invalid_registration_fails_remote_collection() {
   remote_fixture_prepare
   home=$(make_home remote-invalid-registration)
   remote=$(make_remote_route "$home" mini-default)
-  seed_repro_commitment "$home" pf-invalid-registration req-invalid-registration apprentice:mini-default work-invalid
+  seed_repro_commitment "$home" pf-invalid-registration req-invalid-registration secondmate:mini-default work-invalid
 
   out=$(run_pf "$home" brief pf-invalid-registration) || fail "brief failed: $out"
   command=$(brief_emit_command "$out")
@@ -3071,7 +3071,7 @@ test_unsafe_registration_entry_fails_remote_collection() {
   remote_fixture_prepare
   home=$(make_home remote-unsafe-registration)
   remote=$(make_remote_route "$home" mini-default)
-  seed_repro_commitment "$home" pf-unsafe-registration req-unsafe-registration apprentice:mini-default work-unsafe
+  seed_repro_commitment "$home" pf-unsafe-registration req-unsafe-registration secondmate:mini-default work-unsafe
 
   out=$(run_pf "$home" brief pf-unsafe-registration) || fail "brief failed: $out"
   command=$(brief_emit_command "$out")
@@ -3104,7 +3104,7 @@ test_remote_route_loss_fails_brief_and_collection() {
   remote_fixture_prepare
   home=$(make_home remote-route-lost)
   remote=$(make_remote_route "$home" mini-default)
-  seed_repro_commitment "$home" pf-route-lost req-route-lost apprentice:mini-default work-lost
+  seed_repro_commitment "$home" pf-route-lost req-route-lost secondmate:mini-default work-lost
 
   out=$(run_pf "$home" brief pf-route-lost) || fail "brief failed before route loss: $out"
   command=$(brief_emit_command "$out")
@@ -3136,7 +3136,7 @@ test_empty_remote_collection_is_healthy() {
   remote_fixture_prepare
   home=$(make_home remote-empty-collection)
   remote=$(make_remote_route "$home" mini-default)
-  seed_repro_commitment "$home" pf-empty-collection req-empty-collection apprentice:mini-default work-pending
+  seed_repro_commitment "$home" pf-empty-collection req-empty-collection secondmate:mini-default work-pending
 
   out=$(run_pf_remote "$home" consume) || fail "an empty reachable route must collect cleanly: $out"
   [ -z "$out" ] || fail "an empty reachable route must remain silent, got: $out"
@@ -3150,7 +3150,7 @@ test_remote_brief_rejects_traversal_route_paths() {
   remote_fixture_prepare
   home=$(make_home remote-route-paths)
   remote=$(make_remote_route "$home" mini-default)
-  seed_repro_commitment "$home" pf-route-paths req-route-paths apprentice:mini-default work-paths
+  seed_repro_commitment "$home" pf-route-paths req-route-paths secondmate:mini-default work-paths
 
   cat > "$home/data/apprentices.md" <<EOF
 - mini-default - remote lane (host: remote-mac; root: $REMOTE_FIXTURE_ROOT/../remote-root; home: $remote; scope: relay work; projects: pondorb; added 2026-08-02)
@@ -3319,7 +3319,7 @@ test_emit_refuses_a_deliverable_tasks_axi_would_reject() {
   printf 'axi-a1\n' > "$staging/.fm-apprentice-home"
   expect_failure "a staged emit must apply the same deliverable rules" \
     "$EMIT" --stage-in "$staging" --obligation pf-emit-format --relation rel-code \
-    --source-home apprentice:axi-a1 --work-id work-format --generation 1 --outcome report-ready \
+    --source-home secondmate:axi-a1 --work-id work-format --generation 1 --outcome report-ready \
     --deliverable report_path=/abs/data/work-format/report.md \
     --outcome-text 'The report is ready.'
   assert_contains "$EXPECT_OUT" "data/<task-id>/report.md" \
@@ -3363,7 +3363,7 @@ test_emit_refuses_a_repeated_deliverable_key() {
   printf 'axi-a1\n' > "$staging/.fm-apprentice-home"
   expect_failure "a staged emit must refuse a repeated deliverable key" \
     "$EMIT" --stage-in "$staging" --obligation pf-emit-repeat --relation rel-code \
-    --source-home apprentice:axi-a1 --work-id work-repeat --generation 1 --outcome report-ready \
+    --source-home secondmate:axi-a1 --work-id work-repeat --generation 1 --outcome report-ready \
     --deliverable report_path=data/work-repeat/report.md \
     --deliverable report_path=data/work-repeat/report.md \
     --outcome-text 'The report is ready.'
@@ -3416,7 +3416,7 @@ CASES
   remote_fixture_prepare
   remote=$(make_remote_route "$home" mini-default)
   seed_repro_commitment "$home" pf-missing-remote req-missing-remote \
-    apprentice:mini-default work-missing-remote
+    secondmate:mini-default work-missing-remote
   printf 'mini-default\n' > "$remote/.fm-apprentice-home"
   out=$(run_pf "$home" brief pf-missing-remote) || fail "brief failed: $out"
   command=$(brief_emit_command "$out")
@@ -3487,7 +3487,7 @@ test_emit_rules_agree_with_tasks_axi() {
 
     emit_destination=(--home "$home" --source-home main)
     [ "$mode" != stage-in ] \
-      || emit_destination=(--stage-in "$staging" --source-home apprentice:agree)
+      || emit_destination=(--stage-in "$staging" --source-home secondmate:agree)
     emit_args=()
     if [ "$mode" = stage-in ]; then
       while IFS= read -r key; do
@@ -3643,10 +3643,10 @@ test_remote_rejected_event_wakes_owning_home() {
   remote_fixture_prepare
   home=$(make_home remote-reject-wake)
   remote=$(make_remote_route "$home" axi-a1)
-  seed_repro_commitment "$home" pf-remote-reject req-remote-reject apprentice:axi-a1 work-remote-reject
+  seed_repro_commitment "$home" pf-remote-reject req-remote-reject secondmate:axi-a1 work-remote-reject
   printf 'axi-a1\n' > "$remote/.fm-apprentice-home"
   event_id=$(publish_raw_event "$remote/state/public-followup/outbox" pf-remote-reject \
-    apprentice:axi-a1 work-remote-reject report-ready \
+    secondmate:axi-a1 work-remote-reject report-ready \
     '{"report_path":"/home/axi/fm-home/data/work-remote-reject/report.md"}') \
     || fail "could not stage the raw event"
 
@@ -3686,7 +3686,7 @@ test_emit_requires_promised_deliverable_under_any_successful_outcome() {
 
   expect_failure "a staged outcome swap must be refused by the same rule" \
     "$EMIT" --stage-in "$staging" --obligation pf-outcome-swap --relation rel-code \
-    --source-home apprentice:axi-a1 --work-id work-swap --generation 1 \
+    --source-home secondmate:axi-a1 --work-id work-swap --generation 1 \
     --outcome report-ready --require-deliverable pr_url \
     --deliverable report_path=data/work-swap/report.md \
     --outcome-text 'The report is ready.'
@@ -3705,7 +3705,7 @@ test_emit_requires_promised_deliverable_under_any_successful_outcome() {
   assert_contains "$EXPECT_OUT" "successor" \
     "the refusal must say what tasks-axi needs for a superseded event"
   "$EMIT" --stage-in "$staging" --obligation pf-outcome-swap --relation rel-code \
-    --source-home apprentice:axi-a1 --work-id work-swap --generation 1 --outcome failed \
+    --source-home secondmate:axi-a1 --work-id work-swap --generation 1 --outcome failed \
     --require-deliverable pr_url --deliverable error_code=ci-red \
     --outcome-text 'The work could not finish.' >/dev/null \
     || fail "a staged failed outcome must stay reportable without the promised key"
@@ -3734,7 +3734,7 @@ test_emit_requires_error_code_on_a_failure_promise() {
 
   expect_failure "a staged failure promise must apply the same rule" \
     "$EMIT" --stage-in "$staging" --obligation pf-failure-promise --relation rel-code \
-    --source-home apprentice:axi-a1 --work-id work-failure --generation 1 --outcome failed \
+    --source-home secondmate:axi-a1 --work-id work-failure --generation 1 --outcome failed \
     --require-deliverable error_code --outcome-text 'The work could not finish.'
   assert_contains "$EXPECT_OUT" "error_code" "the staged refusal must name the missing key"
   assert_absent "$staging/state/public-followup" \

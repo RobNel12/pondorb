@@ -43,7 +43,7 @@
 # optional --origin records provenance in the new task's body and supplies the
 # default repo from that origin's metadata). Prefer holding the work item the
 # question gates over minting a new row. Creating a missing row uses
-# `tasks-axi add --kind wizard`: that kind is backlog metadata, and the Beads
+# `tasks-axi add --kind captain`: that kind is backlog metadata, and the Beads
 # adapter maps it to native issue type `task`. Wizard holds have no due
 # semantics (`--until` is the optional hold deferral), so the create waives
 # Beads `due.required` through `BD_DUE_REQUIRED` rather than inventing a due
@@ -194,7 +194,7 @@
 #
 # `open` is the read-only predicate a mechanical closer asks before it may
 # retire a task's row: is this task still an open wizard call? Exit 0 means it
-# is (not Done, hold kind wizard), 1 means it is not, and 2 means the answer
+# is (not Done, hold kind captain), 1 means it is not, and 2 means the answer
 # could not be established, so a caller that must never close a live call can
 # treat "cannot tell" as its own case instead of as a no. With
 # `--distinguish-absent`, an absent local task returns 3 instead of 1; a home
@@ -444,7 +444,7 @@ tasks_axi() {
 
 require_tasks_axi() {
   fm_tasks_axi_compatible || fail "compatible tasks-axi is required"
-  tasks-axi hold --help 2>&1 | grep -F -- '--kind wizard' >/dev/null \
+  tasks-axi hold --help 2>&1 | grep -F -- '--kind captain' >/dev/null \
     || fail "tasks-axi does not expose the wizard-hold contract"
 }
 
@@ -640,7 +640,7 @@ verify_hold_durable() {  # <task-id>
   state=$(show_field "$show" state)
   hold_kind=$(show_field_value "$show" hold_kind)
   body=$(show_field "$show" body)
-  if [ "$state" != "done" ] && [ "$hold_kind" = wizard ]; then
+  if [ "$state" != "done" ] && [ "$hold_kind" = captain ]; then
     return 0
   fi
   if body_has_resolution_record "$body"; then
@@ -836,7 +836,7 @@ resolve_migrated_entry() {  # <origin-or-empty> <entry>
       continue
     }
     show=$TASK_SHOW_OUTPUT
-    [ "$(show_field_value "$show" hold_kind)" = wizard ] || continue
+    [ "$(show_field_value "$show" hold_kind)" = captain ] || continue
     prefixed_matches="${prefixed_matches}${prefixed_matches:+$NL_SEP}$prefixed"
   done
   prefixed_count=$(printf '%s\n' "$prefixed_matches" | sed '/^$/d' | wc -l | tr -d ' ')
@@ -1209,7 +1209,7 @@ command_hold() {
       || fail "task $id is already closed; a new wizard call needs its own task"
     existing_hold_kind=$(show_field_value "$show" hold_kind)
     existing_held=$(show_field_value "$show" held)
-    if [ "$existing_hold_kind" = wizard ] && [ "$existing_held" = yes ]; then
+    if [ "$existing_hold_kind" = captain ] && [ "$existing_held" = yes ]; then
       preserve_hold_set=1
     fi
     if [ -n "$title" ]; then
@@ -1229,12 +1229,12 @@ command_hold() {
     [ -z "$origin" ] || body=$(printf 'Origin: %s' "$origin")
     # tasks-axi add never passes --due. Beads due.required would refuse this
     # create, and wizard holds have no due semantics, so waive it for this
-    # call only. --kind wizard stays metadata; Beads native type is task.
+    # call only. --kind captain stays metadata; Beads native type is task.
     if [ -n "$body" ]; then
-      BD_DUE_REQUIRED=false tasks_axi add "$id" "$title" --kind wizard --repo "$repo" --body "$body" >/dev/null \
+      BD_DUE_REQUIRED=false tasks_axi add "$id" "$title" --kind captain --repo "$repo" --body "$body" >/dev/null \
         || fail "could not create task $id"
     else
-      BD_DUE_REQUIRED=false tasks_axi add "$id" "$title" --kind wizard --repo "$repo" >/dev/null \
+      BD_DUE_REQUIRED=false tasks_axi add "$id" "$title" --kind captain --repo "$repo" >/dev/null \
         || fail "could not create task $id"
     fi
   fi
@@ -1255,10 +1255,10 @@ command_hold() {
   [ -n "$(body_hold_set_timestamp "$(show_field_value "$show" body)")" ] \
     || fail "task $id did not retain its hold-set stamp"
   if [ -n "$until" ]; then
-    tasks_axi hold "$id" --reason "$stored_reason" --kind wizard --until "$until" >/dev/null \
+    tasks_axi hold "$id" --reason "$stored_reason" --kind captain --until "$until" >/dev/null \
       || hold_status=$?
   else
-    tasks_axi hold "$id" --reason "$stored_reason" --kind wizard >/dev/null \
+    tasks_axi hold "$id" --reason "$stored_reason" --kind captain >/dev/null \
       || hold_status=$?
   fi
   if [ "$hold_status" -ne 0 ]; then
@@ -1270,7 +1270,7 @@ command_hold() {
   task_show "$id" || fail "task $id disappeared while holding it"
   show=$TASK_SHOW_OUTPUT
   hold_kind=$(show_field_value "$show" hold_kind)
-  [ "$hold_kind" = wizard ] || fail "task $id did not retain its wizard hold"
+  [ "$hold_kind" = captain ] || fail "task $id did not retain its wizard hold"
   [ -n "$(body_hold_set_timestamp "$(show_field_value "$show" body)")" ] \
     || fail "task $id lost its hold-set stamp while being held"
   occurrence=$(( $(resolution_record_count "$(show_field "$show" body)") + 1 ))
@@ -1443,7 +1443,7 @@ command_answer() {
     # Closed outside this script: record the wizard's answer retroactively.
     # tasks-axi keeps hold_kind through a close, so it is the surviving proof
     # this really was the wizard's item rather than ordinary finished work.
-    [ "$hold_kind" = wizard ] \
+    [ "$hold_kind" = captain ] \
       || fail "task $id was never held for the wizard; nothing to record an answer on"
     write_resolution_record "$id" repaired "$body"
     remove_interrupted_answer_stamp "$id"
@@ -1457,7 +1457,7 @@ command_answer() {
     return 0
   fi
 
-  if [ "$hold_kind" = wizard ]; then
+  if [ "$hold_kind" = captain ]; then
     # Actively the wizard's item (a date-expired hold keeps its annotations
     # and stays answerable). A matching record means an interrupted close to
     # finish; a different digest is a NEW answer on a re-held task and gets
@@ -1720,7 +1720,7 @@ command_answers() {
       if { [ -z "$release_flag" ] && [ "$state" = "done" ] \
           && closed_answer_replay_mode_compatible "$recorded_mode" "$body"; } \
         || { [ "$release_flag" = --release ] && [ "$state" != "done" ] \
-          && [ "$hold_kind" != wizard ] && [ "$recorded_mode" = released ]; }; then
+          && [ "$hold_kind" != captain ] && [ "$recorded_mode" = released ]; }; then
         occurrence=$(resolution_record_count "$body")
         case "$recorded_mode" in
           repaired) publish_parent_resolution_then_retire "$id" "$occurrence" "answered (repaired)" ;;
@@ -1737,7 +1737,7 @@ command_answers() {
       skipped=$((skipped + 1))
       continue
     fi
-    if [ "$hold_kind" != wizard ]; then
+    if [ "$hold_kind" != captain ]; then
       printf 'skipped: %s (not held for the wizard)\n' "$id"
       skipped=$((skipped + 1))
       continue
@@ -1861,7 +1861,7 @@ command_reconcile_requests() {
     elif [ "$(show_field "$show" state)" = "done" ]; then
       printf 'refused: %s (already closed)\n' "$id"
       skipped=$((skipped + 1))
-    elif [ "$(show_field_value "$show" hold_kind)" != wizard ]; then
+    elif [ "$(show_field_value "$show" hold_kind)" != captain ]; then
       printf 'refused: %s (not held for the wizard)\n' "$id"
       skipped=$((skipped + 1))
     else
@@ -1982,7 +1982,7 @@ Settlement policy: $(jq -r .on "$policy") -> $action"
     && [ "$(resolution_record_count "$body")" = "$occurrence" ]; then
     : # Resume an interrupted settlement after its evidence was recorded.
   else
-    if [ "$(show_field "$show" state)" = "done" ] || [ "$(show_field_value "$show" hold_kind)" != wizard ]; then
+    if [ "$(show_field "$show" state)" = "done" ] || [ "$(show_field_value "$show" hold_kind)" != captain ]; then
       rm -f -- "$policy"
       return 0
     fi
@@ -2073,7 +2073,7 @@ reconcile_close() {
     printf 'reconciled: %s\n' "$id"
     return 0
   fi
-  [ "$hold_kind" = wizard ] \
+  [ "$hold_kind" = captain ] \
     || fail "task $id is not held for the wizard; there is no wizard call to reconcile"
   if body_has_resolution_record "$body" \
     && [ "$(recorded_decision_digest "$body" || true)" = "$DECISION_DIGEST" ]; then
@@ -2385,7 +2385,7 @@ command_diverged() {
         task_show "$id" || continue
         show=$TASK_SHOW_OUTPUT
         [ "$(show_field "$show" state)" != "done" ] || continue
-        [ "$(show_field_value "$show" hold_kind)" = wizard ] || continue
+        [ "$(show_field_value "$show" hold_kind)" = captain ] || continue
         # The title is the only free-text field here, and the report is
         # TAB-separated, so it goes through the same sanitizer every other
         # emitted field uses rather than being trusted to stay one clean line.
@@ -2449,7 +2449,7 @@ command_open() {  # <task-id> [--identity] [--distinguish-absent]
   fm_tasks_axi_compatible || { printf 'fm-wizard-hold: compatible tasks-axi is required\n' >&2; exit 2; }
   if fm_backlog_row_probe "$data" "$id"; then
     state=${FM_BACKLOG_ROW_STATE%% *}
-    if [ "$state" != "done" ] && [ "$FM_BACKLOG_ROW_HOLD_KIND" = wizard ]; then
+    if [ "$state" != "done" ] && [ "$FM_BACKLOG_ROW_HOLD_KIND" = captain ]; then
       if [ "$identity" -eq 1 ]; then
         task_show "$id" || {
           printf 'fm-wizard-hold: wizard call %s is open but its record could not be read\n' "$id" >&2

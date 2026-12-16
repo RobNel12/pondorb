@@ -462,7 +462,7 @@ promote_canonical_home() {
 
 promote_resolve_primary_home() {
   local parent=$1 child=$2 mate_id=$3 parent_meta registry meta_home
-  fm_pf_home_id_valid "apprentice:$mate_id" || return 1
+  fm_pf_home_id_valid "secondmate:$mate_id" || return 1
   parent=$(promote_canonical_home "$parent") || return 1
   child=$(promote_canonical_home "$child") || return 1
   [ "$parent" != "$child" ] || return 1
@@ -514,7 +514,7 @@ if [ -f "$FM_HOME/.fm-apprentice-home" ]; then
         && PROMOTE_PARENT=$(promote_resolve_primary_home \
           "$PROMOTE_PARENT_CANDIDATE" "$FM_HOME" "$PROMOTE_MATE_ID"); then
       if fm_pf_relay_active "$PROMOTE_PARENT"; then
-        promote_print_rechain_hint "$PROMOTE_PARENT" "apprentice:$PROMOTE_MATE_ID" "$ID"
+        promote_print_rechain_hint "$PROMOTE_PARENT" "secondmate:$PROMOTE_MATE_ID" "$ID"
       fi
     else
       promote_warn_parent_unresolved "$PROMOTE_MATE_ID"
@@ -531,7 +531,7 @@ if [ -f "$FM_HOME/.fm-apprentice-home" ]; then
     if fm_pf_relay_active "$FM_PUBLIC_FOLLOWUP_PRIMARY_HOME"; then
       if PROMOTE_PARENT=$(promote_resolve_primary_home \
           "$FM_PUBLIC_FOLLOWUP_PRIMARY_HOME" "$FM_HOME" "$PROMOTE_MATE_ID"); then
-        promote_print_rechain_hint "$PROMOTE_PARENT" "apprentice:$PROMOTE_MATE_ID" "$ID"
+        promote_print_rechain_hint "$PROMOTE_PARENT" "secondmate:$PROMOTE_MATE_ID" "$ID"
       else
         promote_warn_parent_unresolved "$PROMOTE_MATE_ID"
       fi

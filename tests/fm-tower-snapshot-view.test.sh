@@ -263,21 +263,21 @@ test_hold_buckets_are_total_and_text_blind() {
   mkdir -p "$home/data"
   cat > "$home/data/backlog.md" <<'EOF'
 ## In flight
-- [ ] working-held - Held while working (repo: sample) (kind: wizard) (hold: choose a route) (hold-kind: wizard)
+- [ ] working-held - Held while working (repo: sample) (kind: captain) (hold: choose a route) (hold-kind: captain)
   Wizard hold set: 2026-07-20T00:00:00Z
 
 ## Queued
-- [ ] blocked-hold - Blocked call blocked-by: upstream-work (repo: sample) (kind: wizard) (hold: choose a route) (hold-kind: wizard)
+- [ ] blocked-hold - Blocked call blocked-by: upstream-work (repo: sample) (kind: captain) (hold: choose a route) (hold-kind: captain)
   Wizard hold set: 2026-07-20T00:00:00Z
-- [ ] dated-hold - Dated call (repo: sample) (kind: wizard) (hold: revisit later) (hold-kind: wizard) (hold-until: 2026-12-01)
+- [ ] dated-hold - Dated call (repo: sample) (kind: captain) (hold: revisit later) (hold-kind: captain) (hold-until: 2026-12-01)
   Wizard hold set: 2026-07-20T00:00:00Z
-- [ ] aged-hold - Aged call (repo: sample) (kind: wizard) (hold: choose a route) (hold-kind: wizard)
+- [ ] aged-hold - Aged call (repo: sample) (kind: captain) (hold: choose a route) (hold-kind: captain)
   Wizard hold set: 2026-06-01T00:00:00Z
-- [ ] live-hold - Live call (repo: sample) (kind: wizard) (hold: choose a route) (hold-kind: wizard)
+- [ ] live-hold - Live call (repo: sample) (kind: captain) (hold: choose a route) (hold-kind: captain)
   Wizard hold set: 2026-07-20T00:00:00Z
-- [ ] opposite-word - Opposite wording (repo: sample) (kind: wizard) (hold: non-deferred release choice) (hold-kind: wizard)
+- [ ] opposite-word - Opposite wording (repo: sample) (kind: captain) (hold: non-deferred release choice) (hold-kind: captain)
   Wizard hold set: 2026-07-20T00:00:00Z
-- [ ] marker-prose - Marker prose (repo: sample) (kind: wizard) (hold: choose a route) (hold-kind: wizard)
+- [ ] marker-prose - Marker prose (repo: sample) (kind: captain) (hold: choose a route) (hold-kind: captain)
   Wizard hold set: 2026-07-20T00:00:00Z
   SUPERSEDED - kept only to prove prose never classifies.
 - [ ] upstream-work - Land the upstream change (repo: sample) (kind: ship)
@@ -287,7 +287,7 @@ EOF
   fakebin=$(make_fakebin "$home")
   out=$(PATH="$fakebin:$PATH" FM_HOME="$home" FM_DATA_OVERRIDE="$home/data"     FM_SNAPSHOT_NOW=2026-07-25T00:00:00Z "$SNAPSHOT" --json)
   printf '%s' "$out" | jq -e '
-    [.backlog.records[] | select(.structured and .hold_kind == "wizard")]
+    [.backlog.records[] | select(.structured and .hold_kind == "captain")]
     | length == 7
       and all(.hold_bucket as $bucket
               | ["live", "blocked", "dated", "aged"] | index($bucket) != null)
@@ -390,7 +390,7 @@ test_normalized_roles_and_plural_blocker_readiness() {
 
 ## Queued
 - [ ] review - Security review (repo: alpha) (kind: ship)
-- [ ] wizard-run - Run canary blocked-by: worker blocked-by: review (repo: alpha) (kind: wizard) (hold: wizard runs canary) (hold-kind: wizard)
+- [ ] wizard-run - Run canary blocked-by: worker blocked-by: review (repo: alpha) (kind: captain) (hold: wizard runs canary) (hold-kind: captain)
 
 ## Done
 EOF
@@ -422,7 +422,7 @@ EOF
 
 ## Queued
 - [ ] review - Security review (repo: alpha) (kind: ship)
-- [ ] wizard-run - Run canary blocked-by: worker blocked-by: review (repo: alpha) (kind: wizard) (hold: wizard runs canary) (hold-kind: wizard)
+- [ ] wizard-run - Run canary blocked-by: worker blocked-by: review (repo: alpha) (kind: captain) (hold: wizard runs canary) (hold-kind: captain)
 
 ## Done
 - [x] worker - Real worker (repo: alpha) (kind: ship) (done 2026-07-22)
@@ -443,7 +443,7 @@ EOF
 - [ ] observation - Held observation (repo: alpha) (kind: scout) (hold: watch production) (hold-kind: external)
 
 ## Queued
-- [ ] wizard-run - Run canary blocked-by: worker blocked-by: review (repo: alpha) (kind: wizard) (hold: wizard runs canary) (hold-kind: wizard)
+- [ ] wizard-run - Run canary blocked-by: worker blocked-by: review (repo: alpha) (kind: captain) (hold: wizard runs canary) (hold-kind: captain)
 
 ## Done
 - [x] worker - Real worker (repo: alpha) (kind: ship) (done 2026-07-22)
@@ -570,10 +570,10 @@ test_backlog_tasks_axi_forms_and_overrides() {
 - [ ] queued-comma - Queued Comma Task (repo: beta, since 2026-07-08) (kind: ship)
 - [ ] parenthetical-title - Refresh sidebar (mobile) (repo: beta) (kind: ship)
 - [ ] blocked-reason - Blocked Reason (repo: beta) (kind: ship) blocked-by: queued-comma - waits on queued-comma
-- [ ] sample-decision-route - Choose sample route (repo: sample) (kind: wizard) (since 2026-07-14) (hold: wizard route choice pending) (hold-kind: wizard)
-- [ ] dated-route - Deferred sample route (repo: sample) (kind: ship) (hold: wizard sent this to later) (hold-kind: wizard) (hold-until: 2026-09-01)
-- [ ] wizard-gated-work - Wizard-gated ship work (repo: sample) (kind: ship) (hold: wizard go pending) (hold-kind: wizard)
-- [ ] parked-prose - Parked wizard call (repo: sample) (kind: ship) (hold: DEFERRED by wizard) (hold-kind: wizard)
+- [ ] sample-decision-route - Choose sample route (repo: sample) (kind: captain) (since 2026-07-14) (hold: wizard route choice pending) (hold-kind: captain)
+- [ ] dated-route - Deferred sample route (repo: sample) (kind: ship) (hold: wizard sent this to later) (hold-kind: captain) (hold-until: 2026-09-01)
+- [ ] wizard-gated-work - Wizard-gated ship work (repo: sample) (kind: ship) (hold: wizard go pending) (hold-kind: captain)
+- [ ] parked-prose - Parked wizard call (repo: sample) (kind: ship) (hold: DEFERRED by wizard) (hold-kind: captain)
 
 ## Done
 - [x] done-comma - Done Comma Task https://github.com/kunchenguid/firstmate/pull/42 (repo: gamma, merged 2026-07-09) (kind: ship)
@@ -632,7 +632,7 @@ EOF
       and .repo == "sample"
       and .kind == "wizard"
       and .hold_reason == "wizard route choice pending"
-      and .hold_kind == "wizard"
+      and .hold_kind == "captain"
       and .wizard_actionable == true
   ' >/dev/null || fail "tasks-axi wizard-hold metadata did not parse"
   printf '%s' "$out" | jq -e '
@@ -705,32 +705,32 @@ test_undated_wizard_hold_phrasing_and_aging() {
 ## In flight
 
 ## Queued
-- [ ] parked-hold - Parked style call (repo: sample) (kind: ship) (hold: parked) (hold-kind: wizard)
-- [ ] awaiting-go - Awaiting go call (repo: sample) (kind: ship) (hold: awaiting wizard go) (hold-kind: wizard)
-- [ ] no-dispatch - No dispatch call (repo: sample) (kind: ship) (hold: do not dispatch) (hold-kind: wizard)
-- [ ] no-auto - No auto-dispatch call (repo: sample) (kind: ship) (hold: do not auto-dispatch) (hold-kind: wizard)
-- [ ] not-urgent - Not urgent call (repo: sample) (kind: ship) (hold: not urgent) (hold-kind: wizard)
-- [ ] deprior - Deprioritized call (repo: sample) (kind: ship) (hold: de-prioritized) (hold-kind: wizard)
-- [ ] queued-opp - Queued opportunity call (repo: sample) (kind: ship) (hold: queued opportunity) (hold-kind: wizard)
-- [ ] gated-hold - Wizard-gated phrasing (repo: sample) (kind: ship) (hold: wizard-gated) (hold-kind: wizard)
-- [ ] aged-call - Aged genuine call (repo: sample) (kind: wizard) (since 2026-07-01) (hold: choose a sample route) (hold-kind: wizard)
+- [ ] parked-hold - Parked style call (repo: sample) (kind: ship) (hold: parked) (hold-kind: captain)
+- [ ] awaiting-go - Awaiting go call (repo: sample) (kind: ship) (hold: awaiting wizard go) (hold-kind: captain)
+- [ ] no-dispatch - No dispatch call (repo: sample) (kind: ship) (hold: do not dispatch) (hold-kind: captain)
+- [ ] no-auto - No auto-dispatch call (repo: sample) (kind: ship) (hold: do not auto-dispatch) (hold-kind: captain)
+- [ ] not-urgent - Not urgent call (repo: sample) (kind: ship) (hold: not urgent) (hold-kind: captain)
+- [ ] deprior - Deprioritized call (repo: sample) (kind: ship) (hold: de-prioritized) (hold-kind: captain)
+- [ ] queued-opp - Queued opportunity call (repo: sample) (kind: ship) (hold: queued opportunity) (hold-kind: captain)
+- [ ] gated-hold - Wizard-gated phrasing (repo: sample) (kind: ship) (hold: wizard-gated) (hold-kind: captain)
+- [ ] aged-call - Aged genuine call (repo: sample) (kind: captain) (since 2026-07-01) (hold: choose a sample route) (hold-kind: captain)
   Wizard hold set: 2026-07-01T00:00:00Z
-- [ ] recent-call - Recent genuine call (repo: sample) (kind: wizard) (since 2026-06-01) (hold: choose a sample route) (hold-kind: wizard)
+- [ ] recent-call - Recent genuine call (repo: sample) (kind: captain) (since 2026-06-01) (hold: choose a sample route) (hold-kind: captain)
   Wizard hold set: 2026-07-20T00:00:00Z
-- [ ] legacy-old-hold - Legacy unstamped hold (repo: sample) (kind: ship) (since 2026-06-01) (hold: choose a sample route) (hold-kind: wizard)
+- [ ] legacy-old-hold - Legacy unstamped hold (repo: sample) (kind: ship) (since 2026-06-01) (hold: choose a sample route) (hold-kind: captain)
   Historical notes remain ordinary task content.
   Wizard hold set: 2026-07-24T00:00:00Z
-- [ ] boundary-call - Almost aged genuine call (repo: sample) (kind: wizard) (since 2026-06-01) (hold: choose a sample route) (hold-kind: wizard)
+- [ ] boundary-call - Almost aged genuine call (repo: sample) (kind: captain) (since 2026-06-01) (hold: choose a sample route) (hold-kind: captain)
   Wizard hold set: 2026-07-11T00:01:00Z
-- [ ] live-gated - Live wizard-gated work (repo: sample) (kind: ship) (hold: wizard go pending) (hold-kind: wizard)
-- [ ] unparked-call - Newly unparked decision (repo: sample) (kind: wizard) (hold: unparked; choose a sample route) (hold-kind: wizard)
-- [ ] contextual-call - Context is not a deferral (repo: sample) (kind: wizard) (hold: choose whether to pursue this queued opportunity) (hold-kind: wizard)
+- [ ] live-gated - Live wizard-gated work (repo: sample) (kind: ship) (hold: wizard go pending) (hold-kind: captain)
+- [ ] unparked-call - Newly unparked decision (repo: sample) (kind: captain) (hold: unparked; choose a sample route) (hold-kind: captain)
+- [ ] contextual-call - Context is not a deferral (repo: sample) (kind: captain) (hold: choose whether to pursue this queued opportunity) (hold-kind: captain)
   This is not urgent context, but the wizard decision is current.
-- [ ] contextual-not-urgent - Leading context is not a deferral (repo: sample) (kind: wizard) (hold: not urgent but choose the route now) (hold-kind: wizard)
-- [ ] contextual-comma - Comma context is not a deferral (repo: sample) (kind: wizard) (hold: not urgent, choose the launch route now) (hold-kind: wizard)
-- [ ] metadata-context - Metadata-like context is not a deferral (repo: sample) (kind: wizard) (hold: not urgent, priority: decide P1 or P2) (hold-kind: wizard)
-- [ ] contextual-opportunity - Leading opportunity is not a deferral (repo: sample) (kind: wizard) (hold: queued opportunity: choose whether to proceed) (hold-kind: wizard)
-- [ ] contextual-gated - Leading gate is not a deferral (repo: sample) (kind: wizard) (hold: wizard-gated decision needs current approval) (hold-kind: wizard)
+- [ ] contextual-not-urgent - Leading context is not a deferral (repo: sample) (kind: captain) (hold: not urgent but choose the route now) (hold-kind: captain)
+- [ ] contextual-comma - Comma context is not a deferral (repo: sample) (kind: captain) (hold: not urgent, choose the launch route now) (hold-kind: captain)
+- [ ] metadata-context - Metadata-like context is not a deferral (repo: sample) (kind: captain) (hold: not urgent, priority: decide P1 or P2) (hold-kind: captain)
+- [ ] contextual-opportunity - Leading opportunity is not a deferral (repo: sample) (kind: captain) (hold: queued opportunity: choose whether to proceed) (hold-kind: captain)
+- [ ] contextual-gated - Leading gate is not a deferral (repo: sample) (kind: captain) (hold: wizard-gated decision needs current approval) (hold-kind: captain)
 
 ## Done
 EOF

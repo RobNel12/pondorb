@@ -125,7 +125,7 @@ seed_oct31() {  # <home>
 seed_quiet() {  # <home>
   add_inflight "$1" waiting %93 "paused [at=$OLD]: upstream CI queued for runners"
   add_inflight "$1" held %94 "needs-decision [at=$OLD]: which route"
-  axi "$1" hold held --kind wizard --reason "route choice is the wizard's"
+  axi "$1" hold held --kind captain --reason "route choice is the wizard's"
   axi "$1" add gate "Gate the blocked row" --repo demo
   axi "$1" hold gate --kind external --reason "upstream release"
   add_inflight "$1" blocked %95 "blocked [at=$OLD]: needs the gate first"
@@ -150,7 +150,7 @@ test_sweep_paused_held_blocked_rows_have_reasons() {
   seed_quiet "$home"
   out=$(run_sweep "$home") || fail "sweep failed: $out"
   assert_equals "progressing paused" "$(row_of "$out" waiting)" "a declared paused wait is a typed reason"
-  assert_equals "progressing hold-wizard" "$(row_of "$out" held)" "an active wizard hold is a typed reason"
+  assert_equals "progressing hold-captain" "$(row_of "$out" held)" "an active wizard hold is a typed reason"
   assert_equals "progressing blocked-by" "$(row_of "$out" blocked)" "an open blocked-by edge is a typed reason"
   assert_not_contains "$out" "orphan" "no row in the quiet home may be an orphan"
   pass "sweep: a paused, a held, and a blocked row each carry a typed reason"

@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""fm-pondorb-flavor.py - retell a firstmate tree as pondorb's wizard's tower.
+
+Usage:
+  fm-pondorb-flavor.py <tree-root>          rewrite the tree in place
+  fm-pondorb-flavor.py <tree-root> --check  report identifier collisions only
+
+Applies one ordered, case-variant vocabulary mapping (captain -> wizard,
+crewmate -> homunculus, firstmate -> pondorb, secondmate -> apprentice,
+crew -> coven, fleet -> tower, ahoy -> hark, bearings -> scry, stow -> inscribe)
+to every regular text file's content and to every path, including symlink
+targets, so identifiers, file names, and prose stay mutually consistent.
+Markdown prose additionally maps worker -> homunculus and mate -> familiar
+outside code spans and fences.
+
+The tree must be a git work tree: paths come from `git ls-files` and renames go
+through `git mv`. bin/fm-upstream-sync.sh runs this on a pristine upstream
+snapshot; running it twice on the same tree is a no-op.
+
+External wire values that other tools own are protected and never renamed:
+the upstream repository slug, tasks-axi's hold kind `captain`
+(`--kind captain`, `hold-kind: captain`, `hold_kind`), its public-followup
+`--approved-by captain`, and its `secondmate:<id>` work-home ids.
+"""
+import os
+import re
+import subprocess
+import sys
+from collections import defaultdict
+
+# ---- protected spans ------------------------------------------------------
+PROTECT = [
+    re.compile(r"(?:kunchenguid|mremond|someone|acme)/firstmate", re.I),
+    # tasks-axi public-followup work-home ids: main | secondmate:<stable-id>
+    re.compile(r"secondmate(?=:[^\s:])"),
+]
+
+# A line that talks about tasks-axi hold kinds or approvals keeps the value
+# `captain` wherever it reads as a value rather than prose.
+HOLD_LINE = re.compile(
+    r"hold[-_ ]?kind|HOLD_KIND|--kind captain|approved[-_]by|APPROVED_BY|"
+    r"kind: ?captain|kind=captain|hold-captain"
+)
+HOLD_VALUE = re.compile(
+    r"(?:(?<=--kind )|(?<=kind: )|(?<=kind:)|(?<=kind=)|(?<=kind )|(?<=-by )"
+    r"|(?<=by: )|(?<=[\"'])|(?<=hold-)|(?<== ))captain(?![\w-]| hold)"
+)
+
+ARTICLES = [
+    (re.compile(r"\b([Aa]) (?=(?:secondmate|Secondmate|second mate|second-mate|Second mate)\b)"), r"\1n "),
+    (re.compile(r"\b([Aa]) (?=stow\b)"), r"\1n "),
+]
+
+PAIRS = [
+    # whole phrases and glyphs first
+    ("Captain, shipshape.", "Wizard, the wards hold."),
+    ("(no workers on deck)", "(no homunculi stirring)"),
+    ("--- workers ---", "--- homunculi ---"),
+    ("captaincy", "wizardry"),
+    ("\u26f5", "\U0001f52e"),  # sailboat -> crystal ball
+    ("\u2693", "\U0001f4dc"),  # anchor -> scroll
+    ("BRANCH_NOTE_BOAT", "BRANCH_NOTE_ORB"),
+    ("MERGE_NOTE_BOAT", "MERGE_NOTE_ORB"),
+    ("BRANCH_NOTE_ANCHOR", "BRANCH_NOTE_SCROLL"),
+    ("VISIBLE_OUTCOME_ANCHOR", "VISIBLE_OUTCOME_SCROLL"),
+    # the Calm sail becomes a starred wizard's hat
+    ("\u25ff\u2502\u25e3", "\u25e2\u2726\u25e3"),
+    ('const MAST = "\u2502";', 'const MAST = "\u2726";'),
+    ("\u25ff", "\u25e2"),
+    # vocabulary, longest and most specific first
+    ("crewmates", "homunculi"), ("Crewmates", "Homunculi"), ("CREWMATES", "HOMUNCULI"),
+    ("crewmate", "homunculus"), ("Crewmate", "Homunculus"), ("CREWMATE", "HOMUNCULUS"),
+    ("first mates", "familiars"), ("First mates", "Familiars"),
+    ("first mate", "familiar"), ("First mate", "Familiar"), ("First Mate", "Familiar"),
+    ("second mates", "apprentices"), ("Second mates", "Apprentices"),
+    ("second mate", "apprentice"), ("Second mate", "Apprentice"), ("Second Mate", "Apprentice"),
+    ("second-mates", "apprentices"), ("second-mate", "apprentice"), ("Second-mate", "Apprentice"),
+    ("second_mate", "apprentice"), ("SECOND_MATE", "APPRENTICE"),
+    ("secondmate", "apprentice"), ("Secondmate", "Apprentice"), ("SecondMate", "Apprentice"),
+    ("SECONDMATE", "APPRENTICE"),
+    ("firstmate", "pondorb"), ("Firstmate", "Pondorb"), ("FirstMate", "Pondorb"),
+    ("FIRSTMATE", "PONDORB"),
+    ("captain", "wizard"), ("Captain", "Wizard"), ("CAPTAIN", "WIZARD"),
+    ("crew", "coven"), ("Crew", "Coven"), ("CREW", "COVEN"),
+    ("fleet", "tower"), ("Fleet", "Tower"), ("FLEET", "TOWER"),
+    ("ahoy", "hark"), ("Ahoy", "Hark"), ("AHOY", "HARK"),
+    ("bearings", "scry"), ("Bearings", "Scry"), ("BEARINGS", "SCRY"),
+    ("stowing", "inscribing"), ("Stowing", "Inscribing"),
+    ("stowed", "inscribed"), ("Stowed", "Inscribed"),
+    ("stows", "inscribes"),
+    ("stow", "inscribe"), ("Stow", "Inscribe"), ("STOW", "INSCRIBE"),
+]
+PAIR_RE = re.compile("|".join(re.escape(a) for a, _ in PAIRS))
+PAIR_MAP = dict(PAIRS)
+
+
+def core(text: str, prose: bool) -> str:
+    saved = []
+
+    def stash(m):
+        saved.append(m.group(0))
+        return f"\x00{len(saved) - 1}\x00"
+
+    for rx in PROTECT:
+        text = rx.sub(stash, text)
+    if prose:
+        text = "".join(
+            HOLD_VALUE.sub(stash, line) if HOLD_LINE.search(line) else line
+            for line in text.splitlines(keepends=True)
+        )
+        for rx, rep in ARTICLES:
+            text = rx.sub(rep, text)
+    text = PAIR_RE.sub(lambda m: PAIR_MAP[m.group(0)], text)
+    return re.sub(r"\x00(\d+)\x00", lambda m: saved[int(m.group(1))], text)
+
+
+# ---- markdown-only prose words -------------------------------------------
+WORKER_RE = re.compile(r"(?<![\w./`-])([Ww])orker(s?)(?![\w/`-])")
+WORKER_SKIP_BEFORE = re.compile(
+    r"(?:job|lint|web|Web|remote-job|shard|parallel|concurrent|test|Cloudflare)\s+$"
+)
+WORKER_SKIP_AFTER = re.compile(r"^(?:\s+(?:AI|threads?|pool|slots?|count)\b)")
+MATE_RE = re.compile(r"(?<![\w./`-])mate(s?)(?![\w/`-])")
+FENCE_RE = re.compile(r"^\s*(```|~~~)")
+
+
+def prose_words(seg: str) -> str:
+    def worker(m):
+        if WORKER_SKIP_BEFORE.search(seg[: m.start()]) or WORKER_SKIP_AFTER.match(seg[m.end():]):
+            return m.group(0)
+        word = "homunculi" if m.group(2) else "homunculus"
+        return word.capitalize() if m.group(1) == "W" else word
+
+    seg = WORKER_RE.sub(worker, seg)
+    return MATE_RE.sub(lambda m: "familiars" if m.group(1) else "familiar", seg)
+
+
+def markdown(text: str) -> str:
+    out = []
+    in_fence = False
+    for line in text.splitlines(keepends=True):
+        if FENCE_RE.match(line):
+            in_fence = not in_fence
+            out.append(line)
+        elif in_fence:
+            out.append(line)
+        else:
+            parts = re.split(r"(`+[^`]*`+)", line)
+            out.append("".join(p if p.startswith("`") else prose_words(p) for p in parts))
+    return "".join(out)
+
+
+def transform_text(path: str, text: str) -> str:
+    text = core(text, prose=True)
+    return markdown(text) if path.endswith(".md") else text
+
+
+def transform_path(path: str) -> str:
+    return core(path, prose=False)
+
+
+TOKEN_RE = re.compile(r"[A-Za-z0-9_-]+")
+
+
+def git(*args, **kw):
+    return subprocess.run(["git", *args], check=True, **kw)
+
+
+def main(argv):
+    if len(argv) < 2 or argv[1] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0 if len(argv) >= 2 else 2
+    os.chdir(argv[1])
+    check_only = "--check" in argv[2:]
+    listing = git("ls-files", "-s", "-z", capture_output=True).stdout
+    mapping = defaultdict(set)
+    changed = renamed = 0
+    for rec in filter(None, listing.split(b"\0")):
+        meta, raw_path = rec.split(b"\t", 1)
+        mode, path = meta.split()[0].decode(), raw_path.decode()
+        new_path = transform_path(path)
+        if mode == "120000":
+            target = os.readlink(path)
+            new_target = transform_path(target)
+            if not check_only and (new_path != path or new_target != target):
+                git("rm", "-q", "--cached", path)
+                os.unlink(path)
+                os.makedirs(os.path.dirname(new_path) or ".", exist_ok=True)
+                os.symlink(new_target, new_path)
+                git("add", new_path)
+                renamed += 1
+            continue
+        with open(path, "rb") as fh:
+            raw = fh.read()
+        if b"\0" not in raw:
+            text = raw.decode("utf-8", errors="surrogateescape")
+            for tok in TOKEN_RE.findall(text):
+                mapping[core(tok, prose=False)].add(tok)
+            new_text = transform_text(path, text)
+            if new_text != text:
+                changed += 1
+                if not check_only:
+                    with open(path, "wb") as fh:
+                        fh.write(new_text.encode("utf-8", errors="surrogateescape"))
+        if new_path != path:
+            renamed += 1
+            if not check_only:
+                os.makedirs(os.path.dirname(new_path) or ".", exist_ok=True)
+                git("mv", path, new_path)
+    print(f"fm-pondorb-flavor: content changed: {changed}, paths renamed: {renamed}")
+    for new, olds in sorted(mapping.items()):
+        if len(olds) > 1 and any("_" in old for old in olds):
+            print(f"fm-pondorb-flavor: identifier collision {new} <- {sorted(olds)}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -829,7 +829,7 @@ EOF
   # the guard merely could not verify.
   assert_contains "$out" "public commitment pf-handoff is still" \
     "the report did not carry the unresolved commitment the guard actually found"
-  assert_contains "$out" "--work-home apprentice:design" \
+  assert_contains "$out" "--work-home secondmate:design" \
     "the report did not name the rebinding that keeps the promise reachable"
   case "$out" in
     *"plain-item still owes"*) fail "an item with no public commitment must not be reported" ;;

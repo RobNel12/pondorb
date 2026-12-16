@@ -35,7 +35,7 @@
 #       call unconditionally.
 #
 #   fm-public-followup.sh register <obligation-id> --relation <relation-id>
-#         --work-home <main|apprentice:<id>> --work-id <task-id> --generation <n>
+#         --work-home <main|secondmate:<id>> --work-id <task-id> --generation <n>
 #         [--platform <x|discord>] [--request <request-id>]
 #       Record the binding the relay path just created with `tasks-axi
 #       public-followup add` + `bind-work`. This is the event-driven
@@ -115,7 +115,7 @@
 #       block: that work's reply already landed.
 #
 #   fm-public-followup.sh rechain <new-obligation-id> --from <delivered-id>
-#         --work-home <main|apprentice:<id>> --work-id <task-id>
+#         --work-home <main|secondmate:<id>> --work-id <task-id>
 #         --expected <pr-merged|report-ready|local-main>
 #         [--deliverable-key <k>]...
 #       Hand a delivered public loop on to follow-on work against the same
@@ -278,7 +278,7 @@ cmd_register() {
   fm_pf_slug_valid "$relation" || die "unsafe relation id: $relation"
   fm_pf_slug_valid "$work_id"  || die "unsafe work id: $work_id"
   fm_pf_home_id_valid "$work_home" \
-    || die "work home must be 'main' or 'apprentice:<stable-id>', got '$work_home'"
+    || die "work home must be 'main' or 'secondmate:<stable-id>', got '$work_home'"
   case "$generation" in
     ''|*[!0-9]*) die "generation must be a positive integer, got '$generation'" ;;
   esac
@@ -311,8 +311,8 @@ cmd_register() {
   fi
   work_home_path=
   case "$work_home" in
-    apprentice:*)
-      work_home_path=$(public_followup_apprentice_home "${work_home#apprentice:}" 2>/dev/null || true)
+    secondmate:*)
+      work_home_path=$(public_followup_apprentice_home "${work_home#secondmate:}" 2>/dev/null || true)
       case "$work_home_path" in
         *$'\n'*|*$'\r'*) work_home_path= ;;
       esac
@@ -371,7 +371,7 @@ public_followup_route_kind() {
 brief_emit_target() {
   local work_home=$1 recorded_home=${2:-} sid kind root home configured_path
   case "$work_home" in
-    apprentice:*) sid=${work_home#apprentice:} ;;
+    secondmate:*) sid=${work_home#secondmate:} ;;
     *) printf '%s\n--home %s\n' "$FM_ROOT/bin/fm-public-followup-emit.sh" "$FM_HOME"; return 0 ;;
   esac
   kind=$(public_followup_route_kind "$sid" "$recorded_home") || return 1
@@ -627,7 +627,7 @@ collect_remote_staged_events() {
       continue
     fi
     work_home=$(fm_pf_registry_get "$STATE" "$id" work_home)
-    case "$work_home" in apprentice:*) sid=${work_home#apprentice:} ;; *) continue ;; esac
+    case "$work_home" in secondmate:*) sid=${work_home#secondmate:} ;; *) continue ;; esac
     work_home_path=$(fm_pf_registry_get "$STATE" "$id" work_home_path)
     route_kind=$(public_followup_route_kind "$sid" "$work_home_path") || {
       printf 'unreached %s: the work home route %s cannot be resolved; its terminal result stays retained for reconciliation; fix data/apprentices.md\n' \
@@ -963,7 +963,7 @@ public_followup_registration_valid() {
 
 public_followup_apprentice_home() {
   local id=$1 include_absent=${2:-} meta_home registry_home home marker
-  fm_pf_home_id_valid "apprentice:$id" || return 1
+  fm_pf_home_id_valid "secondmate:$id" || return 1
   meta_home=$(fmx_meta_get "$STATE/$id.meta" home)
   registry_home=
   if [ -f "$DATA/apprentices.md" ] && [ ! -L "$DATA/apprentices.md" ]; then
@@ -995,7 +995,7 @@ public_followup_apprentice_home() {
 # empty work_home_path for a remote route) still resolves.
 public_followup_route_is_remote() {
   local id=$1 remote
-  fm_pf_home_id_valid "apprentice:$id" || return 1
+  fm_pf_home_id_valid "secondmate:$id" || return 1
   [ -f "$DATA/apprentices.md" ] && [ ! -L "$DATA/apprentices.md" ] || return 1
   remote=$(apprentice_registry_field "$DATA/apprentices.md" "$id" remote 2>/dev/null) || return 1
   [ "$remote" = 1 ]
@@ -1034,19 +1034,19 @@ clear_public_followup_link() {
       home=$FM_HOME
       state=$STATE
       ;;
-    apprentice:*)
+    secondmate:*)
       # A remote route is decided from the registry BEFORE any local path is
       # consulted: the recorded remote home path is meaningful only on its own
       # host, so a same-named local directory must never stand in for it.
-      if public_followup_route_is_remote "${work_home#apprentice:}"; then
-        clear_public_followup_link_remote "${work_home#apprentice:}" "$work_id" "$request_id"
+      if public_followup_route_is_remote "${work_home#secondmate:}"; then
+        clear_public_followup_link_remote "${work_home#secondmate:}" "$work_id" "$request_id"
         return $?
       fi
       work_home_path=$(fm_pf_registry_get "$STATE" "$id" work_home_path)
       case "$work_home_path" in /*) ;; *) return 1 ;; esac
       case "$work_home_path" in *$'\n'*|*$'\r'*) return 1 ;; esac
       rc=0
-      home=$(public_followup_apprentice_home "${work_home#apprentice:}" include-absent) || rc=$?
+      home=$(public_followup_apprentice_home "${work_home#secondmate:}" include-absent) || rc=$?
       if [ "$rc" -eq 3 ]; then
         [ "$home" = "$work_home_path" ] || return 1
         [ ! -e "$work_home_path" ] && [ ! -L "$work_home_path" ] || return 1
@@ -1098,7 +1098,7 @@ public_followup_legacy_link_status() {
     [ -n "$work_home" ] && [ -n "$work_id" ] || return 2
     case "$work_home" in
       main) home=$FM_HOME ;;
-      apprentice:*) home=$(public_followup_apprentice_home "${work_home#apprentice:}") || return 2 ;;
+      secondmate:*) home=$(public_followup_apprentice_home "${work_home#secondmate:}") || return 2 ;;
       *) return 2 ;;
     esac
     meta="$home/state/$work_id.meta"
@@ -1431,7 +1431,7 @@ cmd_rechain() {
   fm_pf_slug_valid "$from" || die "unsafe source obligation id: $from"
   fm_pf_slug_valid "$work_id" || die "unsafe work id: $work_id"
   fm_pf_home_id_valid "$work_home" \
-    || die "work home must be 'main' or 'apprentice:<stable-id>', got '$work_home'"
+    || die "work home must be 'main' or 'secondmate:<stable-id>', got '$work_home'"
   case "$expected" in
     pr-merged|report-ready|local-main) ;;
     *) die "--expected must be pr-merged, report-ready, or local-main, got '$expected'" ;;

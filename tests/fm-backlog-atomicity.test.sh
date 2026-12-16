@@ -968,7 +968,7 @@ test_dispatch_refuses_a_held_row_before_creating_resources() {
   id=atomic-dispatch-held-b1
   case_dir=$(make_home dispatch-held "$id")
   add_item "$case_dir" "$id"
-  tasks-axi hold "$id" --reason "wizard decision pending" --kind wizard \
+  tasks-axi hold "$id" --reason "captain decision pending" --kind captain \
     --file "$(backlog_of "$case_dir")" >/dev/null
   cat > "$case_dir/fakebin/tmux" <<SH
 #!/usr/bin/env bash
@@ -1038,7 +1038,7 @@ test_dispatch_refuses_a_held_in_flight_row_before_relaunch() {
   case_dir=$(make_home dispatch-held-in-flight "$id")
   add_item "$case_dir" "$id"
   start_item "$case_dir" "$id"
-  tasks-axi hold "$id" --reason "wizard decision pending" --kind wizard \
+  tasks-axi hold "$id" --reason "captain decision pending" --kind captain \
     --file "$(backlog_of "$case_dir")" >/dev/null
   cat > "$case_dir/fakebin/tmux" <<SH
 #!/usr/bin/env bash
@@ -2844,7 +2844,7 @@ test_recovery_leaves_a_wizard_held_item_alone() {
   id=atomic-heal-b11
   case_dir=$(make_home heal-held)
   add_item "$case_dir" "$id"
-  tasks-axi hold "$id" --reason "wizard decision pending" --kind wizard \
+  tasks-axi hold "$id" --reason "captain decision pending" --kind captain \
     --file "$(backlog_of "$case_dir")" >/dev/null
   write_task_meta "$case_dir" "$id" ship no-mistakes
 

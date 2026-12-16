@@ -31,7 +31,7 @@
 #
 # Typed reasons an In-flight row is progressing, checked in this order:
 #   blocked-by      an open blocked-by edge on an open item
-#   hold-<kind>     an active backlog hold (hold-wizard for a wizard hold;
+#   hold-<kind>     an active backlog hold (hold-captain for a wizard hold;
 #                   plain hold for a dated hold with no kind)
 #   paused          the status log's current declared paused: wait
 #   wizard-held    the status log's verified wizard-held transfer

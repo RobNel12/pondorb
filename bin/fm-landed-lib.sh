@@ -30,7 +30,7 @@
 #
 # The backlog-selection compatibility fallback keeps a structured Done row
 # whose three parsed artifact fields are absent when it does not retain
-# hold-kind wizard.
+# hold-kind captain.
 # That preserves kindless rows closed before artifact-aware selection without
 # admitting answered wizard calls or explicit reportless scouts.
 # Already-selected v1 apprentice landed rows may omit kind. For those rows,
@@ -59,12 +59,12 @@ FM_LANDED_JQ_DEFS='
     scout_report
     or (.kind != "scout"
       and .kind != "wizard"
-      and .hold_kind != "wizard"
+      and .hold_kind != "captain"
       and .completion.verb == "merged"
       and (.pr_url // null) != null)
     or (.kind != "scout"
       and .kind != "wizard"
-      and .hold_kind != "wizard"
+      and .hold_kind != "captain"
       and .completion.verb == "done"
       and (.local_note // null) != null);
   def landed_record:
@@ -72,7 +72,7 @@ FM_LANDED_JQ_DEFS='
     and (landed_delivery
       or (.kind != "scout"
         and .kind != "wizard"
-        and .hold_kind != "wizard"
+        and .hold_kind != "captain"
         and (.pr_url // null) == null
         and (.report_path // null) == null
         and (.local_note // null) == null));

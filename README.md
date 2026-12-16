@@ -34,7 +34,7 @@ An agent distro is a portable directory of instructions, skills, tooling, polici
 There is no app to install: the cloned repo is the distro - `AGENTS.md`, bundled pondorb skills, and helper scripts that any terminal coding agent can follow.
 Launching a supported harness inside it for your primary session summons your familiar - and makes you the wizard.
 
-pondorb is a fantasy-themed fork of [kunchenguid/firstmate](https://github.com/kunchenguid/firstmate): the same orchestration engine, retold as a wizard's tower.
+pondorb is a fantasy-themed fork of [kunchenguid/firstmate](https://github.com/kunchenguid/firstmate): the same orchestration engine, retold as a wizard's tower and [kept in step with upstream](#keeping-the-tower-in-step-with-upstream).
 
 ### Lexicon of the tower
 
@@ -260,6 +260,21 @@ Pondorb's skills live in two separate places with different audiences:
 - [docs/documentation-audiences.md](docs/documentation-audiences.md) - documentation audiences and the machine-checked placement boundary.
 - [`AGENTS.md`](AGENTS.md) - the supervisor contract, role boundary, and routing index for conditional procedures.
 - [CONTRIBUTING.md](CONTRIBUTING.md) - how to contribute, including the dev/test commands.
+
+## Keeping the tower in step with upstream
+
+pondorb tracks [kunchenguid/firstmate](https://github.com/kunchenguid/firstmate) and retells every upstream change in its own vocabulary:
+
+```sh
+bin/fm-upstream-sync.sh            # fetch upstream, flavor it, merge it
+git push origin HEAD upstream-flavored
+```
+
+The script fetches upstream `main`, runs [`bin/fm-pondorb-flavor.py`](bin/fm-pondorb-flavor.py) over a pristine copy, and records the result on the `upstream-flavored` branch, whose commits keep upstream's own commits as parents.
+It then merges that branch into the current one.
+The merge base is the previous flavored snapshot, so only upstream's new changes arrive, already in pondorb vocabulary, and the hand-written lore (this README, the familiar's voice, the banner, the Calm barge) stays as it is.
+A conflict means upstream changed a line the lore also changed: resolve it in pondorb vocabulary, `git commit`, then push.
+Values other tools own stay as those tools expect, such as tasks-axi's `captain` hold kind and `secondmate:<id>` work homes.
 
 ## Contributing
 

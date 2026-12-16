@@ -173,13 +173,13 @@ fm_pf_slug_valid() {
 }
 
 # fm_pf_home_id_valid <home_id>: tasks-axi accepts "main" or
-# "apprentice:<stable-id>" as a work_ref home. Validate the same shape here so a
+# "secondmate:<stable-id>" as a work_ref home. Validate the same shape here so a
 # malformed source home is refused before it reaches a filename or a CLI call.
 fm_pf_home_id_valid() {
   local v=$1
   case "$v" in
     main) return 0 ;;
-    apprentice:*) fm_pf_slug_valid "${v#apprentice:}" ;;
+    secondmate:*) fm_pf_slug_valid "${v#secondmate:}" ;;
     *) return 1 ;;
   esac
 }

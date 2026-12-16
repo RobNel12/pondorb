@@ -558,7 +558,7 @@ MODEL=$(printf '%s' "$SNAP" | jq \
                                       (.reason // "wizard decision pending")),
                  question:(.question // ((.summary // .id) + ": " + (.reason // "wizard decision pending"))),owner:$m.id} ]
             + [ $m.queued[]?
-                | select($all_decisions == 1 and .hold_kind == "wizard")
+                | select($all_decisions == 1 and .hold_kind == "captain")
                 | select(.id as $id
                          | [$m.decisions_open[]?
                             | select(.source == "backlog" and .verb == "wizard-hold")
@@ -572,7 +572,7 @@ MODEL=$(printf '%s' "$SNAP" | jq \
          | . as $record
          | select(.structured and projected_deferred_hold) ]
      + [ (.apprentice_current.records // [])[] | .queued[]?
-         | select(.hold_kind == "wizard" and projected_deferred_hold) ]
+         | select(.hold_kind == "captain" and projected_deferred_hold) ]
      | length) as $decisions_marked_deferred
   | (if ($return_catchup.pending // false) then
        ((if ($return_catchup.blockers // 0) > 0 then

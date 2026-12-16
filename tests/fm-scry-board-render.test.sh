@@ -276,7 +276,7 @@ test_full_snapshot_question_reaches_the_rendered_decision() {
 ## In flight
 
 ## Queued
-- [ ] scope-call - Choose rollout scope (repo: sample) (kind: wizard) (hold: $reason) (hold-kind: wizard)
+- [ ] scope-call - Choose rollout scope (repo: sample) (kind: captain) (hold: $reason) (hold-kind: captain)
 
 ## Done
 EOF

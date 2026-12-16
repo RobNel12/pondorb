@@ -33,7 +33,7 @@ test_verify_resolves_a_hold_migrated_to_beads_notes() {
     "Delete the herald repo" --repo herald) >/dev/null 2>&1 \
     || fail "could not create the migrated hold fixture"
   (cd "$home" && BEADS_ACTOR=fixture tasks-axi hold fm-herald-github-delete \
-    --kind wizard --reason "wizard must confirm the delete") >/dev/null 2>&1 \
+    --kind captain --reason "captain must confirm the delete") >/dev/null 2>&1 \
     || fail "could not hold the migrated fixture row"
   bdrow "$beads" note fm-herald-github-delete \
     "Origin: herald-retire
@@ -72,7 +72,7 @@ case "${1:-}" in
     ;;
   hold)
     [ "${2:-}" = --help ] || exit 1
-    printf '%s\n' '  --kind wizard'
+    printf '%s\n' '  --kind captain'
     ;;
   show)
     case "${2:-}" in
@@ -82,7 +82,7 @@ case "${1:-}" in
     printf '%s\n' 'task:'
     printf '  id: %s\n' "$2"
     printf '%s\n' '  state: queued' '  held: yes' '  blocked: no' \
-      '  hold_kind: wizard' '  body: ""'
+      '  hold_kind: captain' '  body: ""'
     ;;
   *) exit 1 ;;
 esac
@@ -102,7 +102,7 @@ test_verify_resolves_a_hold_migrated_under_the_configured_prefix() {
     "Second migrated hold" --repo sample) >/dev/null 2>&1 \
     || fail "could not create the prefix-migrated fixture row"
   (cd "$home" && BEADS_ACTOR=fixture tasks-axi hold fm-other-legacy-row \
-    --kind wizard --reason "wizard must decide") >/dev/null 2>&1 \
+    --kind captain --reason "captain must decide") >/dev/null 2>&1 \
     || fail "could not hold the prefix-migrated fixture row"
   # No row in this graph carries a marker note, so the narrowed prefix guess is
   # the only resolution left for the attested legacy id.
@@ -131,7 +131,7 @@ test_marker_noted_row_wins_over_a_prefix_namesake() {
   for row in fm-dual-row fm-marked-dual-row fm-solo-row; do
     (cd "$home" && BEADS_ACTOR=fixture tasks-axi add "$row" "Wizard call $row" \
       --repo sample) >/dev/null 2>&1 || fail "could not create the fixture row $row"
-    (cd "$home" && BEADS_ACTOR=fixture tasks-axi hold "$row" --kind wizard \
+    (cd "$home" && BEADS_ACTOR=fixture tasks-axi hold "$row" --kind captain \
       --reason "wizard must decide") >/dev/null 2>&1 \
       || fail "could not hold the fixture row $row"
   done
@@ -164,7 +164,7 @@ test_complete_accepts_a_migrated_inventory_on_beads() {
     "Delete the herald repo" --repo herald) >/dev/null 2>&1 \
     || fail "could not create the migrated hold fixture"
   (cd "$home" && BEADS_ACTOR=fixture tasks-axi hold fm-herald-github-delete \
-    --kind wizard --reason "wizard must confirm the delete") >/dev/null 2>&1 \
+    --kind captain --reason "captain must confirm the delete") >/dev/null 2>&1 \
     || fail "could not hold the migrated fixture row"
   bdrow "$beads" note fm-herald-github-delete \
     "migrated from data/backlog.md id herald-retire-decision-github-delete on 2026-09-04" \
@@ -221,7 +221,7 @@ test_verify_resolves_a_pre_collapse_key_through_its_derived_marker() {
     "Migrated pre-collapse call" --repo sample) >/dev/null 2>&1 \
     || fail "could not create the derived-marker fixture row"
   (cd "$home" && BEADS_ACTOR=fixture tasks-axi hold fm-dec-call \
-    --kind wizard --reason "wizard must decide") >/dev/null 2>&1 \
+    --kind captain --reason "captain must decide") >/dev/null 2>&1 \
     || fail "could not hold the derived-marker fixture row"
   bdrow "$beads" note fm-dec-call \
     "migrated from data/backlog.md id $scout-decision-github-delete on 2026-09-04" \
@@ -284,7 +284,7 @@ case "${1:-}" in
     ;;
   hold)
     case " $* " in
-      *" --help "*) printf '%s\n' '  --kind wizard' ; exit 0 ;;
+      *" --help "*) printf '%s\n' '  --kind captain' ; exit 0 ;;
       *" --file "*)
         printf '%s\n' 'error: beads hold received a markdown file override' >&2
         exit 1
@@ -313,7 +313,7 @@ case "${1:-}" in
     printf '%s\n' 'task:'
     printf '  id: %s\n' "@ID@"
     printf '%s\n' '  state: queued' '  held: yes' '  blocked: no' \
-      '  hold_kind: wizard'
+      '  hold_kind: captain'
     if [ -f "@HOME@/last-body" ]; then
       printf '%s' '  body: '
       perl -MJSON::PP -e 'local $/; print encode_json(<STDIN>)' < "@HOME@/last-body"
@@ -375,9 +375,9 @@ test_hold_creates_a_wizard_row_when_beads_requires_due_without_custom_type() {
     --reason "wizard must decide" --repo sample >/dev/null \
     || fail "hold could not create a wizard row under due.required without types.custom"
   show=$(tasks_in "$home" show "$id") || fail "the created wizard row is missing"
-  assert_contains "$show" "hold_kind: wizard" \
+  assert_contains "$show" "hold_kind: captain" \
     "the created row is not wizard-held"
-  assert_contains "$show" "kind: wizard" \
+  assert_contains "$show" "kind: captain" \
     "the created row lost its wizard backlog kind"
   issue_type=$(bdrow "$beads" show "$id" --json \
     | jq -r 'if type == "array" then .[0].issue_type else .issue_type end')
@@ -984,7 +984,7 @@ EOF
   assert_present "$home/hold-observed-after-stamp" \
     "the tasks-axi hold boundary was not observed"
   show=$(tasks_in "$home" show sample-old-call --full)
-  assert_contains "$show" "hold_kind: wizard" "the stamped task was not wizard-held"
+  assert_contains "$show" "hold_kind: captain" "the stamped task was not wizard-held"
   assert_contains "$show" "Wizard hold set: 2026-07-14T12:00:00Z" \
     "the visible wizard hold lost its timestamp"
 
@@ -1075,11 +1075,11 @@ test_deferral_leaves_wizards_call_until_due() {
 ## In flight
 
 ## Queued
-- [ ] sample-existing-call - Decide an existing sample task (repo: sample) (kind: wizard) (since 2026-06-01)
-- [ ] sample-near-marker - Decide a deferred sample route (repo: sample) (kind: wizard) (since 2026-07-14) (hold: choose the sample route) (hold-kind: wizard)
+- [ ] sample-existing-call - Decide an existing sample task (repo: sample) (kind: captain) (since 2026-06-01)
+- [ ] sample-near-marker - Decide a deferred sample route (repo: sample) (kind: captain) (since 2026-07-14) (hold: choose the sample route) (hold-kind: captain)
   Wizard hold set: 2026-07-14T12:00:00Z
   abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij DEFERRED
-- [ ] sample-late-marker - Decide a documented sample route (repo: sample) (kind: wizard) (since 2026-07-14) (hold: choose the sample route) (hold-kind: wizard)
+- [ ] sample-late-marker - Decide a documented sample route (repo: sample) (kind: captain) (since 2026-07-14) (hold: choose the sample route) (hold-kind: captain)
   This deliberately long decision context fills the bounded display excerpt without changing the durable classification contract. Additional synthetic context keeps extending the body beyond that display boundary while remaining ordinary task prose. More synthetic context places the presentation marker after the excerpt cutoff. DEFERRED
 
 ## Done
@@ -1139,7 +1139,7 @@ EOF
       and $existing.hold_age_days == 18 and $existing.hold_bucket == "aged"
   ' >/dev/null || fail "a due deferral did not resurface or a stamped hold did not age from its hold date"
   show=$(tasks_in "$home" show sample-later-call --full)
-  assert_contains "$show" "hold_kind: wizard" "the expired deferral lost its wizard-hold annotations"
+  assert_contains "$show" "hold_kind: captain" "the expired deferral lost its wizard-hold annotations"
   printf 'Answered on the due date.\n' > "$home/due.txt"
   run_wizard "$home" answer sample-later-call --decision-file "$home/due.txt" >/dev/null \
     || fail "an expired deferral was not answerable"
@@ -2185,7 +2185,7 @@ test_legacy_identities_keep_working() {
     --title "Keep two" --reason "wizard second choice pending" --repo sample >/dev/null \
     || fail "the shim second hold failed"
   show=$(tasks_in "$home" show "$hold" --full)
-  assert_contains "$show" "hold_kind: wizard" "the shim-created row is not a plain wizard-held task"
+  assert_contains "$show" "hold_kind: captain" "the shim-created row is not a plain wizard-held task"
 
   # A pre-collapse metadata attestation records SHORT keys; verify must resolve
   # them through the legacy composed identity.
@@ -2650,9 +2650,9 @@ test_hold_reason_round_trips_awkward_characters() {
   body=$'fm-hold-v1:bm9ydGg=\n  hold_reason: "%28"\n'
   quoted_title=$(jq -cn --arg value "$title" '$value')
   quoted_legacy=$(jq -cn --arg value "$legacy" '$value')
-  tasks_in "$home" add sample-legacy-call "$title" --kind wizard --repo sample >/dev/null \
+  tasks_in "$home" add sample-legacy-call "$title" --kind captain --repo sample >/dev/null \
     || fail "could not create the legacy call"
-  tasks_in "$home" hold sample-legacy-call --reason "$legacy" --kind wizard >/dev/null \
+  tasks_in "$home" hold sample-legacy-call --reason "$legacy" --kind captain >/dev/null \
     || fail "could not hold the legacy call"
   printf '%s' "$body" > "$home/legacy-body.txt"
   tasks_in "$home" update sample-legacy-call --body-file "$home/legacy-body.txt" >/dev/null \
@@ -2662,9 +2662,9 @@ test_hold_reason_round_trips_awkward_characters() {
   for malformed in "${malformed_reasons[@]}"; do
     id="sample-malformed-$index"
     index=$((index + 1))
-    tasks_in "$home" add "$id" "Historical reason $index" --kind wizard --repo sample >/dev/null \
+    tasks_in "$home" add "$id" "Historical reason $index" --kind captain --repo sample >/dev/null \
       || fail "could not create $id"
-    tasks_in "$home" hold "$id" --reason "$malformed" --kind wizard >/dev/null \
+    tasks_in "$home" hold "$id" --reason "$malformed" --kind captain >/dev/null \
       || fail "could not store the historical literal reason"
     for verb in show view; do
       out=$(FM_HOME="$home" "$ROOT/bin/fm-tasks-axi.sh" "$verb" "$id" --full) \
@@ -2688,7 +2688,7 @@ test_hold_reason_round_trips_awkward_characters() {
     stored=$(grep "^- \[ \] $id " "$home/data/backlog.md") \
       || fail "the held row is not on one backlog line"
     assert_contains "$stored" "(hold: fm-hold-v1:" "the persisted reason has no encoding marker"
-    assert_contains "$stored" "(hold-kind: wizard)" "the reason broke the hold-kind tag"
+    assert_contains "$stored" "(hold-kind: captain)" "the reason broke the hold-kind tag"
 
     for verb in show view; do
       out=$(FM_HOME="$home" "$ROOT/bin/fm-tasks-axi.sh" "$verb" "$id") \

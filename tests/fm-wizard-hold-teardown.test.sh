@@ -54,7 +54,7 @@ test_teardown_never_closes_a_wizard_held_task() {
     "cleanup closed the wizard call with no recorded answer"
   assert_contains "$show" "state: queued" "the finished work's row still reads as worked on"
   assert_contains "$show" "held: yes" "cleanup lifted the wizard hold"
-  assert_contains "$show" "hold_kind: wizard" "cleanup dropped the wizard hold"
+  assert_contains "$show" "hold_kind: captain" "cleanup dropped the wizard hold"
   assert_contains "$show" "Deliverable of the finished work: report data/$id/report.md" \
     "the deliverable was not recorded on the still-open row"
   assert_absent "$home/state/$id.meta" "cleanup did not release the finished worker record"
@@ -103,7 +103,7 @@ test_teardown_never_closes_a_wizard_held_task() {
   assert_not_contains "$show" "state: done" \
     "discard authority closed a wizard call with no recorded answer"
   assert_contains "$show" "state: queued" "forced cleanup left the wizard call reading as worked on"
-  assert_contains "$show" "hold_kind: wizard" "forced cleanup dropped the wizard hold"
+  assert_contains "$show" "hold_kind: captain" "forced cleanup dropped the wizard hold"
 
   # Only a recorded answer closes the wizard call, and the deliverable survives it.
   printf 'Ship attachments by reference.\n' > "$home/answer.txt"
@@ -169,7 +169,7 @@ test_retained_row_artifacts_survive_wizard_answers() {
   show=$(tasks_in "$home" show "$precedence_id" --full) \
     || fail "the report precedence row disappeared"
   assert_contains "$show" "state: done" "the report precedence answer did not close its call"
-  assert_contains "$show" "hold_kind: wizard" \
+  assert_contains "$show" "hold_kind: captain" \
     "the report precedence row lost its retained-scout evidence"
 
   rejected_id=sample-rejected-merge
@@ -183,7 +183,7 @@ test_retained_row_artifacts_survive_wizard_answers() {
     >/dev/null || fail "could not record the rejected merge"
   show=$(tasks_in "$home" show "$rejected_id" --full) || fail "the rejected merge disappeared"
   assert_contains "$show" "state: done" "the rejected merge answer did not close its call"
-  assert_contains "$show" "hold_kind: wizard" "the rejected merge lost its non-release evidence"
+  assert_contains "$show" "hold_kind: captain" "the rejected merge lost its non-release evidence"
 
   rejected_local_id=sample-rejected-local
   tasks_in "$home" add "$rejected_local_id" "Decide whether to land local main" --kind ship \
@@ -197,7 +197,7 @@ test_retained_row_artifacts_survive_wizard_answers() {
   show=$(tasks_in "$home" show "$rejected_local_id" --full) \
     || fail "the rejected local merge disappeared"
   assert_contains "$show" "state: done" "the rejected local answer did not close its call"
-  assert_contains "$show" "hold_kind: wizard" \
+  assert_contains "$show" "hold_kind: captain" \
     "the rejected local merge lost its non-release evidence"
 
   report_question_id=sample-report-path-question
@@ -214,7 +214,7 @@ test_retained_row_artifacts_survive_wizard_answers() {
   show=$(tasks_in "$home" show "$report_question_id" --full) \
     || fail "the report-path question disappeared"
   assert_contains "$show" "state: done" "the report-path answer did not close its call"
-  assert_contains "$show" "hold_kind: wizard" \
+  assert_contains "$show" "hold_kind: captain" \
     "the report-path question lost its non-release evidence"
 
   approved_id=sample-approved-merge
@@ -236,7 +236,7 @@ test_retained_row_artifacts_survive_wizard_answers() {
     --decision-file "$home/approved-answer.txt" >/dev/null \
     || fail "could not release the approved merge"
   show=$(tasks_in "$home" show "$approved_id" --full) || fail "the approved merge disappeared"
-  assert_not_contains "$show" "hold_kind: wizard" "merge approval retained its wizard hold kind"
+  assert_not_contains "$show" "hold_kind: captain" "merge approval retained its wizard hold kind"
   run_teardown "$home" "$approved_id" > "$home/approved-teardown.out" \
     2> "$home/approved-teardown.err" \
     || fail "approved merge cleanup failed: $(cat "$home/approved-teardown.err")"
@@ -264,7 +264,7 @@ test_retained_row_artifacts_survive_wizard_answers() {
     --decision-file "$home/local-answer.txt" >/dev/null \
     || fail "could not release the local merge"
   show=$(tasks_in "$home" show "$local_id" --full) || fail "the released local merge disappeared"
-  assert_not_contains "$show" "hold_kind: wizard" \
+  assert_not_contains "$show" "hold_kind: captain" \
     "local merge approval retained its wizard hold kind"
   PATH="$home/fakebin:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$home" \
     FM_STATE_OVERRIDE="$home/state" "$ROOT/bin/fm-merge-local.sh" "$local_id" \
@@ -296,7 +296,7 @@ test_retained_row_artifacts_survive_wizard_answers() {
     || fail "released report cleanup failed: $(cat "$home/released-teardown.err")"
 
   answered_id=sample-artifactless-wizard-answer
-  tasks_in "$home" add "$answered_id" "Choose the artifactless route" --kind wizard \
+  tasks_in "$home" add "$answered_id" "Choose the artifactless route" --kind captain \
     --repo sample --start >/dev/null || fail "could not create the artifactless wizard call"
   run_wizard "$home" hold "$answered_id" --reason "wizard route choice pending" \
     >/dev/null || fail "could not hold the artifactless wizard call"
@@ -411,7 +411,7 @@ SH
     "a failed cleanup lost the pending record that replays the retention"
   show=$(tasks_in "$home" show "$id" --full) || fail "a failed cleanup erased the wizard call"
   assert_contains "$show" "state: in_flight" "a failed cleanup changed the row before cleanup succeeded"
-  assert_contains "$show" "hold_kind: wizard" "a failed cleanup dropped the wizard hold"
+  assert_contains "$show" "hold_kind: captain" "a failed cleanup dropped the wizard hold"
   assert_not_contains "$show" "Deliverable of the finished work" \
     "the deliverable was recorded before destructive cleanup succeeded"
 
@@ -428,7 +428,7 @@ SH
   show=$(tasks_in "$home" show "$id" --full) || fail "session start erased the wizard call"
   assert_not_contains "$show" "state: done" "session start closed the wizard call with no recorded answer"
   assert_contains "$show" "state: queued" "session start did not return the wizard call to the queue"
-  assert_contains "$show" "hold_kind: wizard" "session start dropped the wizard hold"
+  assert_contains "$show" "hold_kind: captain" "session start dropped the wizard hold"
   assert_contains "$show" "Deliverable of the finished work: report data/$id/report.md" \
     "session start did not record the finished work's deliverable"
   pass "an interrupted cleanup keeps the wizard call recoverable and session start retains it"
@@ -723,7 +723,7 @@ EOF
     || fail "the relocated wizard-held row disappeared"
   assert_not_contains "$show" "state: done" "cleanup closed the relocated wizard call"
   assert_contains "$show" "state: queued" "cleanup left the relocated wizard call reading as worked on"
-  assert_contains "$show" "hold_kind: wizard" "cleanup dropped the relocated wizard hold"
+  assert_contains "$show" "hold_kind: captain" "cleanup dropped the relocated wizard hold"
   assert_contains "$show" "Deliverable of the finished work: report records/$id/report.md" \
     "cleanup did not record the deliverable in the relocated backlog"
   assert_absent "$home/state/$id.meta" "cleanup left the relocated task record behind"
@@ -770,7 +770,7 @@ SH
     || fail "cleanup of a wizard-held Gerrit task failed: $(cat "$home/teardown.err")"
   show=$(tasks_in "$home" show "$id" --full) || fail "the wizard-held Gerrit row is gone after cleanup"
   assert_contains "$show" "state: queued" "the held Gerrit row still reads as worked on"
-  assert_contains "$show" "hold_kind: wizard" "cleanup dropped the wizard hold"
+  assert_contains "$show" "hold_kind: captain" "cleanup dropped the wizard hold"
   assert_contains "$show" "Deliverable of the finished work: Gerrit change $gerrit_url" \
     "the Gerrit change URL was not recorded on the still-open row"
   assert_absent "$home/state/$id.backlog-close" \
@@ -1431,7 +1431,7 @@ test_released_merge_passes_the_entrypoint_and_lands() {
     --decision-file "$home/merge-answer.txt" >/dev/null \
     || fail "could not release the approved merge"
   show=$(tasks_in "$home" show "$id" --full) || fail "the released merge task disappeared"
-  assert_not_contains "$show" "hold_kind: wizard" \
+  assert_not_contains "$show" "hold_kind: captain" \
     "the approved merge remained wizard-held after its release"
   run_pr_merge "$home" "$id" "$pr" > "$home/merge.out" 2> "$home/merge.err" \
     || fail "the released merge was refused: $(cat "$home/merge.err")"
@@ -1486,7 +1486,7 @@ SH
   assert_absent "$home/state/$id.backlog-close" "read uncertainty staged a pending transition anyway"
   show=$(tasks_in "$home" show "$id" --full) || fail "the unreadable wizard-held row disappeared"
   assert_contains "$show" "state: in_flight" "read uncertainty allowed cleanup to move the row"
-  assert_contains "$show" "hold_kind: wizard" "read uncertainty dropped the wizard hold"
+  assert_contains "$show" "hold_kind: captain" "read uncertainty dropped the wizard hold"
   assert_grep "could not be read" "$home/teardown.err" "cleanup did not explain the refusal"
   assert_grep "temporary backlog read failure" "$home/teardown.err" \
     "the underlying wizard-hold read failure was hidden"
@@ -1531,7 +1531,7 @@ PM
     run_wizard "$home" hold "$id" --reason "wizard go needed" >/dev/null \
     || fail "a wizard hold failed where allow_nonref is not on by default"
   show=$(tasks_in "$home" show "$id" --full) || fail "the held row disappeared"
-  assert_contains "$show" "hold_kind: wizard" "the hold lost its wizard kind"
+  assert_contains "$show" "hold_kind: captain" "the hold lost its wizard kind"
   assert_contains "$show" "Wizard hold set:" "the hold lost its hold-set stamp"
   assert_contains "$show" "First line of the plan." "the hold lost the original body"
 
@@ -1552,7 +1552,7 @@ PM
     run_teardown "$home" "$scout" > "$home/nonref.out" 2> "$home/nonref.err" \
     || fail "cleanup of a wizard-held row failed where allow_nonref is not on by default: $(cat "$home/nonref.err")"
   show=$(tasks_in "$home" show "$scout" --full) || fail "the retained row disappeared"
-  assert_contains "$show" "hold_kind: wizard" "cleanup dropped the wizard hold"
+  assert_contains "$show" "hold_kind: captain" "cleanup dropped the wizard hold"
   assert_contains "$show" "Deliverable of the finished work: report data/$scout/report.md" \
     "cleanup lost the deliverable it could not decode a body to append to"
   assert_contains "$show" "Wizard hold set:" "cleanup lost the hold-set stamp"
@@ -1658,9 +1658,9 @@ test_complete_refuses_an_entry_held_for_another_origin() {
   assert_not_contains "$out" "no recorded origin" \
     "an entry with a recorded origin was flagged as unrecorded"
 
-  tasks_in "$home" add sample-old-call "Call held before origins were recorded" --kind wizard --repo sample >/dev/null \
+  tasks_in "$home" add sample-old-call "Call held before origins were recorded" --kind captain --repo sample >/dev/null \
     || fail "could not create the older call"
-  tasks_in "$home" hold sample-old-call --reason "wizard must decide" --kind wizard >/dev/null \
+  tasks_in "$home" hold sample-old-call --reason "captain must decide" --kind captain >/dev/null \
     || fail "could not hold the older call"
   out=$(run_wizard "$home" complete "$other" sample-old-call) \
     || fail "complete refused an older hold with no recorded origin"
@@ -1754,7 +1754,7 @@ SH
         if [ "$failure" = write ]; then
           assert_present "$home/backend-held" "the origin write preceded backend success"
           assert_grep 'held: yes' "$home/before-origin-write" "the origin write did not follow a live hold"
-          assert_grep 'hold_kind: wizard' "$home/before-origin-write" "the origin write did not follow a wizard hold"
+          assert_grep 'hold_kind: captain' "$home/before-origin-write" "the origin write did not follow a wizard hold"
           assert_present "$home/parent-before-origin-write" "the verified hold was not published before the origin write"
           until_field=''
           [ "$timing" != dated ] || until_field=' [until=2099-01-01]'
@@ -1903,7 +1903,7 @@ SH
         assert_contains "$shown" 'held: no' "the failed move created a live hold"
       fi
       if [ "$phase" = expired ]; then
-        assert_contains "$shown" 'hold_kind: wizard' "the expired fixture lost A's wizard annotations"
+        assert_contains "$shown" 'hold_kind: captain' "the expired fixture lost A's wizard annotations"
       fi
       rm "$home/fakebin/tasks-axi"
 

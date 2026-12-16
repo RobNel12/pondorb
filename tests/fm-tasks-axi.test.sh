@@ -144,7 +144,7 @@ test_wrapper_writes_through_to_home() {
     wrapper_from_code "$dir" "done" "ship-$i" >/dev/null || fail "done ship-$i failed"
   done
   wrapper_from_code "$dir" add call-1 "wizard call" >/dev/null || fail "add call-1 failed"
-  wrapper_from_code "$dir" hold call-1 --reason "awaiting the wizard" --kind wizard >/dev/null \
+  wrapper_from_code "$dir" hold call-1 --reason "awaiting the wizard" --kind captain >/dev/null \
     || fail "hold call-1 failed"
   printf 'RELATIVE-BODY-MARKER\n' > "$dir/code/body.md"
   wrapper_from_code "$dir" update call-1 --body-file body.md >/dev/null \

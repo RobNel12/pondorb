@@ -628,7 +628,7 @@ fm_send_hold_resolved_id() { # <task-id> <decision-key>
     state=$(printf '%s\n' "$show" | sed -n 's/^  state: //p' | head -1)
     hold_kind=$(printf '%s\n' "$show" | sed -n 's/^  hold_kind: //p' | head -1)
     [ "$state" != "done" ] || continue
-    [ "$hold_kind" = wizard ] || continue
+    [ "$hold_kind" = captain ] || continue
     printf '%s\n' "$id"
     return 0
   done

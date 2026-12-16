@@ -15,7 +15,7 @@
 # Usage:
 #   fm-public-followup-emit.sh (--home <owning-home> | --stage-in <work-home>) \
 #     --obligation <obligation-id> --relation <relation-id> \
-#     --source-home <main|apprentice:<id>> --work-id <task-id> \
+#     --source-home <main|secondmate:<id>> --work-id <task-id> \
 #     --generation <n> --outcome <outcome-type> \
 #     [--deliverable <key>=<value>]... [--require-deliverable <key>]... \
 #     (--outcome-text <text> | --outcome-text-file <path> | --outcome-text -)
@@ -38,7 +38,7 @@
 #   --obligation <id>      tasks-axi public-followup obligation id.
 #   --relation <id>        The relation_id this work fulfills or contributes to.
 #   --source-home <id>     This worker's stable home identity, exactly as bound:
-#                          "main" or "apprentice:<stable-id>".
+#                          "main" or "secondmate:<stable-id>".
 #   --work-id <id>         This worker's exact task id, exactly as bound.
 #   --generation <n>       The bound relation generation (integer >= 1).
 #   --outcome <type>       Typed outcome. With --home, an outcome that cannot
@@ -103,7 +103,7 @@ usage() {
   cat >&2 <<'EOF'
 usage: fm-public-followup-emit.sh (--home <owning-home> | --stage-in <work-home>)
          --obligation <id> --relation <id>
-         --source-home <main|apprentice:<id>> --work-id <id> --generation <n>
+         --source-home <main|secondmate:<id>> --work-id <id> --generation <n>
          --outcome <type> [--deliverable <key>=<value>]...
          [--require-deliverable <key>]...
          (--outcome-text <text> | --outcome-text-file <path> | --outcome-text -)
@@ -202,7 +202,7 @@ fm_pf_slug_valid "$RELATION"   || die "unsafe relation id: $RELATION"
 fm_pf_slug_valid "$WORK_ID"    || die "unsafe work id: $WORK_ID"
 fm_pf_slug_valid "$OUTCOME"    || die "unsafe outcome type: $OUTCOME"
 fm_pf_home_id_valid "$SOURCE_HOME" \
-  || die "source home must be 'main' or 'apprentice:<stable-id>', got '$SOURCE_HOME'"
+  || die "source home must be 'main' or 'secondmate:<stable-id>', got '$SOURCE_HOME'"
 case "$GENERATION" in
   ''|*[!0-9]*) die "generation must be a positive integer, got '$GENERATION'" ;;
 esac
@@ -234,7 +234,7 @@ esac
 # result silently. Refuse it here instead.
 if [ "$HOME_MODE" = staging ]; then
   case "$SOURCE_HOME" in
-    apprentice:*) STAGING_HOME_ID=${SOURCE_HOME#apprentice:} ;;
+    secondmate:*) STAGING_HOME_ID=${SOURCE_HOME#secondmate:} ;;
     *) die "--stage-in must name the apprentice pondorb home identified by --source-home" ;;
   esac
   [ -d "$HOME_DIR/state" ] && [ ! -L "$HOME_DIR/state" ] \

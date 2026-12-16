@@ -408,7 +408,7 @@ def tower_status(home=None, scope=None):
     # contains the other, because a decision can be filed before it is held.
     held_for_wizard = [
         i for i in open_items
-        if i["tags"].get("hold-kind") == "wizard"
+        if i["tags"].get("hold-kind") == "captain"
         or i["tags"].get("kind") == "wizard"
     ]
     # OPEN work only. _workers lists every state/*.meta in the home, and a task

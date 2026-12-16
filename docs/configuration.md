@@ -550,7 +550,7 @@ A home may instead select another tasks-axi adapter such as Beads through its ow
 
 ### Wizard holds on Beads
 
-Wizard-hold row creation is owned by [`bin/fm-wizard-hold.sh`](../bin/fm-wizard-hold.sh) `hold`: when no work item exists, it creates an ordinary backlog row (`--kind wizard` metadata; Beads native type `task`) and then applies the wizard hold.
+Wizard-hold row creation is owned by [`bin/fm-wizard-hold.sh`](../bin/fm-wizard-hold.sh) `hold`: when no work item exists, it creates an ordinary backlog row (`--kind captain` metadata; Beads native type `task`) and then applies the wizard hold.
 Wizard rows have no Beads due semantics, so that create path waives a Beads `due.required` setting rather than passing a synthetic `--due`; `--until` remains the optional hold deferral.
 
 Do not register a Beads `types.custom` `wizard` type for this: wizard is a hold kind, and the tower Beads `due.required` policy for ordinary work stays in the federated beads config.
@@ -3154,7 +3154,7 @@ The link lives in the current home's `state/<task-id>.meta`.
 Work routed to an apprentice has no record here, so `bin/fm-x-link.sh` refuses to link it.
 When possible, the refusal names the registered apprentice home containing the task.
 
-It also points to `bin/fm-public-followup.sh register ... --work-home apprentice:<id>`.
+It also points to `bin/fm-public-followup.sh register ... --work-home secondmate:<id>`.
 This promised-final path is the only follow-up mechanism that binds work in another home.
 `bin/fm-x-link.sh` uses the same order when recording a fresh link's context and requires `jq`.
 Its request-context lookup is best-effort.

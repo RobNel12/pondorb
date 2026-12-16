@@ -161,7 +161,7 @@ So the backlog row a finished task's cleanup is about to close is routinely the 
 
 | `open` exit | Meaning | What teardown does |
 | --- | --- | --- |
-| 0 | The row is still an open wizard call (not Done, `hold_kind: wizard`). | Retains the row, as described below. |
+| 0 | The row is still an open wizard call (not Done, `hold_kind: captain`). | Retains the row, as described below. |
 | 1 | The row is not an open wizard call. | Proceeds with its automatic close. |
 | 2 | The answer could not be established. | Treats it as a refusal before any destructive step, never as permission to close. |
 

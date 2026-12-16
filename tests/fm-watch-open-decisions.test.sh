@@ -351,9 +351,9 @@ test_wizard_hold_due_wakes_once() {
   command -v tasks-axi >/dev/null 2>&1 || { pass "skipped: tasks-axi not found"; return; }
   reset_case
   seed_hold_backlog \
-    '- [ ] due-a - Due, with comma (since 2026-11-01) (hold: pick) (hold-kind: wizard) (hold-until: 2026-11-14)' \
-    '- [ ] future-b - Future (since 2026-11-01) (hold: pick) (hold-kind: wizard) (hold-until: 2026-11-15)' \
-    '- [ ] undated-c - Undated (since 2026-11-01) (hold: pick) (hold-kind: wizard)' \
+    '- [ ] due-a - Due, with comma (since 2026-11-01) (hold: pick) (hold-kind: captain) (hold-until: 2026-11-14)' \
+    '- [ ] future-b - Future (since 2026-11-01) (hold: pick) (hold-kind: captain) (hold-until: 2026-11-15)' \
+    '- [ ] undated-c - Undated (since 2026-11-01) (hold: pick) (hold-kind: captain)' \
     '- [ ] other-d - Other kind (since 2026-11-01) (hold: wait) (hold-kind: external) (hold-until: 2026-11-10)'
   wizard_hold_due_tick 1700000000
   [ "$(count_wakes)" = 0 ] || fail "disabled flag queued a wizard-hold wake"
@@ -380,7 +380,7 @@ test_wizard_hold_done_row_stays_quiet() {
   command -v tasks-axi >/dev/null 2>&1 || { pass "skipped: tasks-axi not found"; return; }
   reset_case
   seed_hold_backlog
-  printf -- '- [x] done-e - Answered (since 2026-11-01) (hold: pick) (hold-kind: wizard) (hold-until: 2026-11-10)\n' >> "$TMP_ROOT/data/backlog.md"
+  printf -- '- [x] done-e - Answered (since 2026-11-01) (hold: pick) (hold-kind: captain) (hold-until: 2026-11-10)\n' >> "$TMP_ROOT/data/backlog.md"
   touch "$CONFIG/open-decision-reminders"
   wizard_hold_due_tick 1794614400
   [ "$(count_wakes)" = 0 ] || fail "an answered (Done) wizard hold queued a wake"
@@ -391,9 +391,9 @@ test_wizard_hold_redate_fires_again() {
   command -v tasks-axi >/dev/null 2>&1 || { pass "skipped: tasks-axi not found"; return; }
   reset_case
   touch "$CONFIG/open-decision-reminders"
-  seed_hold_backlog '- [ ] due-a - Due (since 2026-11-01) (hold: pick) (hold-kind: wizard) (hold-until: 2026-11-14)'
+  seed_hold_backlog '- [ ] due-a - Due (since 2026-11-01) (hold: pick) (hold-kind: captain) (hold-until: 2026-11-14)'
   wizard_hold_due_tick 1794614400
-  seed_hold_backlog '- [ ] due-a - Due (since 2026-11-01) (hold: pick) (hold-kind: wizard) (hold-until: 2026-12-01)'
+  seed_hold_backlog '- [ ] due-a - Due (since 2026-11-01) (hold: pick) (hold-kind: captain) (hold-until: 2026-12-01)'
   rm -f -- "$STATE/.wizard-hold-due-checked"
   wizard_hold_due_tick 1794614400
   [ "$(count_wakes)" = 1 ] || fail "a future re-date fired early"

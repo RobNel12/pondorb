@@ -47,7 +47,7 @@ mutate_record() {
 test_actor_coverage() {
   local home out
   home=$(new_home actors)
-  record "$home" own 1 open mergeable '(hold: choose scope) (hold-kind: wizard)'
+  record "$home" own 1 open mergeable '(hold: choose scope) (hold-kind: captain)'
   record "$home" repair 2 open conflicting
   record "$home" external 3 open mergeable
   record "$home" landed 4 merged mergeable
@@ -463,7 +463,7 @@ test_missing_lane_remains_missing() {
 test_partial_freshness_keeps_measured_rows() {
   local home
   home=$(new_home mixed-age)
-  record "$home" current 10 open mergeable '(hold: choose scope) (hold-kind: wizard)'
+  record "$home" current 10 open mergeable '(hold: choose scope) (hold-kind: captain)'
   record "$home" expired 11 open mergeable
   mutate_record "$home" expired '.records[0].checked_at="2026-09-15T08:00:00Z"'
   scry "$home" | jq -e '.contributions.known == 2 and .contributions.checked == 1
@@ -749,7 +749,7 @@ test_legacy_cleanup_preserves_supported_failure() {
 test_held_unsupported_forge_is_not_wizard_work() {
   local home
   home=$(new_home held-unsupported-forge)
-  printf -- '- [ ] unsupported - Filed https://gitlab.com/o/r/-/merge_requests/2 (repo: sample) (kind: ship) (hold: choose scope) (hold-kind: wizard)\n' >> "$home/data/backlog.md"
+  printf -- '- [ ] unsupported - Filed https://gitlab.com/o/r/-/merge_requests/2 (repo: sample) (kind: ship) (hold: choose scope) (hold-kind: captain)\n' >> "$home/data/backlog.md"
   scry "$home" | jq -e '.contributions.known == 1 and .contributions.checked == 0
     and .contributions.unmeasured == 1 and .contributions.counts.wizard == 0
     and .contributions.counts.tower == 0 and (.contributions.wizard | length) == 0
@@ -2126,7 +2126,7 @@ unanswered_home() { # name: delivery on a wizard hold with one unanswered inline
   local home
   home=$(new_home "$1")
   forge_home "$home"
-  sed -i.bak '/ delivery /s/$/ (hold: wait for the scope decision) (hold-kind: wizard)/' "$home/data/backlog.md" \
+  sed -i.bak '/ delivery /s/$/ (hold: wait for the scope decision) (hold-kind: captain)/' "$home/data/backlog.md" \
     && rm -f "$home/data/backlog.md.bak"
   jq -n --arg head "$HEAD_A" '[{id:31,user:{login:"maintainer"},author_association:"OWNER",
     body:"Why is this retried?",html_url:"https://github.com/o/r/pull/8#discussion_r31",

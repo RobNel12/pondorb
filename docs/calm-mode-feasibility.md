@@ -717,7 +717,7 @@ Every capture came from real Claude Code 2.1.272 TUIs under tmux at 160 by 44 ce
 An escape-preserving capture of the boat from the spike, taken before the palette was unified on 2026-09-15 and so still showing a cyan crest and a red sail half, shows the Raster's RGB quantized to 256-color escapes; the shipped mod paints Claude Code's own theme colors through the same quantization, the spinner blue of the active family for every water cell (`#93a5ff` dark, `#5769f7` light) and the Claude orange of the stock spinner (`#d77757`) for the whole boat, choosing the family from the `theme` setting's prefix at load and on every theme change, with the light set as the both-readable fallback for `auto`, custom, missing, or unreadable values, while the Pi extension keeps standard ANSI blue and yellow:
 
 ```text
-\x1b[38;5;184m◿│\x1b[38;5;167m◣\x1b[39m
+\x1b[38;5;184m◢│\x1b[38;5;167m◣\x1b[39m
 \x1b[38;5;69m▁▁▁\x1b[38;5;184m╲\x1b[38;5;69m▁▁▁\x1b[38;5;184m╱\x1b[38;5;69m▁▁▁▁▁▂▂▂\x1b[38;5;38m▃▃▄▄▄▄▄▃▃▃\x1b[38;5;69m▂▂
 ```
 

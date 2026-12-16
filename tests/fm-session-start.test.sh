@@ -2039,14 +2039,14 @@ write_long_body_backlog() {
 # Backlog
 
 ## In flight
-- [ ] compact-startup - Compact startup digest (repo: pondorb) (kind: ship) (since 2026-07-15) (hold: wizard choice pending) (hold-kind: wizard)
+- [ ] compact-startup - Compact startup digest (repo: pondorb) (kind: ship) (since 2026-07-15) (hold: wizard choice pending) (hold-kind: captain)
   OVERSIZED-BODY-LINE current startup leaks task note bodies into the session digest.
   Another long body line that should not be printed after the fix.
 
 ## Queued
 - [ ] blocked-followup - Follow compact startup blocked-by: compact-startup - waits for implementation (repo: pondorb) (kind: scout) (since 2026-07-15)
   QUEUED-BODY-LINE this is another long multiline note.
-- [ ] held-queued - Held queued work (repo: pondorb) (kind: ship) (hold: wizard choice pending) (hold-kind: wizard)
+- [ ] held-queued - Held queued work (repo: pondorb) (kind: ship) (hold: wizard choice pending) (hold-kind: captain)
 EOF
   while [ "$i" -le 25 ]; do
     printf -- '- [ ] plain-%s - Plain queued item %s (repo: pondorb) (kind: ship)\n' "$i" "$i" >> "$path"
@@ -2170,7 +2170,7 @@ EOF
   assert_contains "$out" "## In flight" "manual compact rendering omitted the in-flight section heading"
   assert_contains "$out" "- [ ] compact-startup - Compact startup digest" \
     "manual compact rendering omitted the in-flight title line"
-  assert_contains "$out" "(hold: wizard choice pending) (hold-kind: wizard)" \
+  assert_contains "$out" "(hold: wizard choice pending) (hold-kind: captain)" \
     "manual compact rendering omitted hold metadata"
   assert_contains "$out" "blocked-by: compact-startup - waits for implementation" \
     "manual compact rendering omitted blocker metadata"

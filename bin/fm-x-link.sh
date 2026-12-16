@@ -38,7 +38,7 @@
 # apprentice lives in that apprentice's home and has no meta here, so a link is
 # impossible and the public promise would be silently orphaned. When the task has
 # no local meta, this refuses with the promised-final path (bin/fm-public-followup.sh
-# register --work-home apprentice:<id>) named, and names the apprentice home the
+# register --work-home secondmate:<id>) named, and names the apprentice home the
 # task was actually found in whenever a registered LOCAL route holds it.
 #
 # Both ids are relay/pondorb slugs that compose a filename, so they are guarded
@@ -172,10 +172,10 @@ if [ ! -f "$META" ]; then
   if [ -n "$ROUTE_MATCHES" ] || [ "$ROUTE_REGISTERED" -eq 1 ]; then
     # One unambiguous match is worth naming exactly, so the pointer can be run
     # as printed instead of re-derived.
-    ROUTE_HOME_ARG='apprentice:<id>'
+    ROUTE_HOME_ARG='secondmate:<id>'
     case "$ROUTE_MATCHES" in
       ''|*' '*) ;;
-      *) ROUTE_HOME_ARG="apprentice:$ROUTE_MATCHES" ;;
+      *) ROUTE_HOME_ARG="secondmate:$ROUTE_MATCHES" ;;
     esac
     printf 'fm-x-link: bind the public promise through the promised-final path instead: bin/fm-tasks-axi.sh public-followup add + bind-work, then bin/fm-public-followup.sh register <obligation-id> --relation <relation-id> --work-home %s --work-id %s --generation <n>, and put the bin/fm-public-followup.sh brief <obligation-id> command into the routed worker instructions.\n' \
       "$ROUTE_HOME_ARG" "$ID" >&2

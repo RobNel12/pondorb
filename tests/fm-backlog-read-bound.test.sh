@@ -63,7 +63,7 @@ case "${1:-}" in
     ;;
   hold)
     [ "${2:-}" = --help ] || exit 0
-    printf '%s\n' 'usage: tasks-axi hold <id> [flags]' '  --kind wizard' '  --until <date>'
+    printf '%s\n' 'usage: tasks-axi hold <id> [flags]' '  --kind captain' '  --until <date>'
     exit 0
     ;;
   add)
@@ -306,7 +306,7 @@ case "${1:-}" in
     ;;
   hold)
     [ "${2:-}" = --help ] || exit 0
-    printf '%s\n' 'usage: tasks-axi hold <id> [flags]' '  --kind wizard' '  --until <date>'
+    printf '%s\n' 'usage: tasks-axi hold <id> [flags]' '  --kind captain' '  --until <date>'
     exit 0
     ;;
   list)

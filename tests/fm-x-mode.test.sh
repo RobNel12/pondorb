@@ -2789,7 +2789,7 @@ test_link_refuses_apprentice_routed_task_with_promised_final_pointer() {
   expect_code 1 "$rc" "apprentice-routed link exit"
   [ -z "$out" ] || fail "a refused link must print no success line (got: $out)"
   assert_grep "sm-axi" "$err" "the refusal must name the apprentice holding the task"
-  assert_grep "--work-home apprentice:sm-axi" "$err" \
+  assert_grep "--work-home secondmate:sm-axi" "$err" \
     "the refusal must name the exact promised-final binding for that apprentice"
   assert_grep "fm-public-followup.sh register" "$err" \
     "the refusal must point at the promised-final registration command"
@@ -2821,7 +2821,7 @@ test_link_missing_task_with_apprentices_points_at_promised_final() {
   assert_grep "no such task: state/unknown-k1.meta" "$err" "the concrete missing record must still be reported"
   assert_grep "fm-public-followup.sh register" "$err" \
     "an unlocatable task in a home with apprentices must be pointed at the promised-final path"
-  assert_grep "--work-home apprentice:<id>" "$err" \
+  assert_grep "--work-home secondmate:<id>" "$err" \
     "an unlocatable task must leave the apprentice id for the caller to fill in"
   pass "fm-x-link points an unlocatable task at the promised-final path when apprentices exist"
 }

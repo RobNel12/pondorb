@@ -1383,7 +1383,7 @@ public_followup_canonical_home() {
 }
 public_followup_resolve_primary_home() {
   local parent=$1 child=$2 id=$3 parent_meta registry meta_home
-  fm_pf_home_id_valid "apprentice:$id" || return 1
+  fm_pf_home_id_valid "secondmate:$id" || return 1
   parent=$(public_followup_canonical_home "$parent") || return 1
   child=$(public_followup_canonical_home "$child") || return 1
   [ "$parent" != "$child" ] || return 1
@@ -1453,8 +1453,8 @@ if [ -f "$FM_HOME/$SUB_HOME_MARKER" ]; then
       fi
     fi
     if [ "$PARENT_BINDINGS_MATCH" = 1 ] \
-      && fm_pf_home_id_valid "apprentice:$APPRENTICE_ID"; then
-      PUBLIC_FOLLOWUP_WORK_HOME="apprentice:$APPRENTICE_ID"
+      && fm_pf_home_id_valid "secondmate:$APPRENTICE_ID"; then
+      PUBLIC_FOLLOWUP_WORK_HOME="secondmate:$APPRENTICE_ID"
       if PUBLIC_FOLLOWUP_HOME=$(public_followup_resolve_primary_home \
           "$PRIMARY_HOME_CANDIDATE" "$FM_HOME" "$APPRENTICE_ID"); then
         PUBLIC_FOLLOWUP_STATE="$PUBLIC_FOLLOWUP_HOME/state"
@@ -1481,8 +1481,8 @@ if [ -f "$FM_HOME/$SUB_HOME_MARKER" ]; then
     fi
     if [ "$PUBLIC_FOLLOWUP_PARENT_RELAY_ACTIVE" = 1 ]; then
       PUBLIC_FOLLOWUP_PARENT_UNRESOLVED=1
-      if fm_pf_home_id_valid "apprentice:$APPRENTICE_ID"; then
-        PUBLIC_FOLLOWUP_WORK_HOME="apprentice:$APPRENTICE_ID"
+      if fm_pf_home_id_valid "secondmate:$APPRENTICE_ID"; then
+        PUBLIC_FOLLOWUP_WORK_HOME="secondmate:$APPRENTICE_ID"
         if PUBLIC_FOLLOWUP_HOME=$(public_followup_resolve_primary_home \
             "$PRIMARY_HOME_CANDIDATE" "$FM_HOME" "$APPRENTICE_ID"); then
           PUBLIC_FOLLOWUP_STATE="$PUBLIC_FOLLOWUP_HOME/state"
@@ -1502,7 +1502,7 @@ if [ -f "$FM_HOME/$SUB_HOME_MARKER" ]; then
     fi
   fi
 elif [ "$KIND" = apprentice ]; then
-  PUBLIC_FOLLOWUP_WORK_HOME="apprentice:$ID"
+  PUBLIC_FOLLOWUP_WORK_HOME="secondmate:$ID"
   if [ "$FORCE" != "--force" ] && fm_pf_relay_active "$FM_HOME"; then
     PUBLIC_FOLLOWUP_RELAY_ACTIVE=1
   fi
