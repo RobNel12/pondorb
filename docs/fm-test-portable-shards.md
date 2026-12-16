@@ -10,9 +10,9 @@ Balance hints come from successful Ubuntu CI samples, not from local runs.
 The concurrent isolation proof in [fm-test-isolation-proof.md](fm-test-isolation-proof.md) establishes concurrency safety, not serial CI duration.
 Local timings are not interchangeable with CI timings: platform and machine load can affect each script differently and change their relative weights.
 
-The committed table records the median successful `duration_ms` per `tests/*.test.sh` across green main CI runs [47097184207](https://github.com/kunchenguid/firstmate/actions/runs/47097184207), [47088910373](https://github.com/kunchenguid/firstmate/actions/runs/47088910373), [47083511760](https://github.com/kunchenguid/firstmate/actions/runs/47083511760), [46952505319](https://github.com/kunchenguid/firstmate/actions/runs/46952505319), [46917905059](https://github.com/kunchenguid/firstmate/actions/runs/46917905059), [46836205214](https://github.com/kunchenguid/firstmate/actions/runs/46836205214), and [46804713521](https://github.com/kunchenguid/firstmate/actions/runs/46804713521), refreshed 2026-12-03.
+The committed table records the median successful `duration_ms` per `tests/*.test.sh` across the green Pondorb CI runs [49865937550](https://github.com/RobNel12/pondorb/actions/runs/49865937550) (main), [49866259207](https://github.com/RobNel12/pondorb/actions/runs/49866259207), and [49877544017](https://github.com/RobNel12/pondorb/actions/runs/49877544017) (pull requests), refreshed 2026-12-16.
 Each script contributes one successful sample per run.
-Any entry that is not one of those medians is named in the file's own header, together with the refresh it waits for.
+The real-Herdr-gated scripts, which no portable lane runs, keep their earlier upstream medians because the packer never weighs them.
 Failed or cancelled scripts are ignored, so a timeout does not become a packing weight.
 The median is a packing weight, not an upper bound on future durations.
 A passing coverage guard does not establish a healthy job duration; refresh the table from uploaded timing artifacts when a member grows or the lane gains scripts.
@@ -21,11 +21,6 @@ The native-Windows-only `tests/fm-pi-windows-shell-invocation.test.sh` is skippe
 Measure a real Windows duration through the focused Git Bash runner rather than a portable skip.
 
 A timed-out shard may upload no artifact, so a complete green run is what keeps the slowest scripts measured in the shard that needs them most.
-
-The new `tests/fm-ask-freshness.test.sh` serial hint is provisionally 1000 ms, above the slowest of five successful local macOS arm64 `bin/fm-test-run.sh` samples (613-635 ms) on 2026-11-13, until the next CI refresh replaces it with an Ubuntu timing-artifact median.
-The 2026-12-02 `tests/fm-abacusai-harness.test.sh` serial hint of 15000 ms is provisional pending a Linux CI measurement, lowered so the suite packs into the existing 19 serial shards; local runs took about 35000 ms on Linux arm64 and up to 46979 ms on macOS arm64.
-The 2026-11-30 `tests/fm-abacusai-signals-live-e2e.test.sh` hint of 345 ms is the slowest of three skipped opt-in runs (328-345 ms) on a macOS arm64 host.
-Replace both with Ubuntu timing-artifact maxima at the next CI refresh; this is not whole-shard CI timing evidence.
 
 ## Parallel lanes
 
@@ -52,14 +47,14 @@ Membership is derived rather than enumerated, so a newly added test lands here b
 `portable-serial-<k>of<n>` splits the remainder across `n` separate CI runners.
 Each shard is still strictly serial in itself, and separate runners mean no two of these stateful scripts ever share a machine, so the split needs no concurrency isolation proof.
 
-`bin/fm-test-run.sh` owns `n` (currently 19) and refuses any lane whose `of<n>` disagrees with it.
+`bin/fm-test-run.sh` owns `n` (currently 17) and refuses any lane whose `of<n>` disagrees with it.
 `.github/workflows/ci.yml` derives the same `n` from `strategy.job-total` rather than a literal, so changing the shard count in either file without the other fails the lane loudly instead of leaving part of the required suite unrun.
 
 Assignment is longest-processing-time bin packing over the committed duration hints.
 A script with no hint gets the conservative `PORTABLE_SERIAL_DEFAULT_WEIGHT_MS` default.
 Hints only affect balance: the coverage guard keeps the partition complete and disjoint whatever they say, so a stale hint costs a slower shard rather than lost coverage.
-The packing target is 15 minutes (`serial_budget_ms=900000`).
-`--check-coverage` refuses a modeled multi-script shard above that target; an indivisible suite may occupy a shard alone when its own hint is already above 15 minutes.
+The packing target is 16 minutes (`serial_budget_ms=960000`).
+`--check-coverage` refuses a modeled multi-script shard above that target; an indivisible suite may occupy a shard alone when its own hint is already above 16 minutes.
 `bin/fm-test-run.sh --check-coverage` reports the unmeasured share as `serial_unhinted=` and refuses past `PORTABLE_SERIAL_MAX_UNHINTED_PERCENT`.
 
 `bin/fm-test-run.sh` owns the per-shard packing, so its `--check-coverage` output is the current account of lane size and coverage rather than a copied inventory.
@@ -96,10 +91,12 @@ CI requires its per-root bounds, so an unenforceable deadline or address-space l
 Its `--list-files` interface exposes partition membership; `tests/fm-lint.test.sh` verifies complete/disjoint executed roots, `--changed` source-aware analysis, definition-file upgrades, and fallback reporting.
 The workflow uploads each partition's quiet telemetry plus its per-root lifecycle sidecar to distinguish analysis cost, memory use, and host contention.
 
-The packing target is a complete green run under fifteen minutes including start delay.
-One indivisible serial suite (`tests/fm-remote-apprentice-lifecycle-e2e.test.sh`) currently measures above that target on its own; it occupies a singleton shard rather than raising the job timeout. It is one sequential fixture lifecycle, not independently invocable cases, so splitting it would re-run provision/seed/launch per file and change how the lifecycle is asserted.
+The packing target is a complete green run in about seventeen minutes including start delay.
+The largest indivisible serial suite (`tests/fm-watch-triage.test.sh`, about 15 minutes) sets the floor for any shard and occupies one alone; `tests/fm-remote-apprentice-lifecycle-e2e.test.sh` is close behind. The lifecycle suite is one sequential fixture lifecycle, not independently invocable cases, so splitting it would re-run provision/seed/launch per file and change how the lifecycle is asserted.
 Job timeouts remain hang tripwires under the policy in [Timeouts](#timeouts) below; they are not the desired healthy duration.
-The layout uses nineteen serial jobs, two parallel jobs with `--jobs 2`, four lint partitions, Herdr, herdr-core, plus short checks and macOS.
+The layout uses seventeen serial jobs, two parallel jobs with `--jobs 2`, four lint partitions, Herdr, herdr-core, plus short checks and macOS.
+The shard count is sized to the runner cap rather than to the work alone: a free-plan GitHub account runs at most 20 jobs at once, so 17 serial shards, the two parallel shards, and Herdr are the twenty long lanes that start together, and the short lint, guard, and herdr-core jobs only borrow slots for under a minute.
+More serial shards would not finish sooner; the extra shards would queue until a 15-minute lane frees its slot, roughly doubling the wall time.
 The workflow retains per-PR supersession and keeps only the newest of close main pushes' runs, without changing the compliance workflow's event semantics.
 
 ## Local entry points
