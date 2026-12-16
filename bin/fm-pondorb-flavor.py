@@ -55,8 +55,10 @@ PROTECT = [
 # `captain` wherever it reads as a value rather than prose.
 # Task kinds (`add --kind captain`, `(kind: captain)`) are free-form and stay
 # in pondorb vocabulary; only hold kinds and approvals are tasks-axi enums.
+# fm-watch.sh's due-hold awk reads the hold_kind column into a bare `kind`.
 HOLD_LINE = re.compile(
     r"hold[-_ ]?kind|HOLD_KIND|\bhold\b.*--kind captain|approved[-_]by|APPROVED_BY|hold-captain"
+    r'|kind == "captain" && until'
 )
 HOLD_VALUE = re.compile(
     r"(?:(?<=--kind )|(?<=[-_]kind: )|(?<=[-_]kind:)|(?<=[-_]kind=)|(?<=hold kind )|(?<=-by )"
@@ -79,6 +81,9 @@ ARTICLES = [
 PAIRS = [
     # whole phrases and glyphs first
     ("Captain, shipshape.", "Wizard, the wards hold."),
+    # AGENTS.md's role line gets the markdown-only worker mapping; the test
+    # that greps it is not markdown, so map the whole phrase for both.
+    ("A ship or scout worker launched by Firstmate", "A ship or scout homunculus launched by Pondorb"),
     # sorted expectations whose order changes with the new names
     ("firstmate-sessionstart-nudge,fm-branch-merge,fm-branch-process",
      "fm-branch-merge,fm-branch-process,pondorb-sessionstart-nudge"),

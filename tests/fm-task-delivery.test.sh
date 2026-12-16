@@ -1355,7 +1355,7 @@ EOF
       [ "$(cat "$proj/CLAUDE.md")" = '@AGENTS.md' ] || fail "spawn changed the project import"
     done
   done
-  role_line=$(grep -n 'A ship or scout worker launched by Pondorb into a worktree of this repository' "$ROOT/AGENTS.md" | cut -d: -f1)
+  role_line=$(grep -n 'A ship or scout homunculus launched by Pondorb into a worktree of this repository' "$ROOT/AGENTS.md" | cut -d: -f1)
   supervisor_line=$(grep -n '^You are the familiar\.$' "$ROOT/AGENTS.md" | head -1 | cut -d: -f1)
   [ -n "$role_line" ] && [ "$role_line" -lt "$supervisor_line" ] ||
     fail "Pondorb AGENTS.md does not disambiguate a launched worker before assigning the supervisor identity"
