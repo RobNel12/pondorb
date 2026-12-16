@@ -37,6 +37,11 @@ PROTECT = [
     re.compile(r"(?:kunchenguid|mremond|someone|acme)(?:/|%2F)firstmate", re.I),
     # tasks-axi public-followup work-home ids: main | secondmate:<stable-id>
     re.compile(r"secondmate(?=:[^\s:])"),
+    # tasks-axi hold kinds outside a line that names the hold: a quoted
+    # `hold --help` stub line and a `--kind captain --reason` continuation of
+    # a wrapped `tasks-axi hold` call (`add` takes no --reason).
+    re.compile(r"(?<=')\s+--kind captain(?=')"),
+    re.compile(r"(?m)^\s*--kind captain(?= --reason\b)"),
     # Pi native-adapter event bus and the native MCP server name.
     re.compile(r"firstmate(?=:native-tools\b)"),
     re.compile(r"\bpi_firstmate\b"),
@@ -49,6 +54,9 @@ PROTECT = [
     # the Herdr server owner/replacing files on a machine both may manage.
     re.compile(r"firstmate(?=:maintained-by-project\b)"),
     re.compile(r"firstmate(?=-server-(?:owner|replacing)\b)"),
+    # A Claude session title captured live in a composer's top rule; its
+    # width must still equal the closing rule's, so the name stays.
+    re.compile(r"Firstmate(?= operational input \d)"),
 ]
 
 # A line that talks about tasks-axi hold kinds or approvals keeps the value
@@ -63,12 +71,16 @@ HOLD_VALUE = re.compile(
     r"|(?<=by: )|(?<=[\"'])|(?<=hold-)|(?<== ))captain(?![\w-]| hold)"
 )
 
-# Phrases whose article would break once the noun changes, rewritten before
-# the article pass so producers and the tests that assert them stay in step.
+# Phrases whose article or layout would break once the noun changes, rewritten
+# before the article pass so producers and the tests that assert them stay in step.
 PHRASES = [
     (re.compile(r"verified to run a (\$KIND|secondmate) task\b"), r"verified to run \1 tasks"),
     # session start "takes the helm" -> gazes into the orb
     (re.compile(r"\bhelm\b"), "orb"),
+    # A terminal-box fixture row (`│ hello captain   │`) keeps its right border
+    # in the column of the box's top edge: composer classifiers read a row that
+    # falls short of its border as unproven rather than as a typed draft.
+    (re.compile(r"(│(?:(?!\\n)[^│\n])*)\bcaptain\b((?:(?!\\n)[^│\n])* )│"), r"\1wizard\2 │"),
 ]
 
 ARTICLES = [

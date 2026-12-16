@@ -33,7 +33,7 @@ test_verify_resolves_a_hold_migrated_to_beads_notes() {
     "Delete the herald repo" --repo herald) >/dev/null 2>&1 \
     || fail "could not create the migrated hold fixture"
   (cd "$home" && BEADS_ACTOR=fixture tasks-axi hold fm-herald-github-delete \
-    --kind wizard --reason "wizard must confirm the delete") >/dev/null 2>&1 \
+    --kind captain --reason "wizard must confirm the delete") >/dev/null 2>&1 \
     || fail "could not hold the migrated fixture row"
   bdrow "$beads" note fm-herald-github-delete \
     "Origin: herald-retire
@@ -72,7 +72,7 @@ case "${1:-}" in
     ;;
   hold)
     [ "${2:-}" = --help ] || exit 1
-    printf '%s\n' '  --kind wizard'
+    printf '%s\n' '  --kind captain'
     ;;
   show)
     case "${2:-}" in
@@ -102,7 +102,7 @@ test_verify_resolves_a_hold_migrated_under_the_configured_prefix() {
     "Second migrated hold" --repo sample) >/dev/null 2>&1 \
     || fail "could not create the prefix-migrated fixture row"
   (cd "$home" && BEADS_ACTOR=fixture tasks-axi hold fm-other-legacy-row \
-    --kind wizard --reason "wizard must decide") >/dev/null 2>&1 \
+    --kind captain --reason "wizard must decide") >/dev/null 2>&1 \
     || fail "could not hold the prefix-migrated fixture row"
   # No row in this graph carries a marker note, so the narrowed prefix guess is
   # the only resolution left for the attested legacy id.
@@ -164,7 +164,7 @@ test_complete_accepts_a_migrated_inventory_on_beads() {
     "Delete the herald repo" --repo herald) >/dev/null 2>&1 \
     || fail "could not create the migrated hold fixture"
   (cd "$home" && BEADS_ACTOR=fixture tasks-axi hold fm-herald-github-delete \
-    --kind wizard --reason "wizard must confirm the delete") >/dev/null 2>&1 \
+    --kind captain --reason "wizard must confirm the delete") >/dev/null 2>&1 \
     || fail "could not hold the migrated fixture row"
   bdrow "$beads" note fm-herald-github-delete \
     "migrated from data/backlog.md id herald-retire-decision-github-delete on 2026-09-04" \
@@ -221,7 +221,7 @@ test_verify_resolves_a_pre_collapse_key_through_its_derived_marker() {
     "Migrated pre-collapse call" --repo sample) >/dev/null 2>&1 \
     || fail "could not create the derived-marker fixture row"
   (cd "$home" && BEADS_ACTOR=fixture tasks-axi hold fm-dec-call \
-    --kind wizard --reason "wizard must decide") >/dev/null 2>&1 \
+    --kind captain --reason "wizard must decide") >/dev/null 2>&1 \
     || fail "could not hold the derived-marker fixture row"
   bdrow "$beads" note fm-dec-call \
     "migrated from data/backlog.md id $scout-decision-github-delete on 2026-09-04" \
@@ -284,7 +284,7 @@ case "${1:-}" in
     ;;
   hold)
     case " $* " in
-      *" --help "*) printf '%s\n' '  --kind wizard' ; exit 0 ;;
+      *" --help "*) printf '%s\n' '  --kind captain' ; exit 0 ;;
       *" --file "*)
         printf '%s\n' 'error: beads hold received a markdown file override' >&2
         exit 1
