@@ -1,15 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
   <title id="title">pondorb</title>
-  <desc id="desc">A wizard's tower at night beside a still pond; a glowing scrying orb hovers over the water while small homunculi carry lanterns along the shore.</desc>
+  <desc id="desc">Inside a wizard's tower study at night: a glowing scrying orb rests on a brass stand atop the wizard's desk, ready to be pondered, while small homunculi with lanterns gather around it among books and candles beneath arched windows full of stars.</desc>
   <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#0b0820"/>
-      <stop offset="0.55" stop-color="#1c1240"/>
-      <stop offset="1" stop-color="#2b1a55"/>
+      <stop offset="0.6" stop-color="#1a1138"/>
+      <stop offset="1" stop-color="#24174a"/>
     </linearGradient>
-    <linearGradient id="pond" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#160f33"/>
-      <stop offset="1" stop-color="#07051a"/>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#05040f"/>
+      <stop offset="1" stop-color="#1c1240"/>
+    </linearGradient>
+    <linearGradient id="desk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a1a3e"/>
+      <stop offset="1" stop-color="#0d0818"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7a5a24"/>
+      <stop offset="0.5" stop-color="#e0b866"/>
+      <stop offset="1" stop-color="#6b4c1c"/>
     </linearGradient>
     <radialGradient id="orb" cx="0.4" cy="0.35" r="0.7">
       <stop offset="0" stop-color="#f4f0ff"/>
@@ -18,103 +27,106 @@
       <stop offset="1" stop-color="#2e1670"/>
     </radialGradient>
     <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#b9a4ff" stop-opacity="0.55"/>
+      <stop offset="0" stop-color="#b9a4ff" stop-opacity="0.5"/>
       <stop offset="1" stop-color="#b9a4ff" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="lantern" cx="0.5" cy="0.5" r="0.5">
       <stop offset="0" stop-color="#ffd27a" stop-opacity="0.9"/>
       <stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="reflect" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#b9a4ff" stop-opacity="0.45"/>
+    <radialGradient id="pool" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#b9a4ff" stop-opacity="0.35"/>
       <stop offset="1" stop-color="#b9a4ff" stop-opacity="0"/>
-    </linearGradient>
+    </radialGradient>
   </defs>
 
-  <rect width="1200" height="420" fill="url(#sky)"/>
+  <!-- stone wall of the tower study -->
+  <rect width="1200" height="420" fill="url(#wall)"/>
+  <g stroke="#2c2056" stroke-width="1.5" fill="none" opacity="0.55">
+    <path d="M0 60 H1200 M0 130 H1200 M0 200 H1200 M0 270 H1200"/>
+    <path d="M90 0 V60 M300 0 V60 M520 0 V60 M760 0 V60 M980 0 V60"/>
+    <path d="M30 60 V130 M410 60 V130 M640 60 V130 M860 60 V130 M1140 60 V130"/>
+    <path d="M90 130 V200 M330 130 V200 M500 130 V200 M720 130 V200 M1080 130 V200"/>
+    <path d="M40 200 V270 M260 200 V270 M440 200 V270 M800 200 V270 M1010 200 V270"/>
+  </g>
 
-  <!-- stars -->
+  <!-- arched window, left: stars -->
+  <path d="M90 300 V150 A70 70 0 0 1 230 150 V300z" fill="url(#night)" stroke="#3b2a78" stroke-width="6"/>
+  <path d="M160 82 V300 M90 200 H230" stroke="#3b2a78" stroke-width="4"/>
   <g fill="#e8e2ff">
-    <circle cx="60" cy="40" r="1.4"/><circle cx="140" cy="90" r="1"/><circle cx="230" cy="30" r="1.6"/>
-    <circle cx="310" cy="120" r="1"/><circle cx="390" cy="55" r="1.3"/><circle cx="470" cy="25" r="1"/>
-    <circle cx="530" cy="95" r="1.2"/><circle cx="690" cy="40" r="1"/><circle cx="760" cy="110" r="1.4"/>
-    <circle cx="840" cy="30" r="1"/><circle cx="900" cy="80" r="1.6"/><circle cx="1000" cy="45" r="1.1"/>
-    <circle cx="1080" cy="100" r="1"/><circle cx="1150" cy="35" r="1.5"/><circle cx="20" cy="150" r="1"/>
-    <circle cx="1180" cy="160" r="1"/><circle cx="620" cy="140" r="0.9"/><circle cx="180" cy="170" r="0.9"/>
+    <circle cx="122" cy="130" r="1.6"/><circle cx="196" cy="118" r="1.3"/><circle cx="138" cy="176" r="1.2"/>
+    <circle cx="205" cy="170" r="1.6"/><circle cx="118" cy="240" r="1.4"/><circle cx="190" cy="252" r="1.2"/>
+    <circle cx="140" cy="280" r="1.1"/>
   </g>
-  <g fill="#fff6d6">
-    <path d="M250 70 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z"/>
-    <path d="M980 120 l2.4 6 6 2.4 -6 2.4 -2.4 6 -2.4 -6 -6 -2.4 6 -2.4z"/>
-    <path d="M880 170 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/>
-  </g>
+  <path d="M180 226 l3 -9 3 9 9 3 -9 3 -3 9 -3 -9 -9 -3z" fill="#fff6d6"/>
 
-  <!-- crescent moon -->
+  <!-- arched window, right: crescent moon -->
+  <path d="M970 300 V150 A70 70 0 0 1 1110 150 V300z" fill="url(#night)" stroke="#3b2a78" stroke-width="6"/>
   <mask id="crescent">
-    <rect width="1200" height="420" fill="#fff"/>
-    <circle cx="1076" cy="70" r="30" fill="#000"/>
+    <rect x="1000" y="100" width="80" height="80" fill="#fff"/>
+    <circle cx="1052" cy="130" r="24" fill="#000"/>
   </mask>
-  <circle cx="1060" cy="80" r="34" fill="#f3ecd2" mask="url(#crescent)"/>
-
-  <!-- distant hills -->
-  <path d="M0 300 Q160 240 320 285 T640 270 T960 280 T1200 260 V330 H0z" fill="#140d30"/>
-
-  <!-- wizard tower -->
-  <g fill="#0a0718">
-    <rect x="120" y="150" width="70" height="170"/>
-    <path d="M105 155 L155 40 L205 155z"/>
-    <rect x="190" y="215" width="46" height="105"/>
-    <path d="M182 220 L213 150 L244 220z"/>
-  </g>
-  <rect x="146" y="190" width="16" height="24" rx="8" fill="#ffd27a"/>
-  <rect x="146" y="250" width="16" height="24" rx="8" fill="#ffd27a" opacity="0.75"/>
-  <rect x="206" y="245" width="12" height="18" rx="6" fill="#ffd27a" opacity="0.85"/>
-  <path d="M155 40 l2 -10 2 10z" fill="#b9a4ff"/>
-
-  <!-- pond -->
-  <path d="M0 320 H1200 V420 H0z" fill="url(#pond)"/>
-  <g stroke="#3b2a78" stroke-width="2" fill="none" opacity="0.8">
-    <path d="M420 350 q30 -6 60 0 t60 0"/>
-    <path d="M640 365 q40 -7 80 0 t80 0"/>
-    <path d="M520 390 q35 -6 70 0 t70 0"/>
-    <path d="M860 345 q30 -5 60 0"/>
-    <path d="M260 375 q30 -5 60 0"/>
+  <circle cx="1040" cy="138" r="26" fill="#f3ecd2" mask="url(#crescent)"/>
+  <path d="M1040 82 V300 M970 200 H1110" stroke="#3b2a78" stroke-width="4"/>
+  <g fill="#e8e2ff">
+    <circle cx="995" cy="222" r="1.4"/><circle cx="1088" cy="240" r="1.6"/><circle cx="1010" cy="276" r="1.2"/>
+    <circle cx="1080" cy="196" r="1.1"/>
   </g>
 
-  <!-- the orb and its reflection -->
-  <circle cx="600" cy="225" r="120" fill="url(#glow)"/>
-  <circle cx="600" cy="225" r="58" fill="url(#orb)"/>
-  <ellipse cx="582" cy="203" rx="18" ry="11" fill="#ffffff" opacity="0.55"/>
-  <ellipse cx="600" cy="352" rx="60" ry="18" fill="url(#reflect)"/>
-  <g stroke="#cbb8ff" stroke-width="1.5" fill="none" opacity="0.6">
-    <ellipse cx="600" cy="338" rx="85" ry="9"/>
-    <ellipse cx="600" cy="338" rx="125" ry="14" opacity="0.6"/>
-  </g>
+  <!-- the wizard's desk -->
+  <rect x="0" y="330" width="1200" height="90" fill="url(#desk)"/>
+  <path d="M0 330 H1200" stroke="#3d2a5c" stroke-width="3"/>
+  <ellipse cx="600" cy="334" rx="230" ry="20" fill="url(#pool)"/>
 
-  <!-- homunculi on the shore, each with a lantern -->
+  <!-- books, candle, and an open grimoire -->
   <g>
-    <g transform="translate(830 296)">
-      <circle cx="0" cy="-10" r="20" fill="url(#lantern)"/>
-      <path d="M-18 24 q0 -18 9 -22 q-6 -8 0 -14 q-6 -2 -2 -12 l8 -8 l6 9 q6 6 0 13 q8 6 6 34z" fill="#0a0718"/>
-      <circle cx="12" cy="-6" r="3.5" fill="#ffd27a"/>
+    <rect x="300" y="296" width="96" height="16" rx="2" fill="#4a1f4f"/>
+    <rect x="308" y="312" width="104" height="18" rx="2" fill="#23305e"/>
+    <rect x="296" y="280" width="84" height="16" rx="2" fill="#5b3a1a"/>
+    <path d="M304 288 H372 M316 321 H402 M310 304 H386" stroke="#e0b866" stroke-width="1.5" opacity="0.7"/>
+    <rect x="428" y="282" width="12" height="48" rx="2" fill="#e9dfc4"/>
+    <path d="M434 282 V274" stroke="#2a1a3e" stroke-width="1.5"/>
+    <circle cx="434" cy="266" r="22" fill="url(#lantern)"/>
+    <path d="M434 256 q6 8 0 16 q-6 -8 0 -16z" fill="#ffd27a"/>
+    <rect x="420" y="326" width="28" height="5" rx="2" fill="url(#brass)"/>
+  </g>
+  <g>
+    <path d="M760 326 L820 312 L880 326 L880 330 L820 318 L760 330z" fill="#e9dfc4"/>
+    <path d="M820 312 V318" stroke="#bfae8a" stroke-width="1.5"/>
+    <g stroke="#8a7a9f" stroke-width="1" opacity="0.8">
+      <path d="M772 324 L812 315 M774 327 L812 318"/>
+      <path d="M828 315 L868 324 M828 318 L866 327"/>
     </g>
-    <g transform="translate(900 300) scale(0.85)">
-      <circle cx="0" cy="-10" r="20" fill="url(#lantern)"/>
-      <path d="M-18 24 q0 -18 9 -22 q-6 -8 0 -14 q-6 -2 -2 -12 l8 -8 l6 9 q6 6 0 13 q8 6 6 34z" fill="#0a0718"/>
-      <circle cx="12" cy="-6" r="3.5" fill="#ffd27a"/>
-    </g>
-    <g transform="translate(960 304) scale(0.7)">
-      <circle cx="0" cy="-10" r="20" fill="url(#lantern)"/>
-      <path d="M-18 24 q0 -18 9 -22 q-6 -8 0 -14 q-6 -2 -2 -12 l8 -8 l6 9 q6 6 0 13 q8 6 6 34z" fill="#0a0718"/>
-      <circle cx="12" cy="-6" r="3.5" fill="#ffd27a"/>
-    </g>
-    <g transform="translate(330 300) scale(0.8)">
-      <circle cx="0" cy="-10" r="20" fill="url(#lantern)"/>
-      <path d="M-18 24 q0 -18 9 -22 q-6 -8 0 -14 q-6 -2 -2 -12 l8 -8 l6 9 q6 6 0 13 q8 6 6 34z" fill="#0a0718"/>
-      <circle cx="12" cy="-6" r="3.5" fill="#ffd27a"/>
-    </g>
+    <path d="M900 330 l10 -42 6 2 -8 40z" fill="#d9cfee"/>
+  </g>
+
+  <!-- the orb you ponder, on its brass stand -->
+  <circle cx="600" cy="226" r="128" fill="url(#glow)"/>
+  <path d="M566 330 L582 282 H618 L634 330z" fill="url(#brass)"/>
+  <path d="M556 330 H644" stroke="#e0b866" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="600" cy="282" rx="34" ry="7" fill="#b08a3e"/>
+  <circle cx="600" cy="226" r="58" fill="url(#orb)"/>
+  <ellipse cx="582" cy="204" rx="18" ry="11" fill="#ffffff" opacity="0.55"/>
+  <path d="M574 246 c10 -14 30 -14 34 -2 c3 10 -10 16 -18 10 c-6 -5 -2 -12 6 -11" stroke="#efe7ff" stroke-width="1.6" fill="none" opacity="0.45" stroke-linecap="round"/>
+  <circle cx="624" cy="236" r="2" fill="#f4f0ff" opacity="0.7"/>
+
+  <!-- homunculi gathered on the desk, pondering with lanterns -->
+  <g>
+    <circle cx="500" cy="316" r="16" fill="url(#lantern)"/>
+    <path d="M478 330 q0 -18 9 -22 a7 7 0 1 1 10 0 q9 4 9 22z" fill="#0a0718"/>
+    <circle cx="500" cy="316" r="3" fill="#ffd27a"/>
+    <circle cx="704" cy="316" r="16" fill="url(#lantern)"/>
+    <path d="M708 330 q0 -18 9 -22 a7 7 0 1 1 10 0 q9 4 9 22z" fill="#0a0718"/>
+    <circle cx="704" cy="316" r="3" fill="#ffd27a"/>
+    <circle cx="232" cy="316" r="14" fill="url(#lantern)"/>
+    <path d="M238 330 q0 -16 8 -19 a6 6 0 1 1 9 0 q8 3 8 19z" fill="#0a0718"/>
+    <circle cx="232" cy="317" r="2.6" fill="#ffd27a"/>
+    <circle cx="960" cy="316" r="14" fill="url(#lantern)"/>
+    <path d="M936 330 q0 -16 8 -19 a6 6 0 1 1 9 0 q8 3 8 19z" fill="#0a0718"/>
+    <circle cx="960" cy="317" r="2.6" fill="#ffd27a"/>
   </g>
 
   <!-- title -->
-  <text x="600" y="92" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="64" letter-spacing="10" fill="#efe7ff">pondorb</text>
-  <text x="600" y="128" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="22" fill="#b9a4ff">speak to one familiar · command a coven of homunculi</text>
+  <text x="600" y="72" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="64" letter-spacing="10" fill="#efe7ff">pondorb</text>
+  <text x="600" y="108" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="22" fill="#b9a4ff">the orb you ponder · a coven of homunculi at your command</text>
 </svg>

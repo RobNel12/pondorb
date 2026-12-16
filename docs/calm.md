@@ -38,7 +38,7 @@ While Calm is off, Pi's stock working row is left exactly as Pi renders it.
 The boat looks like this:
 
 - The water fills the usable width with low one-cell Unicode bars, all in standard ANSI blue, so the swell shows through bar height alone.
-- A three-cell `◢✦◣` wizard's hat, the star between its brims, rides as the sail centered over the five-cell `╲▁▁▁╱` hull: the wizard's barge drifting across the pond.
+- A three-cell `◢✦◣` wizard's hat, the star between its brims, rides as the sail centered over the five-cell `╲▁▁▁╱` hull: the wizard's barge drifting along the tower moat.
 - The whole barge is one standard ANSI yellow, including both hat halves, the star, and the hull.
 - The hull's zero-height interior keeps the swell continuous beneath the boat.
 - Very narrow terminals fall back to a smaller deterministic sprite.

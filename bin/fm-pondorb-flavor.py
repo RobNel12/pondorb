@@ -283,7 +283,7 @@ PAIRS = [
      "      a=$(printf '%s\\n' \"$a\" | sed -E -e 's/\"generated_epoch\": ?[0-9]+/\"generated_epoch\":0/' \\\n"
      "        -e 's/ second[m]ates=/ apprentices=/' -e 's/\"capt[a]in\":/\"wizard\":/')"),
     ("Calm seas just now - nothing underway, standing by for the captain's next orders.",
-     "The pond is still just now - nothing astir, awaiting the wizard's next command."),
+     "The orb is quiet just now - nothing astir in its depths, awaiting the wizard's next command."),
     ("persistent secondmates: second mates that", "persistent apprentices, which"),
     ("nautical first-mate persona", "arcane familiar persona"),
     ("fleet-captain", "tower-keeper"),
