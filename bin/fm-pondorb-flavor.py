@@ -20,7 +20,11 @@ snapshot; running it twice on the same tree is a no-op.
 External wire values that other tools own are protected and never renamed:
 the upstream repository slug, tasks-axi's hold kind `captain`
 (`--kind captain`, `hold-kind: captain`, `hold_kind`), its public-followup
-`--approved-by captain`, and its `secondmate:<id>` work-home ids.
+`--approved-by captain`, and its `secondmate:<id>` work-home ids; the Pi
+native-adapter channel `firstmate:native-tools` and MCP name `pi_firstmate`;
+the process-event-adapter/1 package protocol (`firstmate-extension.json`,
+`firstmate.extension-*.v1`, `FIRSTMATE_EXTENSION_*`); and markers shared with
+firstmate installs (`firstmate:maintained-by-project`, `firstmate-server-*`).
 """
 import os
 import re
@@ -33,6 +37,18 @@ PROTECT = [
     re.compile(r"(?:kunchenguid|mremond|someone|acme)/firstmate", re.I),
     # tasks-axi public-followup work-home ids: main | secondmate:<stable-id>
     re.compile(r"secondmate(?=:[^\s:])"),
+    # Pi native-adapter event bus and the native MCP server name.
+    re.compile(r"firstmate(?=:native-tools\b)"),
+    re.compile(r"\bpi_firstmate\b"),
+    # process-event-adapter/1 packages: manifest file, protocol ids, env names.
+    re.compile(r"firstmate(?=\.(?:extension|process-event-extension)-[\w-]+\.v1\b)"),
+    re.compile(r"firstmate(?=-extension\.json\b)"),
+    re.compile(r"FIRSTMATE(?=_EXTENSION_(?:ID|VERSION|STATE)\b)"),
+    re.compile(r"firstmate(?=-(?:extension-request|process-event-request|package-tree)-v1)"),
+    # Markers shared with firstmate installs: project AGENTS.md ownership and
+    # the Herdr server owner/replacing files on a machine both may manage.
+    re.compile(r"firstmate(?=:maintained-by-project\b)"),
+    re.compile(r"firstmate(?=-server-(?:owner|replacing)\b)"),
 ]
 
 # A line that talks about tasks-axi hold kinds or approvals keeps the value
@@ -45,6 +61,12 @@ HOLD_VALUE = re.compile(
     r"(?:(?<=--kind )|(?<=kind: )|(?<=kind:)|(?<=kind=)|(?<=kind )|(?<=-by )"
     r"|(?<=by: )|(?<=[\"'])|(?<=hold-)|(?<== ))captain(?![\w-]| hold)"
 )
+
+# Phrases whose article would break once the noun changes, rewritten before
+# the article pass so producers and the tests that assert them stay in step.
+PHRASES = [
+    (re.compile(r"verified to run a (\$KIND|secondmate) task\b"), r"verified to run \1 tasks"),
+]
 
 ARTICLES = [
     (re.compile(r"\b([Aa]) (?=(?:secondmate|Secondmate|second mate|second-mate|Second mate)\b)"), r"\1n "),
@@ -108,7 +130,7 @@ def core(text: str, prose: bool) -> str:
             HOLD_VALUE.sub(stash, line) if HOLD_LINE.search(line) else line
             for line in text.splitlines(keepends=True)
         )
-        for rx, rep in ARTICLES:
+        for rx, rep in PHRASES + ARTICLES:
             text = rx.sub(rep, text)
     text = PAIR_RE.sub(lambda m: PAIR_MAP[m.group(0)], text)
     return re.sub(r"\x00(\d+)\x00", lambda m: saved[int(m.group(1))], text)

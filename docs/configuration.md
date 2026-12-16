@@ -254,7 +254,7 @@ SDK-generated temporary paths in truncated Bash footers are normalized only when
 The extension uses the existing tracked-file distribution and trusted Pi project auto-discovery described in the [setup guide](../README.md).
 The supported interception surface is Pi's own session event pipeline, including RPC sessions; its tool-call, result, input, session and compaction-veto hooks must all execute.
 Other primary harnesses, homunculus interruption and tool execution in a separate native adapter are outside this extension's protection.
-An adapter's `pondorb:native-tools` registration does not forward this interception or abort contract.
+An adapter's `firstmate:native-tools` registration does not forward this interception or abort contract.
 The stop is stored as a displayed custom message, but a native app may filter that message; an abort alone does not prove that its detailed notice was shown.
 Current SDK and installed-harness evidence is recorded in [runtime backend verification](verification/runtime-backends.md#pi-repeated-read-containment).
 

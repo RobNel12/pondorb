@@ -95,7 +95,7 @@ async function handle(q){
  const reply=(result)=>emit({id:q.id,result});const thread={id:'fm-native-primary-thread',cwd:process.cwd(),turns:[],status:{type:'idle'}};
  if(q.method==='initialize')return reply({userAgent:'native-primary-smoke/1'});
  if(q.method==='model/list')return reply({data:[{id:'gpt-6-astra',model:'gpt-6-astra',displayName:'Astra',supportedReasoningEfforts:['high','ultra'].map(reasoningEffort=>({reasoningEffort,description:reasoningEffort})),defaultReasoningEffort:'high',inputModalities:['text'],isDefault:true}],nextCursor:null});
- if(q.method==='thread/start'||q.method==='thread/resume'){config=q.params.config.mcp_servers.pi_pondorb;log({kind:'thread',method:q.method});return reply({thread,model:'gpt-6-astra',modelProvider:'openai',cwd:process.cwd(),approvalPolicy:'never',sandbox:{type:'dangerFullAccess'}});}
+ if(q.method==='thread/start'||q.method==='thread/resume'){config=q.params.config.mcp_servers.pi_firstmate;log({kind:'thread',method:q.method});return reply({thread,model:'gpt-6-astra',modelProvider:'openai',cwd:process.cwd(),approvalPolicy:'never',sandbox:{type:'dangerFullAccess'}});}
  if(q.method==='turn/start'){
  const id='native-turn-'+ ++counter;const text=JSON.stringify(q.params.input);log({kind:'input',text,effort:q.params.effort});reply({turn:{id,status:'inProgress',items:[]}});emit({method:'turn/started',params:{threadId:thread.id,turn:{id,status:'inProgress',items:[]}}});
  // Yield once so the adapter has accepted the turn and opened its MCP guard.

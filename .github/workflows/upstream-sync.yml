@@ -1,0 +1,52 @@
+name: Upstream sync
+
+# Daily: flavor the newest upstream firstmate commits into pondorb vocabulary
+# with bin/fm-upstream-sync.sh and propose them as a pull request against main.
+# A merge conflict fails the run so the wizard resolves it by hand.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Flavor upstream into a pull request
+    if: ${{ github.repository == 'RobNel12/pondorb' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Flavor and merge upstream
+        id: sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch -q origin upstream-flavored:upstream-flavored
+          git switch -q -c sync/upstream
+          before=$(git rev-parse HEAD)
+          bin/fm-upstream-sync.sh
+          if [ "$(git rev-parse HEAD)" = "$before" ]; then
+            echo 'Already in step with upstream.'
+            exit 0
+          fi
+          git push -q --force origin sync/upstream
+          git push -q origin upstream-flavored
+          upstream=$(git log -1 --format=%h upstream-flavored^2)
+          if [ -z "$(gh pr list --head sync/upstream --state open --json number --jq '.[].number')" ]; then
+            gh pr create --base main --head sync/upstream \
+              --title 'sync: merge upstream firstmate, pondorb-flavored' \
+              --body "Merges upstream firstmate through ${upstream}, retold in pondorb vocabulary by bin/fm-upstream-sync.sh."
+          fi

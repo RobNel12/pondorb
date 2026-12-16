@@ -11,7 +11,7 @@
 # project AGENTS.md files, injecting it idempotently into created skeletons,
 # promoted CLAUDE.md files, and existing AGENTS.md files lacking both the exact
 # heading and the project-owned mark below (exact first line, LF or CRLF):
-# <!-- pondorb:maintained-by-project -->
+# <!-- firstmate:maintained-by-project -->
 # Projects may place this mark at the start of the file and retain equivalent
 # maintenance guidance under their own heading. It declares guidance is present, not
 # permission to remove governance. No prose equivalence is inferred.
@@ -36,7 +36,7 @@ usage() {
 
 To retain equivalent project-owned maintenance guidance without adding the
 canonical section, use this exact first line of AGENTS.md (LF or CRLF):
-<!-- pondorb:maintained-by-project -->
+<!-- firstmate:maintained-by-project -->
 The mark declares retained guidance, not permission to remove governance.
 Without the first-line mark or exact canonical heading, the helper adds the section.
 EOF
@@ -83,8 +83,8 @@ MAINT_INJECTED=0
 ensure_maintenance_section() {
   MAINT_INJECTED=0
   if grep -Fqx -e '## Maintaining this file' -e $'## Maintaining this file\r' "$AGENTS" ||
-    head -n 1 "$AGENTS" | grep -Fqx -e '<!-- pondorb:maintained-by-project -->' \
-      -e $'<!-- pondorb:maintained-by-project -->\r'; then
+    head -n 1 "$AGENTS" | grep -Fqx -e '<!-- firstmate:maintained-by-project -->' \
+      -e $'<!-- firstmate:maintained-by-project -->\r'; then
     return 0
   fi
   local eol=$'\n' sep=''

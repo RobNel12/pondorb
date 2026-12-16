@@ -1462,7 +1462,7 @@ if (render("still unacknowledged") !== "") throw new Error("a tool continuation 
 // Only the sequence-bound acknowledgement closes it.
 const nativeTools = new Map();
 const messageTypes = new Set();
-bus.emit("pondorb:native-tools", {
+bus.emit("firstmate:native-tools", {
   register: (tool) => nativeTools.set(tool.name, tool),
   allowMessageType: (type) => messageTypes.add(type),
 });

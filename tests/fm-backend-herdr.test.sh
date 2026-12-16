@@ -208,7 +208,7 @@ set -u
 n=$(( $(cat "$FM_HERDR_SLEEP_COUNT" 2>/dev/null || echo 0) + 1 ))
 echo "$n" > "$FM_HERDR_SLEEP_COUNT"
 if [ -n "${FM_HERDR_FLIP_AFTER:-}" ] && [ "$n" -eq "$FM_HERDR_FLIP_AFTER" ]; then
-  rm -f "$FM_HERDR_SESSION_DIR/pondorb-server-replacing"
+  rm -f "$FM_HERDR_SESSION_DIR/firstmate-server-replacing"
   [ "${FM_HERDR_FLIP:-}" != up ] || : > "$FM_HERDR_SERVER_MARKER"
 fi
 SH
@@ -1593,7 +1593,7 @@ test_server_ensure_starts_a_pondorb_owned_server() {
 test_server_ensure_never_starts_an_externally_managed_server() {
   local dir out status
   dir="$TMP_ROOT/server-owned-external"; mkdir -p "$dir/session"
-  printf 'systemd user unit herdr-fmtest.service\n' > "$dir/session/pondorb-server-owner"
+  printf 'systemd user unit herdr-fmtest.service\n' > "$dir/session/firstmate-server-owner"
   out=$(run_owned_server_ensure "$dir")
   status=$?
   [ "$status" -ne 0 ] || fail "server_ensure must fail when an externally managed server stays down"
@@ -1608,7 +1608,7 @@ test_server_ensure_never_starts_an_externally_managed_server() {
 test_server_ensure_uses_a_running_externally_managed_server() {
   local dir out status
   dir="$TMP_ROOT/server-owned-external-up"; mkdir -p "$dir/session"
-  printf 'systemd user unit herdr-fmtest.service\n' > "$dir/session/pondorb-server-owner"
+  printf 'systemd user unit herdr-fmtest.service\n' > "$dir/session/firstmate-server-owner"
   : > "$dir/running"
   out=$(run_owned_server_ensure "$dir")
   status=$?
@@ -1621,7 +1621,7 @@ test_server_ensure_uses_a_running_externally_managed_server() {
 test_server_ensure_waits_out_a_server_replacement() {
   local dir out status
   dir="$TMP_ROOT/server-owned-replacing"; mkdir -p "$dir/session"
-  : > "$dir/session/pondorb-server-replacing"
+  : > "$dir/session/firstmate-server-replacing"
   out=$(run_owned_server_ensure "$dir" FM_HERDR_FLIP_AFTER=3 FM_HERDR_FLIP=up)
   status=$?
   expect_code 0 $status "server_ensure should proceed once the replaced server reports running: $out"
@@ -1633,7 +1633,7 @@ test_server_ensure_waits_out_a_server_replacement() {
 test_server_ensure_holds_callers_off_a_running_server_during_a_replacement() {
   local dir out status
   dir="$TMP_ROOT/server-owned-replacing-running"; mkdir -p "$dir/session"
-  : > "$dir/session/pondorb-server-replacing"
+  : > "$dir/session/firstmate-server-replacing"
   : > "$dir/running"
   out=$(run_owned_server_ensure "$dir" FM_HERDR_FLIP_AFTER=4 FM_HERDR_FLIP=clear)
   status=$?
@@ -1646,7 +1646,7 @@ test_server_ensure_holds_callers_off_a_running_server_during_a_replacement() {
 test_server_ensure_resumes_ownership_after_a_replacement_clears() {
   local dir out status
   dir="$TMP_ROOT/server-owned-replacing-cleared"; mkdir -p "$dir/session"
-  : > "$dir/session/pondorb-server-replacing"
+  : > "$dir/session/firstmate-server-replacing"
   out=$(run_owned_server_ensure "$dir" FM_HERDR_FLIP_AFTER=2 FM_HERDR_FLIP=clear)
   status=$?
   expect_code 0 $status "server_ensure should start its own server once a replacement ends with the server down: $out"
@@ -1657,14 +1657,14 @@ test_server_ensure_resumes_ownership_after_a_replacement_clears() {
 test_server_ensure_reports_a_replacement_that_never_ends() {
   local dir out status
   dir="$TMP_ROOT/server-owned-replacing-stuck"; mkdir -p "$dir/session"
-  : > "$dir/session/pondorb-server-replacing"
+  : > "$dir/session/firstmate-server-replacing"
   : > "$dir/running"
   out=$(run_owned_server_ensure "$dir")
   status=$?
   [ "$status" -ne 0 ] || fail "server_ensure must fail when a replacement never finishes, even with the server running"
   [ ! -e "$dir/starts" ] || fail "server_ensure started a server while the replacement marker remained"
   [ "$(cat "$dir/sleep-count")" = 60 ] || fail "server_ensure should give up after its 60 bounded waits, got $(cat "$dir/sleep-count")"
-  assert_contains "$out" "is being replaced ($dir/session/pondorb-server-replacing)" "the error should name the replacement marker"
+  assert_contains "$out" "is being replaced ($dir/session/firstmate-server-replacing)" "the error should name the replacement marker"
   pass "fm_backend_herdr_server_ensure: a replacement that never ends fails naming its marker instead of starting or using a server"
 }
 

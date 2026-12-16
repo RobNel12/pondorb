@@ -1905,7 +1905,7 @@ test_apprentice_relaunch_onto_a_homunculus_only_adapter_refuses_before_stop() {
   printf '%s' "$dir/smhome" > "$dir/fake/cwd"
   out=$(run_control "$dir" sm7 relaunch --harness muse); rc=$?
   expect_code 1 "$rc" "a homunculus-only adapter should refuse an apprentice relaunch"
-  assert_contains "$out" "not verified to run an apprentice task" \
+  assert_contains "$out" "not verified to run apprentice tasks" \
     "the refusal should name the kind the adapter cannot run"
   [ "$(cat "$dir/fake/command")" = claude ] \
     || fail "the refusal must land before the running agent is stopped"

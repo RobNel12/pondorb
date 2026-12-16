@@ -1702,11 +1702,11 @@ fm_backend_herdr_projection_order_best_effort() {  # <session> <created-workspac
 # `status --json` reports whether or not the server is running
 # (docs/verification/runtime-backends.md "Session directory"), shared by every
 # Pondorb home on that session:
-#   pondorb-server-owner      persistent; first line names the owner
-#   pondorb-server-replacing  present only while the owner replaces the server
+#   firstmate-server-owner      persistent; first line names the owner
+#   firstmate-server-replacing  present only while the owner replaces the server
 # docs/herdr-backend.md "Externally managed servers" owns the operator contract.
-FM_BACKEND_HERDR_SERVER_OWNER_MARKER=pondorb-server-owner
-FM_BACKEND_HERDR_SERVER_REPLACING_MARKER=pondorb-server-replacing
+FM_BACKEND_HERDR_SERVER_OWNER_MARKER=firstmate-server-owner
+FM_BACKEND_HERDR_SERVER_REPLACING_MARKER=firstmate-server-replacing
 
 # fm_backend_herdr_server_owner_name: the owner named by <owner-marker>'s first
 # line, or a generic name when it names none.
