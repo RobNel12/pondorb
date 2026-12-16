@@ -33,7 +33,7 @@ test_verify_resolves_a_hold_migrated_to_beads_notes() {
     "Delete the herald repo" --repo herald) >/dev/null 2>&1 \
     || fail "could not create the migrated hold fixture"
   (cd "$home" && BEADS_ACTOR=fixture tasks-axi hold fm-herald-github-delete \
-    --kind captain --reason "captain must confirm the delete") >/dev/null 2>&1 \
+    --kind wizard --reason "wizard must confirm the delete") >/dev/null 2>&1 \
     || fail "could not hold the migrated fixture row"
   bdrow "$beads" note fm-herald-github-delete \
     "Origin: herald-retire
@@ -72,7 +72,7 @@ case "${1:-}" in
     ;;
   hold)
     [ "${2:-}" = --help ] || exit 1
-    printf '%s\n' '  --kind captain'
+    printf '%s\n' '  --kind wizard'
     ;;
   show)
     case "${2:-}" in
@@ -102,7 +102,7 @@ test_verify_resolves_a_hold_migrated_under_the_configured_prefix() {
     "Second migrated hold" --repo sample) >/dev/null 2>&1 \
     || fail "could not create the prefix-migrated fixture row"
   (cd "$home" && BEADS_ACTOR=fixture tasks-axi hold fm-other-legacy-row \
-    --kind captain --reason "captain must decide") >/dev/null 2>&1 \
+    --kind wizard --reason "wizard must decide") >/dev/null 2>&1 \
     || fail "could not hold the prefix-migrated fixture row"
   # No row in this graph carries a marker note, so the narrowed prefix guess is
   # the only resolution left for the attested legacy id.
@@ -164,7 +164,7 @@ test_complete_accepts_a_migrated_inventory_on_beads() {
     "Delete the herald repo" --repo herald) >/dev/null 2>&1 \
     || fail "could not create the migrated hold fixture"
   (cd "$home" && BEADS_ACTOR=fixture tasks-axi hold fm-herald-github-delete \
-    --kind captain --reason "captain must confirm the delete") >/dev/null 2>&1 \
+    --kind wizard --reason "wizard must confirm the delete") >/dev/null 2>&1 \
     || fail "could not hold the migrated fixture row"
   bdrow "$beads" note fm-herald-github-delete \
     "migrated from data/backlog.md id herald-retire-decision-github-delete on 2026-09-04" \
@@ -221,7 +221,7 @@ test_verify_resolves_a_pre_collapse_key_through_its_derived_marker() {
     "Migrated pre-collapse call" --repo sample) >/dev/null 2>&1 \
     || fail "could not create the derived-marker fixture row"
   (cd "$home" && BEADS_ACTOR=fixture tasks-axi hold fm-dec-call \
-    --kind captain --reason "captain must decide") >/dev/null 2>&1 \
+    --kind wizard --reason "wizard must decide") >/dev/null 2>&1 \
     || fail "could not hold the derived-marker fixture row"
   bdrow "$beads" note fm-dec-call \
     "migrated from data/backlog.md id $scout-decision-github-delete on 2026-09-04" \
@@ -284,7 +284,7 @@ case "${1:-}" in
     ;;
   hold)
     case " $* " in
-      *" --help "*) printf '%s\n' '  --kind captain' ; exit 0 ;;
+      *" --help "*) printf '%s\n' '  --kind wizard' ; exit 0 ;;
       *" --file "*)
         printf '%s\n' 'error: beads hold received a markdown file override' >&2
         exit 1
@@ -377,7 +377,7 @@ test_hold_creates_a_wizard_row_when_beads_requires_due_without_custom_type() {
   show=$(tasks_in "$home" show "$id") || fail "the created wizard row is missing"
   assert_contains "$show" "hold_kind: captain" \
     "the created row is not wizard-held"
-  assert_contains "$show" "kind: captain" \
+  assert_contains "$show" "kind: wizard" \
     "the created row lost its wizard backlog kind"
   issue_type=$(bdrow "$beads" show "$id" --json \
     | jq -r 'if type == "array" then .[0].issue_type else .issue_type end')
@@ -1075,11 +1075,11 @@ test_deferral_leaves_wizards_call_until_due() {
 ## In flight
 
 ## Queued
-- [ ] sample-existing-call - Decide an existing sample task (repo: sample) (kind: captain) (since 2026-06-01)
-- [ ] sample-near-marker - Decide a deferred sample route (repo: sample) (kind: captain) (since 2026-07-14) (hold: choose the sample route) (hold-kind: captain)
+- [ ] sample-existing-call - Decide an existing sample task (repo: sample) (kind: wizard) (since 2026-06-01)
+- [ ] sample-near-marker - Decide a deferred sample route (repo: sample) (kind: wizard) (since 2026-07-14) (hold: choose the sample route) (hold-kind: captain)
   Wizard hold set: 2026-07-14T12:00:00Z
   abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij DEFERRED
-- [ ] sample-late-marker - Decide a documented sample route (repo: sample) (kind: captain) (since 2026-07-14) (hold: choose the sample route) (hold-kind: captain)
+- [ ] sample-late-marker - Decide a documented sample route (repo: sample) (kind: wizard) (since 2026-07-14) (hold: choose the sample route) (hold-kind: captain)
   This deliberately long decision context fills the bounded display excerpt without changing the durable classification contract. Additional synthetic context keeps extending the body beyond that display boundary while remaining ordinary task prose. More synthetic context places the presentation marker after the excerpt cutoff. DEFERRED
 
 ## Done
@@ -2650,7 +2650,7 @@ test_hold_reason_round_trips_awkward_characters() {
   body=$'fm-hold-v1:bm9ydGg=\n  hold_reason: "%28"\n'
   quoted_title=$(jq -cn --arg value "$title" '$value')
   quoted_legacy=$(jq -cn --arg value "$legacy" '$value')
-  tasks_in "$home" add sample-legacy-call "$title" --kind captain --repo sample >/dev/null \
+  tasks_in "$home" add sample-legacy-call "$title" --kind wizard --repo sample >/dev/null \
     || fail "could not create the legacy call"
   tasks_in "$home" hold sample-legacy-call --reason "$legacy" --kind captain >/dev/null \
     || fail "could not hold the legacy call"
@@ -2662,7 +2662,7 @@ test_hold_reason_round_trips_awkward_characters() {
   for malformed in "${malformed_reasons[@]}"; do
     id="sample-malformed-$index"
     index=$((index + 1))
-    tasks_in "$home" add "$id" "Historical reason $index" --kind captain --repo sample >/dev/null \
+    tasks_in "$home" add "$id" "Historical reason $index" --kind wizard --repo sample >/dev/null \
       || fail "could not create $id"
     tasks_in "$home" hold "$id" --reason "$malformed" --kind captain >/dev/null \
       || fail "could not store the historical literal reason"

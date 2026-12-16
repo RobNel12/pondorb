@@ -470,6 +470,10 @@
       "audience": "maintainer-architecture"
     },
     {
+      "path": "docs/plans/2026-12-16-pondorb-retheme-handoff.md",
+      "audience": "maintainer-architecture"
+    },
+    {
       "path": "docs/remote-apprentices.md",
       "audience": "operator-current"
     },

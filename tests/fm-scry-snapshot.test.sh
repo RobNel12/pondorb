@@ -179,7 +179,7 @@ EOF
 - [ ] mate - Decide subscription order (repo: pondorb) (kind: ship) (since 2026-07-11)
 
 ## Queued
-- [ ] mate-decision-race - Choose subscription order (repo: pondorb) (kind: captain) (hold: wizard choice pending) (hold-kind: captain)
+- [ ] mate-decision-race - Choose subscription order (repo: pondorb) (kind: wizard) (hold: wizard choice pending) (hold-kind: captain)
 
 ## Done
 - [x] mate-landed - Apprentice-managed fix https://github.com/kunchenguid/firstmate/pull/50 (repo: pondorb) (kind: ship) (merged 2026-07-11)
@@ -533,7 +533,7 @@ test_structured_child_decision_reaches_wizards_call() {
 - [ ] phase8 - Sample rollout Phase 8 (repo: sample) (kind: ship) (since 2026-07-13)
 
 ## Queued
-- [ ] phase8-decision-release - Choose sample release (repo: sample) (kind: captain) (hold: wizard release choice pending) (hold-kind: captain)
+- [ ] phase8-decision-release - Choose sample release (repo: sample) (kind: wizard) (hold: wizard release choice pending) (hold-kind: captain)
 
 ## Done
 - [x] phase7 - Sample rollout Phase 7 (repo: sample) (kind: ship) (done 2026-07-12)
@@ -1166,13 +1166,13 @@ test_collapsed_wizard_call_deferral_and_landed() {
 
 ## Queued
 - [ ] work-gate - Wizard-gated ship work (repo: pondorb) (kind: ship) (hold: wizard go needed) (hold-kind: captain)
-- [ ] later-call - Deferred wizard call (repo: pondorb) (kind: captain) (hold: revisit with the wizard) (hold-kind: captain) (hold-until: 2026-08-01)
-- [ ] due-call - Due wizard call (repo: pondorb) (kind: captain) (hold: overdue wizard choice) (hold-kind: captain) (hold-until: 2026-07-11)
+- [ ] later-call - Deferred wizard call (repo: pondorb) (kind: wizard) (hold: revisit with the wizard) (hold-kind: captain) (hold-until: 2026-08-01)
+- [ ] due-call - Due wizard call (repo: pondorb) (kind: wizard) (hold: overdue wizard choice) (hold-kind: captain) (hold-until: 2026-07-11)
 - [ ] parked-call - Prose-parked wizard call (repo: pondorb) (kind: ship) (hold: DEFERRED by wizard revisit later) (hold-kind: captain)
 - [ ] external-gate - Externally held work (repo: pondorb) (kind: ship) (hold: upstream release pending) (hold-kind: external)
 
 ## Done
-- [x] answered-call - Answered wizard question (repo: pondorb) (kind: captain) (done 2026-07-10) (hold: wizard choice pending) (hold-kind: captain)
+- [x] answered-call - Answered wizard question (repo: pondorb) (kind: wizard) (done 2026-07-10) (hold: wizard choice pending) (hold-kind: captain)
 - [x] shipped-work - Ordinary landed work (repo: pondorb) (kind: ship) (merged 2026-07-10)
 EOF
   fakebin=$(make_fakebin "$home")
@@ -1214,13 +1214,13 @@ test_undated_hold_phrasing_and_aging_projection() {
 ## In flight
 
 ## Queued
-- [ ] mate-parked - Remote parked call (repo: pondorb) (kind: captain) (hold: parked) (hold-kind: captain)
-- [ ] mate-blocked-parked - Remote blocked parked call blocked-by: missing-remote-blocker (repo: pondorb) (kind: captain) (hold: parked) (hold-kind: captain)
-- [ ] mate-future-parked - Remote parked call for later (repo: pondorb) (kind: captain) (hold: parked) (hold-kind: captain) (hold-until: 2026-08-01)
-- [ ] mate-due-parked - Remote parked call now due (repo: pondorb) (kind: captain) (hold: parked) (hold-kind: captain) (hold-until: 2026-07-11)
-- [ ] mate-due-not-required - Remote moot call now due (repo: pondorb) (kind: captain) (hold: choose a remote route) (hold-kind: captain) (hold-until: 2026-07-11)
+- [ ] mate-parked - Remote parked call (repo: pondorb) (kind: wizard) (hold: parked) (hold-kind: captain)
+- [ ] mate-blocked-parked - Remote blocked parked call blocked-by: missing-remote-blocker (repo: pondorb) (kind: wizard) (hold: parked) (hold-kind: captain)
+- [ ] mate-future-parked - Remote parked call for later (repo: pondorb) (kind: wizard) (hold: parked) (hold-kind: captain) (hold-until: 2026-08-01)
+- [ ] mate-due-parked - Remote parked call now due (repo: pondorb) (kind: wizard) (hold: parked) (hold-kind: captain) (hold-until: 2026-07-11)
+- [ ] mate-due-not-required - Remote moot call now due (repo: pondorb) (kind: wizard) (hold: choose a remote route) (hold-kind: captain) (hold-until: 2026-07-11)
   NOT REQUIRED - the remote decision is moot.
-- [ ] mate-aged - Remote aged call (repo: pondorb) (kind: captain) (since 2026-06-01) (hold: choose a remote route) (hold-kind: captain)
+- [ ] mate-aged - Remote aged call (repo: pondorb) (kind: wizard) (since 2026-06-01) (hold: choose a remote route) (hold-kind: captain)
   Wizard hold set: 2026-06-01T00:00:00Z
 
 ## Done
@@ -1230,28 +1230,28 @@ EOF
 
 ## Queued
 - [ ] parked-hold - Parked style call (repo: pondorb) (kind: ship) (since 2026-07-10) (hold: not urgent) (hold-kind: captain)
-- [ ] blocked-parked - Blocked parked call blocked-by: missing-blocker (repo: pondorb) (kind: captain) (hold: parked) (hold-kind: captain)
-- [ ] future-parked - Parked style call for later (repo: pondorb) (kind: captain) (hold: parked) (hold-kind: captain) (hold-until: 2026-08-01)
-- [ ] due-parked - Parked style call now due (repo: pondorb) (kind: captain) (hold: parked) (hold-kind: captain) (hold-until: 2026-07-11)
-- [ ] due-superseded - Superseded call now due (repo: pondorb) (kind: captain) (hold: SUPERSEDED) (hold-kind: captain) (hold-until: 2026-07-11)
-- [ ] aged-call - Aged genuine call (repo: pondorb) (kind: captain) (since 2026-06-01) (hold: choose a sample route) (hold-kind: captain)
+- [ ] blocked-parked - Blocked parked call blocked-by: missing-blocker (repo: pondorb) (kind: wizard) (hold: parked) (hold-kind: captain)
+- [ ] future-parked - Parked style call for later (repo: pondorb) (kind: wizard) (hold: parked) (hold-kind: captain) (hold-until: 2026-08-01)
+- [ ] due-parked - Parked style call now due (repo: pondorb) (kind: wizard) (hold: parked) (hold-kind: captain) (hold-until: 2026-07-11)
+- [ ] due-superseded - Superseded call now due (repo: pondorb) (kind: wizard) (hold: SUPERSEDED) (hold-kind: captain) (hold-until: 2026-07-11)
+- [ ] aged-call - Aged genuine call (repo: pondorb) (kind: wizard) (since 2026-06-01) (hold: choose a sample route) (hold-kind: captain)
   Wizard hold set: 2026-06-01T00:00:00Z
-- [ ] recent-call - Recent genuine call (repo: pondorb) (kind: captain) (since 2026-07-10) (hold: choose a sample route) (hold-kind: captain)
+- [ ] recent-call - Recent genuine call (repo: pondorb) (kind: wizard) (since 2026-07-10) (hold: choose a sample route) (hold-kind: captain)
   Wizard hold set: 2026-07-10T00:00:00Z
-- [ ] contextual-call - Context is not a deferral (repo: pondorb) (kind: captain) (since 2026-07-10) (hold: choose whether to pursue this queued opportunity) (hold-kind: captain)
+- [ ] contextual-call - Context is not a deferral (repo: pondorb) (kind: wizard) (since 2026-07-10) (hold: choose whether to pursue this queued opportunity) (hold-kind: captain)
   Wizard hold set: 2026-07-10T00:00:00Z
   This is not urgent context, but the wizard decision is current.
-- [ ] contextual-not-urgent - Leading context is not a deferral (repo: pondorb) (kind: captain) (since 2026-07-10) (hold: not urgent but choose the route now) (hold-kind: captain)
+- [ ] contextual-not-urgent - Leading context is not a deferral (repo: pondorb) (kind: wizard) (since 2026-07-10) (hold: not urgent but choose the route now) (hold-kind: captain)
   Wizard hold set: 2026-07-10T00:00:00Z
-- [ ] contextual-comma - Comma context is not a deferral (repo: pondorb) (kind: captain) (since 2026-07-10) (hold: not urgent, choose the launch route now) (hold-kind: captain)
+- [ ] contextual-comma - Comma context is not a deferral (repo: pondorb) (kind: wizard) (since 2026-07-10) (hold: not urgent, choose the launch route now) (hold-kind: captain)
   Wizard hold set: 2026-07-10T00:00:00Z
-- [ ] metadata-context - Metadata-like context is not a deferral (repo: pondorb) (kind: captain) (since 2026-07-10) (hold: not urgent, priority: decide P1 or P2) (hold-kind: captain)
+- [ ] metadata-context - Metadata-like context is not a deferral (repo: pondorb) (kind: wizard) (since 2026-07-10) (hold: not urgent, priority: decide P1 or P2) (hold-kind: captain)
   Wizard hold set: 2026-07-10T00:00:00Z
-- [ ] contextual-opportunity - Leading opportunity is not a deferral (repo: pondorb) (kind: captain) (since 2026-07-10) (hold: queued opportunity: choose whether to proceed) (hold-kind: captain)
+- [ ] contextual-opportunity - Leading opportunity is not a deferral (repo: pondorb) (kind: wizard) (since 2026-07-10) (hold: queued opportunity: choose whether to proceed) (hold-kind: captain)
   Wizard hold set: 2026-07-10T00:00:00Z
-- [ ] contextual-gated - Leading gate is not a deferral (repo: pondorb) (kind: captain) (since 2026-07-10) (hold: wizard-gated decision needs current approval) (hold-kind: captain)
+- [ ] contextual-gated - Leading gate is not a deferral (repo: pondorb) (kind: wizard) (since 2026-07-10) (hold: wizard-gated decision needs current approval) (hold-kind: captain)
   Wizard hold set: 2026-07-10T00:00:00Z
-- [ ] reheld-current-call - Re-held genuine call (repo: pondorb) (kind: captain) (since 2026-06-01) (hold: choose a current sample route) (hold-kind: captain)
+- [ ] reheld-current-call - Re-held genuine call (repo: pondorb) (kind: wizard) (since 2026-06-01) (hold: choose a current sample route) (hold-kind: captain)
   Wizard hold set: 2026-07-10T00:00:00Z
   Current decision prose lists route north or route south.
   Resolution recorded by fm-wizard-hold.
@@ -1351,7 +1351,7 @@ test_blocked_deferred_hold_has_concrete_disclosure() {
 ## In flight
 
 ## Queued
-- [ ] only-blocked-parked - Blocked parked call blocked-by: missing-blocker (repo: pondorb) (kind: captain) (hold: parked) (hold-kind: captain) (hold-until: 2026-07-11)
+- [ ] only-blocked-parked - Blocked parked call blocked-by: missing-blocker (repo: pondorb) (kind: wizard) (hold: parked) (hold-kind: captain) (hold-until: 2026-07-11)
 
 ## Done
 EOF
@@ -1377,11 +1377,11 @@ test_revealed_deferred_holds_show_their_deferral_reason() {
 ## In flight
 
 ## Queued
-- [ ] reveal-blocked - Blocked parked call blocked-by: missing-blocker-1234567890123456789012345678901234567890 (repo: pondorb) (kind: captain) (hold: parked) (hold-kind: captain)
-- [ ] reveal-future - 1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890 (repo: pondorb) (kind: captain) (hold: parked) (hold-kind: captain) (hold-until: 2026-12-01)
-- [ ] reveal-aged - Aged undated call (repo: pondorb) (kind: captain) (since 2026-06-01) (hold: choose a route) (hold-kind: captain)
+- [ ] reveal-blocked - Blocked parked call blocked-by: missing-blocker-1234567890123456789012345678901234567890 (repo: pondorb) (kind: wizard) (hold: parked) (hold-kind: captain)
+- [ ] reveal-future - 1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890 (repo: pondorb) (kind: wizard) (hold: parked) (hold-kind: captain) (hold-until: 2026-12-01)
+- [ ] reveal-aged - Aged undated call (repo: pondorb) (kind: wizard) (since 2026-06-01) (hold: choose a route) (hold-kind: captain)
   Wizard hold set: 2026-06-01T00:00:00Z
-- [ ] reveal-live - 123456789012345678901234567890123456789012345678901234567890 (repo: pondorb) (kind: captain) (hold: choose A) (hold-kind: captain)
+- [ ] reveal-live - 123456789012345678901234567890123456789012345678901234567890 (repo: pondorb) (kind: wizard) (hold: choose A) (hold-kind: captain)
 
 ## Done
 EOF
@@ -1506,7 +1506,7 @@ write_large_fixture() {  # <home> <count>
     mkdir -p "$home/projects/$id" "$home/data/$id"
     printf '# Report\n' > "$home/data/$id/report.md"
     printf -- '- [ ] gate-%s - Gate %s blocked-by: task-%s (repo: repo-%s) (kind: ship)\n' "$i" "$i" "$i" "$i" >> "$home/data/backlog.md"
-    printf -- '- [ ] decision-%s - Decision %s (repo: repo-%s) (kind: captain) (hold: wizard choice pending) (hold-kind: captain)\n' "$i" "$i" "$i" >> "$home/data/backlog.md"
+    printf -- '- [ ] decision-%s - Decision %s (repo: repo-%s) (kind: wizard) (hold: wizard choice pending) (hold-kind: captain)\n' "$i" "$i" "$i" >> "$home/data/backlog.md"
     fm_write_meta "$home/state/$id.meta" \
       "window=pondorb:fm-$id" \
       "worktree=$home/projects/$id" \
@@ -2313,15 +2313,15 @@ test_working_wizard_holds_keep_their_bucket_surfaces() {
   for home in "$home" "$mate"; do
     cat > "$home/data/backlog.md" <<'EOF'
 ## In flight
-- [ ] working-live - Working live call (repo: sample) (kind: captain) (hold: choose release route) (hold-kind: captain)
+- [ ] working-live - Working live call (repo: sample) (kind: wizard) (hold: choose release route) (hold-kind: captain)
   Wizard hold set: 2026-07-10T00:00:00Z
-- [ ] working-live-two - Second working live call (repo: sample) (kind: captain) (hold: choose backup route) (hold-kind: captain)
+- [ ] working-live-two - Second working live call (repo: sample) (kind: wizard) (hold: choose backup route) (hold-kind: captain)
   Wizard hold set: 2026-07-10T00:00:00Z
-- [ ] working-blocked - Working blocked call blocked-by: blocker-alpha-123456789012345678901234567890 blocked-by: blocker-beta-123456789012345678901234567890 (repo: sample) (kind: captain) (hold: choose blocked route) (hold-kind: captain)
+- [ ] working-blocked - Working blocked call blocked-by: blocker-alpha-123456789012345678901234567890 blocked-by: blocker-beta-123456789012345678901234567890 (repo: sample) (kind: wizard) (hold: choose blocked route) (hold-kind: captain)
   Wizard hold set: 2026-07-10T00:00:00Z
-- [ ] working-dated - Working dated call (repo: sample) (kind: captain) (hold: choose dated route) (hold-kind: captain) (hold-until: 2026-08-01)
+- [ ] working-dated - Working dated call (repo: sample) (kind: wizard) (hold: choose dated route) (hold-kind: captain) (hold-until: 2026-08-01)
   Wizard hold set: 2026-07-10T00:00:00Z
-- [ ] working-aged - Working aged call (repo: sample) (kind: captain) (hold: choose aged route) (hold-kind: captain)
+- [ ] working-aged - Working aged call (repo: sample) (kind: wizard) (hold: choose aged route) (hold-kind: captain)
   Wizard hold set: 2026-06-01T00:00:00Z
 
 ## Queued
@@ -2411,7 +2411,7 @@ EOF
   cat >> "$mate/data/backlog.md" <<'EOF'
 
 ## Queued
-- [ ] release-call - Choose release route (repo: sample) (kind: captain) (hold: pick route A or B) (hold-kind: captain)
+- [ ] release-call - Choose release route (repo: sample) (kind: wizard) (hold: pick route A or B) (hold-kind: captain)
 
 ## Done
 EOF
@@ -2430,7 +2430,7 @@ EOF
 ## In flight
 
 ## Queued
-- [ ] release-call - Choose release route (repo: sample) (kind: captain) (hold: pick route A or B) (hold-kind: captain)
+- [ ] release-call - Choose release route (repo: sample) (kind: wizard) (hold: pick route A or B) (hold-kind: captain)
 
 ## Done
 EOF
@@ -2525,8 +2525,8 @@ test_newest_filed_gates_are_selected_before_snapshot_bounds() {
 
 ## Queued
 - [ ] mate-eligible - Eligible remote gate (repo: sample) (kind: ship) (since 2026-07-08)
-- [ ] mate-call-one - Newer wizard call (repo: sample) (kind: captain) (hold: choose one) (hold-kind: captain) (since 2026-07-10)
-- [ ] mate-call-two - Newest wizard call (repo: sample) (kind: captain) (hold: choose two) (hold-kind: captain) (since 2026-07-11)
+- [ ] mate-call-one - Newer wizard call (repo: sample) (kind: wizard) (hold: choose one) (hold-kind: captain) (since 2026-07-10)
+- [ ] mate-call-two - Newest wizard call (repo: sample) (kind: wizard) (hold: choose two) (hold-kind: captain) (since 2026-07-11)
 
 ## Done
 EOF
@@ -2607,7 +2607,7 @@ test_gate_text_carries_the_full_gate_title_and_reason() {
 
 ## Queued
 - [ ] long-gate - $long_title (repo: pondorb) (kind: ship) (since 2026-07-10)
-- [ ] long-hold - Choose the scanner warning route blocked-by: $blockers (repo: pondorb) (kind: captain) (hold: waiting on the scanner vendor to confirm which firmware ships next quarter) (hold-kind: captain)
+- [ ] long-hold - Choose the scanner warning route blocked-by: $blockers (repo: pondorb) (kind: wizard) (hold: waiting on the scanner vendor to confirm which firmware ships next quarter) (hold-kind: captain)
 
 ## Done
 EOF
@@ -2624,7 +2624,7 @@ EOF
 ## In flight
 
 ## Queued
-- [ ] mate-long-hold - $mate_title (repo: sample) (kind: captain) (hold: $mate_reason) (hold-kind: captain) (hold-until: 2026-08-01) (since 2026-07-09)
+- [ ] mate-long-hold - $mate_title (repo: sample) (kind: wizard) (hold: $mate_reason) (hold-kind: captain) (hold-until: 2026-08-01) (since 2026-07-09)
 
 ## Done
 EOF
@@ -2712,7 +2712,7 @@ EOF
 - [ ] unreadable-child - Submit App Store build (repo: sshhip) (kind: ship)
 
 ## Queued
-- [ ] reviewer-decision - Choose reviewer remediation (repo: sshhip) (kind: captain) (hold: choose reviewer remediation A or B) (hold-kind: captain)
+- [ ] reviewer-decision - Choose reviewer remediation (repo: sshhip) (kind: wizard) (hold: choose reviewer remediation A or B) (hold-kind: captain)
 
 ## Done
 - [x] prior-release - Prior release (repo: sshhip) (kind: ship) (done 2026-07-21)
@@ -2727,7 +2727,7 @@ EOF
 
 ## Queued
 - [ ] security - Security review (repo: home-assistant) (kind: ship)
-- [ ] wizard-run - Run wizard canary blocked-by: prep blocked-by: security (repo: home-assistant) (kind: captain) (hold: wizard runs canary) (hold-kind: captain)
+- [ ] wizard-run - Run wizard canary blocked-by: prep blocked-by: security (repo: home-assistant) (kind: wizard) (hold: wizard runs canary) (hold-kind: captain)
 
 ## Done
 EOF
@@ -2869,7 +2869,7 @@ EOF
 
 ## Queued
 - [ ] security - Security review (repo: home-assistant) (kind: ship)
-- [ ] wizard-run - Run wizard canary blocked-by: prep blocked-by: security (repo: home-assistant) (kind: captain) (hold: wizard runs canary) (hold-kind: captain)
+- [ ] wizard-run - Run wizard canary blocked-by: prep blocked-by: security (repo: home-assistant) (kind: wizard) (hold: wizard runs canary) (hold-kind: captain)
 
 ## Done
 - [x] prep - Prepare canary (repo: home-assistant) (kind: ship) (done 2026-07-22)
@@ -2885,7 +2885,7 @@ EOF
 ## In flight
 
 ## Queued
-- [ ] wizard-run - Run wizard canary blocked-by: prep blocked-by: security (repo: home-assistant) (kind: captain) (hold: wizard runs canary) (hold-kind: captain)
+- [ ] wizard-run - Run wizard canary blocked-by: prep blocked-by: security (repo: home-assistant) (kind: wizard) (hold: wizard runs canary) (hold-kind: captain)
 
 ## Done
 - [x] prep - Prepare canary (repo: home-assistant) (kind: ship) (done 2026-07-22)
@@ -2935,7 +2935,7 @@ test_main_wizard_readiness_matches_apprentice_projection() {
 
 ## Queued
 - [ ] review - Security review (repo: pondorb) (kind: ship)
-- [ ] wizard-run - Run wizard canary blocked-by: prep blocked-by: review (repo: pondorb) (kind: captain) (hold: wizard runs canary) (hold-kind: captain)
+- [ ] wizard-run - Run wizard canary blocked-by: prep blocked-by: review (repo: pondorb) (kind: wizard) (hold: wizard runs canary) (hold-kind: captain)
 
 ## Done
 EOF
@@ -2962,7 +2962,7 @@ EOF
 
 ## Queued
 - [ ] review - Security review (repo: pondorb) (kind: ship)
-- [ ] wizard-run - Run wizard canary blocked-by: prep blocked-by: review (repo: pondorb) (kind: captain) (hold: wizard runs canary) (hold-kind: captain)
+- [ ] wizard-run - Run wizard canary blocked-by: prep blocked-by: review (repo: pondorb) (kind: wizard) (hold: wizard runs canary) (hold-kind: captain)
 
 ## Done
 - [x] prep - Prepare canary (repo: pondorb) (kind: ship) (done 2026-07-22)
@@ -2979,7 +2979,7 @@ EOF
 ## In flight
 
 ## Queued
-- [ ] wizard-run - Run wizard canary blocked-by: prep blocked-by: review (repo: pondorb) (kind: captain) (hold: wizard runs canary) (hold-kind: captain)
+- [ ] wizard-run - Run wizard canary blocked-by: prep blocked-by: review (repo: pondorb) (kind: wizard) (hold: wizard runs canary) (hold-kind: captain)
 
 ## Done
 - [x] prep - Prepare canary (repo: pondorb) (kind: ship) (done 2026-07-22)
@@ -3445,12 +3445,12 @@ test_full_wizard_questions_survive_local_and_apprentice_projection() {
 ## In flight
 
 ## Queued
-- [ ] full-call - $title (repo: sample) (kind: captain) (hold: $reason) (hold-kind: captain)
-- [ ] dated-call - $title (repo: sample) (kind: captain) (hold: $reason) (hold-kind: captain) (hold-until: 2026-08-01)
-- [ ] report-call - Review the proposal (repo: sample) (kind: captain) (hold: data/proposal/report.md) (hold-kind: captain)
+- [ ] full-call - $title (repo: sample) (kind: wizard) (hold: $reason) (hold-kind: captain)
+- [ ] dated-call - $title (repo: sample) (kind: wizard) (hold: $reason) (hold-kind: captain) (hold-until: 2026-08-01)
+- [ ] report-call - Review the proposal (repo: sample) (kind: wizard) (hold: data/proposal/report.md) (hold-kind: captain)
 
 ## Done
-- [x] answered-call - Answered choice (repo: sample) (kind: captain) (done 2026-07-10)
+- [x] answered-call - Answered choice (repo: sample) (kind: wizard) (done 2026-07-10)
 EOF
   done
   fakebin=$(make_fakebin "$home")

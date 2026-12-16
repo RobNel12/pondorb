@@ -30,7 +30,7 @@ It resolves non-secret `XDG_CONFIG_HOME` and `XDG_DATA_HOME` absolutely before p
 
 With neither homunculus-reachable credential, spawn refuses.
 Unauthenticated Muse otherwise waits forever at `Sign in at this page: https://auth.meta.com/oauth/device/?code=XXXX-XXXX` and `Waiting for approval…`, which resembles a wedge.
-Before escalating the refusal as a needed credential, check the [homunculus launch environment contract](../../../../../docs/configuration.md#worker-launch-environment-configlaunch-env-allowlist) for a withheld environment grant.
+Before escalating the refusal as a needed credential, check the [homunculus launch environment contract](../../../../../docs/configuration.md#homunculus-launch-environment-configlaunch-env-allowlist) for a withheld environment grant.
 
 ## Foreign personal context
 

@@ -109,7 +109,7 @@ The declared `config/supervision-host-off` opt-out follows the same primary-auth
 `config/apprentice-harness` is not inherited because it is only the primary's knob for launching apprentice agents.
 `config/pondorb-role` is inherited under the additional [resolved-role and receipt policy](../../../docs/configuration.md#pondorb-role-configpondorb-role), not as a raw copy of the primary file.
 Account pins are not inherited.
-[`Worker account pin`](../../../docs/configuration.md#worker-account-pin-configclaude-account-configpi-account) owns `config/claude-account`, `config/claude-accounts`, `config/codex-accounts`, and `config/pi-account` inheritance and backend limits; [`T3 provider instances`](../../../docs/t3code-backend.md#provider-instances-and-models) owns T3 account selection.
+[`Worker account pin`](../../../docs/configuration.md#homunculus-account-pin-configclaude-account-configpi-account) owns `config/claude-account`, `config/claude-accounts`, `config/codex-accounts`, and `config/pi-account` inheritance and backend limits; [`T3 provider instances`](../../../docs/t3code-backend.md#provider-instances-and-models) owns T3 account selection.
 [`docs/configuration.md` "Per-apprentice account pins"](../../../docs/configuration.md#per-apprentice-account-pins) owns the explicit `config/apprentice-accounts/<id>/` override and the independent homunculus pins inside each apprentice's home.
 `data/wizard-shared.md` is main-authoritative in the primary home and read-only in apprentice homes.
 Its primary file header must state that the file is main-authoritative, read-only in apprentice homes, must not be edited there, and that new wizard-preference discoveries are routed to the main pondorb through marked status or a document pointer.
@@ -142,7 +142,7 @@ The parent records that nudge before delivery, retains it after a failed send, a
 [`fm-apprentice-nudge-lib.sh`](../../../bin/fm-apprentice-nudge-lib.sh) owns the durable obligation record and compatibility behavior.
 It does not receive a pointer to a primary-local generation path that cannot exist on that host.
 Inherited harness and runtime-backend defaults must not harden `fm-spawn` to reject a deliberate runtime choice that differs from those defaults.
-The [homunculus launch environment contract](../../../docs/configuration.md#worker-launch-environment-configlaunch-env-allowlist) separately governs explicit environment grants.
+The [homunculus launch environment contract](../../../docs/configuration.md#homunculus-launch-environment-configlaunch-env-allowlist) separately governs explicit environment grants.
 For already-live apprentices, use `bin/fm-config-push.sh` to push a mid-session inherited local-material change without running the tracked-file fast-forward.
 It uses the same live-home discovery and propagation helper as bootstrap, reports each item as `pushed`, `unchanged`, `skipped`, or `error`, and follows the config-reread contract above for changed or pending generations.
 `bin/fm-home-seed.sh` refuses to copy a missing or placeholder charter.

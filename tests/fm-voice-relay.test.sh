@@ -45,7 +45,7 @@ seed_home() {
 - [ ] alpha-one - Fix the sign-in redirect (repo: alpha) (kind: ship) (priority: 0) (since 2026-08-01)
   Long note body written for someone with the whole file open, mentioning
   $NEVER_TOKEN and the rate we agreed.
-- [ ] beta-two - Decide the storage shape (repo: beta) (kind: captain) (priority: 1)
+- [ ] beta-two - Decide the storage shape (repo: beta) (kind: wizard) (priority: 1)
 - [ ] gamma-three - Migrate the $DENY_TOKEN account onto the new plan (repo: gamma) (kind: ship)
 
 ## Queued
@@ -60,7 +60,7 @@ seed_home() {
 # This line is blocked by the section rule alone, and the list of what waits on
 # the wizard is assembled with no section filter at all, so it is the one place
 # where losing that rule would put finished work into a spoken answer.
-- [ ] old-seven - Decide the $NEVER_TOKEN renewal (repo: alpha) (kind: captain)
+- [ ] old-seven - Decide the $NEVER_TOKEN renewal (repo: alpha) (kind: wizard)
 EOF
 
   fm_write_meta "$HOME_FIXTURE/state/alpha-one.meta" \
@@ -3381,14 +3381,14 @@ cat > "$LEAK_HOME/data/backlog.md" <<EOF
 # Backlog
 
 ## In flight
-- [ ] omega-nine - Renew the $TITLE_TOKEN contract (repo: omega) (kind: captain)
+- [ ] omega-nine - Renew the $TITLE_TOKEN contract (repo: omega) (kind: wizard)
 - [ ] sigma-ten - Move the account onto the new tier (repo: sigma) (kind: ship) (hold-kind: captain) (hold: waiting on the $HOLD_TOKEN owner)
 
 ## Queued
 - [ ] zeta-eight - Migrate the $QUEUED_TOKEN estate (repo: zeta) (kind: ship)
 EOF
 fm_write_meta "$LEAK_HOME/state/omega-nine.meta" \
-  kind=captain pr=https://github.com/example/omega/pull/11
+  kind=wizard pr=https://github.com/example/omega/pull/11
 fm_write_meta "$LEAK_HOME/state/sigma-ten.meta" \
   kind=ship pr=https://github.com/example/sigma/pull/12
 fm_write_meta "$LEAK_HOME/state/zeta-eight.meta" \
@@ -3812,7 +3812,7 @@ cat > "$E2E/home/data/backlog.md" <<EOF
 ## In flight
 - [ ] alpha-one - Fix the sign-in redirect (repo: alpha) (kind: ship) (priority: 0)
   A note body, which is never assembled: $NEVER_TOKEN and the rate we agreed.
-- [ ] beta-two - Decide the storage shape (repo: beta) (kind: captain)
+- [ ] beta-two - Decide the storage shape (repo: beta) (kind: wizard)
 
 ## Queued
 - [ ] delta-four - Add the retry (repo: delta) (kind: ship) (hold-kind: captain)

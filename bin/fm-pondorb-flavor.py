@@ -53,12 +53,13 @@ PROTECT = [
 
 # A line that talks about tasks-axi hold kinds or approvals keeps the value
 # `captain` wherever it reads as a value rather than prose.
+# Task kinds (`add --kind captain`, `(kind: captain)`) are free-form and stay
+# in pondorb vocabulary; only hold kinds and approvals are tasks-axi enums.
 HOLD_LINE = re.compile(
-    r"hold[-_ ]?kind|HOLD_KIND|--kind captain|approved[-_]by|APPROVED_BY|"
-    r"kind: ?captain|kind=captain|hold-captain"
+    r"hold[-_ ]?kind|HOLD_KIND|\bhold\b.*--kind captain|approved[-_]by|APPROVED_BY|hold-captain"
 )
 HOLD_VALUE = re.compile(
-    r"(?:(?<=--kind )|(?<=kind: )|(?<=kind:)|(?<=kind=)|(?<=kind )|(?<=-by )"
+    r"(?:(?<=--kind )|(?<=[-_]kind: )|(?<=[-_]kind:)|(?<=[-_]kind=)|(?<=hold kind )|(?<=-by )"
     r"|(?<=by: )|(?<=[\"'])|(?<=hold-)|(?<== ))captain(?![\w-]| hold)"
 )
 
@@ -78,6 +79,10 @@ ARTICLES = [
 PAIRS = [
     # whole phrases and glyphs first
     ("Captain, shipshape.", "Wizard, the wards hold."),
+    # sorted expectations whose order changes with the new names
+    ("firstmate-sessionstart-nudge,fm-branch-merge,fm-branch-process",
+     "fm-branch-merge,fm-branch-process,pondorb-sessionstart-nudge"),
+    ("cmux-task,scout-task,secondmate-task,ship-task", "apprentice-task,cmux-task,scout-task,ship-task"),
     ("Calm seas just now - nothing underway, standing by for the captain's next orders.",
      "The pond is still just now - nothing astir, awaiting the wizard's next command."),
     ("persistent secondmates: second mates that", "persistent apprentices, which"),
@@ -170,7 +175,7 @@ HYPHEN_WORKER = {
 HYPHEN_WORKER_RE = re.compile("|".join(map(re.escape, HYPHEN_WORKER)))
 # Link anchors follow the headings the worker mapping renamed.
 ANCHOR_RE = re.compile(r"(\]\([^)\s]*#)([^)\s]*)(\))")
-ANCHOR_WORKER_RE = re.compile(r"(?<=[#-])worker(s?)(?=-|$)")
+ANCHOR_WORKER_RE = re.compile(r"(?:(?<=-)|^)worker(s?)(?=-|$)")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 
 
