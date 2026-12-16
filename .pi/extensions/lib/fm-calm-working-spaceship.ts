@@ -1,4 +1,4 @@
-// Firstmate's Calm-only animated spaceship working presentation.
+// Pondorb's Calm-only animated spaceship working presentation.
 //
 // This module is the selectable spaceship counterpart of fm-calm-working-ship.ts and
 // follows the same contract shape the redesigned `.pi/extensions/fm-calm.ts` consumes:
@@ -10,7 +10,7 @@
 // `.pi/extensions/fm-calm.ts` owns when either presentation is installed and removed,
 // drives setWorking() from the same run-visibility signals the boat consumes so a run
 // is what puts the banner into warp, and stays the sole caller of setWorkingVisible().
-// docs/calm.md owns the captain-facing contract.
+// docs/calm.md owns the wizard-facing contract.
 //
 // Two modes and one bounded transition:
 //

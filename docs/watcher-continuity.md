@@ -1,6 +1,6 @@
 # Watcher continuity
 
-This document explains how Firstmate keeps the watcher re-armed after a wake, how wakes are ordered and acknowledged, and which tests and live evidence cover that contract.
+This document explains how Pondorb keeps the watcher re-armed after a wake, how wakes are ordered and acknowledged, and which tests and live evidence cover that contract.
 Read it when debugging a supervision gap or changing a harness's re-arm path.
 
 The watcher remains intentionally one-shot: one actionable reason closes one watcher cycle.
@@ -88,11 +88,11 @@ It re-arms by parking that awaited hook on `bin/fm-watch-arm.sh` and returning a
 
 Claude's `.claude/settings.json` Stop/StopFailure `asyncRewake` hook (`bin/fm-claude-stop-autoarm.sh`) owns routine tokenless re-arm.
 Do not run the hook as a manual arm from a tool turn: a short-lived tool process cannot own its park; its header and help own the invocation contract.
-The hook fires on every Stop and StopFailure, covering API-error turn ends that skip Stop entirely, except when `FM_TASK_ID` marks the pane a task worker.
+The hook fires on every Stop and StopFailure, covering API-error turn ends that skip Stop entirely, except when `FM_TASK_ID` marks the pane a task homunculus.
 On either event, an eligible primary with supervision need admits one home-scoped owner, which foregrounds `bin/fm-watch-arm.sh` inside the hook-owned process tree.
 If a session exits mid-cycle and leaves an orphaned auto-arm hook, the replacement session's first eligible Stop or StopFailure supersedes its claim, attaches to the running watcher through `bin/fm-watch-arm.sh`, and delivers the cycle's close.
 [`turnend-guard.md`](turnend-guard.md#auto-arm-generation-claim) owns the open-claim definition.
-While supervision is still needed, or the [supervision host](supervision-host.md#captain-outcomes) hands back captain outcomes, and away mode remains inactive, an actionable close wakes the idle session through exit 2.
+While supervision is still needed, or the [supervision host](supervision-host.md#wizard-outcomes) hands back wizard outcomes, and away mode remains inactive, an actionable close wakes the idle session through exit 2.
 StopFailure-driven continuations are paced rather than dropped during persistent API errors; after waiting, the hook stands down silently if away mode appeared or neither supervision nor such a hand-back still needs main.
 The script header owns the storm-bound mechanics, [configuration](configuration.md#environment-variables) lists the cooldown override, and [StopFailure verification](verification/supervision.md#stopfailure-auto-arm) records the Herdr-hosted evidence and deterministic regression entry point.
 
@@ -151,7 +151,7 @@ A complete Pi reason line can be observed while the predecessor is still finishi
 That line is retained for replacement handoff, but the adapter never treats that already-ready predecessor as its own successor.
 
 The successor start and the wake delivery are separate steps on Pi.
-A successor start never waits behind a wake delivery that is still in flight, so a close that arrives while an earlier wake is still being delivered to the supervision branch re-arms immediately instead of leaving the fleet unwatched for the length of that delivery.
+A successor start never waits behind a wake delivery that is still in flight, so a close that arrives while an earlier wake is still being delivered to the supervision branch re-arms immediately instead of leaving the tower unwatched for the length of that delivery.
 Delivery to the branch stays serialized: one wake is delivered at a time, each wake only after its own close's successor start has settled, and the deliveries keep their order.
 The handling handoff is confirmed inside the successor start, while that successor is still the live arm, and the delivery reads the confirmed outcome.
 A successor that a later close already replaced is therefore never confirmed as a failed handoff, and a healthy newer successor is never reported to main as a restoration failure.
@@ -176,7 +176,7 @@ When that retained arm later closes, its actual close is classified as a new sup
 After the configured retry bound is exhausted, the adapter delivers the original wake with a typed continuity-restoration failure, even if every successor arm hung without reporting readiness.
 
 This is deliberate Option B ordering.
-Whenever restoration succeeds, the fleet is protected before the model handles the wake.
+Whenever restoration succeeds, the tower is protected before the model handles the wake.
 When restoration does not succeed, the model is never left blind.
 
 ### Claude handling successor
@@ -216,13 +216,13 @@ Once those rows are acknowledged, a later append that repeats one byte for byte 
 Notification never consumes rows; sequence-bound, per-actor acknowledgement remains the owner of consumption.
 After the supervision host finishes a handled turn, it settles the successor handoff under the durable-queue and recovery-marker locks.
 Any row left for main then becomes a recoverable downtime episode, including one appended after the predecessor closed but before the successor initialized or the host confirmed its handoff.
-The successor closes once with the recovery wake only while that row is still queued; this is how a captain inbox note reaches main during handling-successor startup or while the host is parked on the handled wake's successor.
+The successor closes once with the recovery wake only while that row is still queued; this is how a wizard inbox note reaches main during handling-successor startup or while the host is parked on the handled wake's successor.
 When the host instead hands the accepted close back to main and leaves that successor running, it republishes the episode as announced downtime, because the close it hands back is that episode's delivery; the successor therefore does not announce it again, while a later durable append still opens a pending episode it recovers.
 
 ### Manual recovery and other harnesses
 
 - The model no longer re-arms after ordinary wakes.
-- No PreToolUse hook denies fleet commands based on watcher status.
+- No PreToolUse hook denies tower commands based on watcher status.
 - A genuine auto-arm failure describes the automatic mechanism as broken and never directs a routine manual background arm.
 - Terminal arm-output classification (`started`, `attached`, or `FAILED`) remains defense in depth for the manual recovery path.
 - Codex follows the [native Stop park policy](configuration.md#codex-native-stop-park-configcodex-stop-park).
@@ -369,7 +369,7 @@ Under the away-posture record the exclusion lifts and a check row is offered to 
 It filters the queue to the current actor's opaque claim before same-key deduplication, then presents and acknowledges only that actor-local view.
 A missing or empty branch snapshot is refused loudly rather than read as "nothing eligible".
 With a live branch owner, a missing snapshot means the branch's own acknowledgement already consumed the grant, and the refusal says so; otherwise reaching the drain without the non-empty handoff promised by the extension is a wiring bug.
-A branch acknowledgement retires the check-row receipts - inactive-outcome, inactive-reconcile notice, and secondmate stall - of exactly the granted sequences it consumes, so a branch-consumed check is never re-queued by its producer.
+A branch acknowledgement retires the check-row receipts - inactive-outcome, inactive-reconcile notice, and apprentice stall - of exactly the granted sequences it consumes, so a branch-consumed check is never re-queued by its producer.
 Attended, a grant names no check row and each scan finds nothing.
 
 ### Per-actor regression tests
@@ -388,7 +388,7 @@ The same suite pins the counted-equals-presentable invariant against `bin/fm-gua
 - That row is presented with its acknowledgement command - with the ordinary warning restored - as soon as the grant clears.
 - Structurally unusable rows are retired by main alone while every remaining row stays presentable and acknowledgeable.
 
-Branch acknowledgement retiring the check-row receipts of exactly its granted sequences is pinned by `tests/fm-wake-queue.test.sh` for the secondmate stall receipt and by `tests/fm-inactive-reconcile.test.sh` for the inactive-outcome receipt.
+Branch acknowledgement retiring the check-row receipts of exactly its granted sequences is pinned by `tests/fm-wake-queue.test.sh` for the apprentice stall receipt and by `tests/fm-inactive-reconcile.test.sh` for the inactive-outcome receipt.
 
 `tests/fm-pi-branch-extension.test.sh` pins extension-side classification, claim publication and release, and the pre-drain recheck.
 
@@ -525,7 +525,7 @@ They also prove that a legacy or handoff-phase watcher marker from an absent rep
 `tests/fm-watch-recovery-loop.test.sh` covers:
 
 - The once-per-generation announcement bound with the real Pi extension against a refused handling handshake.
-- A handling successor that must surface a real crew event instead of going blind.
+- A handling successor that must surface a real coven event instead of going blind.
 - A handling successor that resurfaces a row appended between its predecessor's close and its own startup handoff.
 - With `config/procevent-publish-once` set, repeated and concurrent `reconcile` re-arms of a captured but unhandled result through the real Pi host, which announce it once and wake the successor only for genuinely new work, with an idle long-poll source as the empty-queue control.
 

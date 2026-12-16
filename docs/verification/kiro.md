@@ -1,6 +1,6 @@
 # Kiro CLI adapter verification
 
-Maintainer-verification record for the `kiro` crewmate/scout adapter (V2 engine).
+Maintainer-verification record for the `kiro` homunculus/scout adapter (V2 engine).
 It records the active empirical facts the adapter depends on and the exact commands that establish them.
 The live drift guard `tests/fm-kiro-signals-live-e2e.test.sh` (family `live-harness-optin`, control `FM_KIRO_SIGNALS_LIVE`) is what refreshes the vendor-controlled facts below; run it after every kiro upgrade.
 It is opt-in and submits real prompts, so its runtime is unbounded and it is run deliberately rather than from a validation step.
@@ -33,7 +33,7 @@ So `hooks.userPromptSubmit` and `hooks.stop`, each an array of `{"command": "...
 Both fired per turn in a real run (non-interactive and interactive TUI), with bare `touch` hook commands and no stdout contract:
 
 ```
-$ KIRO_HOME=<per-task> kiro-cli chat --agent-engine v2 --agent firstmate --trust-all-tools --no-interactive "say hi in one word"
+$ KIRO_HOME=<per-task> kiro-cli chat --agent-engine v2 --agent pondorb --trust-all-tools --no-interactive "say hi in one word"
 Hi
 # both the userPromptSubmit and stop hook marker files were created
 ```
@@ -58,7 +58,7 @@ Global:    /tmp/kh/agents          # relocated
 # /tmp/kh/{agents,settings} created; auth untouched, chat turns still authenticate
 ```
 
-So the spawn writes `state/<id>.kiro-home/agents/firstmate.json` (the hook config) plus the two hook scripts it names under `state/<id>.kiro-home/hooks/`, and reaches them with `KIRO_HOME=state/<id>.kiro-home --agent firstmate`, never writing into the worktree's own `.kiro/`.
+So the spawn writes `state/<id>.kiro-home/agents/pondorb.json` (the hook config) plus the two hook scripts it names under `state/<id>.kiro-home/hooks/`, and reaches them with `KIRO_HOME=state/<id>.kiro-home --agent pondorb`, never writing into the worktree's own `.kiro/`.
 
 ## Trust modal and its suppression setting
 
@@ -84,14 +84,14 @@ Seeding that setting into the per-task `KIRO_HOME` suppresses the modal, and a p
 
 - Composer glyph: `›` (U+203A), the same glyph codex draws.
 - Idle placeholder: `ask a question or describe a task` (followed by a `↵` hint), drawn in truecolor near-gray `38;2;158;158;158` at luminance 158. That clears the shared 128 ghost ceiling, so the kiro-scoped near-achromatic ceiling in `fm_composer_strip_ghost` is what strips it back to the bare glyph on a styled capture. kiro-cli 2.28.0 draws the same row in the default foreground, which no stripper removes; the `↵` hint, which typed input never renders (verified live on 2.28.0), is what `FM_COMPOSER_HINTED_IDLE_RE_DEFAULT` matches, so that row and an unstyled capture read `empty` while the placeholder words typed as input read `pending`. A cursorless read stops the composer at that hinted row, so the `/copy to clipboard` footer below it is never taken for wrapped input.
-- Busy footer: `› Kiro is working · Type to steer · Ctrl+S to queue`. The delivery guard matches the harness-named `Kiro is working` literal anchored to the `›` footer row (so output that only mentions the phrase is never busy), not the bare `esc to cancel` token kiro also renders in its tool region and shares with agy. It is never a recorded worker state, and its one reachable consumer is the harness-less union in `FM_DELIVERY_BUSY_REGEX_DEFAULT` that the tmux submit core reads to acknowledge a submit.
-`FM_DELIVERY_KIRO_BUSY_REGEX_DEFAULT` is registered per the fleet convention that every verified harness declares its own signature, and has no caller today: away-mode injection reads the primary harness and the pending-reply observation reads a secondmate's harness, neither of which kiro can ever be.
+- Busy footer: `› Kiro is working · Type to steer · Ctrl+S to queue`. The delivery guard matches the harness-named `Kiro is working` literal anchored to the `›` footer row (so output that only mentions the phrase is never busy), not the bare `esc to cancel` token kiro also renders in its tool region and shares with agy. It is never a recorded homunculus state, and its one reachable consumer is the harness-less union in `FM_DELIVERY_BUSY_REGEX_DEFAULT` that the tmux submit core reads to acknowledge a submit.
+`FM_DELIVERY_KIRO_BUSY_REGEX_DEFAULT` is registered per the tower convention that every verified harness declares its own signature, and has no caller today: away-mode injection reads the primary harness and the pending-reply observation reads an apprentice's harness, neither of which kiro can ever be.
 
 ## Control
 
 - Interrupt: a single `Escape` prints `● Cancelled ...` and returns a clean idle composer with no repollution, so no clear key follows.
 - Exit: `/quit` prints `Session ended.` then `Resume with: kiro-cli --resume-id <session-id>`.
-- Resume: `--resume-id <id>` (id from the exit line) or `--resume` (most recent for the cwd); sessions live under the per-task `KIRO_HOME`. Firstmate automates only `relaunch` from the durable brief.
+- Resume: `--resume-id <id>` (id from the exit line) or `--resume` (most recent for the cwd); sessions live under the per-task `KIRO_HOME`. Pondorb automates only `relaunch` from the durable brief.
 
 ## Detection and liveness
 
@@ -117,26 +117,26 @@ The 2026-10-29 run on kiro-cli 2.35.1 exercised the guard as it stands today, so
 
 Why: the adapter was first verified on 2.21.4 and 2.28.0.
 This run re-proves it on the installed 2.35.1 after bringing the branch up to date with a main that gained Command Code, Polytoken, and Cortex.
-Every step below drives the real Firstmate verbs (`bin/fm-spawn.sh`, `bin/fm-send.sh`, `bin/fm-control.sh`, `bin/fm-teardown.sh`) in a private tmux server with a throwaway home, project, and worktree.
-Only worktree allocation is a stand-in (a `treehouse` shim that enters a prepared clone), and each worker used its per-task `KIRO_HOME`, so nothing under the operator's real `~/.kiro` or account settings changed.
+Every step below drives the real Pondorb verbs (`bin/fm-spawn.sh`, `bin/fm-send.sh`, `bin/fm-control.sh`, `bin/fm-teardown.sh`) in a private tmux server with a throwaway home, project, and worktree.
+Only worktree allocation is a stand-in (a `treehouse` shim that enters a prepared clone), and each homunculus used its per-task `KIRO_HOME`, so nothing under the operator's real `~/.kiro` or account settings changed.
 
 Models used.
-The scout ran on Auto: no `--model` was passed, `--list-models` reports `"default_model":"auto"`, and the pane's status row read `firstmate · auto`.
-The ship ran on `--model glm-5 --effort low`: `--list-models` lists `glm-5` at a 0.5 rate multiplier against Auto's 1.0, the spawn validated it, `state/<id>.meta` recorded `model=glm-5`, and the pane's status row read `firstmate · glm-5`.
+The scout ran on Auto: no `--model` was passed, `--list-models` reports `"default_model":"auto"`, and the pane's status row read `pondorb · auto`.
+The ship ran on `--model glm-5 --effort low`: `--list-models` lists `glm-5` at a 0.5 rate multiplier against Auto's 1.0, the spawn validated it, `state/<id>.meta` recorded `model=glm-5`, and the pane's status row read `pondorb · glm-5`.
 The model catalog on this account also lists `claude-opus-5.5`, `claude-sonnet-5.5`, `claude-haiku-5.5`, `gpt-5.6-*`, `kimi-k3`, `claude-*-4.x`, `deepseek-3.2`, `minimax-m2.*`, and `qwen3-coder-next`.
 kiro prints a `Credits: turn <n> | session <n>` line after each turn; the trivial lab turns cost 0.24 to 0.42 credits each.
 
 | Step | Verb | Result on 2.35.1 |
 |---|---|---|
-| Scout launch on Auto | `fm-spawn --scout --harness kiro` | Launched with no key sent; the endpoint reads `alive`; the per-task `KIRO_HOME` holds `agents/firstmate.json`, both hook scripts, and `settings/cli.json` seeding `chat.disableTrustAllConfirmation`. |
+| Scout launch on Auto | `fm-spawn --scout --harness kiro` | Launched with no key sent; the endpoint reads `alive`; the per-task `KIRO_HOME` holds `agents/pondorb.json`, both hook scripts, and `settings/cli.json` seeding `chat.disableTrustAllConfirmation`. |
 | Trust modal | `--trust-all-tools` | Suppressed by the seeded setting: the brief ran unattended. A control launch with an empty `KIRO_HOME` still stops on `Warning: Kiro is running in trust all tools mode` with `No, exit` preselected, so the setting is still required. |
 | Brief and detection | launch brief | The brief ran; `fm-harness.sh` run from kiro's own shell tool printed `kiro`. |
 | Busy and idle | hooks | `userPromptSubmit` opened `busy kiro-hook`; `stop` closed it to `idle kiro-hook` and touched `state/<id>.turn-ended`. |
 | Doorbell | `fm-send` | The durable message was read, acted on, and moved to `handled/`. |
 | Busy footer | delivery guard | A long turn rendered `› Kiro is working · 1s · Type to steer · Ctrl+S to queue`, and `fm_busy_lines_match kiro` matched it. |
-| Interrupt | `fm-control interrupt` | One Escape printed `• Cancelled streaming`, returned the idle composer, and left the worker `alive`. The command reported `cancel=unconfirmed`, as the adapter documents. |
-| Relaunch | `fm-control relaunch --note` | A replacement kiro worker started and acted on the note. |
-| Exit | `fm-control exit` | The worker stopped and the backend read it `dead`. |
+| Interrupt | `fm-control interrupt` | One Escape printed `• Cancelled streaming`, returned the idle composer, and left the homunculus `alive`. The command reported `cancel=unconfirmed`, as the adapter documents. |
+| Relaunch | `fm-control relaunch --note` | A replacement kiro homunculus started and acted on the note. |
+| Exit | `fm-control exit` | The homunculus stopped and the backend read it `dead`. |
 | Teardown | `fm-teardown` | The scout's task record and `state/<id>.kiro-home` were removed. |
 | Ship launch on glm-5 | `fm-spawn --mode local-only --yolo off --model glm-5 --effort low` | The brief ran, the busy record opened and closed, and the turn-ended marker was touched. |
 | Herdr composer probe | `herdr` lab session | See below. |
@@ -156,7 +156,7 @@ Differences from 2.21.4 and 2.28.0, and what each cost.
 - Nothing else in the adapter needed to change for 2.35.1.
 
 Herdr probe.
-A kiro worker launched in a pane of an isolated Herdr lab session (every call through `bin/fm-herdr-lab.sh`, teardown clean, default session untouched) read as follows.
+A kiro homunculus launched in a pane of an isolated Herdr lab session (every call through `bin/fm-herdr-lab.sh`, teardown clean, default session untouched) read as follows.
 
 | Read | Result |
 |---|---|
@@ -174,7 +174,7 @@ Commands that refresh this evidence after a kiro upgrade.
 - `tests/fm-kiro-harness.test.sh` and `tests/fm-composer-lib.test.sh` are the portable regressions CI enforces.
 - `kiro-cli chat --agent-engine v2 --list-models -f json` shows the live model catalog the spawn validates against.
 
-## Steering a kiro worker: fixed
+## Steering a kiro homunculus: fixed
 
 A real idle kiro composer used to classify as `pending`, and `fm_task_inbox_ring` defers on an exact `pending`, so every steer was skipped and the watcher re-rang forever because the verdict never changed.
 `fm_backend_composer_state` returning `pending` on a live idle pane was reproduced directly, and the cause is a colour threshold.
@@ -188,12 +188,12 @@ Inside the kiro scope, kiro's ghost at spread 0 strips, near-gray real text at l
 `bin/fm-composer-lib.sh`'s ghost-strip comment owns the measured values.
 
 On a kiro pane the same ceiling covers the 256-colour encoding of the same grey, because the encoding follows the pane's terminal rather than the harness.
-A kiro crewmate launched into a pane with no `COLORTERM` draws the placeholder as `38;5;247`, xterm grey level 158 - the identical colour - and while only truecolour was luminance-tested that pane's composer read `pending`, so every steer to that worker was skipped and the doorbell never rang.
+A kiro homunculus launched into a pane with no `COLORTERM` draws the placeholder as `38;5;247`, xterm grey level 158 - the identical colour - and while only truecolour was luminance-tested that pane's composer read `pending`, so every steer to that homunculus was skipped and the doorbell never rang.
 A palette index is tested only when it falls in the 232-255 greyscale ramp, whose RGB is fixed by definition rather than by a theme.
 Every other index is kept untested: a chromatic index carries no fixed grey to measure, indices 0-15 are remapped by every terminal theme, and the 6x6x6 cube's `r == g == b` diagonal is arithmetically grey but has not been measured carrying any harness's ghost text, so testing it would reintroduce the palette-dependence problem the carve-out exists for.
 
 This gap was found because the carve-out was written down rather than left implicit.
-Recording that a 38;5 palette index is never luminance-tested is what made it checkable, and driving a real crewmate on a pane without `COLORTERM` is what turned that limit from a footnote into a defect: the fix worked on every truecolor pane and left the original failure fully live everywhere else.
+Recording that a 38;5 palette index is never luminance-tested is what made it checkable, and driving a real homunculus on a pane without `COLORTERM` is what turned that limit from a footnote into a defect: the fix worked on every truecolor pane and left the original failure fully live everywhere else.
 A limit stated plainly can be tested against reality; the same limit left unstated would have shipped as a passing suite over a live defect.
 `tests/fm-composer-lib.test.sh` pins the palette greys alongside the truecolor cases, and `tests/fm-kiro-harness.test.sh` classifies kiro's idle row in both encodings, each reading `empty`.
 
@@ -204,7 +204,7 @@ Classifying a capture of a live kiro idle pane with tmux's actual descriptor (`s
 Two earlier claims in this record were wrong and are corrected here.
 The verdict is portably reproducible from a real capture, so it never needed the live tool.
 The descriptor tmux passes is `styled=1 cursor=1 identity=1 rows=0`, not `rows=6`; the earlier `empty` measurement used a descriptor tmux does not send and was therefore not evidence about the real pane.
-Restoring the absent kiro entry to the fleet-wide idle-placeholder set still changes no verdict, which remains measured, so that omission stays correct; the hinted idle set above is what reads the 2.28.0 default-foreground row `empty`.
+Restoring the absent kiro entry to the tower-wide idle-placeholder set still changes no verdict, which remains measured, so that omission stays correct; the hinted idle set above is what reads the 2.28.0 default-foreground row `empty`.
 
 Three of the guard's other assertions are weaker than the vendor surface its header names, and strengthening them is not attempted here.
 Its resume-line check passes whether or not `--resume-id` appears, so a release that drops that line leaves the guard green.
@@ -221,9 +221,9 @@ A settled-pane union negative also has to run after a tool-call turn settles, be
 ## What is NOT verified
 
 - The v3/KAS engine (out of scope; unsupported on AL2, hooks not yet at parity).
-- Where kiro carries auth on macOS, and so whether relocating `KIRO_HOME` leaves it intact there. The XDG path in Environment is an Amazon Linux 2 measurement; `~/.local/share/kiro-cli` does not exist on macOS, so the untouched-by-relocation premise the spawn launches on has no macOS evidence at all. It stays unestablished on purpose rather than by oversight: settling it means probing a credential store, and that store is the operator's alone and is not ours to inspect. The cost is concrete. A kiro worker spawned on macOS may hit an interactive auth prompt, and a prompt nobody is present to answer makes the harness unusable UNATTENDED on that platform - which is the only way this fleet runs it. Do not read the Amazon Linux 2 result as covering macOS.
-- Any StopFailure/SessionEnd-equivalent hook trigger (none found). On an abnormal turn end (a stream or API error, a model-side abort) the `stop` hook never fires, so the busy record stays open and the supervisor reads the worker as provably working - deferring instead of surfacing or retiring the endpoint - until the next `userPromptSubmit` re-opens the record. The rendered footer does not rescue it: it is a delivery guard only and the classifier has no kiro pane arm.
+- Where kiro carries auth on macOS, and so whether relocating `KIRO_HOME` leaves it intact there. The XDG path in Environment is an Amazon Linux 2 measurement; `~/.local/share/kiro-cli` does not exist on macOS, so the untouched-by-relocation premise the spawn launches on has no macOS evidence at all. It stays unestablished on purpose rather than by oversight: settling it means probing a credential store, and that store is the operator's alone and is not ours to inspect. The cost is concrete. A kiro homunculus spawned on macOS may hit an interactive auth prompt, and a prompt nobody is present to answer makes the harness unusable UNATTENDED on that platform - which is the only way this tower runs it. Do not read the Amazon Linux 2 result as covering macOS.
+- Any StopFailure/SessionEnd-equivalent hook trigger (none found). On an abnormal turn end (a stream or API error, a model-side abort) the `stop` hook never fires, so the busy record stays open and the supervisor reads the homunculus as provably working - deferring instead of surfacing or retiring the endpoint - until the next `userPromptSubmit` re-opens the record. The rendered footer does not rescue it: it is a delivery guard only and the classifier has no kiro pane arm.
 - Whether kiro V2 hands a hook `command` string to a shell or splits it into argv. Nothing depends on it: both hook commands are single-token absolute paths to scripts the spawn generates under `state/<id>.kiro-home/hooks/`, so the same script runs either way, and the redirect, the `|| true` tolerance of a refused event and the turn-end `touch` all sit inside the script where the interpreter is fixed by its shebang. The portable regression executes each generated script directly rather than through `sh -c`, so a shape that only a shell could run cannot pass CI.
 - Whether a settled kiro pane can carry a stale `esc to cancel` row that the harness-less union matches. This is an inference from the token list and the delivery path, not an observation: kiro renders that token in its tool-call region, agy's `esc[[:space:]]+to[[:space:]]+cancel` alternative is in `FM_DELIVERY_BUSY_REGEX_DEFAULT`, both submit-core reads pass no harness, and a busy read is what lets `fm_composer_queued_enter_verdict` convert a proven `pending` composer to `empty` - so a stale row surviving into the folded tail would let an undelivered steer be recorded as delivered. No run has been observed doing this, and the guard's settled-pane negative runs against the harness-scoped signature rather than the union, so its recorded pass does not bear on it. Narrowing or harness-splitting the union would change agy's delivery semantics and is out of scope for this adapter.
-- Primary or secondmate operation: no supervision protocol exists, and `bin/fm-spawn.sh` refuses a secondmate launch.
+- Primary or apprentice operation: no supervision protocol exists, and `bin/fm-spawn.sh` refuses an apprentice launch.
 - Backends other than tmux for the full lifecycle (the portable regression drives the signals apart with real processes; the live guards exercise tmux). A Herdr composer probe is recorded below, but a complete spawn, interrupt, relaunch, and teardown on Herdr was not run.

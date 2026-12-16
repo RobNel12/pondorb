@@ -5,7 +5,7 @@
 # into main), store-first durability through the real bin/fm-branch-outcome.sh,
 # the byte-stable tool order and per-home prompt_cache_key hook, the dialog
 # mirror, and the per-main-session branch conversation. The Pi SDK is stubbed
-# (scriptable in-process sessions); every fleet-record behavior runs the REAL
+# (scriptable in-process sessions); every tower-record behavior runs the REAL
 # bin scripts.
 set -u
 
@@ -433,9 +433,9 @@ mkdirSync(`${home}/state`, { recursive: true });
 mkdirSync(`${home}/config`, { recursive: true });
 mkdirSync(approvedProject, { recursive: true });
 writeFileSync(`${home}/state/branch-driver.meta`, `project=${approvedProject}\nwindow=fm-branch-driver\n`);
-// Supervision is default-on for every task: no captain grant file gates it
+// Supervision is default-on for every task: no wizard grant file gates it
 // any more.
-// The branch acts only for the session that owns the fleet lock; drivers own
+// The branch acts only for the session that owns the tower lock; drivers own
 // it by default, while cold-start and secondary-session scenarios opt out.
 if (!process.env.FM_TEST_SKIP_LOCK) {
   writeFileSync(`${home}/state/.lock`, `${process.pid}\n`);
@@ -443,8 +443,8 @@ if (!process.env.FM_TEST_SKIP_LOCK) {
 
 // Stubbed model surface: Pi's own catalog and selector dialog, scripted.
 // registryModels is what ctx.modelRegistry serves, uiSelections queues the
-// captain's answers to ctx.ui.select, and notices records what the command
-// told the captain.
+// wizard's answers to ctx.ui.select, and notices records what the command
+// told the wizard.
 const registryModels = [];
 const uiSelections = [];
 const uiPrompts = [];
@@ -493,7 +493,7 @@ function makeCtx(extra) {
 // raw key data, and then the next queued keystroke script is fed to the
 // component's own handleInput. Keystrokes are either a keybinding id
 // (navigation) or literal characters (search). mainModelWrites records every
-// attempt to move the captain's own model, which pinning the branch must
+// attempt to move the wizard's own model, which pinning the branch must
 // never do.
 const uiKeystrokes = [];
 const mainModelWrites = [];
@@ -682,7 +682,7 @@ const offer = dispatch("signal: task-9 done: PR https://example.com/pr/9 checks 
 if (!offer.accepted) throw new Error("branch did not accept the wake offer");
 await settle(() => (globalThis.__fmPrompts ?? []).length === 1, "branch wake prompt");
 const wakePrompt = globalThis.__fmPrompts[0];
-if (!wakePrompt.includes("FIRSTMATE SUPERVISION WAKE: signal: task-9 done")) {
+if (!wakePrompt.includes("PONDORB SUPERVISION WAKE: signal: task-9 done")) {
   throw new Error(`branch prompt lost the wake reason: ${wakePrompt}`);
 }
 if (mainUserMessages.length !== 0) throw new Error("accepted wake leaked to main as a user message");
@@ -724,8 +724,8 @@ if (untouched !== undefined) throw new Error("cache-key hook rewrote a provider 
 console.log(`CACHE_KEY=${rewriteA.prompt_cache_key}`);
 
 // 4. Two-stage filter, stage 2: routine while main is idle appends with no
-// turn; routine while main is busy defers to after the captain's next prompt;
-// captain-relevant persists a visible entry with no model turn. Store rows are
+// turn; routine while main is busy defers to after the wizard's next prompt;
+// wizard-relevant persists a visible entry with no model turn. Store rows are
 // written before delivery and marked read only after it.
 const report = session.options.customTools.find((tool) => tool.name === "fm_branch_report");
 const r1 = await report.execute("call-1", { task: "branch-driver", verdict: "routine", summary: "worker healthy, no action needed", wake: "signal: working" }, undefined, undefined, {});
@@ -745,12 +745,12 @@ if (sentToMain[1].options.deliverAs !== "nextTurn" || sentToMain[1].options.trig
   throw new Error(`routine busy merge must defer to nextTurn without a turn: ${JSON.stringify(sentToMain[1].options)}`);
 }
 await fire("agent_end", {});
-await report.execute("call-3", { task: "task-9", verdict: "captain", summary: "PR https://example.com/pr/9 checks green, ready for review" }, undefined, undefined, {});
-// A captain outcome opens exactly ONE sequence-keyed processing turn: a
+await report.execute("call-3", { task: "task-9", verdict: "wizard", summary: "PR https://example.com/pr/9 checks green, ready for review" }, undefined, undefined, {});
+// A wizard outcome opens exactly ONE sequence-keyed processing turn: a
 // hidden, typed request that names the sequence and carries the exact stored
 // summary. No unkeyed turn ever opens, and routine delivery is untouched.
 const processingRequests = sentToMain.filter((sent) => sent.message.customType === "fm-branch-process");
-if (processingRequests.length !== 1) throw new Error(`captain delivery opened ${processingRequests.length} processing requests, not exactly one`);
+if (processingRequests.length !== 1) throw new Error(`wizard delivery opened ${processingRequests.length} processing requests, not exactly one`);
 const processingRequest = processingRequests[0];
 if (processingRequest.options.triggerTurn !== true || processingRequest.options.deliverAs !== "followUp") {
   throw new Error(`the processing request must open one follow-up turn: ${JSON.stringify(processingRequest.options)}`);
@@ -762,35 +762,35 @@ if (!processingRequest.message.content.includes("[seq 3, recorded 0m ago] task-9
 if (sentToMain.some((sent) => sent.options.triggerTurn && sent.message.customType !== "fm-branch-process")) {
   throw new Error("an unkeyed turn opened on main");
 }
-if (sentToMain.length !== 3) throw new Error(`captain delivery changed routine delivery: ${JSON.stringify(sentToMain)}`);
+if (sentToMain.length !== 3) throw new Error(`wizard delivery changed routine delivery: ${JSON.stringify(sentToMain)}`);
 writeFileSync(`${home}/state/delivered-processing-request`, processingRequest.message.content);
-if (typeof sentToMain[0].message.content !== "string" || !sentToMain[0].message.content.startsWith("⛵ ")) {
+if (typeof sentToMain[0].message.content !== "string" || !sentToMain[0].message.content.startsWith("🔮 ")) {
   throw new Error(`routine note missing sailboat prefix: ${sentToMain[0].message.content}`);
 }
-if (/branch merged|\[routine\]|\[captain\]/.test(sentToMain[0].message.content)) {
+if (/branch merged|\[routine\]|\[wizard\]/.test(sentToMain[0].message.content)) {
   throw new Error(`routine note still has boilerplate: ${sentToMain[0].message.content}`);
 }
-// A routine note is rendered as a custom message. A captain outcome is a
+// A routine note is rendered as a custom message. A wizard outcome is a
 // versioned custom session entry whose exact store summary is its payload.
 if (sentToMain[0].message.display !== true) {
   throw new Error(`routine note must render: display=${sentToMain[0].message.display}`);
 }
 writeFileSync(`${home}/state/delivered-routine-note`, sentToMain[0].message.content);
-const captainEntries = mainEntries.filter((entry) => entry.customType === "fm-branch-visible-outcome");
-if (captainEntries.length !== 1) throw new Error(`captain delivery count was ${captainEntries.length}, not 1`);
-const captainRecord = captainEntries[0].data;
-if (captainRecord.version !== 1 || captainRecord.seq !== 3 || captainRecord.task !== "task-9" || captainRecord.verdict !== "captain") {
-  throw new Error(`captain entry lost its identity: ${JSON.stringify(captainRecord)}`);
+const wizardEntries = mainEntries.filter((entry) => entry.customType === "fm-branch-visible-outcome");
+if (wizardEntries.length !== 1) throw new Error(`wizard delivery count was ${wizardEntries.length}, not 1`);
+const wizardRecord = wizardEntries[0].data;
+if (wizardRecord.version !== 1 || wizardRecord.seq !== 3 || wizardRecord.task !== "task-9" || wizardRecord.verdict !== "wizard") {
+  throw new Error(`wizard entry lost its identity: ${JSON.stringify(wizardRecord)}`);
 }
-if (captainRecord.summary !== "PR https://example.com/pr/9 checks green, ready for review") {
-  throw new Error(`captain entry changed the exact summary: ${captainRecord.summary}`);
+if (wizardRecord.summary !== "PR https://example.com/pr/9 checks green, ready for review") {
+  throw new Error(`wizard entry changed the exact summary: ${wizardRecord.summary}`);
 }
 
 // The store (the owned durable contract) holds all three outcomes in order,
 // and each merged note advanced the read cursor.
 const rows = readFileSync(`${home}/state/branch-outcomes.jsonl`, "utf8").trim().split("\n").map((line) => JSON.parse(line));
 if (rows.length !== 3) throw new Error(`expected 3 store rows, got ${rows.length}`);
-if (rows[0].verdict !== "routine" || rows[2].verdict !== "captain") throw new Error("store verdicts out of order");
+if (rows[0].verdict !== "routine" || rows[2].verdict !== "wizard") throw new Error("store verdicts out of order");
 if (rows[0].wake !== "signal: working") throw new Error("store lost the wake reason");
 if (outcomeScript(["unread"]) !== "") throw new Error("merged outcomes were not marked read");
 
@@ -830,17 +830,17 @@ outcomesTool.renderResult(legacyStockResult, { expanded: true, isPartial: false 
 if (legacyCall.children[1]?.text !== collapsedLegacyText) {
   throw new Error("legacy all-line stock capability changed expanded Calm-off output");
 }
-pi.events.emit("firstmate:calm-presentation", { active: true, stockExportRendering: false });
+pi.events.emit("pondorb:calm-presentation", { active: true, stockExportRendering: false });
 const calmOnCall = outcomesTool.renderCall({}, renderTheme, renderContext);
 const calmOnResult = outcomesTool.renderResult(stockResult, { expanded: false, isPartial: false }, renderTheme, renderContext);
 if (calmOnCall.constructor.name !== "Container" || calmOnCall.render(100).length !== 0 || calmOnResult.constructor.name !== "Container" || calmOnResult.render(100).length !== 0) {
   throw new Error("fm_branch_outcomes remained visible while Calm was on");
 }
-pi.events.emit("firstmate:calm-presentation", { active: false, stockExportRendering: false });
+pi.events.emit("pondorb:calm-presentation", { active: false, stockExportRendering: false });
 if (outcomesTool.renderCall({}, renderTheme, renderContext).constructor.name !== "Box" || outcomesTool.renderResult(stockResult, { expanded: false, isPartial: false }, renderTheme, renderContext).constructor.name !== "Container") {
   throw new Error("fm_branch_outcomes did not restore ordinary rendering when Calm was turned off");
 }
-pi.events.emit("firstmate:calm-presentation", { active: true, stockExportRendering: true });
+pi.events.emit("pondorb:calm-presentation", { active: true, stockExportRendering: true });
 let exportCallFellBack = false;
 let exportResultFellBack = false;
 try {
@@ -862,7 +862,7 @@ if (listedText.split("\n").length !== 2 || !listedText.includes("checks green"))
   throw new Error(`fm_branch_outcomes did not read the store: ${listedText}`);
 }
 if (!renderers.has("fm-branch-merge")) throw new Error("merge-note renderer missing");
-if (!entryRenderers.has("fm-branch-visible-outcome")) throw new Error("visible captain-outcome renderer missing");
+if (!entryRenderers.has("fm-branch-visible-outcome")) throw new Error("visible wizard-outcome renderer missing");
 const assertRenderedNote = (note, glyph) => {
   const fgCalls = [];
   const rendered = renderers.get("fm-branch-merge")(
@@ -894,14 +894,14 @@ const assertRenderedNote = (note, glyph) => {
     throw new Error(`note remainder must be dim: ${JSON.stringify(fgCalls)}`);
   }
 };
-assertRenderedNote(sentToMain[0].message.content, "⛵");
-const captainRendered = entryRenderers.get("fm-branch-visible-outcome")(
-  captainEntries[0],
+assertRenderedNote(sentToMain[0].message.content, "🔮");
+const wizardRendered = entryRenderers.get("fm-branch-visible-outcome")(
+  wizardEntries[0],
   { expanded: false },
   renderTheme,
 );
-if (captainRendered.text !== "⚓ [seq 3] task-9: PR https://example.com/pr/9 checks green, ready for review") {
-  throw new Error(`captain renderer changed the exact visible outcome: ${captainRendered.text}`);
+if (wizardRendered.text !== "📜 [seq 3] task-9: PR https://example.com/pr/9 checks green, ready for review") {
+  throw new Error(`wizard renderer changed the exact visible outcome: ${wizardRendered.text}`);
 }
 process.exit(0);
 EOF
@@ -926,11 +926,11 @@ EOF
   body=$(./bin/fm-operational-input.sh body < "$home/state/delivered-processing-request") \
     || fail "the processing request envelope carries no readable body"
   case "$body" in
-    *"delivered automatically by the supervision branch."*"It was not typed by the captain."*"[seq 3, recorded 0m ago] task-9: PR https://example.com/pr/9 checks green, ready for review"*) ;;
+    *"delivered automatically by the supervision branch."*"It was not typed by the wizard."*"[seq 3, recorded 0m ago] task-9: PR https://example.com/pr/9 checks green, ready for review"*) ;;
     *) fail "the processing request body lost its self-description or the outcome itself: $body" ;;
   esac
   case "$body" in
-    *"check the task's current state first."*"sort the outcomes by that current state into still open and already settled"*"Your reply to the captain covers only the still-open outcomes"*"as if the settled outcomes had never been listed"*) ;;
+    *"check the task's current state first."*"sort the outcomes by that current state into still open and already settled"*"Your reply to the wizard covers only the still-open outcomes"*"as if the settled outcomes had never been listed"*) ;;
     *) fail "the processing request body lost its check-first instruction for an outcome already settled: $body" ;;
   esac
   # An outcome carried over from before a restart or a switch of primary has
@@ -949,7 +949,7 @@ EOF
   if ./bin/fm-operational-input.sh kind < "$home/state/delivered-routine-note" >/dev/null 2>&1; then
     fail "routine note must stay plain rendered text, not typed operational input"
   fi
-  pass "a captain outcome reaches main's model as one typed, sequence-keyed processing request while routine notes stay plain"
+  pass "a wizard outcome reaches main's model as one typed, sequence-keyed processing request while routine notes stay plain"
 }
 
 test_requested_healthy_outcome_and_unsolicited_routine_outcome_delivery() {
@@ -966,7 +966,7 @@ const { fire, dispatch, settle, sentToMain, mainEntries, outcomeScript, mainTool
 import { existsSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
-const fleetOperations = [];
+const towerOperations = [];
 globalThis.__fmExecuteBranchBash = async (context) => {
   const actor = spawnSync(
     "bash",
@@ -979,7 +979,7 @@ globalThis.__fmExecuteBranchBash = async (context) => {
     cwd: context.cwd,
     env: context.env,
   });
-  fleetOperations.push({ command: context.command, actor: actor.stdout.trim(), status: result.status });
+  towerOperations.push({ command: context.command, actor: actor.stdout.trim(), status: result.status });
   return {
     content: [{ type: "text", text: `${result.stdout}${result.stderr}` }],
     details: { stdout: result.stdout, stderr: result.stderr, exitCode: result.status, actor: actor.stdout.trim() },
@@ -987,17 +987,17 @@ globalThis.__fmExecuteBranchBash = async (context) => {
   };
 };
 
-async function runFleetCommand(session, args) {
+async function runTowerCommand(session, args) {
   const bash = session.options.customTools.find((tool) => tool.name === "bash");
   const command = ["bin/fm-wake-drain.sh", ...args].join(" ");
-  const result = await bash.execute(`fleet-${fleetOperations.length}`, { command }, undefined, undefined, {});
-  if (result.isError) throw new Error(`fleet command failed: ${JSON.stringify(result)}`);
+  const result = await bash.execute(`tower-${towerOperations.length}`, { command }, undefined, undefined, {});
+  if (result.isError) throw new Error(`tower command failed: ${JSON.stringify(result)}`);
   return result.details;
 }
 
 function directlyRequestsResourceReport(mirror) {
-  const latestCaptain = mirror.at(-1) ?? "";
-  const words = new Set(latestCaptain.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
+  const latestWizard = mirror.at(-1) ?? "";
+  const words = new Set(latestWizard.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
   const requestsDelivery = ["give", "provide", "send", "show"].some((word) => words.has(word));
   const namesReport = ["report", "status", "measurement"].some((word) => words.has(word));
   const namesResources = ["resource", "resources", "cpu", "memory"].some((word) => words.has(word));
@@ -1009,21 +1009,21 @@ globalThis.__fmOnBranchPrompt = async ({ session }) => {
     .filter((op) => op.kind === "custom" && op.message.customType === "fm-main-mirror")
     .map((op) => op.message.content);
   const directlyRequested = directlyRequestsResourceReport(mirror);
-  const drained = await runFleetCommand(session, []);
+  const drained = await runTowerCommand(session, []);
   const ack = drained.stderr.match(/--ack-through ([0-9]+) --recovery-generation ([A-Za-z0-9._-]+)/);
   if (!ack) throw new Error(`drain did not return its acknowledgement command: ${drained.stderr}`);
   const report = session.options.customTools.find((tool) => tool.name === "fm_branch_report");
   const verdictDescription = report.parameters.properties.verdict.description;
-  if (!verdictDescription.includes("Verdict: routine or captain") ||
+  if (!verdictDescription.includes("Verdict: routine or wizard") ||
       !verdictDescription.includes("one owner of the rule") ||
       verdictDescription.includes("unconditionally")) {
     throw new Error(`branch provider received conflicting verdict semantics: ${verdictDescription}`);
   }
   const result = await report.execute(
-    `resource-result-${fleetOperations.length}`,
+    `resource-result-${towerOperations.length}`,
     {
       task: "branch-driver",
-      verdict: directlyRequested ? "captain" : "routine",
+      verdict: directlyRequested ? "wizard" : "routine",
       summary: "healthy resource report: CPU 12%, memory 41%",
       wake: "signal: healthy resource result",
     },
@@ -1032,7 +1032,7 @@ globalThis.__fmOnBranchPrompt = async ({ session }) => {
     {},
   );
   if (result.isError) throw new Error(`branch report failed: ${JSON.stringify(result)}`);
-  await runFleetCommand(session, ["--ack-through", ack[1], "--recovery-generation", ack[2]]);
+  await runTowerCommand(session, ["--ack-through", ack[1], "--recovery-generation", ack[2]]);
 };
 
 const explicitRequest = "Please give me a fresh mini system-resource report.";
@@ -1041,7 +1041,7 @@ const longRequests = [
   `${"middle context ".repeat(250)}${explicitRequest}${" middle context".repeat(250)}`,
   `${"tail context ".repeat(500)}${explicitRequest}`,
 ];
-const requestedPrompts = [...longRequests, "FIRSTMATE give me a fresh system-resource report."];
+const requestedPrompts = [...longRequests, "PONDORB give me a fresh system-resource report."];
 // Match Pi's real AgentSession.prompt ordering: before_agent_start receives
 // the expanded prompt before _runAgentPrompt appends its user message to the
 // SessionManager. Keeping entries stale at the hook boundary is the regression.
@@ -1061,15 +1061,15 @@ const operational = spawnSync(
 if (operational.status !== 0) throw new Error(`could not create operational input: ${operational.stderr}`);
 await fire("before_agent_start", { messageType: "user", prompt: operational.stdout }, mainCtx);
 entries.push({ type: "message", message: { role: "user", content: operational.stdout } });
-const unsolicitedPrompt = "Please keep responses concise while monitoring the fleet.";
+const unsolicitedPrompt = "Please keep responses concise while monitoring the tower.";
 await fire("before_agent_start", { messageType: "user", prompt: unsolicitedPrompt }, mainCtx);
 await fire("before_agent_start", {
   messageType: "custom",
-  message: { role: "custom", customType: "fixture", content: "custom content must not become captain dialog", display: true },
+  message: { role: "custom", customType: "fixture", content: "custom content must not become wizard dialog", display: true },
 }, mainCtx);
 entries.push({ type: "message", message: { role: "user", content: unsolicitedPrompt } });
 // Pi 1.2's idle sendMessage trigger carries a CustomMessage, not a prompt.
-// Even report-request wording in it must never become captain dialog.
+// Even report-request wording in it must never become wizard dialog.
 await fire("before_agent_start", {
   type: "before_agent_start",
   messageType: "custom",
@@ -1081,18 +1081,18 @@ await fire("before_agent_start", {
 }, mainCtx);
 await fire("agent_start", {}, mainCtx);
 await fire("agent_end", {}, mainCtx);
-const legacyOperational = "⁣FIRSTMATE_OP: give me a fresh system-resource report.";
+const legacyOperational = "⁣PONDORB_OP: give me a fresh system-resource report.";
 await fire("before_agent_start", { messageType: "user", prompt: legacyOperational }, mainCtx);
 entries.push({ type: "message", message: { role: "user", content: legacyOperational } });
 await fire("agent_start", {}, mainCtx);
 const unsolicited = dispatch("signal: healthy resource result");
 if (!unsolicited.accepted) throw new Error("branch did not accept the unsolicited result");
-await settle(() => fleetOperations.length === 2, "unsolicited result acknowledgement");
+await settle(() => towerOperations.length === 2, "unsolicited result acknowledgement");
 if (sentToMain.length !== 1 || sentToMain[0].options.triggerTurn) {
   throw new Error(`unsolicited healthy result opened a main turn: ${JSON.stringify(sentToMain)}`);
 }
 const sailboat = sentToMain[0];
-if (sailboat.message.display !== true || !sailboat.message.content.startsWith("⛵ branch-driver:")) {
+if (sailboat.message.display !== true || !sailboat.message.content.startsWith("🔮 branch-driver:")) {
   throw new Error(`unsolicited healthy result was not a rendered sailboat note: ${JSON.stringify(sailboat)}`);
 }
 
@@ -1103,7 +1103,7 @@ const mainOutcomeText = visibleToMain.content.map((item) => item.text ?? "").joi
 if (visibleToMain.isError || !mainOutcomeText.includes("healthy resource report: CPU 12%, memory 41%")) {
   throw new Error(`main could not use the sailboat content through its existing permission path: ${JSON.stringify(visibleToMain)}`);
 }
-if (fleetOperations.length !== 2) throw new Error("main's outcome read reprocessed the fleet event");
+if (towerOperations.length !== 2) throw new Error("main's outcome read reprocessed the tower event");
 
 for (let index = 0; index < requestedPrompts.length; index += 1) {
   const content = requestedPrompts[index];
@@ -1116,44 +1116,44 @@ for (let index = 0; index < requestedPrompts.length; index += 1) {
   await fire("agent_start", {}, mainCtx);
   const requested = dispatch("signal: healthy resource result");
   if (!requested.accepted) throw new Error(`branch did not accept requested result ${index}`);
-  await settle(() => fleetOperations.length === 4 + (index * 2), `requested result ${index} acknowledgement`);
+  await settle(() => towerOperations.length === 4 + (index * 2), `requested result ${index} acknowledgement`);
   const deliveredRequestMirror = globalThis.__fmSessions[0].ops
     .filter((op) => op.kind === "custom" && op.message.customType === "fm-main-mirror")
     .at(-1)?.message.content;
-  if (deliveredRequestMirror !== `[captain] ${content}`) {
-    throw new Error(`pre-turn-end mirror changed long captain request ${index}`);
+  if (deliveredRequestMirror !== `[wizard] ${content}`) {
+    throw new Error(`pre-turn-end mirror changed long wizard request ${index}`);
   }
   const visible = entries.filter((entry) => entry.customType === "fm-branch-visible-outcome");
   if (visible.length !== index + 1 || visible.at(-1).data.summary !== "healthy resource report: CPU 12%, memory 41%") {
     throw new Error(`requested result ${index} did not persist one exact visible outcome: ${JSON.stringify(visible)}`);
   }
 }
-const mirroredCaptainText = globalThis.__fmSessions[0].ops
+const mirroredWizardText = globalThis.__fmSessions[0].ops
   .filter((op) => op.kind === "custom" && op.message.customType === "fm-main-mirror")
   .map((op) => op.message.content);
 for (const content of [unsolicitedPrompt, ...requestedPrompts]) {
-  const copies = mirroredCaptainText.filter((text) => text === `[captain] ${content}`).length;
-  if (copies !== 1) throw new Error(`current captain prompt was mirrored ${copies} times instead of once`);
+  const copies = mirroredWizardText.filter((text) => text === `[wizard] ${content}`).length;
+  if (copies !== 1) throw new Error(`current wizard prompt was mirrored ${copies} times instead of once`);
 }
-if (mirroredCaptainText.some((text) =>
-  text === `[captain] ${explicitRequest}` ||
-  text.includes("operational watcher injection") || text.includes("FIRSTMATE_OP: give me a fresh system-resource report") ||
-  text.includes("custom content must not become captain dialog")
+if (mirroredWizardText.some((text) =>
+  text === `[wizard] ${explicitRequest}` ||
+  text.includes("operational watcher injection") || text.includes("PONDORB_OP: give me a fresh system-resource report") ||
+  text.includes("custom content must not become wizard dialog")
 )) {
-  throw new Error("canonical current or legacy operational input entered captain mirror context");
+  throw new Error("canonical current or legacy operational input entered wizard mirror context");
 }
-if ((globalThis.__fmPrompts ?? []).length !== 5) throw new Error("a handled fleet wake was rerun");
+if ((globalThis.__fmPrompts ?? []).length !== 5) throw new Error("a handled tower wake was rerun");
 let processingRequests = sentToMain.filter((sent) => sent.message.customType === "fm-branch-process");
 if (sentToMain.length !== 1 + processingRequests.length) {
-  throw new Error(`captain results entered model delivery as unkeyed messages: ${JSON.stringify(sentToMain)}`);
+  throw new Error(`wizard results entered model delivery as unkeyed messages: ${JSON.stringify(sentToMain)}`);
 }
 if (processingRequests.length !== 1 || processingRequests[0].options.triggerTurn !== true) {
-  throw new Error(`captain results re-sent while the first keyed request was pending: ${JSON.stringify(processingRequests)}`);
+  throw new Error(`wizard results re-sent while the first keyed request was pending: ${JSON.stringify(processingRequests)}`);
 }
 await fire("agent_settled", {}, mainCtx);
 processingRequests = sentToMain.filter((sent) => sent.message.customType === "fm-branch-process");
 if (processingRequests.length !== 2 || processingRequests[1].options.triggerTurn !== true) {
-  throw new Error(`the widened captain sequence set did not open one keyed turn at the run boundary: ${JSON.stringify(processingRequests)}`);
+  throw new Error(`the widened wizard sequence set did not open one keyed turn at the run boundary: ${JSON.stringify(processingRequests)}`);
 }
 for (let seq = 2; seq <= 5; seq += 1) {
   if (!processingRequests[1].message.content.includes(`[seq ${seq}, recorded 0m ago] branch-driver: healthy resource report: CPU 12%, memory 41%`)) {
@@ -1163,17 +1163,17 @@ for (let seq = 2; seq <= 5; seq += 1) {
 if (!processingRequests[1].message.content.includes("through=5")) {
   throw new Error(`the widened processing request lost its highest acknowledgement key: ${processingRequests[1].message.content}`);
 }
-if (fleetOperations.length !== 10 || fleetOperations.some((operation) => operation.status !== 0)) {
-  throw new Error(`fleet event ownership repeated or failed work: ${JSON.stringify(fleetOperations)}`);
+if (towerOperations.length !== 10 || towerOperations.some((operation) => operation.status !== 0)) {
+  throw new Error(`tower event ownership repeated or failed work: ${JSON.stringify(towerOperations)}`);
 }
-if (fleetOperations.some((operation) => operation.actor !== "branch")) {
-  throw new Error(`main took fleet-event ownership: ${JSON.stringify(fleetOperations)}`);
+if (towerOperations.some((operation) => operation.actor !== "branch")) {
+  throw new Error(`main took tower-event ownership: ${JSON.stringify(towerOperations)}`);
 }
 if (existsSync(`${home}/state/.wake-queue`) && readFileSync(`${home}/state/.wake-queue`, "utf8") !== "") {
-  throw new Error("acknowledged fleet wake remained queued for another owner");
+  throw new Error("acknowledged tower wake remained queued for another owner");
 }
 const rows = readFileSync(`${home}/state/branch-outcomes.jsonl`, "utf8").trim().split("\n").map((line) => JSON.parse(line));
-if (rows.length !== 5 || rows[0].verdict !== "routine" || rows.slice(1).some((row) => row.verdict !== "captain")) {
+if (rows.length !== 5 || rows[0].verdict !== "routine" || rows.slice(1).some((row) => row.verdict !== "wizard")) {
   throw new Error(`provider classifications were not recorded once in order: ${JSON.stringify(rows)}`);
 }
 if (outcomeScript(["unread"]) !== "") throw new Error("merged outcomes remained unread for redelivery");
@@ -1185,7 +1185,7 @@ EOF
   pass "requested and unsolicited healthy outcomes keep distinct delivery and event ownership"
 }
 
-test_captain_outcome_is_exactly_once_across_crash_reload_and_unrelated_response() {
+test_wizard_outcome_is_exactly_once_across_crash_reload_and_unrelated_response() {
   local repo home out status
   repo="$TMP_ROOT/visible-outcome-recovery-root"
   home="$TMP_ROOT/visible-outcome-recovery-home"
@@ -1205,18 +1205,18 @@ mainEntries.push(
   { type: "message", message: { role: "assistant", content: "The retry safe-stopped; diagnosis is underway." } },
 );
 const summary1 = "Completed diagnosis: the cursor trusted an unrelated assistant response.";
-const seq1 = Number(outcomeScript(["append", "--task", "email-intake", "--verdict", "captain", "--summary", summary1]));
+const seq1 = Number(outcomeScript(["append", "--task", "email-intake", "--verdict", "wizard", "--summary", summary1]));
 // Crash boundary: appendEntry persisted, but mark-read did not happen.
 mainEntries.push({
   type: "custom",
   customType: "fm-branch-visible-outcome",
-  data: { version: 1, seq: seq1, task: "email-intake", verdict: "captain", summary: summary1, silent: false },
+  data: { version: 1, seq: seq1, task: "email-intake", verdict: "wizard", summary: summary1, silent: false },
 });
 await fire("session_start", {}, defaultSessionCtx);
 if (outcomeScript(["unread"]) !== "") throw new Error("reload did not advance the cursor after finding the persisted entry");
 
 const summary2 = "Second completed request stayed exact while main was streaming.";
-const seq2 = Number(outcomeScript(["append", "--task", "task-busy", "--verdict", "captain", "--summary", summary2]));
+const seq2 = Number(outcomeScript(["append", "--task", "task-busy", "--verdict", "wizard", "--summary", summary2]));
 await fire("agent_start", {});
 await fire("session_shutdown", {});
 await fire("session_start", {}, defaultSessionCtx);
@@ -1229,7 +1229,7 @@ if (visible[0].data.summary !== summary1 || visible[1].data.summary !== summary2
   throw new Error(`visible delivery changed an exact stored summary: ${JSON.stringify(visible)}`);
 }
 if (sentToMain.some((sent) => sent.message.customType !== "fm-branch-process")) {
-  throw new Error(`captain recovery queued an unkeyed model message: ${JSON.stringify(sentToMain)}`);
+  throw new Error(`wizard recovery queued an unkeyed model message: ${JSON.stringify(sentToMain)}`);
 }
 // Recovery re-presents every still-unprocessed sequence in one keyed request.
 const recovered = sentToMain.at(-1)?.message.content ?? "";
@@ -1241,23 +1241,23 @@ if (!recovered.includes(`[seq ${seq1}, recorded 0m ago] email-intake: ${summary1
 await fire("session_shutdown", {});
 await fire("session_start", {}, defaultSessionCtx);
 if (mainEntries.filter((entry) => entry.customType === "fm-branch-visible-outcome").length !== 2) {
-  throw new Error("a second reload duplicated a visible captain outcome");
+  throw new Error("a second reload duplicated a visible wizard outcome");
 }
 const rendered = entryRenderers.get("fm-branch-visible-outcome")(
   visible[0],
   { expanded: false },
   { fg: (_color, text) => text },
 );
-if (rendered.text !== `⚓ [seq ${seq1}] email-intake: ${summary1}`) {
+if (rendered.text !== `📜 [seq ${seq1}] email-intake: ${summary1}`) {
   throw new Error(`renderer did not preserve exact outcome text: ${rendered.text}`);
 }
 
 // A reused sequence with different content cannot be treated as delivery.
-const seq3 = Number(outcomeScript(["append", "--task", "task-conflict", "--verdict", "captain", "--summary", "authoritative summary"]));
+const seq3 = Number(outcomeScript(["append", "--task", "task-conflict", "--verdict", "wizard", "--summary", "authoritative summary"]));
 mainEntries.push({
   type: "custom",
   customType: "fm-branch-visible-outcome",
-  data: { version: 1, seq: seq3, task: "task-conflict", verdict: "captain", summary: "different summary", silent: false },
+  data: { version: 1, seq: seq3, task: "task-conflict", verdict: "wizard", summary: "different summary", silent: false },
 });
 await fire("session_shutdown", {});
 await fire("session_start", {}, defaultSessionCtx);
@@ -1271,11 +1271,11 @@ process.exit(0);
 EOF
   status=$?
   out=$(cat "$TMP_ROOT/node-output")
-  expect_code 0 "$status" "captain outcome recovery must be deterministic across crash, reload, and stale assistant context: $out"
-  pass "captain outcomes are exact and exactly once across crash, reload, busy main, compaction, and an unrelated assistant response"
+  expect_code 0 "$status" "wizard outcome recovery must be deterministic across crash, reload, and stale assistant context: $out"
+  pass "wizard outcomes are exact and exactly once across crash, reload, busy main, compaction, and an unrelated assistant response"
 }
 
-test_captain_outcome_processing_turn_is_sequence_keyed_and_re_presented() {
+test_wizard_outcome_processing_turn_is_sequence_keyed_and_re_presented() {
   local repo home out status
   repo="$TMP_ROOT/processing-turn-root"
   home="$TMP_ROOT/processing-turn-home"
@@ -1326,14 +1326,14 @@ const visibleFinals = () => mainEntries.filter((entry) => entry.type === "messag
 const priorResult = "Completed the requested work. The checks passed and the result is ready for review.";
 await finish(priorResult);
 
-// A home with a delivered captain row and no processed marker (upgraded from
+// A home with a delivered wizard row and no processed marker (upgraded from
 // before the marker existed, or switched from the supervision host, whose
 // drain advances the same read cursor) cannot tell a read row from an
 // acknowledged one, so the first reconciliation presents it again for
 // processing instead of adopting it as processed.
-const legacy = Number(outcomeScript(["append", "--task", "legacy", "--verdict", "captain", "--summary", "delivered before processing existed"]));
+const legacy = Number(outcomeScript(["append", "--task", "legacy", "--verdict", "wizard", "--summary", "delivered before processing existed"]));
 outcomeScript(["mark-read", "--through", String(legacy)]);
-mainEntries.push({ type: "custom", customType: "fm-branch-visible-outcome", data: { version: 1, seq: legacy, task: "legacy", verdict: "captain", summary: "delivered before processing existed", silent: false } });
+mainEntries.push({ type: "custom", customType: "fm-branch-visible-outcome", data: { version: 1, seq: legacy, task: "legacy", verdict: "wizard", summary: "delivered before processing existed", silent: false } });
 await fire("session_start", {}, defaultSessionCtx);
 if (requests().length !== 1 || !requests()[0].message.content.includes(`[seq ${legacy}, recorded 0m ago] legacy: delivered before processing existed`)) {
   throw new Error(`a delivered but unacknowledged row was not presented again for processing: ${JSON.stringify(sentToMain)}`);
@@ -1361,12 +1361,12 @@ const routineSeq = JSON.parse(outcomeScript(["list", "--recent", "1"])).seq;
 await runOf();
 if (requests().length !== 0) throw new Error("a routine outcome opened a processing turn");
 
-// An actionable (captain) outcome: exactly one keyed request while main is idle.
+// An actionable (wizard) outcome: exactly one keyed request while main is idle.
 const decision = "worker needs a scope decision: option A skip the stage, option B re-implement it";
-const first = await report.execute("captain-1", { task: "task-d", verdict: "captain", summary: decision }, undefined, undefined, {});
-if (first.isError) throw new Error(`captain report failed: ${JSON.stringify(first)}`);
+const first = await report.execute("wizard-1", { task: "task-d", verdict: "wizard", summary: decision }, undefined, undefined, {});
+if (first.isError) throw new Error(`wizard report failed: ${JSON.stringify(first)}`);
 const seq = JSON.parse(outcomeScript(["list", "--recent", "1"])).seq;
-if (requests().length !== 1) throw new Error(`captain delivery opened ${requests().length} requests, not 1`);
+if (requests().length !== 1) throw new Error(`wizard delivery opened ${requests().length} requests, not 1`);
 const request = requests()[0];
 if (request.options.triggerTurn !== true || request.options.deliverAs !== "followUp" || request.message.display !== false) {
   throw new Error(`the processing request must be one hidden follow-up turn: ${JSON.stringify(request)}`);
@@ -1377,12 +1377,12 @@ if (JSON.stringify(unprocessedSeqs()) !== JSON.stringify([seq])) throw new Error
 // The first presentation carries the one visible response for this outcome,
 // even when it forgets to acknowledge.
 await runOf(async () => {
-  if (render("Captain, task-d needs your call.") !== "Captain, task-d needs your call.") {
+  if (render("Wizard, task-d needs your call.") !== "Wizard, task-d needs your call.") {
     throw new Error("the first processing presentation hid its response while streaming");
   }
-  await finish("Captain, task-d needs your call.");
+  await finish("Wizard, task-d needs your call.");
 });
-if (visibleFinals().at(-1) !== "Captain, task-d needs your call.") throw new Error("the first processing presentation lost its final");
+if (visibleFinals().at(-1) !== "Wizard, task-d needs your call.") throw new Error("the first processing presentation lost its final");
 if (JSON.stringify(unprocessedSeqs()) !== JSON.stringify([seq])) throw new Error("an unacknowledged answer advanced the processed marker");
 if (requests().length !== 2 || requests()[1].options.triggerTurn !== true) throw new Error("the first re-presentation must open its own turn");
 if (!requests()[1].message.content.includes(`[seq ${seq}, recorded 0m ago] task-d: ${decision}`)) throw new Error("the re-presentation changed the outcome");
@@ -1391,21 +1391,21 @@ if (!requests()[1].message.content.includes(`[seq ${seq}, recorded 0m ago] task-
 // buffer streaming until the complete reply can be compared, then keep every
 // differing reply, even one already visible outside this processing set.
 await runOf(async () => {
-  if (render("Captain, task-d needs your call.") !== "" || render("prior reasoning", true, "assistant-thinking") !== "") {
+  if (render("Wizard, task-d needs your call.") !== "" || render("prior reasoning", true, "assistant-thinking") !== "") {
     throw new Error("a processing retry reply leaked while streaming");
   }
   if (render(priorResult, false) !== priorResult || render("A question", true, "user") !== "A question") {
     throw new Error("silencing a retry hid an earlier final or a user message");
   }
-  const repeated = await finish(" \nCaptain, task-d needs your call. \n");
+  const repeated = await finish(" \nWizard, task-d needs your call. \n");
   if (repeated.content.length) throw new Error("the exact trimmed repeat retained visible content");
   await finish(priorResult);
-  await finish("Captain, task-d needs your call!");
+  await finish("Wizard, task-d needs your call!");
   const empty = await finish("");
   const whitespace = await finish(" \n\t");
   if (empty.content.length || whitespace.content.length) throw new Error("an empty retry retained visible content");
 });
-if (JSON.stringify(visibleFinals()) !== JSON.stringify([priorResult, "Captain, task-d needs your call.", priorResult, "Captain, task-d needs your call!"])) {
+if (JSON.stringify(visibleFinals()) !== JSON.stringify([priorResult, "Wizard, task-d needs your call.", priorResult, "Wizard, task-d needs your call!"])) {
   throw new Error(`retry comparison hid new prose or exposed a repeat: ${JSON.stringify(visibleFinals())}`);
 }
 if (JSON.stringify(unprocessedSeqs()) !== JSON.stringify([seq])) throw new Error("a repeated or empty answer advanced the processed marker");
@@ -1416,7 +1416,7 @@ if (requests()[2].options.deliverAs !== "nextTurn" || requests()[2].options.trig
 // A quiet settle with the copy still queued does not queue a duplicate.
 await fire("agent_settled", {});
 if (requests().length !== 3) throw new Error("a duplicate next-turn copy was queued");
-// The captain's next prompt consumes that copy; settling unacknowledged queues one more.
+// The wizard's next prompt consumes that copy; settling unacknowledged queues one more.
 await runOf(async () => {
   if (render("The new answer") !== "The new answer") throw new Error("a nextTurn request hid the user response");
   await finish("The new answer");
@@ -1438,12 +1438,12 @@ const thinking = { type: "thinking", thinking: "reasoning for the tool", thinkin
 // The replacement's first presentation keeps prose sent alongside the
 // acknowledgement call; this run's call is left unexecuted.
 await runOf(async () => {
-  const firstWithTool = await finish("Captain, task-d still needs your call.", [thinking, call]);
-  if (firstWithTool.content.length !== 3 || firstWithTool.content[0].text !== "Captain, task-d still needs your call.") {
+  const firstWithTool = await finish("Wizard, task-d still needs your call.", [thinking, call]);
+  if (firstWithTool.content.length !== 3 || firstWithTool.content[0].text !== "Wizard, task-d still needs your call.") {
     throw new Error("the first presentation dropped prose sent alongside its acknowledgement");
   }
 });
-if (visibleFinals().at(-1) !== "Captain, task-d still needs your call.") throw new Error("the first presentation after replacement lost its final");
+if (visibleFinals().at(-1) !== "Wizard, task-d still needs your call.") throw new Error("the first presentation after replacement lost its final");
 if (requests().length !== 6 || requests()[5].options.triggerTurn !== true) throw new Error("the replacement did not retry the unacknowledged outcome");
 await fire("agent_start", {});
 await fire("turn_start", {});
@@ -1462,7 +1462,7 @@ if (render("still unacknowledged") !== "") throw new Error("a tool continuation 
 // Only the sequence-bound acknowledgement closes it.
 const nativeTools = new Map();
 const messageTypes = new Set();
-bus.emit("firstmate:native-tools", {
+bus.emit("pondorb:native-tools", {
   register: (tool) => nativeTools.set(tool.name, tool),
   allowMessageType: (type) => messageTypes.add(type),
 });
@@ -1470,14 +1470,14 @@ if ([...nativeTools.keys()].sort().join(",") !== "fm_branch_outcomes,fm_branch_p
 for (const tool of mainTools) {
   if (nativeTools.get(tool.name)?.execute !== tool.execute) throw new Error("native controls lost the original guards");
 }
-if ([...messageTypes].sort().join(",") !== "firstmate-sessionstart-nudge,fm-branch-merge,fm-branch-process") throw new Error("operational message allowlist changed");
+if ([...messageTypes].sort().join(",") !== "pondorb-sessionstart-nudge,fm-branch-merge,fm-branch-process") throw new Error("operational message allowlist changed");
 const processed = nativeTools.get("fm_branch_processed");
 if (!processed) throw new Error("main did not receive its acknowledgement tool");
 const routineAck = await processed.execute("ack-routine", { through: routineSeq }, undefined, undefined, {});
-if (!routineAck.isError || !routineAck.content.some((item) => item.type === "text" && item.text.includes("not an unprocessed captain outcome"))) {
+if (!routineAck.isError || !routineAck.content.some((item) => item.type === "text" && item.text.includes("not an unprocessed wizard outcome"))) {
   throw new Error(`a routine-sequence acknowledgement was not clearly refused: ${JSON.stringify(routineAck)}`);
 }
-if (JSON.stringify(unprocessedSeqs()) !== JSON.stringify([seq])) throw new Error("a routine-sequence acknowledgement closed the open captain sequence");
+if (JSON.stringify(unprocessedSeqs()) !== JSON.stringify([seq])) throw new Error("a routine-sequence acknowledgement closed the open wizard sequence");
 const tooFar = await processed.execute("ack-too-far", { through: seq + 100 }, undefined, undefined, {});
 if (!tooFar.isError) throw new Error("an acknowledgement beyond the read cursor was accepted");
 if (JSON.stringify(unprocessedSeqs()) !== JSON.stringify([seq])) throw new Error("a refused acknowledgement moved the marker");
@@ -1492,12 +1492,12 @@ const before = requests().length;
 await runOf();
 if (requests().length !== before) throw new Error("an acknowledged outcome was presented again");
 
-// Two newer captain outcomes in a row: the second does not overlap a request
+// Two newer wizard outcomes in a row: the second does not overlap a request
 // still pending its run boundary, and the widened request appears at that
 // boundary. A partial acknowledgement keeps the newer sequence open.
 // The replacement session rebuilt the branch, so its report tool is the new
 // session's; the old session's tool is generation-refused by design.
-const stale = await report.execute("captain-stale", { task: "task-e", verdict: "captain", summary: "must be refused" }, undefined, undefined, {});
+const stale = await report.execute("wizard-stale", { task: "task-e", verdict: "wizard", summary: "must be refused" }, undefined, undefined, {});
 if (!stale.isError) throw new Error("a replaced branch session's report tool was accepted");
 let finishReplacementPrompt;
 globalThis.__fmOnBranchPrompt = () => new Promise((resolve) => { finishReplacementPrompt = resolve; });
@@ -1507,8 +1507,8 @@ await settle(() => (globalThis.__fmSessions ?? []).length === 2, "replacement br
 await settle(() => (globalThis.__fmPrompts ?? []).length === 2, "replacement branch prompt");
 const report2 = globalThis.__fmSessions[1].options.customTools.find((tool) => tool.name === "fm_branch_report");
 const beforePair = requests().length;
-const second = await report2.execute("captain-2", { task: "branch-driver", verdict: "captain", summary: "PR https://example.com/pr/e is ready for review" }, undefined, undefined, {});
-if (second.isError) throw new Error(`second captain report failed: ${JSON.stringify(second)}`);
+const second = await report2.execute("wizard-2", { task: "branch-driver", verdict: "wizard", summary: "PR https://example.com/pr/e is ready for review" }, undefined, undefined, {});
+if (second.isError) throw new Error(`second wizard report failed: ${JSON.stringify(second)}`);
 finishReplacementPrompt();
 // The next report is made outside the wake prompt: wait for the wake to
 // settle so its task scope has been cleared.
@@ -1517,10 +1517,10 @@ globalThis.__fmOnBranchPrompt = undefined;
 const seqE = seq + 1;
 const seqF = seq + 2;
 if (requests().length !== beforePair + 1 || !requests().at(-1).message.content.includes(`[seq ${seqE}, recorded 0m ago] branch-driver:`)) {
-  throw new Error("the first newer captain outcome did not open its processing request");
+  throw new Error("the first newer wizard outcome did not open its processing request");
 }
-const third = await report2.execute("captain-3", { task: "task-f", verdict: "captain", summary: "worker blocked on a missing credential" }, undefined, undefined, {});
-if (third.isError) throw new Error(`third captain report failed: ${JSON.stringify(third)}`);
+const third = await report2.execute("wizard-3", { task: "task-f", verdict: "wizard", summary: "worker blocked on a missing credential" }, undefined, undefined, {});
+if (third.isError) throw new Error(`third wizard report failed: ${JSON.stringify(third)}`);
 if (requests().length !== beforePair + 1) throw new Error("a widened sequence re-sent while the earlier request was pending");
 const unlisted = await processed.execute("ack-unlisted", { through: seqF }, undefined, undefined, {});
 if (!unlisted.isError || !unlisted.content.some((item) => item.type === "text" && item.text.includes("not listed in the active processing request"))) {
@@ -1565,13 +1565,13 @@ if (done.isError || unprocessedSeqs().length !== 0) throw new Error("the final a
 await fire("agent_start", {});
 await fire("turn_start", {});
 await fire("message_start", { message: { role: "user", content: "An active user request" } });
-await report2.execute("busy-report", { task: "task-g", verdict: "captain", summary: "A new decision" }, undefined, undefined, {});
+await report2.execute("busy-report", { task: "task-g", verdict: "wizard", summary: "A new decision" }, undefined, undefined, {});
 await finish("The busy user answer");
 if (visibleFinals().at(-1) !== "The busy user answer") throw new Error("queueing a retry hid an in-flight user answer");
 await fire("turn_start", {});
 await consumeRequest();
-await finish("Captain, task-g needs your call.");
-if (visibleFinals().at(-1) !== "Captain, task-g needs your call.") throw new Error("a consumed busy follow-up hid its first presentation");
+await finish("Wizard, task-g needs your call.");
+if (visibleFinals().at(-1) !== "Wizard, task-g needs your call.") throw new Error("a consumed busy follow-up hid its first presentation");
 // User steering in that same turn must immediately recover ordinary output.
 await fire("message_start", { message: { role: "user", content: "A steering question" } });
 await finish("The steering answer");
@@ -1593,7 +1593,7 @@ await fire("agent_settled", {});
 // outcome must stay visible. Reusing the same response across new sequence
 // sets must not make it a duplicate, and only the tool closes each outcome.
 for (const initial of ["", "Unrelated prior acknowledgment"]) {
-  await report2.execute("new-set", { task: "task-new", verdict: "captain", summary: "Another decision" }, undefined, undefined, {});
+  await report2.execute("new-set", { task: "task-new", verdict: "wizard", summary: "Another decision" }, undefined, undefined, {});
   const newSeq = unprocessedSeqs().at(-1);
   const startCount = visibleFinals().length;
   await runOf(async () => {
@@ -1616,7 +1616,7 @@ for (const initial of ["", "Unrelated prior acknowledgment"]) {
   await fire("agent_settled", {});
 }
 
-// A session that does not own the fleet lock cannot acknowledge anything.
+// A session that does not own the tower lock cannot acknowledge anything.
 writeFileSync(`${home}/state/.lock`, "1\n");
 const foreign = await processed.execute("ack-foreign", { through: seqF }, undefined, undefined, {});
 if (!foreign.isError) throw new Error("a session without lock ownership acknowledged an outcome");
@@ -1624,8 +1624,8 @@ process.exit(0);
 EOF
   status=$?
   out=$(cat "$TMP_ROOT/node-output")
-  expect_code 0 "$status" "captain outcomes must be processed through a sequence-bound acknowledgement and re-presented until then: $out"
-  pass "a captain outcome opens one sequence-keyed processing turn, survives empty and unrelated answers, is re-presented at run end and session start, and closes only on its acknowledgement"
+  expect_code 0 "$status" "wizard outcomes must be processed through a sequence-bound acknowledgement and re-presented until then: $out"
+  pass "a wizard outcome opens one sequence-keyed processing turn, survives empty and unrelated answers, is re-presented at run end and session start, and closes only on its acknowledgement"
 }
 
 test_abbreviated_processing_request_points_to_full_outcome() {
@@ -1640,9 +1640,9 @@ const prelude = process.env.DRIVER_PRELUDE;
 await eval(`(async () => { ${prelude}; globalThis.__t = { fire, sentToMain, mainEntries, outcomeScript, defaultSessionCtx }; })()`);
 const { fire, sentToMain, mainEntries, outcomeScript, defaultSessionCtx } = globalThis.__t;
 const summary = "begin " + "x".repeat(1100) + " decision: do not merge until approved";
-const seq = Number(outcomeScript(["append", "--task", "long-outcome", "--verdict", "captain", "--summary", summary]));
+const seq = Number(outcomeScript(["append", "--task", "long-outcome", "--verdict", "wizard", "--summary", summary]));
 outcomeScript(["mark-read", "--through", String(seq)]);
-mainEntries.push({ type: "custom", customType: "fm-branch-visible-outcome", data: { version: 1, seq, task: "long-outcome", verdict: "captain", summary, silent: false } });
+mainEntries.push({ type: "custom", customType: "fm-branch-visible-outcome", data: { version: 1, seq, task: "long-outcome", verdict: "wizard", summary, silent: false } });
 await fire("session_start", {}, defaultSessionCtx);
 const requests = sentToMain.filter((sent) => sent.message.customType === "fm-branch-process");
 if (requests.length !== 1) throw new Error(`expected one processing request: ${JSON.stringify(requests)}`);
@@ -1679,7 +1679,7 @@ await eval(`(async () => { ${prelude}; globalThis.__t = { fire, sentToMain, main
 const { fire, sentToMain, mainTools, outcomeScript, defaultSessionCtx, home } = globalThis.__t;
 import { writeFileSync, statSync, existsSync, readFileSync } from "node:fs";
 const summary = "a".repeat(4096);
-const rows = Array.from({ length: 320 }, (_, i) => JSON.stringify({ seq: i + 1, epoch: Math.floor(Date.now() / 1000), task: `backlog-${i + 1}`, wake: "", verdict: "captain", summary, silent: false, statusEndpoint: 0, statusIdent: "-" }));
+const rows = Array.from({ length: 320 }, (_, i) => JSON.stringify({ seq: i + 1, epoch: Math.floor(Date.now() / 1000), task: `backlog-${i + 1}`, wake: "", verdict: "wizard", summary, silent: false, statusEndpoint: 0, statusIdent: "-" }));
 writeFileSync(`${home}/state/branch-outcomes.jsonl`, rows.join("\n") + "\n");
 writeFileSync(`${home}/state/.branch-outcomes-cursor`, "320\n");
 if (statSync(`${home}/state/branch-outcomes.jsonl`).size <= 1024 * 1024 || existsSync(`${home}/state/.branch-outcomes-processed`)) throw new Error("fixture is not a marker-less >1 MiB backlog");
@@ -1740,9 +1740,9 @@ const requests = () => sentToMain.filter((sent) => sent.message.customType === "
 const notes = () => sentToMain.filter((sent) => sent.message.customType === "fm-branch-merge" && sent.message.display === true);
 const unprocessedSeqs = () => outcomeScript(["unprocessed"]).split("\n").filter(Boolean).map((line) => JSON.parse(line).seq);
 
-const seq = Number(outcomeScript(["append", "--task", "undated", "--verdict", "captain", "--summary", "PR is ready to merge"]));
+const seq = Number(outcomeScript(["append", "--task", "undated", "--verdict", "wizard", "--summary", "PR is ready to merge"]));
 outcomeScript(["mark-read", "--through", String(seq)]);
-mainEntries.push({ type: "custom", customType: "fm-branch-visible-outcome", data: { version: 1, seq, task: "undated", verdict: "captain", summary: "PR is ready to merge", silent: false } });
+mainEntries.push({ type: "custom", customType: "fm-branch-visible-outcome", data: { version: 1, seq, task: "undated", verdict: "wizard", summary: "PR is ready to merge", silent: false } });
 writeFileSync(`${home}/strip-age`, "");
 await fire("session_start", {}, defaultSessionCtx);
 if (requests().length !== 0) throw new Error(`an undated outcome was formatted into a processing request: ${JSON.stringify(requests())}`);
@@ -1762,7 +1762,7 @@ EOF
   status=$?
   out=$(cat "$TMP_ROOT/node-output")
   expect_code 0 "$status" "an unprocessed row without its age must be reported and stay unprocessed: $out"
-  pass "an unprocessed captain row the store lists without its age is reported to main, never formatted undated, and stays unprocessed until the store is healthy"
+  pass "an unprocessed wizard row the store lists without its age is reported to main, never formatted undated, and stays unprocessed until the store is healthy"
 }
 
 test_branch_cache_key_is_per_home_stable() {
@@ -1837,7 +1837,7 @@ if (!existsSync(`${home}/state/.pi-branch-extension-loaded`)) {
 await settle(() => (globalThis.__fmPrompts ?? []).length === 1, "default-on task wake prompt");
 
 // The real watcher emits a bare heartbeat only after its cheap bash scan has
-// flagged a fleet pass as possibly captain-relevant. The branch accepts that
+// flagged a tower pass as possibly wizard-relevant. The branch accepts that
 // wake without a resolved project and performs the deeper review.
 if (!dispatch("heartbeat", [], true, true).accepted) {
   throw new Error("eligible heartbeat offer was refused");
@@ -1848,12 +1848,12 @@ if (dispatch("heartbeat", [], true, false).accepted) {
 await settle(() => (globalThis.__fmPrompts ?? []).length === 2, "heartbeat wake prompt");
 
 // The branch can downgrade its deeper review to a silent routine outcome or
-// escalate a captain-worthy finding into one main turn.
+// escalate a wizard-worthy finding into one main turn.
 const heartbeatSession = globalThis.__fmSessions[globalThis.__fmSessions.length - 1];
 const heartbeatReport = heartbeatSession.options.customTools.find((tool) => tool.name === "fm_branch_report");
 await heartbeatReport.execute(
   "heartbeat-noop",
-  { task: "fleet", verdict: "routine", summary: "fleet reviewed, nothing changed", silent: true },
+  { task: "tower", verdict: "routine", summary: "tower reviewed, nothing changed", silent: true },
   undefined,
   undefined,
   {},
@@ -1865,21 +1865,21 @@ const storedNoop = readFileSync(`${home}/state/branch-outcomes.jsonl`, "utf8")
   .trim()
   .split("\n")
   .map((line) => JSON.parse(line))
-  .find((row) => row.task === "fleet" && row.summary === "fleet reviewed, nothing changed");
+  .find((row) => row.task === "tower" && row.summary === "tower reviewed, nothing changed");
 if (!storedNoop || storedNoop.verdict !== "routine" || storedNoop.silent !== true) {
   throw new Error("the silent no-op heartbeat disposition was not stored durably");
 }
 await heartbeatReport.execute(
-  "fleet-routine-action",
-  { task: "fleet", verdict: "routine", summary: "reconciled the backlog after completed work" },
+  "tower-routine-action",
+  { task: "tower", verdict: "routine", summary: "reconciled the backlog after completed work" },
   undefined,
   undefined,
   {},
 );
-const fleetRoutineMerge = sentToMain[sentToMain.length - 1];
-if (fleetRoutineMerge.message.display !== true) throw new Error("a fleet routine action must render");
-if (!fleetRoutineMerge.message.content.startsWith("⛵ fleet: reconciled the backlog after completed work")) {
-  throw new Error(`fleet routine action note changed: ${fleetRoutineMerge.message.content}`);
+const towerRoutineMerge = sentToMain[sentToMain.length - 1];
+if (towerRoutineMerge.message.display !== true) throw new Error("a tower routine action must render");
+if (!towerRoutineMerge.message.content.startsWith("🔮 tower: reconciled the backlog after completed work")) {
+  throw new Error(`tower routine action note changed: ${towerRoutineMerge.message.content}`);
 }
 writeFileSync(`${home}/state/task-9.status`, "working: check 1 worker still building\n");
 const taskNoChangeSummary = "The check 1 worker is still building. Nothing new has happened.";
@@ -1909,19 +1909,19 @@ const listedTaskNoChange = await outcomesTool.execute("read-silent-task", { rece
 if (listedTaskNoChange.isError || !listedTaskNoChange.content.some((item) => item.text.includes(taskNoChangeSummary))) {
   throw new Error("fm_branch_outcomes did not expose the silent task no-change outcome");
 }
-const beforeCaptainSilent = outcomeScript(["list", "--recent", "100"]).trim();
-const captainSilent = await heartbeatReport.execute(
-  "captain-silent-refused",
-  { task: "fleet", verdict: "captain", summary: "captain outcomes stay visible", silent: true },
+const beforeWizardSilent = outcomeScript(["list", "--recent", "100"]).trim();
+const wizardSilent = await heartbeatReport.execute(
+  "wizard-silent-refused",
+  { task: "tower", verdict: "wizard", summary: "wizard outcomes stay visible", silent: true },
   undefined,
   undefined,
   {},
 );
-if (!captainSilent.isError || !captainSilent.content.some((item) => item.text.includes("routine verdict"))) {
-  throw new Error("a captain outcome with silent=true was not refused");
+if (!wizardSilent.isError || !wizardSilent.content.some((item) => item.text.includes("routine verdict"))) {
+  throw new Error("a wizard outcome with silent=true was not refused");
 }
-if (outcomeScript(["list", "--recent", "100"]).trim() !== beforeCaptainSilent) {
-  throw new Error("refusing a silent captain outcome still stored it");
+if (outcomeScript(["list", "--recent", "100"]).trim() !== beforeWizardSilent) {
+  throw new Error("refusing a silent wizard outcome still stored it");
 }
 await heartbeatReport.execute(
   "task-routine",
@@ -1932,31 +1932,31 @@ await heartbeatReport.execute(
 );
 const taskRoutineMerge = sentToMain[sentToMain.length - 1];
 if (taskRoutineMerge.message.display !== true) throw new Error("a task-scoped routine outcome must render");
-if (!taskRoutineMerge.message.content.startsWith("⛵ task-9: worker healthy, no action needed")) {
+if (!taskRoutineMerge.message.content.startsWith("🔮 task-9: worker healthy, no action needed")) {
   throw new Error(`task-scoped routine note changed: ${taskRoutineMerge.message.content}`);
 }
 await heartbeatReport.execute(
   "heartbeat-finding",
-  { task: "fleet", verdict: "captain", summary: "task-2 has been stuck for an hour" },
+  { task: "tower", verdict: "wizard", summary: "task-2 has been stuck for an hour" },
   undefined,
   undefined,
   {},
 );
-const captainEntries = mainEntries.filter((entry) => entry.customType === "fm-branch-visible-outcome");
-if (captainEntries.length !== 1 || captainEntries[0].data.summary !== "task-2 has been stuck for an hour") {
-  throw new Error(`captain-worthy heartbeat finding was not persisted visibly: ${JSON.stringify(captainEntries)}`);
+const wizardEntries = mainEntries.filter((entry) => entry.customType === "fm-branch-visible-outcome");
+if (wizardEntries.length !== 1 || wizardEntries[0].data.summary !== "task-2 has been stuck for an hour") {
+  throw new Error(`wizard-worthy heartbeat finding was not persisted visibly: ${JSON.stringify(wizardEntries)}`);
 }
 if (sentToMain.some((sent) => sent.options.triggerTurn && sent.message.customType !== "fm-branch-process")) {
   throw new Error("heartbeat outcome delivery opened an unkeyed model turn");
 }
 if (!sentToMain.some((sent) => sent.message.customType === "fm-branch-process" && sent.message.content.includes("task-2 has been stuck for an hour"))) {
-  throw new Error("a captain-worthy heartbeat finding did not open its keyed processing turn");
+  throw new Error("a wizard-worthy heartbeat finding did not open its keyed processing turn");
 }
 
-// Every other fleet-wide or unresolvable wake (empty projects, not a
+// Every other tower-wide or unresolvable wake (empty projects, not a
 // heartbeat) still keeps the wake-to-main path.
-if (dispatch("check: unresolved fleet event", []).accepted) {
-  throw new Error("branch accepted an unscoped, non-heartbeat fleet wake");
+if (dispatch("check: unresolved tower event", []).accepted) {
+  throw new Error("branch accepted an unscoped, non-heartbeat tower wake");
 }
 
 // The legacy away daemon flag means nothing on Pi, where the daemon is never
@@ -2006,7 +2006,7 @@ EOF
 # "Postures"): with the record present the wake carries the POSTURE: AWAY tail
 # ending in the record's read-back verbatim while the branch session and its
 # prefix are untouched; check and heartbeat rows are claimed and lift task
-# scoping; a captain outcome persists its visible entry but opens NO processing
+# scoping; a wizard outcome persists its visible entry but opens NO processing
 # turn on the parked main, at report time, at every run boundary, and at
 # session start; a request already pending when the record appears is
 # cancelled rather than re-presented; and the first run boundary after the
@@ -2064,15 +2064,15 @@ finishPrompt();
 await attendedOffer.settlement;
 globalThis.__fmOnBranchPrompt = undefined;
 
-// 2. A captain outcome reported while main is already streaming queues a
+// 2. A wizard outcome reported while main is already streaming queues a
 // followUp that joins this run. The record appearing before that follow-up
 // is consumed must strip the typed processing message at the context
 // boundary for followUp, nextTurn, and a dedicated processing turn.
 await fire("agent_start", {}, defaultSessionCtx);
-const first = await report.execute("c1", { task: "task-d", verdict: "captain", summary: "PR https://example.com/pr/1 is ready for review" }, undefined, undefined, {});
-if (first.isError) throw new Error(`attended captain report failed: ${JSON.stringify(first)}`);
+const first = await report.execute("c1", { task: "task-d", verdict: "wizard", summary: "PR https://example.com/pr/1 is ready for review" }, undefined, undefined, {});
+if (first.isError) throw new Error(`attended wizard report failed: ${JSON.stringify(first)}`);
 const seq1 = JSON.parse(outcomeScript(["list", "--recent", "1"])).seq;
-if (requests().length !== 1) throw new Error(`the attended captain outcome opened ${requests().length} requests, not 1`);
+if (requests().length !== 1) throw new Error(`the attended wizard outcome opened ${requests().length} requests, not 1`);
 const pending = requests()[0];
 if (pending.message.customType !== "fm-branch-process") {
   throw new Error(`the first queued request was not a processing delivery: ${JSON.stringify(pending.message)}`);
@@ -2104,18 +2104,18 @@ for (const message of [
 }
 const streamingResult = await fire("context", {
   messages: [
-    { role: "user", content: "captain still in this turn" },
+    { role: "user", content: "wizard still in this turn" },
     { role: "assistant", content: [{ type: "toolCall", id: "t1" }] },
     { role: "toolResult", toolCallId: "t1", content: "tool finished" },
     processingMsg,
   ],
 }, abortCtx);
-if (aborted) throw new Error("stripping processing aborted a captain-opened streaming turn after a tool call");
+if (aborted) throw new Error("stripping processing aborted a wizard-opened streaming turn after a tool call");
 if (streamingResult?.messages?.some((message) => message.customType === "fm-branch-process")) {
   throw new Error(`streaming processing was not stripped: ${JSON.stringify(streamingResult)}`);
 }
 if (!streamingResult?.messages?.some((message) => message.role === "user")) {
-  throw new Error("streaming suppression dropped the captain turn");
+  throw new Error("streaming suppression dropped the wizard turn");
 }
 aborted = false;
 const nextTurnResult = await fire("context", {
@@ -2126,25 +2126,25 @@ if (nextTurnResult?.messages?.some((message) => message.customType === "fm-branc
   throw new Error(`nextTurn processing was not stripped: ${JSON.stringify(nextTurnResult)}`);
 }
 const history = [
-  { role: "user", content: "earlier captain request" },
-  { role: "assistant", content: "earlier firstmate reply" },
+  { role: "user", content: "earlier wizard request" },
+  { role: "assistant", content: "earlier pondorb reply" },
 ];
 aborted = false;
-const openedByCaptain = await fire("context", {
-  messages: [...history, { role: "user", content: "current captain prompt" }, processingMsg],
+const openedByWizard = await fire("context", {
+  messages: [...history, { role: "user", content: "current wizard prompt" }, processingMsg],
 }, abortCtx);
-if (aborted) throw new Error("stripping processing aborted a captain-opened turn that had history");
-if (openedByCaptain?.messages?.some((message) => message.customType === "fm-branch-process")) {
-  throw new Error(`captain-opened processing was not stripped: ${JSON.stringify(openedByCaptain)}`);
+if (aborted) throw new Error("stripping processing aborted a wizard-opened turn that had history");
+if (openedByWizard?.messages?.some((message) => message.customType === "fm-branch-process")) {
+  throw new Error(`wizard-opened processing was not stripped: ${JSON.stringify(openedByWizard)}`);
 }
 aborted = false;
-await fire("before_agent_start", { messageType: "user", prompt: "captain typed this now" }, abortCtx);
+await fire("before_agent_start", { messageType: "user", prompt: "wizard typed this now" }, abortCtx);
 const stolen = await fire("context", {
-  messages: [{ role: "user", content: "captain typed this now" }, processingMsg],
+  messages: [{ role: "user", content: "wizard typed this now" }, processingMsg],
 }, abortCtx);
-if (aborted) throw new Error("a captain prompt that opened the run was aborted after a queued processing request joined it");
+if (aborted) throw new Error("a wizard prompt that opened the run was aborted after a queued processing request joined it");
 if (stolen?.messages?.some((message) => message.customType === "fm-branch-process")) {
-  throw new Error(`joined processing was not stripped from the captain-opened run: ${JSON.stringify(stolen)}`);
+  throw new Error(`joined processing was not stripped from the wizard-opened run: ${JSON.stringify(stolen)}`);
 }
 await fire("agent_end", {});
 for (const event of [
@@ -2212,7 +2212,7 @@ if (JSON.stringify(unprocessedSeqs()) !== JSON.stringify([seq1])) throw new Erro
 // 3. Under the record: the tail ends with the read-back verbatim, the branch
 // session is the same one (no rebuild, so the prefix is untouched), the
 // check and heartbeat rows are claimed, and a claimed check row lifts task
-// scoping so the branch may report fleet.
+// scoping so the branch may report tower.
 writeFileSync(
   `${home}/state/.wake-queue`,
   "1\t1\tsignal\tbranch-driver.status\tsignal: away wake\n2\t2\tcheck\tmain-only\tcheck: task-d.check.sh: PR merged\n3\t3\theartbeat\theartbeat\theartbeat\n",
@@ -2235,17 +2235,17 @@ if (!awayOffer.accepted) throw new Error("the away wake was refused");
 await settle(() => (globalThis.__fmPrompts ?? []).length === 2, "away branch prompt");
 if (globalThis.__fmSessions.length !== 1) throw new Error("the away posture rebuilt the branch session");
 const awayPrompt = globalThis.__fmPrompts[1];
-const head = "FIRSTMATE SUPERVISION WAKE: signal: away wake\n\nHandle this per your operating procedure and finish with fm_branch_report.\n\nPOSTURE: AWAY. ";
+const head = "PONDORB SUPERVISION WAKE: signal: away wake\n\nHandle this per your operating procedure and finish with fm_branch_report.\n\nPOSTURE: AWAY. ";
 if (!awayPrompt.startsWith(head)) throw new Error(`the away wake lost its shape or its tail: ${awayPrompt}`);
 const readback = contract(["readback"]);
-if (!readback.endsWith("    merge task-d when green, then cut the prerelease\n    \n")) throw new Error(`the read-back lost the captain's words or their trailing blank line: ${JSON.stringify(readback)}`);
+if (!readback.endsWith("    merge task-d when green, then cut the prerelease\n    \n")) throw new Error(`the read-back lost the wizard's words or their trailing blank line: ${JSON.stringify(readback)}`);
 if (!awayPrompt.includes("act on them by your own judgment")) throw new Error(`the away tail lost the words-execution rule: ${awayPrompt}`);
 if (awayPrompt.includes("does not execute them")) throw new Error(`the away tail still calls the words inert: ${awayPrompt}`);
 if (!awayPrompt.endsWith(`The record, verbatim:\n${readback}`)) throw new Error(`the tail does not end with the record's read-back verbatim, trailing whitespace included: ${JSON.stringify(awayPrompt)}`);
 const snapshot = readFileSync(`${home}/state/.branch-eligible-rows`, "utf8").trim().split("\n").join(",");
 if (snapshot !== "1,2,3") throw new Error(`the away wake claimed rows ${snapshot}, not every row`);
-const fleet = await report.execute("c2", { task: "fleet", verdict: "captain", summary: "per your away instructions: merged task-d's PR once green" }, undefined, undefined, {});
-if (fleet.isError) throw new Error(`a fleet report under a claimed check row was refused: ${JSON.stringify(fleet)}`);
+const tower = await report.execute("c2", { task: "tower", verdict: "wizard", summary: "per your away instructions: merged task-d's PR once green" }, undefined, undefined, {});
+if (tower.isError) throw new Error(`a tower report under a claimed check row was refused: ${JSON.stringify(tower)}`);
 finishPrompt();
 await awayOffer.settlement;
 globalThis.__fmOnBranchPrompt = undefined;
@@ -2253,9 +2253,9 @@ const seq2 = JSON.parse(outcomeScript(["list", "--recent", "1"])).seq;
 
 // 4. No processing turn under the record: not at report time, not at a run
 // boundary, not at session start. The visible entry still persists.
-if (requests().length !== 1) throw new Error("a captain outcome under the record opened a processing turn on the parked main");
+if (requests().length !== 1) throw new Error("a wizard outcome under the record opened a processing turn on the parked main");
 if (!mainEntries.some((entry) => entry.customType === "fm-branch-visible-outcome" && entry.data.seq === seq2)) {
-  throw new Error("the captain row's visible entry was not persisted under the record");
+  throw new Error("the wizard row's visible entry was not persisted under the record");
 }
 if (JSON.stringify(unprocessedSeqs()) !== JSON.stringify([seq1, seq2])) throw new Error(`the rows did not accumulate unprocessed: ${unprocessedSeqs()}`);
 await runOf();
@@ -2274,7 +2274,7 @@ const presented = requests()[1];
 if (presented.options.triggerTurn !== true || presented.options.deliverAs !== "followUp") {
   throw new Error(`the post-archive presentation did not open its own turn: ${JSON.stringify(presented.options)}`);
 }
-for (const needle of [`[seq ${seq1}, recorded 0m ago] task-d:`, `[seq ${seq2}, recorded 0m ago] fleet:`, `through=${seq2}`]) {
+for (const needle of [`[seq ${seq1}, recorded 0m ago] task-d:`, `[seq ${seq2}, recorded 0m ago] tower:`, `through=${seq2}`]) {
   if (!presented.message.content.includes(needle)) throw new Error(`the post-archive request lost ${needle}: ${presented.message.content}`);
 }
 process.exit(0);
@@ -2291,9 +2291,9 @@ EOF
 # terminal-outcome receipt pending, so each later scan re-queued the same
 # fingerprint. Through the real reconcile scan, extension dispatch and grant,
 # fm_branch_report, and drain, that unchanged situation now reaches the
-# captain exactly once, and a new event on the same task - a red check -
-# still reaches the captain path afterwards.
-test_away_unchanged_held_outcome_reaches_the_captain_once_until_a_new_event() {
+# wizard exactly once, and a new event on the same task - a red check -
+# still reaches the wizard path afterwards.
+test_away_unchanged_held_outcome_reaches_the_wizard_once_until_a_new_event() {
   local repo home out status old
   repo="$TMP_ROOT/away-held-once-root"
   home="$TMP_ROOT/away-held-once-home"
@@ -2310,8 +2310,8 @@ test_away_unchanged_held_outcome_reaches_the_captain_once_until_a_new_event() {
   old=$(( $(date +%s) - 600 ))
   perl -e 'my $t = shift; utime $t, $t, @ARGV or exit 1' "$old" "$home/state/held.meta" "$home/state/held.status" \
     || fail "fixture: could not age the held task's records"
-  printf '#!/usr/bin/env bash\nprintf "state: done · source: fake\\n"\n' > "$home/fakebin/fm-crew-state.sh"
-  chmod +x "$home/fakebin/fm-crew-state.sh"
+  printf '#!/usr/bin/env bash\nprintf "state: done · source: fake\\n"\n' > "$home/fakebin/fm-coven-state.sh"
+  chmod +x "$home/fakebin/fm-coven-state.sh"
   PLUGIN="$repo/.pi/extensions/fm-branch-supervision.ts" FM_HOME="$home" FM_ROOT_OVERRIDE="$ROOT" \
     DRIVER_PRELUDE="$DRIVER_PRELUDE" node --input-type=module > "$TMP_ROOT/node-output" 2>&1 <<'EOF'
 const prelude = process.env.DRIVER_PRELUDE;
@@ -2330,10 +2330,10 @@ const run = (args, label, extra = {}) => {
 const queued = () => (existsSync(`${state}/.wake-queue`) ? readFileSync(`${state}/.wake-queue`, "utf8") : "")
   .split("\n").filter(Boolean);
 const outcomes = () => outcomeScript(["list", "--recent", "100"]).split("\n").filter(Boolean).map((line) => JSON.parse(line));
-const captains = () => outcomes().filter((row) => row.verdict === "captain");
+const wizards = () => outcomes().filter((row) => row.verdict === "wizard");
 const unprocessedSeqs = () => outcomeScript(["unprocessed"]).split("\n").filter(Boolean).map((line) => JSON.parse(line).seq);
 
-run([`${realRoot}/bin/fm-afk-contract.sh`, "enter", "--words", "watch the fleet; merge nothing"], "away record");
+run([`${realRoot}/bin/fm-afk-contract.sh`, "enter", "--words", "watch the tower; merge nothing"], "away record");
 await fire("session_start", {}, defaultSessionCtx);
 
 globalThis.__fmExecuteBranchBash = async (context) => {
@@ -2345,28 +2345,28 @@ globalThis.__fmExecuteBranchBash = async (context) => {
   };
 };
 let commands = 0;
-async function runFleetCommand(session, args) {
+async function runTowerCommand(session, args) {
   const bash = session.options.customTools.find((tool) => tool.name === "bash");
-  const result = await bash.execute(`fleet-${commands++}`, { command: ["bin/fm-wake-drain.sh", ...args].join(" ") }, undefined, undefined, {});
-  if (result.isError) throw new Error(`fleet command failed: ${JSON.stringify(result)}`);
+  const result = await bash.execute(`tower-${commands++}`, { command: ["bin/fm-wake-drain.sh", ...args].join(" ") }, undefined, undefined, {});
+  if (result.isError) throw new Error(`tower command failed: ${JSON.stringify(result)}`);
   return result.details;
 }
-// The branch's model: every presented wake is escalated to the captain, as
+// The branch's model: every presented wake is escalated to the wizard, as
 // the flood's held-PR report was, then acknowledged exactly as printed.
 globalThis.__fmOnBranchPrompt = async ({ session }) => {
-  const drained = await runFleetCommand(session, []);
+  const drained = await runTowerCommand(session, []);
   const ack = drained.stderr.match(/--ack-through ([0-9]+) --recovery-generation ([A-Za-z0-9._-]+)/);
   if (!ack) throw new Error(`drain did not return its acknowledgement command: ${drained.stderr}`);
   const report = session.options.customTools.find((tool) => tool.name === "fm_branch_report");
   const result = await report.execute(
     `held-${commands}`,
-    { task: "held", verdict: "captain", summary: `escalated: ${drained.stdout.trim().slice(0, 400)}` },
+    { task: "held", verdict: "wizard", summary: `escalated: ${drained.stdout.trim().slice(0, 400)}` },
     undefined,
     undefined,
     {},
   );
   if (result.isError) throw new Error(`branch report failed: ${JSON.stringify(result)}`);
-  await runFleetCommand(session, ["--ack-through", ack[1], "--recovery-generation", ack[2]]);
+  await runTowerCommand(session, ["--ack-through", ack[1], "--recovery-generation", ack[2]]);
 };
 async function wakeBranch(message) {
   const offer = makeOffer(message, [approvedProject]);
@@ -2385,38 +2385,38 @@ async function cadence(n) {
   }
   run([`${realRoot}/bin/fm-inactive-reconcile.sh`, "scan"], `cadence ${n}`, {
     FM_INACTIVE_RECONCILE_SECS: "60",
-    FM_INACTIVE_CREW_STATE_BIN: `${home}/fakebin/fm-crew-state.sh`,
+    FM_INACTIVE_COVEN_STATE_BIN: `${home}/fakebin/fm-coven-state.sh`,
   });
   if (queued().length > 0) await wakeBranch("check: inactive-outcome");
 }
 
 await cadence(1);
-if (captains().length !== 1 || !captains()[0].summary.includes("child=held")) {
+if (wizards().length !== 1 || !wizards()[0].summary.includes("child=held")) {
   throw new Error(`the first cadence did not escalate the held outcome once: ${JSON.stringify(outcomes())}`);
 }
 for (let n = 2; n <= 5; n += 1) {
   await cadence(n);
-  if (captains().length !== 1) {
-    throw new Error(`cadence ${n} re-escalated the unchanged held outcome: ${JSON.stringify(captains())}`);
+  if (wizards().length !== 1) {
+    throw new Error(`cadence ${n} re-escalated the unchanged held outcome: ${JSON.stringify(wizards())}`);
   }
 }
 
 run(["-c", '. "$1"; fm_wake_append check "$2" "$3"', "_", `${realRoot}/bin/fm-wake-lib.sh`,
   "pr-check:held", "check: held PR https://example.test/o/r/pull/153 check ci/test turned red"], "red check row");
 await wakeBranch("check: held PR https://example.test/o/r/pull/153 check ci/test turned red");
-const escalated = captains();
+const escalated = wizards();
 if (escalated.length !== 2 || !escalated[1].summary.includes("turned red")) {
-  throw new Error(`the red check did not reach the captain path: ${JSON.stringify(outcomes())}`);
+  throw new Error(`the red check did not reach the wizard path: ${JSON.stringify(outcomes())}`);
 }
 if (JSON.stringify(unprocessedSeqs()) !== JSON.stringify(escalated.map((row) => row.seq))) {
-  throw new Error(`the captain rows are not both awaiting the captain: ${unprocessedSeqs()}`);
+  throw new Error(`the wizard rows are not both awaiting the wizard: ${unprocessedSeqs()}`);
 }
 process.exit(0);
 EOF
   status=$?
   out=$(cat "$TMP_ROOT/node-output")
-  expect_code 0 "$status" "an unchanged held outcome must reach the captain once, and a new event must still reach it: $out"
-  pass "Pi branch: an unchanged held outcome reaches the captain once across cadences, and a later red check on the task still does"
+  expect_code 0 "$status" "an unchanged held outcome must reach the wizard once, and a new event must still reach it: $out"
+  pass "Pi branch: an unchanged held outcome reaches the wizard once across cadences, and a later red check on the task still does"
 }
 
 test_away_only_wake_rejects_when_record_is_archived_before_drain() {
@@ -2523,8 +2523,8 @@ const snapshot = readFileSync(`${home}/state/.branch-eligible-rows`, "utf8").tri
 if (snapshot !== "1,2") throw new Error(`the mixed away wake claimed rows ${snapshot}, not signal+heartbeat`);
 const session = globalThis.__fmSessions[0];
 const report = session.options.customTools.find((tool) => tool.name === "fm_branch_report");
-const fleet = await report.execute("fleet", { task: "fleet", verdict: "routine", summary: "fleet heartbeat under a task wake" }, undefined, undefined, {});
-if (fleet.isError) throw new Error(`a claimed heartbeat on a task wake still scoped the report: ${JSON.stringify(fleet)}`);
+const tower = await report.execute("tower", { task: "tower", verdict: "routine", summary: "tower heartbeat under a task wake" }, undefined, undefined, {});
+if (tower.isError) throw new Error(`a claimed heartbeat on a task wake still scoped the report: ${JSON.stringify(tower)}`);
 finishPrompt();
 await offer.settlement;
 process.exit(0);
@@ -2532,7 +2532,7 @@ EOF
   status=$?
   out=$(cat "$TMP_ROOT/node-output")
   expect_code 0 "$status" "a claimed heartbeat on a non-heartbeat wake must lift task scoping: $out"
-  pass "a claimed heartbeat row on a non-heartbeat away wake lifts task scoping for the fleet report"
+  pass "a claimed heartbeat row on a non-heartbeat away wake lifts task scoping for the tower report"
 }
 
 test_away_tail_names_the_standing_dispatch_only_under_the_opt_in_flag() {
@@ -2603,7 +2603,7 @@ globalThis.__fmPromptGate = new Promise((resolve) => { releasePrompt = resolve; 
 const offer = dispatch("heartbeat", [], true, true);
 if (!offer.accepted) throw new Error("eligible heartbeat offer was not accepted");
 // A main-only notice arrives between offer acceptance and the branch's own
-// drain. It must not carry the fleet review into the captain's chat.
+// drain. It must not carry the tower review into the wizard's chat.
 appendFileSync(`${home}/state/.wake-queue`, "2\t2\tcheck\tx-inbox\tcheck: pending x mention\n");
 for (let i = 0; i < 250 && !globalThis.__fmPromptStarted && mainUserMessages.length === 0; i += 1) {
   await new Promise((resolve) => setTimeout(resolve, 10));
@@ -2634,7 +2634,7 @@ EOF
 # refused-ack loop's ghost reports were typed from memory about a task whose
 # records teardown had already removed, while the prompt was a stale row for
 # another pane. A signal or stale wake may report only the tasks its rows
-# resolve to, with fleet refused too; a heartbeat review is unscoped and
+# resolve to, with tower refused too; a heartbeat review is unscoped and
 # refuses nothing by task id. The wake's own task still goes through, and
 # nothing refused ever reaches the durable store.
 test_branch_report_refuses_a_task_the_wake_did_not_name() {
@@ -2663,15 +2663,15 @@ if (!dispatch("signal: task-local wake").accepted) throw new Error("branch refus
 await settle(() => (globalThis.__fmPrompts ?? []).length === 1, "task-local branch prompt");
 const session = globalThis.__fmSessions[globalThis.__fmSessions.length - 1];
 const report = session.options.customTools.find((tool) => tool.name === "fm_branch_report");
-const ghost = await report.execute("ghost", { task: "other-task", verdict: "captain", summary: "PR ready to merge" }, undefined, undefined, {});
+const ghost = await report.execute("ghost", { task: "other-task", verdict: "wizard", summary: "PR ready to merge" }, undefined, undefined, {});
 if (!ghost.isError || !ghost.content[0].text.includes("names branch-driver, not other-task")) {
   throw new Error(`a report for a live task the wake never named was not refused: ${JSON.stringify(ghost)}`);
 }
-const gone = await report.execute("gone", { task: "retired-task", verdict: "captain", summary: "PR ready to merge" }, undefined, undefined, {});
+const gone = await report.execute("gone", { task: "retired-task", verdict: "wizard", summary: "PR ready to merge" }, undefined, undefined, {});
 if (!gone.isError) throw new Error(`a report for a task with no record was not refused: ${JSON.stringify(gone)}`);
-const fleet = await report.execute("fleet", { task: "fleet", verdict: "routine", summary: "fleet-wide note" }, undefined, undefined, {});
-if (!fleet.isError || !fleet.content[0].text.includes("never fleet")) {
-  throw new Error(`a fleet-wide report was not refused during a task-local wake: ${JSON.stringify(fleet)}`);
+const tower = await report.execute("tower", { task: "tower", verdict: "routine", summary: "tower-wide note" }, undefined, undefined, {});
+if (!tower.isError || !tower.content[0].text.includes("never tower")) {
+  throw new Error(`a tower-wide report was not refused during a task-local wake: ${JSON.stringify(tower)}`);
 }
 const named = await report.execute("named", { task: "branch-driver", verdict: "routine", summary: "worker healthy" }, undefined, undefined, {});
 if (named.isError) throw new Error(`the wake's own task was refused: ${JSON.stringify(named)}`);
@@ -2679,7 +2679,7 @@ finish();
 await settle(() => !existsSync(`${home}/state/.branch-eligible-rows`), "task-local grant release");
 
 // A heartbeat review is not scoped by task: it may report any task id, a
-// task whose records are already gone, and fleet.
+// task whose records are already gone, and tower.
 globalThis.__fmOnBranchPrompt = () => new Promise((resolve) => { finish = resolve; });
 if (!dispatch("heartbeat", [], true, true).accepted) throw new Error("branch refused the heartbeat");
 await settle(() => (globalThis.__fmPrompts ?? []).length === 2, "heartbeat branch prompt");
@@ -2687,14 +2687,14 @@ const heartbeatSession = globalThis.__fmSessions[globalThis.__fmSessions.length 
 const heartbeatReport = heartbeatSession.options.customTools.find((tool) => tool.name === "fm_branch_report");
 const live = await heartbeatReport.execute("live", { task: "other-task", verdict: "routine", summary: "worker healthy" }, undefined, undefined, {});
 if (live.isError) throw new Error(`a heartbeat report for a live task was refused: ${JSON.stringify(live)}`);
-const goneInReview = await heartbeatReport.execute("gone-in-review", { task: "retired-task", verdict: "captain", summary: "PR merged and cleaned up" }, undefined, undefined, {});
+const goneInReview = await heartbeatReport.execute("gone-in-review", { task: "retired-task", verdict: "wizard", summary: "PR merged and cleaned up" }, undefined, undefined, {});
 if (goneInReview.isError) throw new Error(`a heartbeat report for a task with no record was refused: ${JSON.stringify(goneInReview)}`);
-const fleetInReview = await heartbeatReport.execute("fleet-in-review", { task: "fleet", verdict: "routine", summary: "fleet-wide note" }, undefined, undefined, {});
-if (fleetInReview.isError) throw new Error(`a fleet-wide report was refused during a heartbeat review: ${JSON.stringify(fleetInReview)}`);
+const towerInReview = await heartbeatReport.execute("tower-in-review", { task: "tower", verdict: "routine", summary: "tower-wide note" }, undefined, undefined, {});
+if (towerInReview.isError) throw new Error(`a tower-wide report was refused during a heartbeat review: ${JSON.stringify(towerInReview)}`);
 finish();
 
 const stored = readFileSync(`${home}/state/branch-outcomes.jsonl`, "utf8").trim().split("\n").map((line) => JSON.parse(line).task);
-if (JSON.stringify(stored) !== JSON.stringify(["branch-driver", "other-task", "retired-task", "fleet"])) {
+if (JSON.stringify(stored) !== JSON.stringify(["branch-driver", "other-task", "retired-task", "tower"])) {
   throw new Error(`refused reports reached the durable store: ${JSON.stringify(stored)}`);
 }
 
@@ -2719,7 +2719,7 @@ EOF
   status=$?
   out=$(cat "$TMP_ROOT/node-output")
   expect_code 0 "$status" "the report tool must refuse tasks the wake never named: $out"
-  pass "fm_branch_report refuses a task the wake did not name, fleet included, while a heartbeat is unscoped"
+  pass "fm_branch_report refuses a task the wake did not name, tower included, while a heartbeat is unscoped"
 }
 
 # The non-heartbeat half of the same recheck: a check-kind row that arrives
@@ -3277,7 +3277,7 @@ import { existsSync, readFileSync } from "node:fs";
 const entries = [
   { type: "message", message: { role: "user", content: `never merge task-7 without my word ${"h".repeat(5000)} old-history-tail` } },
   { type: "message", message: { role: "assistant", content: [{ type: "text", text: "aye, holding task-7" }, { type: "toolCall", id: "t1" }] } },
-  { type: "message", message: { role: "user", content: "⁣FIRSTMATE_OP: v1 watcher: operational injection" } },
+  { type: "message", message: { role: "user", content: "⁣PONDORB_OP: v1 watcher: operational injection" } },
   { type: "message", message: { role: "toolResult", content: "tool output stays in main" } },
   { type: "custom", message: { role: "custom", customType: "fm-branch-merge", content: "merged note" } },
   { type: "compaction", summary: "compacted" },
@@ -3304,14 +3304,14 @@ if (JSON.stringify(kinds) !== JSON.stringify(["custom", "custom", "custom", "pro
 const mirrored = session.ops.filter((op) => op.kind === "custom").map((op) => op.message);
 if (mirrored.some((m) => m.customType !== "fm-main-mirror")) throw new Error("mirror used the wrong custom type");
 if (mirrored.some((m) => m.display !== false)) throw new Error("mirrored context must be silent");
-if (!mirrored[0].content.startsWith("[captain] never merge task-7 without my word") ||
+if (!mirrored[0].content.startsWith("[wizard] never merge task-7 without my word") ||
     !mirrored[0].content.includes("[mirror truncated:") ||
     !mirrored[0].content.endsWith("old-history-tail")) {
-  throw new Error(`older captain history was not bounded: ${mirrored[0].content}`);
+  throw new Error(`older wizard history was not bounded: ${mirrored[0].content}`);
 }
 if (mirrored[1].content !== "[main] aye, holding task-7") throw new Error(`bad main mirror: ${mirrored[1].content}`);
-if (mirrored[2].content !== `[captain] ${entries[6].message.content}`) {
-  throw new Error("current captain dialog was not preserved completely");
+if (mirrored[2].content !== `[wizard] ${entries[6].message.content}`) {
+  throw new Error("current wizard dialog was not preserved completely");
 }
 if (mirrored.some((m) => m.content.includes("operational injection") || m.content.includes("tool output") || m.content.includes("merged note"))) {
   throw new Error("mirror leaked operational, tool, or merge-note traffic");
@@ -3319,7 +3319,7 @@ if (mirrored.some((m) => m.content.includes("operational injection") || m.conten
 
 // A run that pi.sendCustomMessage starts carries a custom message and no
 // prompt, so reading the prompt here threw and every such run surfaced the
-// failure instead of starting. It is not captain input either, so nothing of
+// failure instead of starting. It is not wizard input either, so nothing of
 // it reaches the mirror.
 const mirroredBeforeCustomRun = session.ops.filter((op) => op.kind === "custom").length;
 await fire("before_agent_start", {
@@ -3327,7 +3327,7 @@ await fire("before_agent_start", {
   message: { role: "custom", customType: "fm-branch-merge", content: "merge note that starts its own run" },
 }, ctx);
 if (session.ops.filter((op) => op.kind === "custom").length !== mirroredBeforeCustomRun) {
-  throw new Error("a custom-message run was mirrored as captain dialog");
+  throw new Error("a custom-message run was mirrored as wizard dialog");
 }
 
 // The durable cursor advances: a second turn_end mirrors only NEW dialog.
@@ -3335,7 +3335,7 @@ entries.push({ type: "message", message: { role: "user", content: "actually, tas
 await fire("turn_end", {}, ctx);
 await settle(() => session.ops.filter((op) => op.kind === "custom").length === 4, "incremental mirror");
 const latest = session.ops[session.ops.length - 1];
-if (latest.message.content !== "[captain] actually, task-7 may merge when green") {
+if (latest.message.content !== "[wizard] actually, task-7 may merge when green") {
   throw new Error(`incremental mirror re-sent old dialog or lost the new line: ${latest.message.content}`);
 }
 if (!existsSync(`${home}/state/.branch-mirror-cursor`)) throw new Error("mirror cursor is not durable");
@@ -3354,7 +3354,7 @@ const ctx2 = {
 await fire("turn_end", {}, ctx2);
 await settle(() => session.ops.filter((op) => op.kind === "custom").length === 5, "replacement-session mirror");
 const fresh = session.ops[session.ops.length - 1];
-if (fresh.message.content !== "[captain] fresh session standing order") {
+if (fresh.message.content !== "[wizard] fresh session standing order") {
   throw new Error(`replacement session did not re-anchor the mirror: ${fresh.message.content}`);
 }
 process.exit(0);
@@ -3392,7 +3392,7 @@ await fire("turn_end", {}, ctx);
 dispatch("signal: first session");
 await settle(() => (globalThis.__fmSessions ?? []).length === 1, "first branch build");
 const first = globalThis.__fmSessions[0];
-if (JSON.stringify(mirrorsOf(first)) !== JSON.stringify(["[captain] standing order: never merge task-7"])) {
+if (JSON.stringify(mirrorsOf(first)) !== JSON.stringify(["[wizard] standing order: never merge task-7"])) {
   throw new Error(`the first branch conversation did not receive the session's dialog: ${JSON.stringify(mirrorsOf(first))}`);
 }
 const cursor = JSON.parse(readFileSync(`${home}/state/.branch-mirror-cursor`, "utf8"));
@@ -3411,7 +3411,7 @@ dispatch("signal: second session");
 await settle(() => (globalThis.__fmSessions ?? []).length === 2, "second branch build");
 const second = globalThis.__fmSessions[1];
 if (second.options.sessionManager.opened) throw new Error("the reload continued the previous branch conversation");
-const expected = ["[captain] standing order: never merge task-7", "[captain] and hold task-9 too"];
+const expected = ["[wizard] standing order: never merge task-7", "[wizard] and hold task-9 too"];
 if (JSON.stringify(mirrorsOf(second)) !== JSON.stringify(expected)) {
   throw new Error(`the new branch conversation lost the session's earlier dialog: ${JSON.stringify(mirrorsOf(second))}`);
 }
@@ -3420,7 +3420,7 @@ if (JSON.stringify(mirrorsOf(second)) !== JSON.stringify(expected)) {
 entries.push({ type: "message", message: { role: "user", content: "task-9 may merge when green" } });
 await fire("turn_end", {}, ctx);
 await settle(() => mirrorsOf(second).length === 3, "incremental mirror after the re-anchor");
-if (mirrorsOf(second)[2] !== "[captain] task-9 may merge when green") {
+if (mirrorsOf(second)[2] !== "[wizard] task-9 may merge when green") {
   throw new Error(`the incremental mirror re-sent dialog or lost the new line: ${JSON.stringify(mirrorsOf(second))}`);
 }
 await settle(
@@ -3718,7 +3718,7 @@ if (firstSession.options.model?.id !== "main-model") {
 }
 
 // The picker offers Pi's branch-runnable catalog plus following main, and the
-// captain's pick is persisted as the one-line config value.
+// wizard's pick is persisted as the one-line config value.
 uiSelections.push("openai-codex/cheap-oauth");
 await command.handler("", makeCtx());
 const offered = uiPrompts[0];
@@ -3737,7 +3737,7 @@ if (readFileSync(pinFile, "utf8") !== "openai-codex/cheap-oauth\n") {
 }
 if ((statSync(pinFile).mode & 0o777) !== 0o600) throw new Error("the pin must be written private to the operator");
 if (!notices.some((notice) => notice.message.includes("openai-codex/cheap-oauth"))) {
-  throw new Error(`the captain was not told which model the branch now uses: ${JSON.stringify(notices)}`);
+  throw new Error(`the wizard was not told which model the branch now uses: ${JSON.stringify(notices)}`);
 }
 
 // The live branch is released, so the pick binds on the next wake instead of
@@ -3815,7 +3815,7 @@ if (newNotices.length !== 1 || newNotices[0].type !== "error") {
 }
 
 // If the picker loads but resolving main after Follow main fails, the pin is
-// cleared and the captain receives an honest warning rather than a rejection
+// cleared and the wizard receives an honest warning rather than a rejection
 // or a false success notice.
 const clearFailureNoticeCount = notices.length;
 globalThis.__fmModelRuntimeErrors = [null, "synthetic post-clear runtime failure"];
@@ -3881,7 +3881,7 @@ EOF
   status=$?
   out=$(cat "$TMP_ROOT/node-output")
   expect_code 0 "$status" "the supervision-model command must persist the pick and rebind the live branch: $out"
-  pass "supervision-model command persists the captain's pick and rebinds the live branch"
+  pass "supervision-model command persists the wizard's pick and rebinds the live branch"
 }
 
 test_branch_effort_pin_applies_and_absent_pin_follows_main() {
@@ -4098,7 +4098,7 @@ const command = commands.get("supervision-model");
 if (!command) throw new Error("the supervision-model command was not registered");
 await fire("session_start", {}, makeCtx());
 
-// The captain types a search query and confirms the one row it leaves.
+// The wizard types a search query and confirms the one row it leaves.
 globalThis.__fmPickerLists = [];
 uiKeystrokes.push(["c", "h", "e", "a", "p", "tui.select.confirm"]);
 uiSelections.push(undefined); // the effort step is cancelled, leaving that choice alone
@@ -4129,9 +4129,9 @@ if (readFileSync(`${home}/config/supervision-branch-model`, "utf8") !== "openai-
   throw new Error("the searched-for pick was not persisted as the supervision branch model");
 }
 if (mainModelWrites.length !== 0) {
-  throw new Error(`pinning the branch moved the captain's own model: ${JSON.stringify(mainModelWrites)}`);
+  throw new Error(`pinning the branch moved the wizard's own model: ${JSON.stringify(mainModelWrites)}`);
 }
-if (makeCtx().model.id !== "main-model") throw new Error("the captain's own conversation model changed");
+if (makeCtx().model.id !== "main-model") throw new Error("the wizard's own conversation model changed");
 
 // A query that matches following main keeps that row first, and escape
 // leaves every choice standing.
@@ -4252,7 +4252,7 @@ if ((statSync(effortPin).mode & 0o777) !== 0o600) throw new Error("the effort pi
 if (readFileSync(modelPin, "utf8") !== "openai/deep-1\n") throw new Error("the model pick was not persisted alongside the effort pick");
 const bothNotice = notices[notices.length - 1];
 if (!bothNotice.message.includes("openai/deep-1") || !bothNotice.message.includes("xhigh")) {
-  throw new Error(`the captain was not told both applied choices: ${JSON.stringify(bothNotice)}`);
+  throw new Error(`the wizard was not told both applied choices: ${JSON.stringify(bothNotice)}`);
 }
 
 // Both choices bind the next branch build together.
@@ -4279,7 +4279,7 @@ if (readFileSync(effortPin, "utf8") !== "high\n") throw new Error("the second ef
 if (existsSync(modelPin)) throw new Error("following main did not clear the model pin");
 
 // Cancelling the effort step leaves the standing effort choice alone while
-// the model pick made in the same invocation still applies, and the captain
+// the model pick made in the same invocation still applies, and the wizard
 // is told what the branch will actually run at.
 const cancelNoticeCount = notices.length;
 uiSelections.push("openai/deep-1");
@@ -4304,7 +4304,7 @@ if (followNotices.length !== 1 || !followNotices[0].message.includes("Effort fol
 // Honest reporting when Pi's own clamp will lower a standing pin: "max" is
 // offered on deep-1, but moving the branch back to main-model, which tops out
 // at Pi's "high", must be reported as the level the branch will really run at
-// rather than as the raw pin - and the captain's raw pick is kept, so
+// rather than as the raw pin - and the wizard's raw pick is kept, so
 // returning to deep-1 restores it.
 uiSelections.push("openai/deep-1", "max");
 await command.handler("", makeCtx());
@@ -4316,7 +4316,7 @@ const clampNotices = notices.slice(clampNoticeCount);
 if (clampNotices.length !== 1 || !clampNotices[0].message.includes("Effort: max, which this model runs at high.")) {
   throw new Error(`a clamped standing effort pin was not reported honestly: ${JSON.stringify(clampNotices)}`);
 }
-if (readFileSync(effortPin, "utf8") !== "max\n") throw new Error("reporting a clamp rewrote the captain's raw effort pick");
+if (readFileSync(effortPin, "utf8") !== "max\n") throw new Error("reporting a clamp rewrote the wizard's raw effort pick");
 dispatch("signal: clamped build");
 await settle(() => (globalThis.__fmSessions ?? []).length === 2, "clamped branch build");
 if (globalThis.__fmSessions[1].options.thinkingLevel !== "high") {
@@ -4490,11 +4490,11 @@ await eval(`(async () => { ${prelude}; globalThis.__t = { fire, dispatch, settle
 const { fire, dispatch, settle, home, mainEntries, outcomeScript, defaultSessionCtx } = globalThis.__t;
 import { existsSync, writeFileSync } from "node:fs";
 
-const summary = "Recovered the stored captain result after cold startup.";
-const seq = Number(outcomeScript(["append", "--task", "cold-result", "--verdict", "captain", "--summary", summary]));
+const summary = "Recovered the stored wizard result after cold startup.";
+const seq = Number(outcomeScript(["append", "--task", "cold-result", "--verdict", "wizard", "--summary", summary]));
 await fire("session_start", {}, defaultSessionCtx);
 if (mainEntries.some((entry) => entry.customType === "fm-branch-visible-outcome")) {
-  throw new Error("captain outcome was delivered before lock ownership");
+  throw new Error("wizard outcome was delivered before lock ownership");
 }
 if (dispatch("signal: before lock").accepted) throw new Error("branch accepted a wake before the lock existed");
 if (existsSync(`${home}/state/.pi-branch-extension-loaded`)) {
@@ -4504,7 +4504,7 @@ writeFileSync(`${home}/state/.lock`, `${process.pid}\n`);
 await fire("turn_end", {}, defaultSessionCtx);
 const visible = mainEntries.filter((entry) => entry.customType === "fm-branch-visible-outcome");
 if (visible.length !== 1 || visible[0].data.seq !== seq || visible[0].data.summary !== summary) {
-  throw new Error(`post-lock turn_end did not recover the exact captain outcome: ${JSON.stringify(visible)}`);
+  throw new Error(`post-lock turn_end did not recover the exact wizard outcome: ${JSON.stringify(visible)}`);
 }
 if (outcomeScript(["unread"]) !== "") throw new Error("post-lock turn_end did not advance the outcome cursor");
 if (!dispatch("signal: after lock").accepted) throw new Error("branch refused a wake after the lock was acquired");
@@ -4595,7 +4595,7 @@ await fire("turn_end", {}, {
 unlinkSync(`${home}/state/.lock`);
 releasePrompt();
 const failure = await queuedFailure;
-if (!(failure instanceof Error) || !failure.message.includes("no longer owns the fleet lock")) {
+if (!(failure instanceof Error) || !failure.message.includes("no longer owns the tower lock")) {
   throw new Error(`queued wake did not reject to watcher fallback: ${String(failure)}`);
 }
 if (mainUserMessages.length !== 0) throw new Error("branch bypassed watcher-owned fallback delivery");
@@ -4646,7 +4646,7 @@ await fire("turn_end", {}, {
 
 const reportResult = await oldReport.execute(
   "stale-report",
-  { task: "task-stale", verdict: "captain", summary: "must not append or merge" },
+  { task: "task-stale", verdict: "wizard", summary: "must not append or merge" },
   undefined,
   undefined,
   {},
@@ -4672,7 +4672,7 @@ await new Promise((resolve) => setTimeout(resolve, 25));
 if (!dispatch("signal: establish replacement branch").accepted) throw new Error("replacement wake was not accepted");
 await settle(() => (globalThis.__fmPrompts ?? []).length === 2, "replacement branch prompt");
 await settle(
-  () => (globalThis.__fmMirrors ?? []).some((message) => message.content === "[captain] new generation mirror"),
+  () => (globalThis.__fmMirrors ?? []).some((message) => message.content === "[wizard] new generation mirror"),
   "replacement mirror delivery",
 );
 const cursor = JSON.parse(readFileSync(`${home}/state/.branch-mirror-cursor`, "utf8"));
@@ -4693,7 +4693,7 @@ test_secondary_session_stays_inert() {
   home="$TMP_ROOT/secondary-home"
   mkdir -p "$home/state" "$home/config"
   install_pi_branch_extension_fixture "$repo"
-  # The fleet lock is owned by ANOTHER live process that is NOT in the
+  # The tower lock is owned by ANOTHER live process that is NOT in the
   # driver's ancestry (a sibling sleeper), so the driver is a secondary
   # session: it must accept nothing, write no marker, and release no leases.
   sleep 60 &
@@ -4793,11 +4793,11 @@ replacementBus.emit("fm-branch-supervision:dispatch", offer);
 if (!offer.accepted) throw new Error("replacement instance refused the wake");
 for (let i = 0; i < 250; i += 1) {
   const mirrors = (globalThis.__fmMirrors ?? []).map((m) => m.content);
-  if (mirrors.includes("[captain] standing order: never merge task-7")) break;
+  if (mirrors.includes("[wizard] standing order: never merge task-7")) break;
   await new Promise((resolve) => setTimeout(resolve, 10));
 }
 const mirrors = (globalThis.__fmMirrors ?? []).map((m) => m.content);
-if (!mirrors.includes("[captain] standing order: never merge task-7")) {
+if (!mirrors.includes("[wizard] standing order: never merge task-7")) {
   throw new Error(`replacement dropped undelivered dialog: ${JSON.stringify(mirrors)}`);
 }
 process.exit(0);
@@ -4899,25 +4899,25 @@ if (needsDecisionOnly.eligible || needsDecisionOnly.eligibleSeqs.length !== 0 ||
   throw new Error(`a needs-decision-only queue must be ordinary main-only absence: ${JSON.stringify(needsDecisionOnly)}`);
 }
 
-// A captain-held task's bounded stale recheck is itself a decision wake. It is
+// A wizard-held task's bounded stale recheck is itself a decision wake. It is
 // excluded while an unrelated routine row remains independently branch-owned.
-writeFileSync(`${state}/task-a.status`, "captain-held [key=route]: awaiting the captain\n \t \n");
+writeFileSync(`${state}/task-a.status`, "wizard-held [key=route]: awaiting the wizard\n \t \n");
 writeFileSync(
   `${state}/.wake-queue`,
   [
-    "1\t1\tstale\tfm-window\tstale: fm-window (awaiting the captain)",
+    "1\t1\tstale\tfm-window\tstale: fm-window (awaiting the wizard)",
     "1\t2\tsignal\ttask-a.status\tsignal: routine follow-up",
   ].join("\n"),
 );
-const captainHeldMixed = scopeForUnreadWake(state, false);
-if (!captainHeldMixed.eligible || captainHeldMixed.eligibleSeqs.join(",") !== "2") {
-  throw new Error(`a captain-held stale row was offered to the branch: ${JSON.stringify(captainHeldMixed)}`);
+const wizardHeldMixed = scopeForUnreadWake(state, false);
+if (!wizardHeldMixed.eligible || wizardHeldMixed.eligibleSeqs.join(",") !== "2") {
+  throw new Error(`a wizard-held stale row was offered to the branch: ${JSON.stringify(wizardHeldMixed)}`);
 }
-if (captainHeldMixed.needsDecisionKeys.join(",") !== "fm-window") {
-  throw new Error(`the captain-held stale key was not marked main-owned: ${JSON.stringify(captainHeldMixed)}`);
+if (wizardHeldMixed.needsDecisionKeys.join(",") !== "fm-window") {
+  throw new Error(`the wizard-held stale key was not marked main-owned: ${JSON.stringify(wizardHeldMixed)}`);
 }
 
-writeFileSync(`${state}/task-a.status`, "captain-held [key=route]: awaiting a second captain reminder\n \n");
+writeFileSync(`${state}/task-a.status`, "wizard-held [key=route]: awaiting a second wizard reminder\n \n");
 writeFileSync(
   `${state}/.wake-queue`,
   [
@@ -4928,29 +4928,29 @@ writeFileSync(
 );
 countedStatusPath = `${state}/task-a.status`;
 countedStatusReads = 0;
-const repeatedCaptainHeld = scopeForUnreadWake(state, false);
+const repeatedWizardHeld = scopeForUnreadWake(state, false);
 if (countedStatusReads !== 1) {
   throw new Error(`one status was read ${countedStatusReads} times for repeated stale rows`);
 }
-if (!repeatedCaptainHeld.eligible || repeatedCaptainHeld.eligibleSeqs.join(",") !== "3" ||
-  repeatedCaptainHeld.needsDecisionKeys.join(",") !== "fm-window,fm-window") {
-  throw new Error(`repeated stale reminders changed classification: ${JSON.stringify(repeatedCaptainHeld)}`);
+if (!repeatedWizardHeld.eligible || repeatedWizardHeld.eligibleSeqs.join(",") !== "3" ||
+  repeatedWizardHeld.needsDecisionKeys.join(",") !== "fm-window,fm-window") {
+  throw new Error(`repeated stale reminders changed classification: ${JSON.stringify(repeatedWizardHeld)}`);
 }
-const repeatedCaptainHeldNextScan = scopeForUnreadWake(state, false);
-if (countedStatusReads !== 1 || repeatedCaptainHeldNextScan.needsDecisionKeys.join(",") !== "fm-window,fm-window") {
-  throw new Error(`an unchanged status was not reused across scans: reads=${countedStatusReads} scope=${JSON.stringify(repeatedCaptainHeldNextScan)}`);
+const repeatedWizardHeldNextScan = scopeForUnreadWake(state, false);
+if (countedStatusReads !== 1 || repeatedWizardHeldNextScan.needsDecisionKeys.join(",") !== "fm-window,fm-window") {
+  throw new Error(`an unchanged status was not reused across scans: reads=${countedStatusReads} scope=${JSON.stringify(repeatedWizardHeldNextScan)}`);
 }
-writeFileSync(`${state}/task-a.status`, "captain-held [key=route]: awaiting the captain\nworking: resumed after answer\n");
-const changedCaptainHeld = scopeForUnreadWake(state, false);
-if (countedStatusReads !== 2 || changedCaptainHeld.eligibleSeqs.join(",") !== "1,2,3" ||
-  changedCaptainHeld.needsDecisionKeys.length !== 0) {
-  throw new Error(`a changed status did not invalidate its cached decision: reads=${countedStatusReads} scope=${JSON.stringify(changedCaptainHeld)}`);
+writeFileSync(`${state}/task-a.status`, "wizard-held [key=route]: awaiting the wizard\nworking: resumed after answer\n");
+const changedWizardHeld = scopeForUnreadWake(state, false);
+if (countedStatusReads !== 2 || changedWizardHeld.eligibleSeqs.join(",") !== "1,2,3" ||
+  changedWizardHeld.needsDecisionKeys.length !== 0) {
+  throw new Error(`a changed status did not invalidate its cached decision: reads=${countedStatusReads} scope=${JSON.stringify(changedWizardHeld)}`);
 }
 countedStatusPath = "";
 writeFileSync(
   `${state}/.wake-queue`,
   [
-    "1\t1\tstale\tfm-window\tstale: fm-window (awaiting the captain)",
+    "1\t1\tstale\tfm-window\tstale: fm-window (awaiting the wizard)",
     "1\t2\tsignal\ttask-a.status\tsignal: routine follow-up",
   ].join("\n"),
 );
@@ -4980,15 +4980,15 @@ if (!customResolved.eligible || customResolved.eligibleSeqs.slice().sort().join(
   throw new Error(`a custom resolution verb left the stale decision open: ${JSON.stringify(customResolved)}`);
 }
 
-process.env.FM_CLASSIFY_CAPTAIN_HELD_VERB = "awaiting-captain";
-writeFileSync(`${state}/task-a.status`, "awaiting-captain [key=cleanup]: awaiting the captain\n");
+process.env.FM_CLASSIFY_WIZARD_HELD_VERB = "awaiting-wizard";
+writeFileSync(`${state}/task-a.status`, "awaiting-wizard [key=cleanup]: awaiting the wizard\n");
 const customHeld = scopeForUnreadWake(state, false);
 if (!customHeld.eligible || customHeld.eligibleSeqs.join(",") !== "2" ||
   customHeld.needsDecisionKeys.join(",") !== "fm-window") {
-  throw new Error(`a custom captain-held verb was offered to the branch: ${JSON.stringify(customHeld)}`);
+  throw new Error(`a custom wizard-held verb was offered to the branch: ${JSON.stringify(customHeld)}`);
 }
 delete process.env.FM_CLASSIFY_RESOLVE_VERB;
-delete process.env.FM_CLASSIFY_CAPTAIN_HELD_VERB;
+delete process.env.FM_CLASSIFY_WIZARD_HELD_VERB;
 
 process.env.FM_CLASSIFY_RESERVED_KEY_PREFIXES = "secret-";
 writeFileSync(
@@ -5065,8 +5065,8 @@ if ((await writeEligibleRowsSnapshot(state, ["2"], process.env.GRANT, "fixture")
 
 // A heartbeat is not vetoed or ridden into main by a co-present check row.
 // The check row is permanently main-owned in every mode, so it is excluded
-// from the claim rather than deferring a fleet review that has nothing to do
-// with it - the captain's reproduction.
+// from the claim rather than deferring a tower review that has nothing to do
+// with it - the wizard's reproduction.
 writeFileSync(
   `${state}/.wake-queue`,
   [
@@ -5271,12 +5271,12 @@ EOF
   pass "scope and CLI keep projects with canonical owners in both discovery orders"
 }
 
-# A second mate's status log is one shared channel for many independently keyed
+# An apprentice's status log is one shared channel for many independently keyed
 # decisions, so its signal rows are judged by the span presented since the last
 # drain (bounded by bin/fm-classify-lib.sh's own presentation-cursor writer),
-# not by every decision still open anywhere in that log. Single-task crewmate
+# not by every decision still open anywhere in that log. Single-task homunculus
 # logs keep their previous rule on both the Pi and the attended-host path.
-test_branch_dispatch_routes_secondmate_signal_by_new_span() {
+test_branch_dispatch_routes_apprentice_signal_by_new_span() {
   local repo home out status
   repo="$TMP_ROOT/dispatch-span-root"
   home="$TMP_ROOT/dispatch-span-home"
@@ -5285,8 +5285,8 @@ test_branch_dispatch_routes_secondmate_signal_by_new_span() {
   cp "$ROOT/.pi/extensions/lib/fm-native-contract.ts" "$repo/.pi/extensions/lib/fm-native-contract.ts"
   cp "$ROOT/.pi/extensions/lib/fm-async-exec.ts" "$repo/.pi/extensions/lib/fm-async-exec.ts"
   cp "$ROOT/.pi/extensions/lib/fm-branch-model-picker.ts" "$repo/.pi/extensions/lib/fm-branch-model-picker.ts"
-  printf 'project=%s/projects/approved\nwindow=mate-window\nkind=secondmate\n' "$home" > "$home/state/mate.meta"
-  printf 'project=%s/projects/approved\nwindow=crew-window\nkind=ship\n' "$home" > "$home/state/crew.meta"
+  printf 'project=%s/projects/approved\nwindow=mate-window\nkind=apprentice\n' "$home" > "$home/state/mate.meta"
+  printf 'project=%s/projects/approved\nwindow=coven-window\nkind=ship\n' "$home" > "$home/state/coven.meta"
   LIB="$repo/.pi/extensions/lib/fm-branch-dispatch.ts" FM_HOME="$home" CLASSIFY_LIB="$ROOT/bin/fm-classify-lib.sh" \
     node --input-type=module > "$TMP_ROOT/node-output" 2>&1 <<'EOF'
 import { pathToFileURL } from "node:url";
@@ -5323,7 +5323,7 @@ function expectRoute(label, presented, span, toBranch) {
   }
 }
 
-const hold = "needs-decision [at=1790000000] [key=old-hold]: deferred captain call\n";
+const hold = "needs-decision [at=1790000000] [key=old-hold]: deferred wizard call\n";
 expectRoute("unrelated open hold plus a routine merged line", hold,
   "done [at=1790000100]: sample-a PR merged\n", true);
 expectRoute("unrelated open hold stamped with a readable time", "needs-decision [at=10:00] [key=old-hold]: waiting\n",
@@ -5344,12 +5344,12 @@ expectRoute("key-less resolution of an open unkeyed decision", "needs-decision: 
 expectRoute("keyed resolution of a never-open key", hold, "resolved [key=never-open]: nothing to close\n", true);
 expectRoute("resolution after a bare resolved word left the unkeyed decision open",
   "needs-decision: choose\nresolved\n", "resolved: answered\n", false);
-expectRoute("captain-held declaration", "working: history\n", "captain-held [key=parked]: deferred to Monday\n", false);
+expectRoute("wizard-held declaration", "working: history\n", "wizard-held [key=parked]: deferred to Monday\n", false);
 
 // The host decides the whole close through the offer rule, which must agree.
 stage("mate", hold, "done: sample-c PR merged\n");
 if (!branchOfferForWake(state, `signal: ${state}/mate.status`, false, true).eligible) {
-  throw new Error("the attended-host offer kept a routine second-mate close on main behind an unrelated hold");
+  throw new Error("the attended-host offer kept a routine apprentice close on main behind an unrelated hold");
 }
 
 // Without a readable cursor the whole log is the span, so routing falls back
@@ -5359,7 +5359,7 @@ rmSync(`${state}/.status-presentation-cursor`);
 if (verdicts().some(Boolean)) throw new Error("a missing presentation cursor did not fall back to the whole log");
 
 // A stale row stays a whole-log liveness check, and a co-queued signal row for
-// the same second mate keeps its own verdict in either order.
+// the same apprentice keeps its own verdict in either order.
 for (const [order, queue, signalSeq, staleSeq] of [
   ["stale first", "1\t1\tstale\tmate\tstale: mate\n1\t2\tsignal\tmate.status\tsignal: mate.status", "2", "1"],
   ["signal first", "1\t1\tsignal\tmate.status\tsignal: mate.status\n1\t2\tstale\tmate\tstale: mate", "1", "2"],
@@ -5369,22 +5369,22 @@ for (const [order, queue, signalSeq, staleSeq] of [
   for (const attendedHost of [false, true]) {
     const scope = scopeForUnreadWake(state, false, false, attendedHost);
     if (!scope.eligibleSeqs.includes(signalSeq) || scope.eligibleSeqs.includes(staleSeq)) {
-      throw new Error(`${order}: signal and stale rows for one second mate shared a verdict: ${JSON.stringify(scope)}`);
+      throw new Error(`${order}: signal and stale rows for one apprentice shared a verdict: ${JSON.stringify(scope)}`);
     }
   }
 }
 
-// Single-task crewmate logs are unchanged: Pi judges only the row payload, and
+// Single-task homunculus logs are unchanged: Pi judges only the row payload, and
 // the attended host keeps its whole-log rule.
-stage("crew", hold, "done: routine follow-up\n");
-const [crewPi, crewHost] = verdicts();
-if (!crewPi || crewHost) throw new Error(`crewmate signal routing changed: pi=${crewPi} host=${crewHost}`);
+stage("coven", hold, "done: routine follow-up\n");
+const [covenPi, covenHost] = verdicts();
+if (!covenPi || covenHost) throw new Error(`homunculus signal routing changed: pi=${covenPi} host=${covenHost}`);
 process.exit(0);
 EOF
   status=$?
   out=$(cat "$TMP_ROOT/node-output")
-  expect_code 0 "$status" "second-mate signal rows must be routed by their new span: $out"
-  pass "second-mate signal rows route by their new span while crewmate and stale routing stay unchanged"
+  expect_code 0 "$status" "apprentice signal rows must be routed by their new span: $out"
+  pass "apprentice signal rows route by their new span while homunculus and stale routing stay unchanged"
 }
 
 # The model picker's bounded scrolling and its search ranking are Pi's own
@@ -5686,18 +5686,18 @@ for (const expanded of [false, true]) {
     throw new Error(`${expanded ? "expanded" : "collapsed"} Calm-off fm_branch_processed rendering differs from Pi stock`);
   }
 }
-pi.events.emit("firstmate:calm-presentation", { active: true, stockExportRendering: false });
+pi.events.emit("pondorb:calm-presentation", { active: true, stockExportRendering: false });
 actualRow.invalidate();
 if (actualRow.render(100).length !== 0) {
   throw new Error("Calm-on ToolExecutionComponent row remained visible");
 }
-pi.events.emit("firstmate:calm-presentation", { active: false, stockExportRendering: false });
+pi.events.emit("pondorb:calm-presentation", { active: false, stockExportRendering: false });
 actualRow.invalidate();
 if (JSON.stringify(actualRow.render(100)) !== JSON.stringify(stockRow.render(100))) {
   throw new Error("ToolExecutionComponent rendering did not restore after live toggle");
 }
 
-pi.events.emit("firstmate:calm-presentation", { active: true, stockExportRendering: true });
+pi.events.emit("pondorb:calm-presentation", { active: true, stockExportRendering: true });
 const stockHtml = createToolHtmlRenderer({ getToolDefinition: () => stockDefinition, theme, cwd: process.cwd() });
 const actualHtml = createToolHtmlRenderer({ getToolDefinition: () => actualDefinition, theme, cwd: process.cwd() });
 const stockCall = stockHtml.renderCall("stock-html", "fm_branch_outcomes", args);
@@ -5716,7 +5716,7 @@ JS
 }
 
 # The delivery path runs on Pi's single JS thread, so a delivery that blocks
-# it is a delivery the captain sees as a frozen TUI. These three cover what
+# it is a delivery the wizard sees as a frozen TUI. These three cover what
 # moving that work off the thread must not cost: responsiveness during a
 # delivery, and the ordering, exactly-once, and cancellation guarantees that
 # the single thread used to provide for free.
@@ -5781,15 +5781,15 @@ async function timedDelivery(callId, params) {
 
 const routine = await timedDelivery("live-routine", { task: "branch-driver", verdict: "routine", summary: "routine outcome during a live loop" });
 if (routine.result.isError) throw new Error(`routine delivery failed: ${JSON.stringify(routine.result)}`);
-const captain = await timedDelivery("live-captain", { task: "branch-driver", verdict: "captain", summary: "captain outcome during a live loop" });
-if (captain.result.isError) throw new Error(`captain delivery failed: ${JSON.stringify(captain.result)}`);
+const wizard = await timedDelivery("live-wizard", { task: "branch-driver", verdict: "wizard", summary: "wizard outcome during a live loop" });
+if (wizard.result.isError) throw new Error(`wizard delivery failed: ${JSON.stringify(wizard.result)}`);
 probe.stop();
 
 // Two independent signals, so neither a fast machine nor a slow one can make
 // this vacuous. First: the loop must actually run during the delivery. A
 // delivery built on synchronous subprocesses ticks zero times no matter how
 // fast the host is, because nothing else can run at all.
-for (const [label, measured] of [["routine", routine], ["captain", captain]]) {
+for (const [label, measured] of [["routine", routine], ["wizard", wizard]]) {
   if (measured.ticks < 4) {
     throw new Error(`${label} delivery blocked the event loop: ${measured.ticks} ticks in ${measured.wallMs.toFixed(1)} ms`);
   }
@@ -5809,13 +5809,13 @@ for (const [label, measured] of [["routine", routine], ["captain", captain]]) {
 
 // Interleaving: six outcomes reported without waiting for each other must
 // still reach the store and main in sequence order, each exactly once. The
-// captain rows also prove the visible entries land in the same order.
+// wizard rows also prove the visible entries land in the same order.
 const many = await Promise.all(
   Array.from({ length: 6 }, (_, index) => report.execute(
     `interleaved-${index}`,
     {
       task: "branch-driver",
-      verdict: index % 2 === 0 ? "routine" : "captain",
+      verdict: index % 2 === 0 ? "routine" : "wizard",
       summary: `interleaved outcome ${index}`,
     },
     undefined,
@@ -5843,16 +5843,16 @@ if (new Set(seqs).size !== seqs.length) throw new Error(`a sequence was reused: 
 const deliveredRoutine = sentToMain
   .filter((sent) => sent.message.customType === "fm-branch-merge" && sent.message.content.includes("interleaved outcome "))
   .map((sent) => sent.message.content);
-const routineSummaries = interleaved.filter((row) => row.verdict === "routine").map((row) => `⛵ branch-driver: ${row.summary}`);
+const routineSummaries = interleaved.filter((row) => row.verdict === "routine").map((row) => `🔮 branch-driver: ${row.summary}`);
 if (deliveredRoutine.join("|") !== routineSummaries.join("|")) {
   throw new Error(`routine notes lost, duplicated, or reordered: ${JSON.stringify(deliveredRoutine)} vs ${JSON.stringify(routineSummaries)}`);
 }
-const deliveredCaptain = mainEntries
+const deliveredWizard = mainEntries
   .filter((entry) => entry.customType === "fm-branch-visible-outcome" && entry.data.summary.startsWith("interleaved outcome "))
   .map((entry) => entry.data.seq);
-const captainSeqs = interleaved.filter((row) => row.verdict === "captain").map((row) => row.seq);
-if (deliveredCaptain.join(",") !== captainSeqs.join(",")) {
-  throw new Error(`captain entries lost, duplicated, or reordered: ${deliveredCaptain} vs ${captainSeqs}`);
+const wizardSeqs = interleaved.filter((row) => row.verdict === "wizard").map((row) => row.seq);
+if (deliveredWizard.join(",") !== wizardSeqs.join(",")) {
+  throw new Error(`wizard entries lost, duplicated, or reordered: ${deliveredWizard} vs ${wizardSeqs}`);
 }
 // Everything delivered is recorded as read, so a later reconciliation cannot
 // deliver any of it a second time.
@@ -5914,12 +5914,12 @@ await settle(() => (globalThis.__fmPrompts ?? []).length === 1, "branch wake pro
 const report = globalThis.__fmSessions[0].options.customTools.find((tool) => tool.name === "fm_branch_report");
 const toolGeneration = 1;
 
-// A delivery that is still in flight when the captain replaces the session
+// A delivery that is still in flight when the wizard replaces the session
 // (/new, /resume, /fork, reload) must stop acting into the replaced session.
 writeFileSync(process.env.FM_TEST_PS_ARM, "");
 const inFlight = report.execute(
   "replaced-mid-delivery",
-  { task: "branch-driver", verdict: "captain", summary: "reported as the session was replaced" },
+  { task: "branch-driver", verdict: "wizard", summary: "reported as the session was replaced" },
   undefined,
   undefined,
   {},
@@ -5950,7 +5950,7 @@ await offer.settlement.then(() => null, () => null);
 // A row that WAS stored but not yet delivered when the session was replaced
 // is not lost: the new session's own reconciliation delivers it exactly once,
 // into the new transcript, and advances the cursor past it.
-const orphanSeq = Number(outcomeScript(["append", "--task", "branch-driver", "--verdict", "captain", "--summary", "stored before the replacement"]));
+const orphanSeq = Number(outcomeScript(["append", "--task", "branch-driver", "--verdict", "wizard", "--summary", "stored before the replacement"]));
 await fire("session_shutdown", {});
 const thirdEntries = [];
 await fire("session_start", {}, {
@@ -5968,7 +5968,7 @@ await fire("turn_end", {}, {
   sessionManager: { getSessionFile: () => `${home}/third.jsonl`, getEntries: () => thirdEntries },
 });
 if (thirdEntries.filter((entry) => entry.customType === "fm-branch-visible-outcome").length !== 1) {
-  throw new Error("a later reconciliation delivered the same captain outcome twice");
+  throw new Error("a later reconciliation delivered the same wizard outcome twice");
 }
 process.exit(0);
 EOF
@@ -6034,7 +6034,7 @@ if (outcomeScript(["list", "--recent", "50"]) !== "") throw new Error("a failed 
 // branch is told, the row stays in the store exactly once, and the next
 // reconciliation completes the delivery rather than losing it.
 armStoreFailure("mark-read");
-const markFailed = await report.execute("mark-read-fails", { task: "branch-driver", verdict: "captain", summary: "cursor advance must fail" }, undefined, undefined, {});
+const markFailed = await report.execute("mark-read-fails", { task: "branch-driver", verdict: "wizard", summary: "cursor advance must fail" }, undefined, undefined, {});
 if (!markFailed.isError || !markFailed.content[0].text.includes("visible delivery or cursor advancement failed")) {
   throw new Error(`a failed cursor advance did not surface as an error: ${JSON.stringify(markFailed)}`);
 }
@@ -6051,7 +6051,7 @@ armStoreFailure("");
 await fire("turn_end", {}, defaultSessionCtx);
 const visible = mainEntries.filter((entry) => entry.customType === "fm-branch-visible-outcome" && entry.data.seq === failedSeq);
 if (visible.length !== 1) {
-  throw new Error(`the recovered captain outcome is not present exactly once: ${JSON.stringify(visible)}`);
+  throw new Error(`the recovered wizard outcome is not present exactly once: ${JSON.stringify(visible)}`);
 }
 if (outcomeScript(["unread"]) !== "") throw new Error("recovery did not advance the read cursor");
 await fire("turn_end", {}, defaultSessionCtx);
@@ -6075,9 +6075,9 @@ EOF
 # representation, tracked as fm-pi-routine-delivery-idempotency-followup-r1,
 # not something moving the work off Pi's render thread introduced. This pins
 # the exact shape (one re-delivery, never more, nothing lost) so a future
-# change cannot quietly worsen it, and pins the captain row's sequence-keyed
+# change cannot quietly worsen it, and pins the wizard row's sequence-keyed
 # deduplication that makes the two paths differ.
-test_mark_read_failure_keeps_routine_redelivery_and_captain_deduplication() {
+test_mark_read_failure_keeps_routine_redelivery_and_wizard_deduplication() {
   local repo home fakebin out status real_bash
   repo="$TMP_ROOT/mark-read-failure-shape-root"
   home="$TMP_ROOT/mark-read-failure-shape-home"
@@ -6111,7 +6111,7 @@ const storedRows = () => outcomeScript(["list", "--recent", "50"]).split("\n").f
 const routineCopies = (summary) => sentToMain.filter(
   (sent) => sent.message.customType === "fm-branch-merge" && sent.message.content.includes(summary),
 ).length;
-const captainCopies = (seq) => mainEntries.filter(
+const wizardCopies = (seq) => mainEntries.filter(
   (entry) => entry.customType === "fm-branch-visible-outcome" && entry.data.seq === seq,
 ).length;
 
@@ -6157,20 +6157,20 @@ if (routineCopies(routineSummary) !== 2) {
   throw new Error(`the routine note kept being re-delivered after the cursor advanced: ${routineCopies(routineSummary)}`);
 }
 
-// The same failure on a captain row does NOT duplicate: its visible entry is
+// The same failure on a wizard row does NOT duplicate: its visible entry is
 // keyed by store sequence, so the re-run recognizes its own earlier write.
-const captainSummary = "captain outcome whose cursor write fails";
+const wizardSummary = "wizard outcome whose cursor write fails";
 armStoreFailure("mark-read");
-const captainFailed = await report.execute("captain-mark-read-fails", { task: "branch-driver", verdict: "captain", summary: captainSummary }, undefined, undefined, {});
-if (!captainFailed.isError) throw new Error(`a failed captain cursor advance did not surface as an error: ${JSON.stringify(captainFailed)}`);
-const captainSeq = storedRows().find((row) => row.summary === captainSummary).seq;
-if (captainCopies(captainSeq) !== 1) throw new Error(`the captain entry was not written exactly once: ${captainCopies(captainSeq)}`);
+const wizardFailed = await report.execute("wizard-mark-read-fails", { task: "branch-driver", verdict: "wizard", summary: wizardSummary }, undefined, undefined, {});
+if (!wizardFailed.isError) throw new Error(`a failed wizard cursor advance did not surface as an error: ${JSON.stringify(wizardFailed)}`);
+const wizardSeq = storedRows().find((row) => row.summary === wizardSummary).seq;
+if (wizardCopies(wizardSeq) !== 1) throw new Error(`the wizard entry was not written exactly once: ${wizardCopies(wizardSeq)}`);
 armStoreFailure("");
 await fire("turn_end", {}, defaultSessionCtx);
-if (captainCopies(captainSeq) !== 1) {
-  throw new Error(`recovery duplicated the captain entry: ${captainCopies(captainSeq)}`);
+if (wizardCopies(wizardSeq) !== 1) {
+  throw new Error(`recovery duplicated the wizard entry: ${wizardCopies(wizardSeq)}`);
 }
-if (outcomeScript(["unread"]) !== "") throw new Error("recovery did not advance the cursor past the captain row");
+if (outcomeScript(["unread"]) !== "") throw new Error("recovery did not advance the cursor past the wizard row");
 if (storedRows().length !== 2) throw new Error(`the store lost or duplicated a row across both failures: ${JSON.stringify(storedRows())}`);
 
 // The durable cursor, not this session, is what closes both windows: a new
@@ -6178,15 +6178,15 @@ if (storedRows().length !== 2) throw new Error(`the store lost or duplicated a r
 finishWakePrompt();
 await offer.settlement.then(() => null, () => null);
 await fire("session_start", {}, defaultSessionCtx);
-if (routineCopies(routineSummary) !== 2 || captainCopies(captainSeq) !== 1) {
-  throw new Error(`a new session re-delivered an already-read outcome: routine=${routineCopies(routineSummary)} captain=${captainCopies(captainSeq)}`);
+if (routineCopies(routineSummary) !== 2 || wizardCopies(wizardSeq) !== 1) {
+  throw new Error(`a new session re-delivered an already-read outcome: routine=${routineCopies(routineSummary)} wizard=${wizardCopies(wizardSeq)}`);
 }
 process.exit(0);
 EOF
   status=$?
   out=$(cat "$TMP_ROOT/node-output")
-  expect_code 0 "$status" "a failed cursor write must keep the routine re-delivery shape and the captain deduplication: $out"
-  pass "a failed cursor write re-delivers a routine note exactly once more while a captain outcome stays deduplicated"
+  expect_code 0 "$status" "a failed cursor write must keep the routine re-delivery shape and the wizard deduplication: $out"
+  pass "a failed cursor write re-delivers a routine note exactly once more while a wizard outcome stays deduplicated"
 }
 
 test_extension_registered_provider_resolves_in_the_branch() {
@@ -6286,19 +6286,19 @@ test_outcomes_tool_uses_stock_execution_and_export_consumers
 test_real_pi_picker_primitives_stay_bounded_and_searchable
 test_branch_dispatch_two_stage_filter_and_prefix_contract
 test_requested_healthy_outcome_and_unsolicited_routine_outcome_delivery
-test_captain_outcome_is_exactly_once_across_crash_reload_and_unrelated_response
-test_captain_outcome_processing_turn_is_sequence_keyed_and_re_presented
+test_wizard_outcome_is_exactly_once_across_crash_reload_and_unrelated_response
+test_wizard_outcome_processing_turn_is_sequence_keyed_and_re_presented
 test_abbreviated_processing_request_points_to_full_outcome
 test_large_unprocessed_backlog_replays_in_batches
 test_undated_unprocessed_outcome_surfaces_and_stays_unprocessed
 test_branch_dispatch_classifies_main_only_rows_and_writes_the_eligible_snapshot
 test_branch_dispatch_resolves_terminal_keyed_orca_stale_row
 test_branch_dispatch_keeps_project_with_canonical_owner
-test_branch_dispatch_routes_secondmate_signal_by_new_span
+test_branch_dispatch_routes_apprentice_signal_by_new_span
 test_branch_cache_key_is_per_home_stable
 test_branch_default_on_heartbeat_afk_and_fallback
 test_away_record_parks_main_and_presents_after_archive
-test_away_unchanged_held_outcome_reaches_the_captain_once_until_a_new_event
+test_away_unchanged_held_outcome_reaches_the_wizard_once_until_a_new_event
 test_away_only_wake_rejects_when_record_is_archived_before_drain
 test_away_claimed_heartbeat_on_a_task_wake_lifts_task_scoping
 test_away_tail_names_the_standing_dispatch_only_under_the_opt_in_flag
@@ -6334,4 +6334,4 @@ test_rebind_remirrors_undelivered_dialog_from_durable_cursor
 test_delivery_keeps_the_event_loop_live_and_ordered
 test_session_replacement_during_delivery_neither_loses_nor_duplicates
 test_store_failure_during_delivery_neither_loses_nor_duplicates
-test_mark_read_failure_keeps_routine_redelivery_and_captain_deduplication
+test_mark_read_failure_keeps_routine_redelivery_and_wizard_deduplication

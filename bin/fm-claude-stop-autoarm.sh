@@ -10,11 +10,11 @@
 # error-ended turn: Claude 2.1.317 honors the same asyncRewake/exit-2 rewake
 # semantics on StopFailure as on Stop (docs/verification/supervision.md), so
 # the same script covers both turn ends. It owns routine tokenless watcher
-# continuity for Claude primaries (main home and marked secondmate homes):
+# continuity for Claude primaries (main home and marked apprentice homes):
 #
 #   - Scope: only a genuine primary checkout (plain checkout or validly marked
-#     secondmate home) with AGENTS.md, bin/, and the effective state dir - the
-#     exact fm-turnend-guard.sh scope. Child crew/scout worktrees stay inert.
+#     apprentice home) with AGENTS.md, bin/, and the effective state dir - the
+#     exact fm-turnend-guard.sh scope. Child coven/scout worktrees stay inert.
 #   - Identity: only when THIS session holds state/.lock, as
 #     bin/fm-session-lock-lib.sh decides it: the recorded pid is a harness
 #     ancestor, or a live lock was recorded under this same trusted Claude
@@ -56,7 +56,7 @@
 #     shortens a quiet park, because no-change heartbeats are absorbed without
 #     closing the arm.
 #   - Handling successor: Pi, omp, and OpenCode start the next arm before they
-#     deliver an actionable wake, so the fleet stays covered while the model
+#     deliver an actionable wake, so the tower stays covered while the model
 #     handles it. After an actionable close, including an attached peer cycle
 #     that ended, this hook starts one successor bin/fm-watch-arm.sh with the
 #     closed arm's pid as FM_WATCH_PREDECESSOR_ARM_PID, the same handoff the
@@ -83,7 +83,7 @@
 #     retried instead of being judged by the healthy-watcher predicate
 #     (docs/supervision-host.md). A "supervision-host: branch-outcome:"
 #     hand-back still needs main after the supervision need vanished, because
-#     the handled turn that recorded its captain outcomes is often the one
+#     the handled turn that recorded its wizard outcomes is often the one
 #     that cleaned up the last task. On a home that opted out nothing below
 #     changes.
 #   - Translation: while supervision is still needed (or a branch-outcome
@@ -277,7 +277,7 @@ need_supervision() {
 need_supervision || exit 0
 
 # After the arm: main is needed while supervision is, or when the host handed
-# back captain outcomes (header "Supervision host").
+# back wizard outcomes (header "Supervision host").
 need_main() {
   need_supervision && return 0
   [ "${HOST_MODE:-0}" -eq 1 ] && [ -n "${OUT:-}" ] \
@@ -466,7 +466,7 @@ autoarm_alarm_banner() {
     need_desc="X-mode relay polling active"
   fi
   {
-    printf 'FIRSTMATE SUPERVISION IS GENUINELY DOWN: %s - the Stop-owned auto-arm exhausted its bounded retries and one failure notice, no live watcher or automatic continuation exists, and this session block budget is exhausted.\n' "$need_desc"
+    printf 'PONDORB SUPERVISION IS GENUINELY DOWN: %s - the Stop-owned auto-arm exhausted its bounded retries and one failure notice, no live watcher or automatic continuation exists, and this session block budget is exhausted.\n' "$need_desc"
     printf 'Keep this session attended and diagnose the automatic Stop-hook and watcher startup before relying on unattended supervision; do not launch a manual background arm from this notice.\n'
   } >&2
 }
@@ -506,7 +506,7 @@ autoarm_exit_suppressed() {  # <cause> [interrupted-session-identity]
       [ -z "${OUT:-}" ] || rm -f "$OUT" 2>/dev/null || true
       exit 0
     fi
-    cause='firstmate watcher auto-arm could not clear the resolved failure episode - a verified healthy watcher is running, but the episode reset was refused'
+    cause='pondorb watcher auto-arm could not clear the resolved failure episode - a verified healthy watcher is running, but the episode reset was refused'
   fi
   if ! autoarm_commit failed-suppressed '' "$marker_identity"; then
     [ -z "${OUT:-}" ] || rm -f "$OUT" 2>/dev/null || true
@@ -549,17 +549,17 @@ handle_autoarm_signal() {
     exit 2
   fi
   if [ -e "$FAILURE_ALARM" ]; then
-    printf 'firstmate watcher auto-arm interrupted by %s after the attended alarm - the failure episode is already alarmed, so this suppressed continuation emits no further rewake.\n' "$signal" >&2
+    printf 'pondorb watcher auto-arm interrupted by %s after the attended alarm - the failure episode is already alarmed, so this suppressed continuation emits no further rewake.\n' "$signal" >&2
     autoarm_record failed-suppressed
     exit 0
   fi
   if [ ! -e "$FAILURE_NOTICE" ]; then
-    printf 'firstmate watcher auto-arm INTERRUPTED by %s - the Stop-owned automatic supervision mechanism did not reach a terminal watcher outcome.\n' "$signal" >&2
+    printf 'pondorb watcher auto-arm INTERRUPTED by %s - the Stop-owned automatic supervision mechanism did not reach a terminal watcher outcome.\n' "$signal" >&2
     printf 'Do not launch a manual background arm from this notice; investigate the automatic Stop hook and watcher startup before ending blind.\n' >&2
     autoarm_commit failed "$FAILURE_NOTICE" "$SESSION_IDENTITY" && exit 2
     exit 0
   fi
-  autoarm_exit_suppressed "firstmate watcher auto-arm interrupted by $signal - the failure episode notice was already consumed" "$SESSION_IDENTITY"
+  autoarm_exit_suppressed "pondorb watcher auto-arm interrupted by $signal - the failure episode notice was already consumed" "$SESSION_IDENTITY"
 }
 
 trap 'handle_autoarm_signal HUP' HUP
@@ -716,7 +716,7 @@ while [ "$attempt" -lt "$AUTOARM_ATTEMPTS" ]; do
   OUT=
 done
 
-# The need may have vanished mid-cycle (fleet torn down, X opted out): nothing
+# The need may have vanished mid-cycle (tower torn down, X opted out): nothing
 # left to supervise, so close quietly instead of waking the model.
 if ! need_main; then
   autoarm_record clean
@@ -736,13 +736,13 @@ if [ "$HEALTHY" -eq 1 ]; then
     [ -z "$OUT" ] || rm -f "$OUT" 2>/dev/null || true
     exit 0
   fi
-  autoarm_exit_suppressed 'firstmate watcher auto-arm could not clear the resolved failure episode - a verified healthy watcher is running, but the episode reset was refused'
+  autoarm_exit_suppressed 'pondorb watcher auto-arm could not clear the resolved failure episode - a verified healthy watcher is running, but the episode reset was refused'
 fi
 
 # After either alarm writer has consumed the episode's attended fail-open,
 # do not create another exit-2 continuation that could defeat it.
 if [ -e "$FAILURE_ALARM" ]; then
-  printf 'firstmate watcher auto-arm suppressed - the attended failure alarm is already committed for this episode, so this suppressed continuation emits no further rewake.\n' >&2
+  printf 'pondorb watcher auto-arm suppressed - the attended failure alarm is already committed for this episode, so this suppressed continuation emits no further rewake.\n' >&2
   autoarm_record failed-suppressed
   [ -z "$OUT" ] || rm -f "$OUT" 2>/dev/null || true
   exit 0
@@ -760,7 +760,7 @@ if [ "$ACTIONABLE" -eq 1 ]; then
     start_handling_successor "$CLOSED_ARM_PID" || true
   fi
   {
-    printf 'firstmate watcher wake - one supervision event needs a handling turn now.\n'
+    printf 'pondorb watcher wake - one supervision event needs a handling turn now.\n'
     if [ "$HOST_MODE" -eq 1 ]; then
       [ -n "$OUT" ] && awk '/^supervision-host:/ { print; next } /^(signal:|stale:|check:|heartbeat)/ && shown++ < 8' "$OUT" 2>/dev/null
     else
@@ -768,7 +768,7 @@ if [ "$ACTIONABLE" -eq 1 ]; then
     fi
     if [ "$HOST_MODE" -eq 1 ] && [ -e "$STATE/.afk-contract" ] \
       && [ "$(FM_STATE_OVERRIDE="$STATE" "$SCRIPT_DIR/fm-afk-contract.sh" mode 2>/dev/null)" != quiet ]; then
-      printf 'This wake comes from automatic supervision under the away-posture record, not from the captain: it is not a return, so handle it under the away posture.\n'
+      printf 'This wake comes from automatic supervision under the away-posture record, not from the wizard: it is not a return, so handle it under the away posture.\n'
     fi
     [ -z "$SUCCESSOR_FAILURE" ] || printf '%s\n' "$SUCCESSOR_FAILURE"
     printf 'Run bin/fm-wake-drain.sh first, handle the wake, then run its exact WAKE_ACK_REQUIRED --ack-through command. Until that post-handling acknowledgement, interruption leaves the wake durable for idempotent re-handling. This Stop hook owns watcher continuity: when the handling turn ends, the next needed cycle arms automatically - do NOT run bin/fm-watch-arm.sh after an ordinary wake.\n'
@@ -782,8 +782,8 @@ if [ "$ACTIONABLE" -eq 1 ]; then
     && [[ "$FM_RECOVERY_MARKER_TOKEN" == pending:handling:* || "$FM_RECOVERY_MARKER_TOKEN" == announced:handling:* ]] \
     && ! fm_watcher_healthy "$STATE" "$SCRIPT_DIR/fm-watch.sh" "$GRACE" "$FM_HOME"; then
     [ ! -e "$FAILURE_NOTICE" ] \
-      || autoarm_exit_suppressed 'firstmate watcher auto-arm hand-back still uncommitted - the supervision host returned an actionable wake, but its rewake could not be committed, and the failure episode notice was already consumed'
-    printf 'firstmate watcher auto-arm FAILED - the supervision host returned an actionable wake, but its rewake could not be committed.\n' >&2
+      || autoarm_exit_suppressed 'pondorb watcher auto-arm hand-back still uncommitted - the supervision host returned an actionable wake, but its rewake could not be committed, and the failure episode notice was already consumed'
+    printf 'pondorb watcher auto-arm FAILED - the supervision host returned an actionable wake, but its rewake could not be committed.\n' >&2
     if autoarm_commit failed "$FAILURE_NOTICE"; then
       [ -z "$OUT" ] || rm -f "$OUT" 2>/dev/null || true
       exit 2
@@ -802,7 +802,7 @@ if [ ! -e "$FAILURE_NOTICE" ]; then
     exit 0
   fi
   {
-    printf 'firstmate watcher auto-arm FAILED - the Stop-owned automatic supervision mechanism is broken after %s bounded attempts, and no live watcher with a fresh beacon was verified.\n' "$attempt"
+    printf 'pondorb watcher auto-arm FAILED - the Stop-owned automatic supervision mechanism is broken after %s bounded attempts, and no live watcher with a fresh beacon was verified.\n' "$attempt"
     [ -n "$OUT" ] && grep -E '^(watcher:|signal:|stale:|check:|heartbeat|supervision-host)' "$OUT" 2>/dev/null | head -8
     [ "$HOST_MODE" -eq 0 ] || printf 'The supervision host (docs/supervision-host.md) ran these cycles; its last one exited %s without a wake.\n' "$HOST_RC"
     printf 'Do not launch a manual background arm from this notice; investigate the automatic Stop hook and watcher startup before ending blind.\n'
@@ -819,4 +819,4 @@ fi
 # is burned (bin/fm-turnend-guard.sh --claude's terminal_fail_open is the other
 # alarm writer; docs/turnend-guard.md names both and the owner-then-budget lock
 # order they share).
-autoarm_exit_suppressed 'firstmate watcher auto-arm still down - the automatic supervision mechanism remains broken in the recorded failure episode, whose notice was already consumed'
+autoarm_exit_suppressed 'pondorb watcher auto-arm still down - the automatic supervision mechanism remains broken in the recorded failure episode, whose notice was already consumed'

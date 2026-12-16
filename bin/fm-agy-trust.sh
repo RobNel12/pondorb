@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Pre-register Antigravity CLI's workspace trust for the isolated task worktree
-# a ship/scout spawn is about to launch an agy crewmate into, so the worker
+# a ship/scout spawn is about to launch an agy homunculus into, so the worker
 # reaches its brief in the worktree instead of parking on the folder-trust
 # dialog and running its turn in agy's own scratch directory.
 #
 # Usage: fm-agy-trust.sh <worktree> <project>
-#        fm-agy-trust.sh --secondmate-home <home> <id>
+#        fm-agy-trust.sh --apprentice-home <home> <id>
 #   <worktree>  the isolated task worktree this spawn launches into
 #   <project>   the primary checkout that worktree belongs to
-#   <home>      the seeded secondmate home a --secondmate launch starts in
-#   <id>        the secondmate's task id, matched against <home>/.fm-secondmate-home
+#   <home>      the seeded apprentice home a --apprentice launch starts in
+#   <id>        the apprentice's task id, matched against <home>/.fm-apprentice-home
 # Prints one line naming what it registered; refuses loudly on anything else.
 #
 # WHY THIS EXISTS. agy 1.2.0 gates a folder it has never seen behind
@@ -44,18 +44,18 @@ unset CDPATH \
 
 usage() {
   echo "usage: fm-agy-trust.sh <worktree> <project>" >&2
-  echo "       fm-agy-trust.sh --secondmate-home <home> <id>" >&2
+  echo "       fm-agy-trust.sh --apprentice-home <home> <id>" >&2
   exit 2
 }
 
 case "${1:-}" in
-  --secondmate-home)
+  --apprentice-home)
     [ "$#" -eq 3 ] || usage
-    MODE=secondmate-home
+    MODE=apprentice-home
     WT_ARG=$2
     SUB_ID=$3
     PROJ_ARG=
-    SCOPE_NOUN="secondmate home"
+    SCOPE_NOUN="apprentice home"
     ;;
   '' | -h | --help)
     usage
@@ -115,27 +115,27 @@ if [ "$MODE" = worktree ]; then
   [ -n "$PROJ_COMMON" ] || refuse "project '$PROJ_REAL' is not inside a git repository"
   [ "$WT_COMMON" = "$PROJ_COMMON" ] || refuse "'$WT_REAL' is not a worktree of project '$PROJ_REAL'"
 else
-  [ -n "$SUB_ID" ] || refuse "no secondmate id was supplied, so '$WT_REAL' cannot be matched against its seed marker"
-  SUB_MARKER="$WT_REAL/.fm-secondmate-home"
-  [ ! -L "$SUB_MARKER" ] || refuse "'$SUB_MARKER' is a symlink; a seeded secondmate home carries the marker as a regular file"
-  [ -f "$SUB_MARKER" ] || refuse "'$WT_REAL' carries no .fm-secondmate-home marker, so it is not a seeded secondmate home"
+  [ -n "$SUB_ID" ] || refuse "no apprentice id was supplied, so '$WT_REAL' cannot be matched against its seed marker"
+  SUB_MARKER="$WT_REAL/.fm-apprentice-home"
+  [ ! -L "$SUB_MARKER" ] || refuse "'$SUB_MARKER' is a symlink; a seeded apprentice home carries the marker as a regular file"
+  [ -f "$SUB_MARKER" ] || refuse "'$WT_REAL' carries no .fm-apprentice-home marker, so it is not a seeded apprentice home"
   [ -O "$SUB_MARKER" ] || refuse "'$SUB_MARKER' is not owned by this user"
   SUB_MARKER_ID=$(cat "$SUB_MARKER" 2>/dev/null) || true
-  [ "$SUB_MARKER_ID" = "$SUB_ID" ] || refuse "'$WT_REAL' is marked for secondmate '${SUB_MARKER_ID:-unknown}', not '$SUB_ID'"
-  [ -f "$WT_REAL/AGENTS.md" ] || refuse "'$WT_REAL' has no AGENTS.md, so it is not a firstmate home"
-  [ -d "$WT_REAL/bin" ] || refuse "'$WT_REAL' has no bin/, so it is not a firstmate home"
+  [ "$SUB_MARKER_ID" = "$SUB_ID" ] || refuse "'$WT_REAL' is marked for apprentice '${SUB_MARKER_ID:-unknown}', not '$SUB_ID'"
+  [ -f "$WT_REAL/AGENTS.md" ] || refuse "'$WT_REAL' has no AGENTS.md, so it is not a pondorb home"
+  [ -d "$WT_REAL/bin" ] || refuse "'$WT_REAL' has no bin/, so it is not a pondorb home"
   for sub_dir_name in data state config projects; do
     sub_dir="$WT_REAL/$sub_dir_name"
     if [ -L "$sub_dir" ] && [ ! -e "$sub_dir" ]; then
       refuse "'$sub_dir' is a broken symlink, so this home's $sub_dir_name directory cannot be shown to stay inside it"
     fi
     [ -e "$sub_dir" ] || continue
-    [ -d "$sub_dir" ] || refuse "'$sub_dir' is not a directory, so '$WT_REAL' is not a seeded secondmate home"
+    [ -d "$sub_dir" ] || refuse "'$sub_dir' is not a directory, so '$WT_REAL' is not a seeded apprentice home"
     sub_dir_real=$(real_dir "$sub_dir") || true
     [ -n "$sub_dir_real" ] || refuse "'$sub_dir' cannot be resolved"
     case "$sub_dir_real" in
       "$WT_REAL"/*) ;;
-      *) refuse "'$sub_dir' resolves to '$sub_dir_real', outside the home, so '$WT_REAL' is not a safe secondmate home" ;;
+      *) refuse "'$sub_dir' resolves to '$sub_dir_real', outside the home, so '$WT_REAL' is not a safe apprentice home" ;;
     esac
   done
 fi

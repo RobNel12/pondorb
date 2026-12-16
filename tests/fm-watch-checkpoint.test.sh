@@ -357,7 +357,7 @@ test_host_checkpoint_bounds_the_park_by_posture() {
   assert_contains "$(cat "$home/host-env")" 'park=900' "the away bound must be configurable"
   FM_CODEX_WATCH_CHECKPOINT_AWAY=900 run_host_checkpoint "$home" boundary --seconds 1000
   assert_contains "$(cat "$home/host-env")" 'park=1000' "the away bound must never shorten a longer checkpoint"
-  # Quiet mode's record is a present captain (bin/fm-afk-contract.sh AWAY OR
+  # Quiet mode's record is a present wizard (bin/fm-afk-contract.sh AWAY OR
   # QUIET), so the checkpoint keeps its attended bound beside it.
   for f in fm-afk-contract.sh fm-classify-lib.sh fm-timeout-lib.sh; do cp "$ROOT/bin/$f" "$home/root/bin/$f"; done
   rm -f "$home/state/.afk-contract"

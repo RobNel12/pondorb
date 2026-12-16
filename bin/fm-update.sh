@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Self-update a running firstmate and its secondmates to the latest origin.
+# Self-update a running pondorb and its apprentices to the latest origin.
 #
-# Mechanical half of the /updatefirstmate skill. Fast-forwards the running
-# firstmate repo's default branch from origin, then fast-forwards every
-# registered secondmate home.
+# Mechanical half of the /updatepondorb skill. Fast-forwards the running
+# pondorb repo's default branch from origin, then fast-forwards every
+# registered apprentice home.
 #
 # Self-update source. The optional local, gitignored, not-inherited
 # $FM_HOME/config/self-update-source replaces origin as the source for this
@@ -12,10 +12,10 @@
 # branch carrying unmerged fixes on top of upstream). When it is present:
 #   - the primary fetches exactly that branch into refs/remotes/<remote>/<branch>
 #     and fast-forwards to it under the same guards as the origin path;
-#   - local secondmates advance to the primary's resulting default-branch commit
-#     (the same commit the startup secondmate sync follows), importing it from
+#   - local apprentices advance to the primary's resulting default-branch commit
+#     (the same commit the startup apprentice sync follows), importing it from
 #     the primary first when a standalone clone lacks it;
-#   - a remote secondmate is unchanged: its host runs its own copy of this
+#   - a remote apprentice is unchanged: its host runs its own copy of this
 #     command, which reads the config of that host's code root, so a remote
 #     home follows the source only when that code root has the same file.
 # Absent, behaviour is exactly the origin path. A present but unreadable or
@@ -28,31 +28,31 @@
 # Local homes are treehouse worktrees or standalone clones; remote routes update
 # their configured code root on that host and then fast-forward the persistent
 # home to that root. FAST-FORWARD ONLY, exactly like
-# fm-fleet-sync.sh: never force, never create a merge commit, never stash.
-# A secondmate divergence whose complete local tree result is already present at
+# fm-tower-sync.sh: never force, never create a merge commit, never stash.
+# An apprentice divergence whose complete local tree result is already present at
 # the target is reconciled with reset --keep; every other unsafe target is
 # skipped and reported, with divergence recorded durably by fm-ff-lib.sh.
 # A tracked-files update never touches the gitignored operational
-# dirs (data/, state/, config/, projects/, .no-mistakes/), so a secondmate's
+# dirs (data/, state/, config/, projects/, .no-mistakes/), so an apprentice's
 # in-flight work is never disrupted. Worktrees of this repo share one object
 # store, so a single fetch refreshes them all; standalone-clone homes are
-# fetched on their own. Secondmate homes are leased at a detached HEAD on the
+# fetched on their own. Apprentice homes are leased at a detached HEAD on the
 # default branch, so a fast-forward there advances HEAD only and never touches
 # any other worktree's checkout or the shared `main` branch.
 #
 # The fast-forward mechanics live in bin/fm-ff-lib.sh (base_mode "origin" here);
-# the same library drives local and remote parent-targeted secondmate sync, so
+# the same library drives local and remote parent-targeted apprentice sync, so
 # there is one ff implementation, not several.
 #
-# It does NOT re-read AGENTS.md or nudge secondmates itself - those are LLM /
+# It does NOT re-read AGENTS.md or nudge apprentices itself - those are LLM /
 # tmux actions the skill performs. The script's job is the safe git mechanics
 # plus a parseable summary telling the caller what to do next:
 #   - one status line per target (updated/already current/skipped)
-#   - reread-firstmate: yes|no    (did the running firstmate's instructions change)
-#   - restart-secondmates: fm-<id>...|none (every live secondmate this pass left
+#   - reread-pondorb: yes|no    (did the running pondorb's instructions change)
+#   - restart-apprentices: fm-<id>...|none (every live apprentice this pass left
 #     on the update target's tip - advanced OR already there - whose recorded
 #     runtime can prove a restart)
-#   - nudge-secondmates: fm-<id>...|none   (the residual: live secondmates on
+#   - nudge-apprentices: fm-<id>...|none   (the residual: live apprentices on
 #     that same tip whose runtime CANNOT prove a restart, so the older re-read
 #     steer is all that is honest for them)
 #
@@ -71,7 +71,7 @@
 #     no action at all. A divergence remains in the durable reconciliation record
 #     that this or a later bootstrap/update pass surfaces.
 #   - its runtime cannot prove the old agent stopped and a replacement came up
-#     (bin/fm-secondmate-restart-lib.sh owns that test), so it falls to the
+#     (bin/fm-apprentice-restart-lib.sh owns that test), so it falls to the
 #     honest re-read steer and is reported as a nudge, never as a reload.
 # A positively dead or missing endpoint has no agent to replace and is left to
 # the ordinary startup recovery.
@@ -80,7 +80,7 @@
 # the trust binding of any locally armed fm-procevent-when watch whose action
 # executable lives in the updated repo; left alone, the watch's next fire
 # would be wrongly refused. After each home's own update (primary and every
-# local secondmate), this script best-effort runs that home's own
+# local apprentice), this script best-effort runs that home's own
 # fm-procevent-when.sh rebind-all to republish those bindings against the new
 # bytes; a failure there is swallowed rather than failing the update.
 #
@@ -91,11 +91,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FM_ROOT="${FM_ROOT_OVERRIDE:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 FM_HOME="${FM_HOME:-${FM_ROOT_OVERRIDE:-$FM_ROOT}}"
 STATE="${FM_STATE_OVERRIDE:-$FM_HOME/state}"
-SECONDMATES_MD="$FM_HOME/data/secondmates.md"
+APPRENTICES_MD="$FM_HOME/data/apprentices.md"
 # shellcheck source=bin/fm-ff-lib.sh
 . "$SCRIPT_DIR/fm-ff-lib.sh"
-# shellcheck source=bin/fm-secondmate-restart-lib.sh
-. "$SCRIPT_DIR/fm-secondmate-restart-lib.sh"
+# shellcheck source=bin/fm-apprentice-restart-lib.sh
+. "$SCRIPT_DIR/fm-apprentice-restart-lib.sh"
 
 "$SCRIPT_DIR/fm-guard.sh" || true
 
@@ -155,26 +155,26 @@ EOF
 
 read_self_update_source
 
-# --- main firstmate repo ---------------------------------------------------
+# --- main pondorb repo ---------------------------------------------------
 
-reread_firstmate="no"
+reread_pondorb="no"
 if [ -n "$SELF_UPDATE_REMOTE" ]; then
   echo "self-update source: $SELF_UPDATE_REMOTE $SELF_UPDATE_BRANCH (config/self-update-source)"
   primary_base="refs/remotes/$SELF_UPDATE_REMOTE/$SELF_UPDATE_BRANCH"
   if git -C "$FM_ROOT" fetch --quiet --no-tags "$SELF_UPDATE_REMOTE" \
     "+refs/heads/$SELF_UPDATE_BRANCH:$primary_base" 2>/dev/null; then
-    ff_target "$FM_ROOT" "firstmate" "$primary_base" no no
+    ff_target "$FM_ROOT" "pondorb" "$primary_base" no no
   else
     FF_STATUS="skipped"
     FF_INSTR=""
-    echo "firstmate: skipped: fetch of $SELF_UPDATE_REMOTE $SELF_UPDATE_BRANCH failed"
+    echo "pondorb: skipped: fetch of $SELF_UPDATE_REMOTE $SELF_UPDATE_BRANCH failed"
   fi
 else
-  ff_target "$FM_ROOT" "firstmate" origin no no
+  ff_target "$FM_ROOT" "pondorb" origin no no
 fi
 if [ "$FF_STATUS" = "updated" ]; then
   if [ -n "$FF_INSTR" ]; then
-    reread_firstmate="yes"
+    reread_pondorb="yes"
   fi
   # A fast-forward changes bin/'s bytes out from under any locally armed
   # fm-procevent-when watch's trust binding, with no tampering involved; left
@@ -187,8 +187,8 @@ if [ "$FF_STATUS" = "updated" ]; then
   FM_HOME="$FM_HOME" FM_ROOT_OVERRIDE="$FM_ROOT" "$SCRIPT_DIR/fm-procevent-when.sh" rebind-all || true
 fi
 
-# --- secondmates -----------------------------------------------------------
-# Every live secondmate this pass leaves on the update target is restarted,
+# --- apprentices -----------------------------------------------------------
+# Every live apprentice this pass leaves on the update target is restarted,
 # whether it advanced or was already there. The header above owns why the git
 # diff does not gate that, and which two conditions - a skipped home, an
 # unprovable runtime - are the only ways a live mate stays out of the restart set.
@@ -201,12 +201,12 @@ FF_SEEN_HOMES=""
 FF_RESTART_WINDOWS=""
 FF_STEER_WINDOWS=""
 
-secondmate_agent_may_be_alive() {  # <id>
+apprentice_agent_may_be_alive() {  # <id>
   local id=$1 meta="$STATE/$1.meta" remote_host state=unreadable
   remote_host=$(fm_meta_get "$meta" remote_host)
   if [ -n "$remote_host" ]; then
     state=$("$SCRIPT_DIR/fm-on.sh" "$id" \
-      fm-remote-secondmate-control.sh state "$id" < /dev/null 2>/dev/null) || state=unreadable
+      fm-remote-apprentice-control.sh state "$id" < /dev/null 2>/dev/null) || state=unreadable
   elif fm_backend_validate_task_endpoint "$meta" "$id" >/dev/null 2>&1; then
     state=$(fm_backend_agent_state "$FM_BACKEND_VALIDATED_BACKEND" \
       "$FM_BACKEND_VALIDATED_TARGET" 2>/dev/null) || state=unreadable
@@ -224,15 +224,15 @@ selector_claimed() {  # <selector>
   return 1
 }
 
-# Route one secondmate whose home this pass left on the target commit. Restart is
+# Route one apprentice whose home this pass left on the target commit. Restart is
 # the outcome unless its runtime cannot prove one, in which case it keeps the
 # re-read steer and is reported as a nudge rather than as a reload. A stopped
 # endpoint has no agent to replace and is left to startup recovery.
-claim_settled_secondmate() {  # <id>
+claim_settled_apprentice() {  # <id>
   local id=$1
   selector_claimed "fm-$id" && return 0
-  secondmate_agent_may_be_alive "$id" || return 0
-  if fm_secondmate_restart_capable "$STATE/$id.meta"; then
+  apprentice_agent_may_be_alive "$id" || return 0
+  if fm_apprentice_restart_capable "$STATE/$id.meta"; then
     FF_RESTART_WINDOWS="$FF_RESTART_WINDOWS fm-$id"
   else
     FF_STEER_WINDOWS="$FF_STEER_WINDOWS fm-$id"
@@ -241,60 +241,60 @@ claim_settled_secondmate() {  # <id>
 
 # bin/fm-ff-lib.sh calls this for each local home it left AT the base with a live
 # endpoint - status "updated" or "current" alike. A skipped home never gets here.
-fm_ff_after_secondmate_settled() {  # <id> <home> <window> <status> <instr>
+fm_ff_after_apprentice_settled() {  # <id> <home> <window> <status> <instr>
   # Same bin/-changed-out-from-under-a-watch problem as the primary home
-  # above, for a local secondmate's own worktree; "current" means bin/ did
+  # above, for a local apprentice's own worktree; "current" means bin/ did
   # not move there this pass, so there is nothing to rebind. Run the
-  # secondmate's OWN copy of the script, explicitly overriding FM_ROOT to its
+  # apprentice's OWN copy of the script, explicitly overriding FM_ROOT to its
   # own worktree rather than letting an outer FM_ROOT_OVERRIDE (this process's
   # own, if the caller set one) leak into the child and misscope it.
   if [ "${4:-}" = "updated" ] && [ -x "$2/bin/fm-procevent-when.sh" ]; then
     FM_HOME="$2" FM_ROOT_OVERRIDE="$2" "$2/bin/fm-procevent-when.sh" rebind-all || true
   fi
-  claim_settled_secondmate "$1"
+  claim_settled_apprentice "$1"
 }
 
-# The local secondmate target: origin by default, or the primary's resulting
+# The local apprentice target: origin by default, or the primary's resulting
 # default-branch commit under a configured self-update source (see header).
-secondmate_base=origin
+apprentice_base=origin
 if [ -n "$SELF_UPDATE_REMOTE" ]; then
-  if secondmate_base=$(primary_head_commit "$FM_ROOT"); then
+  if apprentice_base=$(primary_head_commit "$FM_ROOT"); then
     FF_IMPORT_FROM="$FM_ROOT"
   else
-    secondmate_base=""
+    apprentice_base=""
   fi
 fi
 
-# Live direct reports first: state/<id>.meta with kind=secondmate carries the
+# Live direct reports first: state/<id>.meta with kind=apprentice carries the
 # authoritative home= path.
-if [ -n "$secondmate_base" ]; then
-  sweep_live_secondmate_metas "$STATE" "$secondmate_base" yes
+if [ -n "$apprentice_base" ]; then
+  sweep_live_apprentice_metas "$STATE" "$apprentice_base" yes
 else
-  echo "local secondmates: skipped: primary default-branch commit cannot be resolved"
+  echo "local apprentices: skipped: primary default-branch commit cannot be resolved"
 fi
 
-# Registry backstop: a secondmate registered in data/secondmates.md but without
+# Registry backstop: an apprentice registered in data/apprentices.md but without
 # a live meta (e.g. between restarts) is still its persistent on-disk home.
-if [ -f "$SECONDMATES_MD" ]; then
+if [ -f "$APPRENTICES_MD" ]; then
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
       "- "*) ;;
       *) continue ;;
     esac
-    if ! secondmate_registry_parse_line "$line"; then
-      echo "secondmate registry: skipped malformed entry: $line" >&2
+    if ! apprentice_registry_parse_line "$line"; then
+      echo "apprentice registry: skipped malformed entry: $line" >&2
       continue
     fi
-    id=$SECONDMATE_REGISTRY_ID
-    home=$SECONDMATE_REGISTRY_HOME
-    if [ "$SECONDMATE_REGISTRY_REMOTE" -eq 1 ]; then
-      if remote_out=$("$SCRIPT_DIR/fm-on.sh" "$id" fm-remote-secondmate-control.sh update "$id" < /dev/null 2>&1); then
+    id=$APPRENTICE_REGISTRY_ID
+    home=$APPRENTICE_REGISTRY_HOME
+    if [ "$APPRENTICE_REGISTRY_REMOTE" -eq 1 ]; then
+      if remote_out=$("$SCRIPT_DIR/fm-on.sh" "$id" fm-remote-apprentice-control.sh update "$id" < /dev/null 2>&1); then
         remote_result=$(printf '%s\n' "$remote_out" | tail -1)
         case "$remote_result" in
           synced:*)
             remote_detail=${remote_result#synced: }
             # The host reports its advance as "<commit> instr=<paths>"; a host
-            # whose Firstmate copy predates that suffix reports the commit alone.
+            # whose Pondorb copy predates that suffix reports the commit alone.
             # The suffix is now reporting detail only: the routing below no longer
             # reads it, so an older host's silence can no longer downgrade a
             # restartable mate to a steer.
@@ -306,39 +306,39 @@ if [ -f "$SECONDMATES_MD" ]; then
               *) remote_instr=""; remote_commit=$remote_detail ;;
             esac
             if [ -n "$remote_instr" ]; then
-              echo "remote secondmate $id: updated on $SECONDMATE_REGISTRY_HOST ($remote_commit, instructions changed: $remote_instr)"
+              echo "remote apprentice $id: updated on $APPRENTICE_REGISTRY_HOST ($remote_commit, instructions changed: $remote_instr)"
             else
-              echo "remote secondmate $id: updated on $SECONDMATE_REGISTRY_HOST ($remote_commit)"
+              echo "remote apprentice $id: updated on $APPRENTICE_REGISTRY_HOST ($remote_commit)"
             fi
-            if [ -f "$STATE/$id.meta" ] && grep -qx 'kind=secondmate' "$STATE/$id.meta"; then
-              claim_settled_secondmate "$id"
+            if [ -f "$STATE/$id.meta" ] && grep -qx 'kind=apprentice' "$STATE/$id.meta"; then
+              claim_settled_apprentice "$id"
             fi
             ;;
           current:*)
-            echo "remote secondmate $id: already current on $SECONDMATE_REGISTRY_HOST (${remote_result#current: })"
+            echo "remote apprentice $id: already current on $APPRENTICE_REGISTRY_HOST (${remote_result#current: })"
             # Already on the target commit is a SUCCESSFUL update of that home,
             # so it earns the same restart as one that had to advance.
-            if [ -f "$STATE/$id.meta" ] && grep -qx 'kind=secondmate' "$STATE/$id.meta"; then
-              claim_settled_secondmate "$id"
+            if [ -f "$STATE/$id.meta" ] && grep -qx 'kind=apprentice' "$STATE/$id.meta"; then
+              claim_settled_apprentice "$id"
             fi
             ;;
-          *) echo "remote secondmate $id: skipped on $SECONDMATE_REGISTRY_HOST: malformed update result" >&2 ;;
+          *) echo "remote apprentice $id: skipped on $APPRENTICE_REGISTRY_HOST: malformed update result" >&2 ;;
         esac
       else
-        echo "remote secondmate $id: skipped on $SECONDMATE_REGISTRY_HOST: ${remote_out%%$'\n'*}" >&2
+        echo "remote apprentice $id: skipped on $APPRENTICE_REGISTRY_HOST: ${remote_out%%$'\n'*}" >&2
       fi
-    elif [ -n "$secondmate_base" ]; then
-      process_secondmate "$id" "$home" "" "$secondmate_base" yes
+    elif [ -n "$apprentice_base" ]; then
+      process_apprentice "$id" "$home" "" "$apprentice_base" yes
     fi
-  done < "$SECONDMATES_MD"
+  done < "$APPRENTICES_MD"
 fi
 
 # --- caller action summary -------------------------------------------------
 
-# claim_settled_secondmate puts each live settled mate in exactly one set, so the
+# claim_settled_apprentice puts each live settled mate in exactly one set, so the
 # two lines below are disjoint by construction: no mate is ever restarted and
 # then also steered about the instructions it just relaunched on.
 
-echo "reread-firstmate: $reread_firstmate"
-echo "restart-secondmates:${FF_RESTART_WINDOWS:- none}"
-echo "nudge-secondmates:${FF_STEER_WINDOWS:- none}"
+echo "reread-pondorb: $reread_pondorb"
+echo "restart-apprentices:${FF_RESTART_WINDOWS:- none}"
+echo "nudge-apprentices:${FF_STEER_WINDOWS:- none}"

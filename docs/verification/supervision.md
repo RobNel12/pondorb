@@ -53,12 +53,12 @@ The installed pi-signed 0.82.0 wrapper repeated the shared Pi primary extension 
 The omp Run-tier adapter was verified on 2026-09-05 with omp 18.1.11 and the openai-codex `gpt-6-astra` model through `FM_OMP_LIVE_E2E=1 tests/fm-omp-primary-live-e2e.test.sh`, which drives a real omp in its JSON-RPC stdio mode inside an isolated lab clone.
 Both tracked `.omp/extensions/*.ts` files loaded by auto-discovery alone (no `-e`, no trust dialog), `before_agent_start` returned the digest as a persistent context message, the model quoted the lab's `SESSION START -` heading back on its first turn, `state/.session-start-complete` was recorded, and `state/.lock` named the omp process, so ancestry detection identified the markerless binary.
 omp's `session_start` payload carries no reason field, so the adapter derives the source: the first start of the process is `startup` (or `resume` from a `--continue`/`--resume` launch line) and a later in-process start is `clear`; `tests/fm-omp-harness.test.sh` pins that mapping over a fake omp API.
-A file named both by `-e` and by auto-discovery loads twice (two factory calls, doubled `session_stop` continuations), which is why a secondmate launch never names its auto-discovered primary extensions with `-e` and the per-task busy extension lives in `state/`.
+A file named both by `-e` and by auto-discovery loads twice (two factory calls, doubled `session_stop` continuations), which is why an apprentice launch never names its auto-discovered primary extensions with `-e` and the per-task busy extension lives in `state/`.
 
 ### Run-tier source vocabulary and context-reset injection
 
-The run tier depends on three facts only the vendor can supply: the session-open source it reports, whether hook stdout reaches model context on a context-RESET open rather than only a cold one, and whether a worker the hook detaches survives the hook returning.
-The first two were measured on 2026-08-05 against a throwaway Firstmate-shaped lab carrying each harness's own tracked registration with a recorder standing in for `bin/fm-sessionstart-run.sh`.
+The run tier depends on three facts only the vendor can supply: the session-open source it reports, whether hook stdout reaches model context on a context-RESET open rather than only a cold one, and whether a homunculus the hook detaches survives the hook returning.
+The first two were measured on 2026-08-05 against a throwaway Pondorb-shaped lab carrying each harness's own tracked registration with a recorder standing in for `bin/fm-sessionstart-run.sh`.
 Each open printed a source-stamped token, and the model was asked to quote that token back, so producing hook stdout could never be mistaken for delivering it.
 The third is recorded below.
 
@@ -116,7 +116,7 @@ Pi and pi-signed load the same tracked extension bytes; pi-signed was not instal
 ### Post-start instruction refresh
 
 The isolated real-Pi instruction-refresh regression ran on 2026-08-11 with Pi 0.84.0.
-It used a scratch `FM_HOME`, a private tmux socket, and a disposable Firstmate checkout.
+It used a scratch `FM_HOME`, a private tmux socket, and a disposable Pondorb checkout.
 The historical `origin/main` implementation first reproduced the stale original marker after a real compaction.
 The current implementation then recorded `source=startup`, changed and committed the lab's `AGENTS.md`, compacted the same real Pi session, and answered with the replacement marker.
 The fixed run also proved that the true-start baseline remained different from the updated file after compaction.
@@ -138,10 +138,10 @@ The portable session-start tests cover continuation classification, baseline imm
 Pi compaction is the only supported stale-cache refresh pair.
 Codex exec exposes only startup and context-preserving resume through tracked registration; Codex interactive reset behavior remains uncovered rather than inferred from direct wrapper invocation.
 
-### Detached session-open workers survive the hook
+### Detached session-open homunculi survive the hook
 
-Session start composes its digest from local reads and runs every external-network call in a worker detached by the hook (`bin/fm-startup-network.sh`), so a harness that reaped the hook's process tree would silently stop running the sweeps rather than merely delaying them.
-Verified on 2026-08-06 with Claude Code 2.1.222 in a throwaway lab whose `bin/fm-bootstrap.sh` sleeps 6s before writing a marker, so the marker can exist only if the worker outlived the hook and the whole `claude -p` process.
+Session start composes its digest from local reads and runs every external-network call in a homunculus detached by the hook (`bin/fm-startup-network.sh`), so a harness that reaped the hook's process tree would silently stop running the sweeps rather than merely delaying them.
+Verified on 2026-08-06 with Claude Code 2.1.222 in a throwaway lab whose `bin/fm-bootstrap.sh` sleeps 6s before writing a marker, so the marker can exist only if the homunculus outlived the hook and the whole `claude -p` process.
 
 ```text
 $ claude -p --permission-mode bypassPermissions '<quote the session-start token>'
@@ -153,9 +153,9 @@ started=1786048716
 finished=1786048723
 ```
 
-The worker started before the harness exited and published 6s after it was gone.
+The homunculus started before the harness exited and published 6s after it was gone.
 
-The latency this buys was re-measured on 2026-08-06 against default-branch tip `8398d31`, in a throwaway home holding one remote secondmate whose host hangs 25s per SSH connection (an `FM_SSH_BIN`-shaped stub; no real host was contacted).
+The latency this buys was re-measured on 2026-08-06 against default-branch tip `8398d31`, in a throwaway home holding one remote apprentice whose host hangs 25s per SSH connection (an `FM_SSH_BIN`-shaped stub; no real host was contacted).
 Both runs used the same fixture and the same `bin/fm-session-start.sh` invocation, differing only in which checkout supplied the script:
 
 ```text
@@ -164,22 +164,22 @@ after              real 0m3.36s    digest prints IN PROGRESS; the same 3 SSH att
                                    run in the detached worker and finish at +77s
 ```
 
-The remaining seconds are entirely local subprocess work; the `NETWORK CHECKS` section named GitHub authentication, dead-secondmate relaunch, secondmate convergence, pending handoff delivery, and project clone refresh as not yet confirmed.
+The remaining seconds are entirely local subprocess work; the `NETWORK CHECKS` section named GitHub authentication, dead-apprentice relaunch, apprentice convergence, pending handoff delivery, and project clone refresh as not yet confirmed.
 
 Deferring the sweeps changed only when they run, not what they conclude.
-The deferred worker's published report was byte-identical to the three sweep lines the blocking baseline printed, on the same fixture:
+The deferred homunculus's published report was byte-identical to the three sweep lines the blocking baseline printed, on the same fixture:
 
 ```text
-SECONDMATE_LIVENESS: secondmate ios: skipped: remote host unavailable or endpoint state unknown; route preserved on remote-mac
-SECONDMATE_SYNC: secondmate ios: skipped: remote tracked-file sync failed on remote-mac:
-SECONDMATE_SYNC: secondmate ios: skipped: remote inheritance failed on remote-mac:
+APPRENTICE_LIVENESS: apprentice ios: skipped: remote host unavailable or endpoint state unknown; route preserved on remote-mac
+APPRENTICE_SYNC: apprentice ios: skipped: remote tracked-file sync failed on remote-mac:
+APPRENTICE_SYNC: apprentice ios: skipped: remote inheritance failed on remote-mac:
 ```
 
-The unreachable route was preserved rather than relaunched in both runs, and the result surfaced durably as a queued `check: startup-network` wake once the worker finished.
+The unreachable route was preserved rather than relaunched in both runs, and the result surfaced durably as a queued `check: startup-network` wake once the homunculus finished.
 
 Codex and Pi were not installed as run-tier labs in this measurement, so their evidence for this fact is NOT refreshed; `tests/fm-sessionstart-hook-live-e2e.test.sh` asserts it for each installed Claude, Codex exec, and Pi adapter and is the command that refreshes their record.
 Cursor's separate primary live guard covers its source-free session-open transport but does not claim this detached-worker measurement.
-A harness that did reap the worker degrades loudly rather than silently: the leftover record reads as an abandoned run needing a rerun, and the next session start re-derives every finding, because these sweeps are idempotent detectors.
+A harness that did reap the homunculus degrades loudly rather than silently: the leftover record reads as an abandoned run needing a rerun, and the next session start re-derives every finding, because these sweeps are idempotent detectors.
 
 Current deterministic and live entry points:
 
@@ -198,8 +198,8 @@ FM_OPENCODE_LIVE_E2E=1 tests/fm-opencode-primary-live-e2e.test.sh
 It reports an absent adapter explicitly, asserts Pi compaction rather than noting it, and refuses to pass when none of those three adapters was installed.
 Cursor's refresh command is `FM_CURSOR_PRIMARY_LIVE_E2E=1 tests/fm-cursor-primary-live-e2e.test.sh`, recorded under [Cursor primary park](#cursor-primary-park-2026-08-13).
 
-The Ahoy first-message boundary was reverified on 2026-07-22 with Pi 0.81.1 and OpenCode 1.17.18.
-Marked current operational input and the two exact legacy compatibility shapes selected Bearings, while genuine near-miss captain messages remained real boundaries.
+The Hark first-message boundary was reverified on 2026-07-22 with Pi 0.81.1 and OpenCode 1.17.18.
+Marked current operational input and the two exact legacy compatibility shapes selected Scry, while genuine near-miss wizard messages remained real boundaries.
 The detailed reconciliation and task chronology stay in the private audit report and PR evidence.
 
 ### Per-task endpoint reads cannot truncate the digest
@@ -221,7 +221,7 @@ These guarantees are process semantics, not vendor-emitted signals, so no live-h
 
 ## Semantic busy state
 
-The per-adapter semantic sources behind [`bin/fm-busy-lib.sh`](../../bin/fm-busy-lib.sh) were live-verified on 2026-07-28 against firstmate-launched workers wired exactly as `fm-spawn` writes them.
+The per-adapter semantic sources behind [`bin/fm-busy-lib.sh`](../../bin/fm-busy-lib.sh) were live-verified on 2026-07-28 against pondorb-launched homunculi wired exactly as `fm-spawn` writes them.
 Each pass polled `state/<id>.busy-state` while a real turn ran.
 
 | Harness | Version verified | Semantic source | Observed result |
@@ -229,7 +229,7 @@ Each pass polled `state/<id>.busy-state` while a real turn ran.
 | Pi | 0.82.0 | Extension `agent_start` / `agent_settled` with `ctx.isIdle()` | The spawn seed `busy source=fm-spawn`, then `busy source=pi-ext event=agent-start`, then `idle source=pi-ext event=agent-settled`; the turn-end marker was still touched. |
 | omp | 18.1.11 | Extension `agent_start` / `agent_end` without `willContinue` | Live Herdr scout on `openai-codex/gpt-6-astra` (2026-09-05): the spawn seed `busy source=fm-spawn`, then `busy source=omp-ext event=agent-start`, then `idle source=omp-ext event=agent-end` at the natural end of the brief; a steer through `fm-send` reopened `busy … agent-start`, and a control-plane interrupt closed it with `idle … agent-end` (omp fires `agent_end` on an interrupted turn). `ctx.isIdle()` is deliberately not consulted because it reads false at a natural TUI `agent_end`. |
 | OpenCode | 2.0.21 | Plugin `session.execution.*` (OpenCode 1 `session.status`/`session.idle` retained as legacy inputs) | Verified on 2026-10-01 via `opencode run --standalone`: the live event stream delivered `session.execution.started` then `session.execution.succeeded` for a tool-using turn, and the plugin maps them to `busy`/`idle`; `tests/fm-busy-adapter-wiring.test.sh` pins both the legacy and the `session.execution.*` mappings and the latched-session scoping. |
-| Claude | 2.1.220 (Claude Code) | Hooks `UserPromptSubmit`, `Stop`, `StopFailure`, `SessionEnd` | `UserPromptSubmit` fired for the argv launch prompt and each steer, and `Stop` closed every completed turn. A mid-stream Escape interrupt fired no closing hook, which is why the firstmate-controlled clear exists. `StopFailure` was reproduced live on 2.1.317 (see [StopFailure auto-arm](#stopfailure-auto-arm)); `SessionEnd` remains wired from the hook names present in the installed binary without a live abnormal-path reproduction. |
+| Claude | 2.1.220 (Claude Code) | Hooks `UserPromptSubmit`, `Stop`, `StopFailure`, `SessionEnd` | `UserPromptSubmit` fired for the argv launch prompt and each steer, and `Stop` closed every completed turn. A mid-stream Escape interrupt fired no closing hook, which is why the pondorb-controlled clear exists. `StopFailure` was reproduced live on 2.1.317 (see [StopFailure auto-arm](#stopfailure-auto-arm)); `SessionEnd` remains wired from the hook names present in the installed binary without a live abnormal-path reproduction. |
 | Codex | codex-cli 0.145.0 | None usable | See below; classifies `unknown codex-unverified`. |
 | Kimi (standalone) | not installed | None usable | No binary on `PATH`, so the gate stays closed and it classifies `unknown kimi-unverified`. |
 | Grok | 0.2.112 | Isolated rendered-tail fallback | Retained unconverted; the approved audit could not credit a live structured-lifecycle run. |
@@ -241,8 +241,8 @@ codex app-server daemon start
 codex exec --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust 'Reply with exactly PROBE2.'
 ```
 
-The daemon refused with `managed standalone Codex install not found`, and an interactive TUI worker neither starts nor attaches to the app-server control socket, so no client can observe its turns.
-In this 2026-07-28 Codex 0.145.0 semantic-busy probe, Firstmate-written lifecycle project hooks under `<worktree>/.codex/hooks.json` fired for neither an interactive pane whose directory trust was granted nor `codex exec`, in both cases with `--dangerously-bypass-hook-trust`, while an untracked global probe fired in the same runs; Firstmate does not ship, install, recommend, or depend on that global path.
+The daemon refused with `managed standalone Codex install not found`, and an interactive TUI homunculus neither starts nor attaches to the app-server control socket, so no client can observe its turns.
+In this 2026-07-28 Codex 0.145.0 semantic-busy probe, Pondorb-written lifecycle project hooks under `<worktree>/.codex/hooks.json` fired for neither an interactive pane whose directory trust was granted nor `codex exec`, in both cases with `--dangerously-bypass-hook-trust`, while an untracked global probe fired in the same runs; Pondorb does not ship, install, recommend, or depend on that global path.
 Codex also exposes no `StopFailure` hook, so an API-error turn end would need separate coverage even after hook discovery works.
 The app-server protocol schema does define the required lifecycle (`turn/started`, plus a `turn/completed` status of `completed`, `interrupted`, `failed`, or `inProgress`), so the gate is a reachability problem rather than a protocol gap.
 
@@ -251,12 +251,12 @@ Deterministic entry points:
 ```sh
 tests/fm-busy-state.test.sh
 tests/fm-busy-adapter-wiring.test.sh
-tests/fm-crew-state.test.sh
+tests/fm-coven-state.test.sh
 ```
 
 ## No-mistakes run ledger and terminal run fields
 
-The terminal-reading precedence rules in `bin/fm-crew-state.sh`, which bound both failed and done readings, read the run ledger's rows and a terminal run's `pr` field, so both were confirmed against the installed CLI on 2026-09-04 with no-mistakes v1.60.2 (eb4e379).
+The terminal-reading precedence rules in `bin/fm-coven-state.sh`, which bound both failed and done readings, read the run ledger's rows and a terminal run's `pr` field, so both were confirmed against the installed CLI on 2026-09-04 with no-mistakes v1.60.2 (eb4e379).
 
 Column layout and newest-first ordering:
 
@@ -278,7 +278,7 @@ ls -la ~/.no-mistakes/logs/01M186HDY76G4RJHW5Z7CFHQDB
 ```
 
 Observed result: `intent.log`, the run's first step, has mtime `30 Aug 10:03`, matching that run's ledger date `2026-08-30 10:03`, while `ci.log`, its last step, has mtime `30 Aug 11:13`.
-The column therefore cannot order a status-log record against the moment a run finished, which is why the reader orders the crew's own word against the run not at all and answers unknown where currency cannot be proven.
+The column therefore cannot order a status-log record against the moment a run finished, which is why the reader orders the coven's own word against the run not at all and answers unknown where currency cannot be proven.
 
 A terminal run that never reached its `pr` step emits no `pr` field at all:
 
@@ -310,7 +310,7 @@ The only input that separates the two derivations is a record whose `status:` di
 Deterministic entry points:
 
 ```sh
-tests/fm-crew-state.test.sh
+tests/fm-coven-state.test.sh
 tests/fm-inactive-reconcile.test.sh
 ```
 
@@ -330,7 +330,7 @@ The blocking and bounded-follow-up mechanisms were validated across seven harnes
 
 ### Cursor primary park, 2026-08-13
 
-Cursor was validated as a primary on 2026-08-13 against the installed CLI on macOS 26.5.2 arm64 with tmux 3.6a, in a throwaway firstmate home on a private tmux socket, never against a live home and never with a user-scope hook.
+Cursor was validated as a primary on 2026-08-13 against the installed CLI on macOS 26.5.2 arm64 with tmux 3.6a, in a throwaway pondorb home on a private tmux socket, never against a live home and never with a user-scope hook.
 
 Mechanism facts established first, in a separate throwaway workspace:
 
@@ -341,7 +341,7 @@ Mechanism facts established first, in a separate throwaway workspace:
 | Can `stop` park? | hook sleeps, then returns a follow-up | Yes. It is awaited; a 20s sleep held the boundary and the follow-up landed after it. |
 | What is `loop_count`? | four consecutive follow-ups, then a real user message | `0,1,2,3`, then `0` again. It counts follow-up-driven stops since the last real user message. |
 | Does `loop_limit` bind? | `loop_limit: 2` with an always-follow-up hook | Yes. The hook was invoked at `loop_count` 0 and 1 and never at 2. |
-| Does a captain message terminate an existing park? | captain message typed during a 600s park | No. Cursor leaves the park running, and without a baton an older park can still deliver after the captain turn's next `stop` has started another park. |
+| Does a wizard message terminate an existing park? | wizard message typed during a 600s park | No. Cursor leaves the park running, and without a baton an older park can still deliver after the wizard turn's next `stop` has started another park. |
 | Does Cursor load `.claude/settings.json`? | Claude-shaped `SessionStart`, `PreToolUse`, `Stop` in the same workspace | `SessionStart` and `PreToolUse` fired with a CURSOR-shaped payload carrying `cursor_version`; `Stop` did not fire. |
 
 The integration itself is exercised by the opt-in guard:
@@ -354,16 +354,16 @@ Observed output:
 
 ```text
 harness: cursor-agent 2026.08.11-e8db854
-ok - cursor primary: the sessionStart hook takes the fleet lock as the Cursor process itself
+ok - cursor primary: the sessionStart hook takes the tower lock as the Cursor process itself
 ok - cursor primary: the run-tier session start completes every stage
 ok - cursor primary: sessionStart additional_context reaches model context before the first turn
 ok - cursor primary: the stop-hook park delivers a real watcher wake as one follow-up
 ok - cursor primary: the park owns exactly one arm cycle with a live watcher beacon
-ok - cursor primary: the captain keeps control and the older park stands down after the next stop claim
+ok - cursor primary: the wizard keeps control and the older park stands down after the next stop claim
 ok - cursor primary: an away-mode escalation is delivered, confirmed, and processed
 ```
 
-The live run proved that session start acquires the fleet lock through Cursor's structural process identity in `bin/fm-cursor-lib.sh`; `tests/fm-session-lock-ancestry.test.sh` pins the same ancestry path portably.
+The live run proved that session start acquires the tower lock through Cursor's structural process identity in `bin/fm-cursor-lib.sh`; `tests/fm-session-lock-ancestry.test.sh` pins the same ancestry path portably.
 It also proved that Cursor's `autoarm` supervision model lets the mid-turn pull guard accept a fresh beacon after the between-turn watcher closes; `tests/fm-guard-stale-banner.test.sh` pins that model-aware verdict.
 The baton is claimed only by the next `stop`, so an actionable close before that claim can still produce one real follow-up from the sole existing park; durable wake handling is idempotent, and any older park still running after the claim stands down.
 The step is now registered for the dialog mirror, but still does not invalidate the park baton; [turnend-guard.md](../turnend-guard.md) owns the remaining pre-claim window and deferred fix.
@@ -397,9 +397,9 @@ The same run proved the Claude-compatible Stop entries stay inert under `GROK_AG
 That inertness result is scoped to the builds it exercised: it did not establish that `GROK_AGENT` reaches a Grok HOOK process, and on grok 1.0.0 it does not, so the marker set was widened to `GROK_HOOK_EVENT` as well (docs/turnend-guard.md "Harness integrations").
 `tests/fm-turnend-guard.test.sh` now pins every tracked `.claude/settings.json` hook entry against a real grok 1.0.0 hook environment so the inertness contract is covered deterministically rather than only by the opt-in live matrix.
 
-The secondmate-home scope and manual-repair wake path were measured with Claude Code 2.1.207 on 2026-07-12, when a native background completion re-invoked the idle model with no human input.
-The current Stop-owned main/secondmate inclusion and child-worktree exclusion are covered deterministically by `tests/fm-claude-stop-autoarm.test.sh`.
-Session-lock ownership in `bin/fm-session-lock-lib.sh` is decided against a session's whole contiguous harness ancestry rather than one chosen pid, so the Stop auto-arm reaches its lock owner wherever that owner sits: a pid of Claude Code's multi-level `bg-spare` hook worker chain, or an inner pid when a harness-named daemon parents the session.
+The apprentice-home scope and manual-repair wake path were measured with Claude Code 2.1.207 on 2026-07-12, when a native background completion re-invoked the idle model with no human input.
+The current Stop-owned main/apprentice inclusion and child-worktree exclusion are covered deterministically by `tests/fm-claude-stop-autoarm.test.sh`.
+Session-lock ownership in `bin/fm-session-lock-lib.sh` is decided against a session's whole contiguous harness ancestry rather than one chosen pid, so the Stop auto-arm reaches its lock owner wherever that owner sits: a pid of Claude Code's multi-level `bg-spare` hook homunculus chain, or an inner pid when a harness-named daemon parents the session.
 A background Claude session whose transient helper chain is recycled loses that contiguity while its recorded owner stays alive, so the library also accepts a trusted same-session id: `CLAUDE_CODE_SESSION_ID` counts only when `CLAUDE_PID` is a Claude-shaped member of the current run, it must equal the id `bin/fm-lock.sh` recorded in `state/.lock-session`, and the recorded pid must still be a live harness, while every weaker combination (no id, no sidecar, an untrusted id, a different id, a dead recorded pid) leaves the ancestry verdict unchanged.
 For such a session `bin/fm-lock.sh` records `CLAUDE_PID` on lock line 1 instead of the outermost chain pid, so a shared daemon or front-end that outlives the session never keeps a dead session's lock alive, and a same-session confirmation over a live line 1 outside the current ancestry rewrites line 1 to `CLAUDE_PID` and moves task leases and a Claude auto-arm rewake recorded against the old pid with it, so a later `/clear` re-key in the same process is still proven by ancestry, a held lease stays live, and the mid-turn guard still accepts that rewake.
 Harness identity is read from the executable path and `argv[0]` as well as the command basename, because Claude Code's native installer names the per-session executable by its version (`.../share/claude/versions/2.1.220`): `ps -o comm=` reports that path on macOS and the bare version string on Linux, and neither basename names a harness.
@@ -432,7 +432,7 @@ Observed output, bounded to the lines that coverage adds:
 ok - session-lock e2e: a background session keeps its lock and its supervision across a recycled helper chain and a same-process session-id change
 ok - session-lock: a re-anchor keeps both supervision actors' task leases live
 same-session acquisition rc=0 pid=3116951 output='lock acquired: harness pid 3116951\n'
-other-session acquisition rc=0 stdout='lock_rc=1\n' stderr='error: another live firstmate session holds the lock (pid 3116951, session synthetic-same); operate read-only until resolved\n'
+other-session acquisition rc=0 stdout='lock_rc=1\n' stderr='error: another live pondorb session holds the lock (pid 3116951, session synthetic-same); operate read-only until resolved\n'
 FIXED same-session id re-anchors the lock onto its own process; a different id is still foreign
 COMPLETE
 ```
@@ -454,7 +454,7 @@ FM_TEST_SUMMARY total=2 failed=0 skipped_gate=0 duration_ms=43472
 No live unattended Claude background session ran on the verifying machine: that topology is documented by the real process listings in issues #3902, #2314, #3398, and #4066, and the coverage above is the structural predicate plus those executable fixtures, not a live pass.
 [`sessionstart-nudge.md`](../sessionstart-nudge.md#shared-wrapper-and-safety) owns the nudge wrapper's separate ancestry check and its redundant-nudge behavior after helper-chain recycling.
 `tests/fm-watch-arm.test.sh` runs real watcher and arm cycles against durable on-disk state to verify that a delivered reason survives until post-handling acknowledgement and stops replaying after acknowledgement, while an unrelated queue append cannot make a watcher cycle that delivered nothing look successful.
-The same suite ingests a keyed remote-secondmate parent reply through the real adapter, establishes the incremental OPEN DECISIONS cursor, interrupts supervision, and proves re-arm replays every unacknowledged queue row plus the still-open decision through the ordinary drain path.
+The same suite ingests a keyed remote-apprentice parent reply through the real adapter, establishes the incremental OPEN DECISIONS cursor, interrupts supervision, and proves re-arm replays every unacknowledged queue row plus the still-open decision through the ordinary drain path.
 It also covers decision-only recovery, interrupted handling, handling-window generation reuse, non-fatal moved-generation acknowledgement with sequence-bounded consumption, and a persistent successor remaining live after recovery is acknowledged.
 
 The Claude product live path ran with Claude Code 2.1.278 on 2026-09-21.
@@ -552,7 +552,7 @@ Observed output, before and after the model correction, then with the recorded P
 The broader relevant regression pass was rerun on 2026-08-02 without live-home or daemon mutation.
 
 ```sh
-bin/fm-test-run.sh tests/fm-watch-triage.test.sh tests/fm-watcher-lock.test.sh tests/fm-afk-inject-e2e.test.sh tests/fm-afk-return.test.sh tests/fm-x-mode.test.sh tests/fm-backend.test.sh tests/fm-backend-tmux-smoke.test.sh tests/fm-secondmate-safety.test.sh
+bin/fm-test-run.sh tests/fm-watch-triage.test.sh tests/fm-watcher-lock.test.sh tests/fm-afk-inject-e2e.test.sh tests/fm-afk-return.test.sh tests/fm-x-mode.test.sh tests/fm-backend.test.sh tests/fm-backend-tmux-smoke.test.sh tests/fm-apprentice-safety.test.sh
 ```
 
 Observed output:
@@ -576,7 +576,7 @@ fm-claude-stop-autoarm: ok
 ### Claude drops the exit 2 of a hook it timed out, 2026-09-23
 
 This supports the `bin/fm-claude-stop-autoarm.sh` header statement that a park outliving the hook timeout ends without a rewake.
-It was first measured on Claude Code 2.1.278 and re-measured on 2.1.281 on macOS arm64, in a scratch git project on a private tmux socket with no Firstmate hooks loaded.
+It was first measured on Claude Code 2.1.278 and re-measured on 2.1.281 on macOS arm64, in a scratch git project on a private tmux socket with no Pondorb hooks loaded.
 Each arm registered one one-shot async `Stop` hook through `--settings`, with `asyncRewake: true` and `timeout: 30`, in an interactive `claude --model haiku --tools ''` session given one short prompt.
 
 ```json
@@ -649,7 +649,7 @@ On 2026-09-02 the same suite, the strict typecheck, and the credential-free real
 Observed guarantee: a wake delivered while main was streaming was followed by a verified successor and by delivery of the next actionable close, a replacement replayed only the follow-up Pi had not consumed, an exhausted restoration delivered its typed failure without launching an arm past the retry bound, and a verified successor that failed while a branch settlement still held its wake took the ordinary bounded retry once that delivery settled.
 
 The once-per-generation recovery bound and immediate handling-successor poll were verified on 2026-08-21 with the tracked Pi extension, real watcher processes, and an isolated home.
-The regression forced handling confirmation to fail, observed one recovery follow-up across the former repeat window, confirmed the successor remained live, and then proved a separate handling successor durably queued a crew event within the bounded poll window.
+The regression forced handling confirmation to fail, observed one recovery follow-up across the former repeat window, confirmed the successor remained live, and then proved a separate handling successor durably queued a coven event within the bounded poll window.
 
 ```sh
 bin/fm-test-run.sh tests/fm-watch-recovery-loop.test.sh
@@ -666,7 +666,7 @@ FM_TEST_SUMMARY total=1 failed=0 skipped_gate=0 duration_ms=59357
 The Codex foreground-checkpoint behavior was exercised hermetically on 2026-09-14 with real watcher processes and isolated home state.
 That run observed an announced recovery remain announced through a quiet checkpoint, a never-announced generation surface once, and a durable wake appended during a live checkpoint resurface.
 Its announced-recovery fixture had no unacknowledged durable queue row, so it did not establish that the old behavior reproduced the regression; the revised counterfactual fixture and result are recorded separately below.
-This state transition depends on Firstmate's checkpoint wrapper rather than vendor output, so no live Codex prompt was required.
+This state transition depends on Pondorb's checkpoint wrapper rather than vendor output, so no live Codex prompt was required.
 
 ```sh
 bin/fm-test-run.sh tests/fm-watch-checkpoint.test.sh
@@ -749,7 +749,7 @@ tests/fm-turnend-guard.test.sh
 ### StopFailure auto-arm
 
 A Claude turn that ends on an API error (`authentication_failed`, `connection_failed`, `server_error`, and similar) runs no `Stop` phase, so before this wiring an error-ended turn left watcher continuity with no hook.
-`StopFailure` semantics were reproduced live on 2026-11-03 with Claude Code 2.1.317 on macOS, in a disposable firstmate home cloned from the tracked tree and driven inside a named Herdr lab session (not tmux), with `ANTHROPIC_BASE_URL` pointed at a local server returning HTTP 401 to every request and `CLAUDE_CODE_MAX_RETRIES=2`.
+`StopFailure` semantics were reproduced live on 2026-11-03 with Claude Code 2.1.317 on macOS, in a disposable pondorb home cloned from the tracked tree and driven inside a named Herdr lab session (not tmux), with `ANTHROPIC_BASE_URL` pointed at a local server returning HTTP 401 to every request and `CLAUDE_CODE_MAX_RETRIES=2`.
 
 Command shape:
 
@@ -758,7 +758,7 @@ herdr workspace create --cwd <lab-home> --env FM_HOME=<lab-home> \
   --env ANTHROPIC_BASE_URL=http://127.0.0.1:45679 --env CLAUDE_CODE_MAX_RETRIES=2 ...
 # pane w1:p1: interactive `claude` (pane foreground process name "2.1.317")
 # state/.lock = the pane's claude pid; one queued wake published .watcher-down
-herdr pane send-text w1:p1 'say the single word ahoy' && herdr pane send-keys w1:p1 enter
+herdr pane send-text w1:p1 'say the single word hark' && herdr pane send-keys w1:p1 enter
 ```
 
 Observed result:
@@ -786,7 +786,7 @@ tests/fm-claude-stop-autoarm.test.sh
 ## Supervision host
 
 This pre-flip evidence supports [supervision-host.md](../supervision-host.md)'s Claude engine, away-wake path, and failure direction; its no-file baseline describes the earlier opt-in release, not the current Claude default.
-It was measured on 2026-09-23 on macOS 26.6.2 arm64 with Claude Code 2.1.281 as both primary and engine (model `sonnet`), Pi 0.87.0 workers on `openai-codex/gpt-5.6-sol`, and Herdr 0.9.0, in disposable lab homes on private tmux sockets and named Herdr lab sessions.
+It was measured on 2026-09-23 on macOS 26.6.2 arm64 with Claude Code 2.1.281 as both primary and engine (model `sonnet`), Pi 0.87.0 homunculi on `openai-codex/gpt-5.6-sol`, and Herdr 0.9.0, in disposable lab homes on private tmux sockets and named Herdr lab sessions.
 
 The opt-in live guard refreshes the engine evidence:
 
@@ -797,17 +797,17 @@ $ FM_SUPERVISION_HOST_LIVE_E2E=1 tests/fm-supervision-host-live-e2e.test.sh
 ok - supervision host live (2.1.281 (Claude Code)): a real engine handles and resumes away wakes under the branch contract without waking main
 ```
 
-A real Claude primary with the host on supervised real Pi workers on a disposable repository through attended work and three away windows:
+A real Claude primary with the host on supervised real Pi homunculi on a disposable repository through attended work and three away windows:
 
 | Case | Observed |
 | --- | --- |
 | Attended close | reached main unchanged; main landed and cleaned up the work |
-| Away decision the words pre-answered | the engine answered it with the captain's answer and reported it as `per your away instructions:`; main stayed parked |
-| Away steer the words named | the engine steered the worker, which acknowledged it |
-| Worker stopped mid-task, words asking to recover it | the engine told it to continue and confirmed it busy again before reporting |
+| Away decision the words pre-answered | the engine answered it with the wizard's answer and reported it as `per your away instructions:`; main stayed parked |
+| Away steer the words named | the engine steered the homunculus, which acknowledged it |
+| Homunculus stopped mid-task, words asking to recover it | the engine told it to continue and confirmed it busy again before reporting |
 | Host `SIGKILL` while parked | the auto-arm restarted the host at once; the new host stopped the killed host's arm and watcher by recorded identity, one watcher remained, and the next wake resumed the same engine conversation |
 | Main steer while the engine held that task's lease | `fm-send.sh` exited 6 with `task ... is leased to the branch supervision actor ... retry after that actor releases it`; the lease released when the turn ended 22 seconds later |
-| Captain return during an engine turn | the host handed the finished turn's outcome to main as `supervision-host: outcome 10 for fmhc-notes-stats [captain]: ...` |
+| Wizard return during an engine turn | the host handed the finished turn's outcome to main as `supervision-host: outcome 10 for fmhc-notes-stats [wizard]: ...` |
 
 Claude's `--output-format json` reports `total_cost_usd` as the resumed conversation's running total, including across a host restart, while its usage fields are per turn.
 Five consecutive turns of one conversation, a host restart between the second and third, reported totals of 0.2093, 0.3441, 0.4234, 0.4870, and 0.5408 with per-turn `cache_read_input_tokens` of 423687, 359255, 245302, 174613, and 185598.
@@ -817,7 +817,7 @@ Before the Claude default-on flip, without `config/supervision-host`, the same l
 
 | Check | Before | After |
 | --- | --- | --- |
-| Claude primary: dispatch, worker done, Stop-hook rewake, landing, cleanup | ok | ok |
+| Claude primary: dispatch, homunculus done, Stop-hook rewake, landing, cleanup | ok | ok |
 | Pi primary in a Herdr lab, attended: branch outcome, main lands | ok | ok |
 | Pi primary in a Herdr lab, away: branch handles the finish, main parked, return brief | ok | ok |
 | `FM_CLAUDE_LIVE_E2E=1 tests/fm-claude-stop-autoarm-live-e2e.test.sh` | ok | ok |
@@ -844,30 +844,30 @@ tests/fm-watch-arm.test.sh
 ### Non-Pi primaries
 
 This supports the per-primary routing in [supervision-host.md](../supervision-host.md): with `config/supervision-host`, the Cursor, OpenCode, Grok, and Codex arm owners run the host with the Claude engine, and without it nothing changes.
-It was measured on 2026-09-24 on macOS 26.6.2 arm64 with Claude Code 2.1.281 as the engine (`sonnet`), codex-cli 0.155.1, cursor-agent 2026.09.23-86fc751, OpenCode 1.18.32, grok 1.0.41, and Claude Code 2.1.281 as primaries, and Pi 0.87.0 workers on `openai-codex/gpt-5.6-sol`, in disposable lab homes on private tmux sockets.
+It was measured on 2026-09-24 on macOS 26.6.2 arm64 with Claude Code 2.1.281 as the engine (`sonnet`), codex-cli 0.155.1, cursor-agent 2026.09.23-86fc751, OpenCode 1.18.32, grok 1.0.41, and Claude Code 2.1.281 as primaries, and Pi 0.87.0 homunculi on `openai-codex/gpt-5.6-sol`, in disposable lab homes on private tmux sockets.
 omp is not installed on the measuring machine, so its routing rests on `tests/fm-omp-harness.test.sh` alone.
 OpenCode's OpenAI login on that machine rejects `gpt-5.6-sol` and has exhausted its `gpt-5.5` usage, so the OpenCode primary ran on OpenCode's free `opencode/big-pickle`.
 
-Each primary supervised the same session: an attended worker it landed itself, three gated workers, and an away window whose words pre-answered a keyed decision, named a steer, asked for a stopped worker to be told to continue, and ordered a queued item dispatched once another finished.
-The lab opened the gates, interrupted a worker mid-turn, tried a main-actor steer on a task the engine held, let the park reach its boundary under shortened bounds, and returned while an engine turn was in flight.
+Each primary supervised the same session: an attended homunculus it landed itself, three gated homunculi, and an away window whose words pre-answered a keyed decision, named a steer, asked for a stopped homunculus to be told to continue, and ordered a queued item dispatched once another finished.
+The lab opened the gates, interrupted a homunculus mid-turn, tried a main-actor steer on a task the engine held, let the park reach its boundary under shortened bounds, and returned while an engine turn was in flight.
 
 | Case | Observed |
 | --- | --- |
 | Away entry | every primary wrote the away record and started no daemon; Codex's checkpoint reported its raised bound under `FM_CODEX_WATCH_CHECKPOINT_AWAY=900` (bound 900, limit 2130) |
 | Decision the words pre-answered | the engine answered it on all five primaries and reported `per your away instructions:`; main stayed parked |
 | Steer the words named | the engine delivered it on all five, and the finished work carries it |
-| Worker stopped mid-task | the engine told it to continue and confirmed it working again (Codex, Cursor, Grok, OpenCode) |
+| Homunculus stopped mid-task | the engine told it to continue and confirmed it working again (Codex, Cursor, Grok, OpenCode) |
 | Main steer during an engine turn | `fm-send.sh` exited 6 with `task ... is leased to the branch supervision actor ... retry after that actor releases it` on all five |
-| Dispatch the words ordered with no override | the worker launched on the primary's own runtime (`codex`, `cursor`, `grok`, `claude`); on OpenCode the home's saved default dispatch profile (Pi) took precedence, as configured |
+| Dispatch the words ordered with no override | the homunculus launched on the primary's own runtime (`codex`, `cursor`, `grok`, `claude`); on OpenCode the home's saved default dispatch profile (Pi) took precedence, as configured |
 | Boundary | main drained, acknowledged, and re-parked on every primary |
-| Return during an engine turn | the finished turn's outcome reached main: Codex and Grok through the host's hand-back line, Cursor through the queued `check: supervision-host outcome <n> ... was recorded after the captain returned` wake after the captain's message superseded the park, Claude through both, and OpenCode in the return brief |
+| Return during an engine turn | the finished turn's outcome reached main: Codex and Grok through the host's hand-back line, Cursor through the queued `check: supervision-host outcome <n> ... was recorded after the wizard returned` wake after the wizard's message superseded the park, Claude through both, and OpenCode in the return brief |
 | Malformed engine result (Claude) | handed back as Stop-hook feedback that kept the `supervision-host:` line and named itself not a return |
 | A wake that lands between main's drain and its acknowledgement | main's acknowledgement claims only rows at or below its cutoff, so the away session can still take a later row; `tests/fm-wake-queue.test.sh` pins this, and no live run reached that window after the change |
 
 Engine turns cost $0.06 to $0.79 each; whole away windows cost $0.66 (Claude), $1.21 (Cursor), $1.64 (OpenCode), $2.51 (Grok), and $3.76 (Codex, two windows).
-An engine-dispatched Grok 1.0.41 worker stops on Grok's workspace-trust prompt for a project under `/private/tmp`; the engine held it for the captain rather than answering it.
+An engine-dispatched Grok 1.0.41 homunculus stops on Grok's workspace-trust prompt for a project under `/private/tmp`; the engine held it for the wizard rather than answering it.
 
-Without `config/supervision-host`, attended and away sessions on Codex, Cursor, and Grok primaries ran identically on the tree before this change (`9284978f`) and with it: the attended worker landed and was cleaned up, `/afk` started the daemon, the away finish was delivered, the return brief rendered, and nothing landed.
+Without `config/supervision-host`, attended and away sessions on Codex, Cursor, and Grok primaries ran identically on the tree before this change (`9284978f`) and with it: the attended homunculus landed and was cleaned up, `/afk` started the daemon, the away finish was delivered, the return brief rendered, and nothing landed.
 The OpenCode pair could not run, because every primary turn hit the model rejection or usage limit above in both trees.
 The live guards gave the same results in both trees:
 
@@ -901,14 +901,14 @@ tests/fm-afk-launch.test.sh
 
 ### Dialog mirror writers
 
-This supports [The dialog mirror](../supervision-host.md#the-dialog-mirror): the tracked Claude and Cursor registrations record the captain's prompt and main's reply, and Claude's Stop-hook rewake is not recorded as the captain's words.
+This supports [The dialog mirror](../supervision-host.md#the-dialog-mirror): the tracked Claude and Cursor registrations record the wizard's prompt and main's reply, and Claude's Stop-hook rewake is not recorded as the wizard's words.
 It was measured on 2026-09-25 on macOS 26.5.2 arm64 with Claude Code 2.1.282 (`haiku`) and cursor-agent 2026.09.23-86fc751, each in a disposable lab primary on a private tmux socket.
 
 ```text
 $ FM_HOST_MIRROR_LIVE_E2E=1 tests/fm-host-mirror-live-e2e.test.sh
-ok - claude 2.1.282 (Claude Code): a turn the harness started itself was not mirrored as the captain's words
-ok - claude 2.1.282 (Claude Code): the tracked registrations mirrored the captain prompt and main reply
-ok - cursor 2026.09.23-86fc751: the tracked registrations mirrored the captain prompt and main reply
+ok - claude 2.1.282 (Claude Code): a turn the harness started itself was not mirrored as the wizard's words
+ok - claude 2.1.282 (Claude Code): the tracked registrations mirrored the wizard prompt and main reply
+ok - cursor 2026.09.23-86fc751: the tracked registrations mirrored the wizard prompt and main reply
 ok - host mirror live: 2 harness(es) proved their writers
 ```
 
@@ -917,14 +917,14 @@ The guard ran in its private tmux socket and required both an idle verdict from 
 
 ```text
 $ FM_HOST_MIRROR_LIVE_E2E=1 FM_HOST_MIRROR_LIVE_HARNESSES=claude bash tests/fm-host-mirror-live-e2e.test.sh
-ok - claude 2.1.293 (Claude Code): a turn the harness started itself was not mirrored as the captain's words
-ok - claude 2.1.293 (Claude Code): the tracked registrations mirrored the captain prompt and main reply
+ok - claude 2.1.293 (Claude Code): a turn the harness started itself was not mirrored as the wizard's words
+ok - claude 2.1.293 (Claude Code): the tracked registrations mirrored the wizard prompt and main reply
 ok - host mirror live: 1 harness(es) proved their writers
 ```
 
 The runs above exercised these payload fields:
 
-| Primary | Captain text | Main text |
+| Primary | Wizard text | Main text |
 | --- | --- | --- |
 | Claude | `UserPromptSubmit` `.prompt` | `Stop` `.last_assistant_message` |
 | Cursor | `beforeSubmitPrompt` `.prompt` | `afterAgentResponse` `.text` |
@@ -937,19 +937,19 @@ tests/fm-host-mirror.test.sh
 
 ### Attended posture
 
-This supports [Postures](../supervision-host.md#postures) and [Captain outcomes](../supervision-host.md#captain-outcomes): on a Claude primary the attended engine keeps routine outcomes off main, a captain outcome reaches main once and waits in the drain until acknowledged, a fresh captain outcome is never hidden behind a routine backlog, and the first drain after a return does not replay the away window.
-It was measured on 2026-09-25 on macOS arm64 with Claude Code 2.1.283 as primary and engine (`sonnet`) and Pi 0.82.0 workers on `openai-codex/gpt-5.6-sol`, in a disposable lab home on a private tmux socket.
-The routine backlog and most of the away window's rows were appended to the store through `bin/fm-branch-outcome.sh append` to reach the shape of a real long window; the engine recorded the rest, including every captain outcome that woke main.
+This supports [Postures](../supervision-host.md#postures) and [Wizard outcomes](../supervision-host.md#wizard-outcomes): on a Claude primary the attended engine keeps routine outcomes off main, a wizard outcome reaches main once and waits in the drain until acknowledged, a fresh wizard outcome is never hidden behind a routine backlog, and the first drain after a return does not replay the away window.
+It was measured on 2026-09-25 on macOS arm64 with Claude Code 2.1.283 as primary and engine (`sonnet`) and Pi 0.82.0 homunculi on `openai-codex/gpt-5.6-sol`, in a disposable lab home on a private tmux socket.
+The routine backlog and most of the away window's rows were appended to the store through `bin/fm-branch-outcome.sh append` to reach the shape of a real long window; the engine recorded the rest, including every wizard outcome that woke main.
 
 | Case | Observed |
 | --- | --- |
 | Routine outcome | `handled ... posture=attended`, no host exit, the host kept its pid, and main's pane was byte-identical before and after |
-| Captain outcome (a finished local-only worker) | `to-main branch-outcome: ... (store rows 3)`; main drained `BRANCH OUTCOMES`, landed the branch, and ran `mark-processed --through 3` |
-| Twelve waiting routine rows, then a fresh captain outcome | main's one drain printed `[seq 16]` first, then the four newest routine rows and `(8 earlier routine outcome(s) not shown; bin/fm-branch-outcome.sh list keeps them)` |
-| Return after an away window of 130 outcomes (123 routine, 7 captain over two tasks) | the first drain printed one line per task (`[seq 146, newest of 4 for this task]`, `[seq 147, newest of 3 for this task]`) and no routine rows; main processed through 147 in its return turn |
+| Wizard outcome (a finished local-only homunculus) | `to-main branch-outcome: ... (store rows 3)`; main drained `BRANCH OUTCOMES`, landed the branch, and ran `mark-processed --through 3` |
+| Twelve waiting routine rows, then a fresh wizard outcome | main's one drain printed `[seq 16]` first, then the four newest routine rows and `(8 earlier routine outcome(s) not shown; bin/fm-branch-outcome.sh list keeps them)` |
+| Return after an away window of 130 outcomes (123 routine, 7 wizard over two tasks) | the first drain printed one line per task (`[seq 146, newest of 4 for this task]`, `[seq 147, newest of 3 for this task]`) and no routine rows; main processed through 147 in its return turn |
 
 Counted on a copy of that window's store, draining as main until the section is empty and running each printed acknowledgement, the drain before this change took 21 drains and 46,439 bytes of section text, and this one takes 1 drain (742 bytes after the return's drain advanced the read cursor).
-A Pi primary without `config/supervision-host` ran the same gated-worker session with the changed branch prompt: routine row 1, captain row 2 for the finished work, landing, and `fm_branch_processed` through 2, with no `BRANCH OUTCOMES` line in either conversation.
+A Pi primary without `config/supervision-host` ran the same gated-worker session with the changed branch prompt: routine row 1, wizard row 2 for the finished work, landing, and `fm_branch_processed` through 2, with no `BRANCH OUTCOMES` line in either conversation.
 
 ```text
 $ FM_SUPERVISION_HOST_LIVE_E2E=1 tests/fm-supervision-host-live-e2e.test.sh
@@ -985,7 +985,7 @@ ok - herdr live e2e: a lost Claude hand-back is recovered by the detached retry,
 
 | Case | Observed |
 | --- | --- |
-| Lost continuation | superseding the owning Stop hook's generation made it exit 0 with no exit-2, no banner, and no failure notice; the transcript shows no `firstmate watcher wake` between the hand-back and the doorbell |
+| Lost continuation | superseding the owning Stop hook's generation made it exit 0 with no exit-2, no banner, and no failure notice; the transcript shows no `pondorb watcher wake` between the hand-back and the doorbell |
 | Detached owner | stayed alive on the same pending token and kept a verified watcher |
 | Retry delivery | `retry <token> empty` in `.supervision-handoff.log`; the operational doorbell reached the inherited pane as a primary message |
 | Acknowledgement | the primary ran `bin/fm-wake-drain.sh` then `--ack-through 3 --recovery-generation <gen>`; the pending marker disappeared only after the ack |
@@ -1008,9 +1008,9 @@ Argv-safe Notification Center command:
 ```sh
 /usr/bin/osascript \
   -e 'on run argv' \
-  -e 'display notification (item 1 of argv) with title "FIRSTMATE TEST - IGNORE" sound name "Basso"' \
+  -e 'display notification (item 1 of argv) with title "PONDORB TEST - IGNORE" sound name "Basso"' \
   -e 'end run' \
-  'FIRSTMATE TEST - IGNORE (wedge-alarm channel verification)'
+  'PONDORB TEST - IGNORE (wedge-alarm channel verification)'
 ```
 
 Observed output: no stdout, exit 0, and one banner with the supplied body.
@@ -1018,8 +1018,8 @@ Observed output: no stdout, exit 0, and one banner with the supplied body.
 Herdr command:
 
 ```sh
-herdr notification show 'FIRSTMATE TEST - IGNORE' \
-  --body 'FIRSTMATE TEST - IGNORE (wedge-alarm channel verification)' \
+herdr notification show 'PONDORB TEST - IGNORE' \
+  --body 'PONDORB TEST - IGNORE (wedge-alarm channel verification)' \
   --sound request
 ```
 
@@ -1057,7 +1057,7 @@ Provider calls were counted as unique `token_usage_record.payload.response_id` v
 Both windows were on 2026-10-19 with `gpt-6.1-sol`, low effort.
 The after window contained no task starts, and the same watcher survived 31 deliberately short host boundaries over the complete parked interval.
 Those boundaries were logged as `quiet-boundary` and retained the recovery generation without producing model input.
-The smaller lab context means the token totals are not a forecast of production fleet savings.
+The smaller lab context means the token totals are not a forecast of production tower savings.
 
 An authenticated custom check then produced `LAB_REAL_EVENT`, which reached the model through the native queue.
 The model drained first and executed the exact printed `--ack-through 1 --recovery-generation <generation>` command; the queue was empty afterward and a replacement watcher was live.

@@ -13,7 +13,7 @@ set -u
 
 TMP_ROOT=$(fm_test_tmproot fm-session-lock-windows-consumers)
 
-# A Git Bash host as firstmate sees it: uname reports MINGW, Cygwin's ps has no
+# A Git Bash host as pondorb sees it: uname reports MINGW, Cygwin's ps has no
 # -o option and reports every shell's parent as 1, and `ps -W` lists Windows
 # processes from FM_TEST_WIN_TABLE in the real column order. Local process
 # identity comes from /proc, which Git Bash provides; FM_PROC_ROOT_OVERRIDE
@@ -79,7 +79,7 @@ make_home() {  # <name> <lock-value>
   printf '%s\n' "$home"
 }
 
-# Run <expression> with firstmate's wake and supervision libraries sourced
+# Run <expression> with pondorb's wake and supervision libraries sourced
 # against <home>, inside the given environment shape: "windows" puts the Git
 # Bash fakes first on PATH, "posix" leaves the host's own tools. The Claude
 # session that may be running this suite is scrubbed; the case publishes

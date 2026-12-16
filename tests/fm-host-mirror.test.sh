@@ -52,10 +52,10 @@ as_session() {  # <home> <script>
 claude_cmd() { jq -r --arg e "$1" '.hooks[$e][].hooks[] | select(.command | contains("fm-host-mirror.sh")) | .command' "$ROOT/.claude/settings.json"; }
 cursor_cmd() { jq -r --arg e "$1" '.hooks[$e][] | select(.command | contains("fm-host-mirror.sh")) | .command' "$ROOT/.cursor/hooks.json"; }
 
-# Inside an as_session script: one Claude prompt-submit (captain) or Stop
+# Inside an as_session script: one Claude prompt-submit (wizard) or Stop
 # (main) hook payload carrying <text>, through the mirror's hook writer.
-SAY='say() {  # <captain|main> <text> [<id>]
-  if [ "$1" = captain ]; then
+SAY='say() {  # <wizard|main> <text> [<id>]
+  if [ "$1" = wizard ]; then
     jq -cn --arg t "$2" --arg id "${3:-}" "{hook_event_name: \"UserPromptSubmit\", prompt_id: \$id, prompt: \$t}"
   else
     jq -cn --arg t "$2" --arg id "${3:-}" "{hook_event_name: \"Stop\", prompt_id: \$id, last_assistant_message: \$t}"
@@ -77,17 +77,17 @@ test_every_harness_registration_writes_the_mirror() {
   as_session "$home" '
     run() { printf "%s" "$2" | env CLAUDE_PROJECT_DIR="$PRIMARY_ROOT" CURSOR_PROJECT_DIR="$PRIMARY_ROOT" \
       bash -c "cd \"$PRIMARY_ROOT\" && $1"; }
-    run "$CLAUDE_PROMPT" "{\"hook_event_name\":\"UserPromptSubmit\",\"prompt_id\":\"c1\",\"prompt\":\"claude captain\"}"
+    run "$CLAUDE_PROMPT" "{\"hook_event_name\":\"UserPromptSubmit\",\"prompt_id\":\"c1\",\"prompt\":\"claude wizard\"}"
     run "$CLAUDE_STOP" "{\"hook_event_name\":\"Stop\",\"prompt_id\":\"c1\",\"last_assistant_message\":\"claude main\"}"
-    run "$CURSOR_PROMPT" "{\"hook_event_name\":\"beforeSubmitPrompt\",\"generation_id\":\"u1\",\"prompt\":\"cursor captain\",\"cursor_version\":\"x\"}"
+    run "$CURSOR_PROMPT" "{\"hook_event_name\":\"beforeSubmitPrompt\",\"generation_id\":\"u1\",\"prompt\":\"cursor wizard\",\"cursor_version\":\"x\"}"
     run "$CURSOR_RESPONSE" "{\"hook_event_name\":\"afterAgentResponse\",\"generation_id\":\"u1\",\"text\":\"cursor main\",\"cursor_version\":\"x\"}"
   ' || fail "a tracked mirror hook failed"
   out=$(entries "$home")
-  assert_equals "captain|claude captain
+  assert_equals "wizard|claude wizard
 main|claude main
-captain|cursor captain
-main|cursor main" "$out" "every tracked registration must write its captain prompt and main reply, in order"
-  pass "mirror: the Claude and Cursor registrations each write the captain's prompt and main's reply"
+wizard|cursor wizard
+main|cursor main" "$out" "every tracked registration must write its wizard prompt and main reply, in order"
+  pass "mirror: the Claude and Cursor registrations each write the wizard's prompt and main's reply"
 }
 
 # Non-host invariance: on a home opted out by config/supervision-host-off, every
@@ -128,29 +128,29 @@ test_home_without_the_file_mirrors_only_claude() {
   as_session "$home" '
     run() { printf "%s" "$2" | env CLAUDE_PROJECT_DIR="$PRIMARY_ROOT" CURSOR_PROJECT_DIR="$PRIMARY_ROOT" \
       bash -c "cd \"$PRIMARY_ROOT\" && $1"; }
-    run "$CLAUDE_PROMPT" "{\"hook_event_name\":\"UserPromptSubmit\",\"prompt_id\":\"c1\",\"prompt\":\"claude captain\"}"
+    run "$CLAUDE_PROMPT" "{\"hook_event_name\":\"UserPromptSubmit\",\"prompt_id\":\"c1\",\"prompt\":\"claude wizard\"}"
     run "$CLAUDE_STOP" "{\"hook_event_name\":\"Stop\",\"prompt_id\":\"c1\",\"last_assistant_message\":\"claude main\"}"
-    run "$CURSOR_PROMPT" "{\"hook_event_name\":\"beforeSubmitPrompt\",\"generation_id\":\"u1\",\"prompt\":\"cursor captain\",\"cursor_version\":\"x\"}"
+    run "$CURSOR_PROMPT" "{\"hook_event_name\":\"beforeSubmitPrompt\",\"generation_id\":\"u1\",\"prompt\":\"cursor wizard\",\"cursor_version\":\"x\"}"
     run "$CURSOR_RESPONSE" "{\"hook_event_name\":\"afterAgentResponse\",\"generation_id\":\"u1\",\"text\":\"cursor main\",\"cursor_version\":\"x\"}"
   ' || fail "a tracked mirror hook failed"
   out=$(entries "$home")
-  assert_equals "captain|claude captain
+  assert_equals "wizard|claude wizard
 main|claude main" "$out" "only the Claude registrations may write the mirror on a home without the file"
   pass "mirror: without config/supervision-host the Claude registrations write the mirror and Cursor's stay inert"
 }
 
 test_writers_are_inert_on_a_home_that_opted_out() {
-  local home crew out
+  local home coven out
   home=$(make_home opted-out-writer off)
   as_session "$home" '
     printf "%s" "{\"hook_event_name\":\"UserPromptSubmit\",\"prompt\":\"hello\"}" | "$MIRROR" hook claude
   ' || fail "an inert writer failed"
   assert_absent "$home/state/.host-mirror.jsonl" "a home opted out by config/supervision-host-off must mirror nothing"
-  crew="$TMP_ROOT/crew-worktree"
-  mkdir -p "$crew"
-  out=$(printf '%s' '{"hook_event_name":"UserPromptSubmit","prompt":"hello"}' | FM_HOME="$crew" "$MIRROR" hook claude 2>&1)
+  coven="$TMP_ROOT/coven-worktree"
+  mkdir -p "$coven"
+  out=$(printf '%s' '{"hook_event_name":"UserPromptSubmit","prompt":"hello"}' | FM_HOME="$coven" "$MIRROR" hook claude 2>&1)
   [ -z "$out" ] || fail "an inert writer printed: $out"
-  assert_absent "$crew/state" "an inert writer must create nothing in a home without config/ or state/"
+  assert_absent "$coven/state" "an inert writer must create nothing in a home without config/ or state/"
   pass "mirror: writers stay silent and write nothing on a home that opted out or has no state"
 }
 
@@ -158,7 +158,7 @@ test_operational_foreign_and_unowned_input_is_dropped() {
   local home other
   home=$(make_home dropped)
   as_session "$home" '
-    printf "%s" "{\"hook_event_name\":\"UserPromptSubmit\",\"prompt\":\"\342\201\243FIRSTMATE_OP: v1 watcher: signal: demo.status\"}" \
+    printf "%s" "{\"hook_event_name\":\"UserPromptSubmit\",\"prompt\":\"\342\201\243PONDORB_OP: v1 watcher: signal: demo.status\"}" \
       | FM_ROOT_OVERRIDE="$PRIMARY_ROOT" "$MIRROR" hook claude
     printf "%s" "{\"hook_event_name\":\"UserPromptSubmit\",\"prompt\":\"from cursor\",\"cursor_version\":\"x\"}" \
       | FM_ROOT_OVERRIDE="$PRIMARY_ROOT" "$MIRROR" hook claude
@@ -169,7 +169,7 @@ test_operational_foreign_and_unowned_input_is_dropped() {
     printf "%s" "{\"hook_event_name\":\"UserPromptSubmit\",\"prompt\":\"kept\"}" \
       | FM_ROOT_OVERRIDE="$PRIMARY_ROOT" "$MIRROR" hook claude
   ' || fail "a writer failed"
-  assert_equals "captain|kept" "$(entries "$home")" \
+  assert_equals "wizard|kept" "$(entries "$home")" \
     "operational input, a harness-started turn, a Cursor payload on the Claude registration, and a non-dialog event must not be mirrored"
 
   other=$(make_home unowned)
@@ -178,7 +178,7 @@ test_operational_foreign_and_unowned_input_is_dropped() {
   printf '%s' '{"hook_event_name":"UserPromptSubmit","prompt":"not the owner"}' \
     | FM_HOME="$other" FM_ROOT_OVERRIDE="$PRIMARY_ROOT" "$FAKE_CLAUDE" -c '"$0" hook claude' "$MIRROR"
   kill "$(cat "$other/state/.lock")" 2>/dev/null || true
-  assert_absent "$other/state/.host-mirror.jsonl" "a session that does not hold the fleet lock must mirror nothing"
+  assert_absent "$other/state/.host-mirror.jsonl" "a session that does not hold the tower lock must mirror nothing"
   pass "mirror: operational input, a harness-started turn, a foreign host's payload, other events, and a session without the lock are never mirrored"
 }
 
@@ -189,18 +189,18 @@ test_internal_whitespace_is_recorded_verbatim() {
   local home
   home=$(make_home whitespace)
   as_session "$home" "$SAY"'
-    say captain "$(printf "first line  \n\n  second line\t\nthird  \n \n")" p1
+    say wizard "$(printf "first line  \n\n  second line\t\nthird  \n \n")" p1
     say main "$(printf "reply line \n    indented\n\nlast")"$(printf " \n\t ") p1
   ' || fail "a writer failed"
   assert_equals "$(printf 'first line  \n\n  second line\t\nthird')" \
-    "$(jq -r 'select(.tag == "captain") | .text' "$home/state/.host-mirror.jsonl")" \
-    "a captain prompt must keep its internal whitespace and lose only its trailing whitespace"
+    "$(jq -r 'select(.tag == "wizard") | .text' "$home/state/.host-mirror.jsonl")" \
+    "a wizard prompt must keep its internal whitespace and lose only its trailing whitespace"
   assert_equals "$(printf 'reply line \n    indented\n\nlast')" \
     "$(jq -r 'select(.tag == "main") | .text' "$home/state/.host-mirror.jsonl")" \
     "a main reply must keep its internal whitespace and lose only its trailing whitespace"
-  [ "$(jq -j 'select(.tag == "captain") | .text' "$home/state/.host-mirror.jsonl" | tail -c 1)" = d ] \
+  [ "$(jq -j 'select(.tag == "wizard") | .text' "$home/state/.host-mirror.jsonl" | tail -c 1)" = d ] \
     || fail "the trailing whitespace at the end of a message must be trimmed"
-  pass "mirror: a captain prompt and a main reply keep their internal whitespace and newlines verbatim"
+  pass "mirror: a wizard prompt and a main reply keep their internal whitespace and newlines verbatim"
 }
 
 test_entries_are_deduplicated_and_capped() {
@@ -226,13 +226,13 @@ test_a_different_reply_under_the_same_id_is_recorded() {
   local home
   home=$(make_home same-id-reply)
   as_session "$home" "$SAY"'
-    say captain "the real final answer" p1
+    say wizard "the real final answer" p1
     say main "interim reply before the guard blocked" p1
     say main "the real final answer" p1
     say main "the real final answer" p1
     say main "the real final answer" p2
   ' || fail "a writer failed"
-  assert_equals "captain|the real final answer
+  assert_equals "wizard|the real final answer
 main|interim reply before the guard blocked
 main|the real final answer
 main|the real final answer" "$(entries "$home")" \
@@ -301,12 +301,12 @@ test_equal_capped_replies_keep_their_uncapped_identity() {
 test_a_later_session_may_reuse_an_entry_id() {
   local home
   home=$(make_home reused-id)
-  as_session "$home" "$SAY"'say captain "the same ask" p1' || fail "the first session failed"
+  as_session "$home" "$SAY"'say wizard "the same ask" p1' || fail "the first session failed"
   as_session "$home" "$SAY"'
-    say captain "the same ask" p1
+    say wizard "the same ask" p1
     "$MIRROR" feed s1 new > "$FM_HOME/feed.second"
   ' || fail "the second session failed"
-  assert_equals "[captain] the same ask" "$(cat "$home/feed.second")" \
+  assert_equals "[wizard] the same ask" "$(cat "$home/feed.second")" \
     "a later session's entry must be recorded even when an earlier session used its id"
   pass "mirror: an entry id already recorded by an earlier main session does not drop a later session's dialog"
 }
@@ -317,17 +317,17 @@ test_a_failed_append_leaves_the_mirror_valid() {
   local home
   home=$(make_home failed-append)
   as_session "$home" "$SAY"'
-    say captain "asked before the disk filled" p1
+    say wizard "asked before the disk filled" p1
     big=$(awk "BEGIN { for (i = 0; i < 3000; i++) printf \"z\" }")
     (ulimit -f 1; trap "" XFSZ; say main "$big" p1) > "$FM_HOME/full.out" 2>&1
     printf "%s\n" "$?" > "$FM_HOME/full.rc"
-    say captain "asked once space returned" p2
+    say wizard "asked once space returned" p2
     "$MIRROR" feed s1 new > "$FM_HOME/feed.after"
   ' || fail "the mirror did not stay valid across a failed append"
   assert_equals "0" "$(cat "$home/full.rc")" "a failed append must still exit 0"
   assert_equals "" "$(cat "$home/full.out")" "a failed append must print nothing"
-  assert_equals "[captain] asked before the disk filled
-[captain] asked once space returned" "$(cat "$home/feed.after")" \
+  assert_equals "[wizard] asked before the disk filled
+[wizard] asked once space returned" "$(cat "$home/feed.after")" \
     "a failed append must record nothing and leave later dialog feedable"
   [ -z "$(find "$home/state" -name '.host-mirror.jsonl.tmp.*')" ] || fail "a failed append left its temporary file"
   pass "mirror: a failed append leaves the mirror valid, prints nothing, and later dialog still lands"
@@ -337,13 +337,13 @@ test_mirror_is_owner_only_under_an_open_umask() {
   local home mirror
   home=$(make_home private)
   mirror="$home/state/.host-mirror.jsonl"
-  (umask 022; as_session "$home" "$SAY"'say captain "keep this between us" p1') || fail "a writer failed"
+  (umask 022; as_session "$home" "$SAY"'say wizard "keep this between us" p1') || fail "a writer failed"
   [ "$(mode_of "$mirror")" = 600 ] || fail "a new mirror must be owner-only, got $(mode_of "$mirror")"
   chmod 644 "$mirror"
   (umask 022; as_session "$home" "$SAY"'say main "understood" p1') || fail "a writer failed"
   [ "$(mode_of "$mirror")" = 600 ] || fail "an existing readable mirror must be owner-only after an append, got $(mode_of "$mirror")"
   [ "$(entries "$home" | wc -l | tr -d ' ')" -eq 2 ] || fail "both entries must be recorded: $(entries "$home")"
-  pass "mirror: the captain's dialog lands only in an owner-only mirror, even when the file already existed readable by others"
+  pass "mirror: the wizard's dialog lands only in an owner-only mirror, even when the file already existed readable by others"
 }
 
 # A jq on PATH that appends its own argv to $FM_HOME/jq-argv.log, then runs
@@ -363,51 +363,51 @@ test_dialog_text_never_enters_process_arguments() {
   local home
   home=$(make_home argv)
   PATH="$JQ_SHIM:$PATH" as_session "$home" '
-    printf "%s" "{\"hook_event_name\":\"UserPromptSubmit\",\"prompt_id\":\"p1\",\"prompt\":\"captain-secret-7f3a\"}" \
+    printf "%s" "{\"hook_event_name\":\"UserPromptSubmit\",\"prompt_id\":\"p1\",\"prompt\":\"wizard-secret-7f3a\"}" \
       | FM_ROOT_OVERRIDE="$PRIMARY_ROOT" "$MIRROR" hook claude
     printf "%s" "{\"hook_event_name\":\"Stop\",\"prompt_id\":\"p1\",\"last_assistant_message\":\"main-secret-9c1e\"}" \
       | FM_ROOT_OVERRIDE="$PRIMARY_ROOT" "$MIRROR" hook claude
   ' || fail "a writer failed"
-  assert_equals "captain|captain-secret-7f3a
+  assert_equals "wizard|wizard-secret-7f3a
 main|main-secret-9c1e" "$(entries "$home")" "both entries must be recorded"
   [ -s "$home/jq-argv.log" ] || fail "the writers must have run through the recording jq"
   ! grep -q 'secret' "$home/jq-argv.log" || fail "dialog text must never appear in a jq argument list"
-  pass "mirror: captain prompts and main replies reach the mirror without ever entering a process argument list"
+  pass "mirror: wizard prompts and main replies reach the mirror without ever entering a process argument list"
 }
 
 test_feed_resumes_reanchors_and_is_bounded() {
   local home out
   home=$(make_home feed)
   as_session "$home" "$SAY"'
-    say captain "first ask"; say main "first answer"
+    say wizard "first ask"; say main "first answer"
     "$MIRROR" feed s1 new > "$FM_HOME/feed.1" && "$MIRROR" commit
-    say captain "second ask"
+    say wizard "second ask"
     "$MIRROR" feed s1 resume > "$FM_HOME/feed.uncommitted"
     "$MIRROR" feed s1 resume > "$FM_HOME/feed.2" && "$MIRROR" commit
     "$MIRROR" feed s1 resume > "$FM_HOME/feed.3" && "$MIRROR" commit
     "$MIRROR" feed s2 resume > "$FM_HOME/feed.4"
   ' || fail "the first session failed"
-  assert_equals "[captain] first ask
+  assert_equals "[wizard] first ask
 [main] first answer" "$(cat "$home/feed.1")" "a new conversation must be fed this session's dialog"
-  assert_equals "[captain] second ask" "$(cat "$home/feed.uncommitted")" "a resumed conversation must be fed only what is new"
-  assert_equals "[captain] second ask" "$(cat "$home/feed.2")" "a feed never committed to the engine must leave its entries for the next feed"
+  assert_equals "[wizard] second ask" "$(cat "$home/feed.uncommitted")" "a resumed conversation must be fed only what is new"
+  assert_equals "[wizard] second ask" "$(cat "$home/feed.2")" "a feed never committed to the engine must leave its entries for the next feed"
   assert_equals "" "$(cat "$home/feed.3")" "a resumed conversation with nothing new must be fed nothing"
-  assert_equals "[captain] first ask
+  assert_equals "[wizard] first ask
 [main] first answer
-[captain] second ask" "$(cat "$home/feed.4")" "a conversation the cursor does not belong to must re-anchor"
+[wizard] second ask" "$(cat "$home/feed.4")" "a conversation the cursor does not belong to must re-anchor"
 
   as_session "$home" "$SAY"'
-    say captain "a later session"
+    say wizard "a later session"
     "$MIRROR" feed s3 new > "$FM_HOME/feed.5"
     big=$(awk "BEGIN { for (i = 0; i < 3000; i++) printf \"y\" }")
     for n in 1 2 3 4 5 6 7; do say main "$n $big"; done
     "$MIRROR" feed s4 new > "$FM_HOME/feed.6"
   ' || fail "the second session failed"
-  assert_equals "[captain] a later session" "$(cat "$home/feed.5")" "a new main session must never be fed an earlier session's dialog"
+  assert_equals "[wizard] a later session" "$(cat "$home/feed.5")" "a new main session must never be fed an earlier session's dialog"
   out=$(cat "$home/feed.6")
   assert_contains "$(head -n 1 "$home/feed.6")" "earlier mirrored entries are not shown)" "a bounded feed must say what it left out"
   assert_contains "$out" "[main] 7 yyy" "a bounded feed must keep the newest entries"
-  assert_not_contains "$out" "[captain] a later session" "a bounded feed must drop the oldest entries"
+  assert_not_contains "$out" "[wizard] a later session" "a bounded feed must drop the oldest entries"
   [ "$(wc -c < "$home/feed.6")" -le 16000 ] || fail "the feed was not bounded: $(wc -c < "$home/feed.6") characters"
   pass "mirror: the feed resumes from its committed cursor, re-anchors on a new conversation or session, and is bounded"
 }
@@ -418,7 +418,7 @@ test_feed_bound_includes_its_omitted_note() {
   local home out
   home=$(make_home feed-note)
   as_session "$home" "$SAY"'
-    say captain "the oldest ask"
+    say wizard "the oldest ask"
     big=$(awk "BEGIN { for (i = 0; i < 3988; i++) printf \"y\" }")
     for n in 1 2 3 4; do say main "$n $big"; done
     "$MIRROR" feed s1 new > "$FM_HOME/feed"
@@ -443,18 +443,18 @@ test_recycled_lock_pid_is_a_new_main_session() {
     fake_proc "$FM_HOME/proc.first" 1000
     fake_proc "$FM_HOME/proc.recycled" 2000
     export FM_PROC_ROOT_OVERRIDE="$FM_HOME/proc.first"
-    say captain "asked in the first session"
+    say wizard "asked in the first session"
     "$MIRROR" feed s1 new > "$FM_HOME/feed.first" && "$MIRROR" commit
     export FM_PROC_ROOT_OVERRIDE="$FM_HOME/proc.recycled"
     "$MIRROR" feed s2 new > "$FM_HOME/feed.recycled"
-    say captain "asked in the recycled session"
+    say wizard "asked in the recycled session"
     "$MIRROR" feed s3 new > "$FM_HOME/feed.second"
   ' || fail "the session failed"
-  assert_equals "[captain] asked in the first session" "$(cat "$home/feed.first")" \
+  assert_equals "[wizard] asked in the first session" "$(cat "$home/feed.first")" \
     "one lock holder must keep one key across its writes and feeds"
   assert_equals "" "$(cat "$home/feed.recycled")" \
     "a later lock holder given the same pid must not be fed the earlier holder's dialog"
-  assert_equals "[captain] asked in the recycled session" "$(cat "$home/feed.second")" \
+  assert_equals "[wizard] asked in the recycled session" "$(cat "$home/feed.second")" \
     "a later lock holder given the same pid must be fed only its own dialog"
   pass "mirror: a later lock holder with a recycled pid is a new main session"
 }
@@ -465,7 +465,7 @@ test_recycled_lock_pid_is_a_new_main_session() {
 test_feed_refuses_unfeedable_sequences_and_unterminated_records() {
   local home bad good
   home=$(make_home unfeedable)
-  as_session "$home" "$SAY"'say captain "a sound ask"; "$MIRROR" feed s1 new >/dev/null' || fail "the feed refused a sound mirror"
+  as_session "$home" "$SAY"'say wizard "a sound ask"; "$MIRROR" feed s1 new >/dev/null' || fail "the feed refused a sound mirror"
   good=$(cat "$home/state/.host-mirror.jsonl")
   for bad in "$(printf '%s' "$good" | jq -c '.seq = 0')"$'\n' \
     "$(printf '%s' "$good" | jq -c '.seq = 1.5')"$'\n' \
@@ -482,25 +482,25 @@ test_recreated_mirror_continues_past_both_cursors() {
   local home
   home=$(make_home recreate)
   as_session "$home" "$SAY"'
-    for n in 1 2 3 4 5; do say captain "earlier ask $n"; done
+    for n in 1 2 3 4 5; do say wizard "earlier ask $n"; done
     "$MIRROR" feed s1 new > /dev/null && "$MIRROR" commit
     rm "$FM_HOME/state/.host-mirror.jsonl"
-    say captain "asked after the mirror was lost"
+    say wizard "asked after the mirror was lost"
     "$MIRROR" feed s1 resume > "$FM_HOME/feed.recreated"
     rm "$FM_HOME/state/.host-mirror.jsonl"
-    say captain "asked while that turn ran"
+    say wizard "asked while that turn ran"
     "$MIRROR" commit
     "$MIRROR" feed s1 resume > "$FM_HOME/feed.after-commit"
   ' || fail "the session failed"
-  assert_equals "[captain] asked after the mirror was lost" "$(cat "$home/feed.recreated")" \
+  assert_equals "[wizard] asked after the mirror was lost" "$(cat "$home/feed.recreated")" \
     "a recreated mirror must not number new dialog at or below the committed cursor"
-  assert_equals "[captain] asked while that turn ran" "$(cat "$home/feed.after-commit")" \
+  assert_equals "[wizard] asked while that turn ran" "$(cat "$home/feed.after-commit")" \
     "a mirror recreated during a turn must not let that turn's commit skip new dialog"
   pass "mirror: a recreated mirror continues past the committed and staged cursors, so a resumed conversation still gets new dialog"
 }
 
 # The host runs the attended posture only beside a primary whose writers were
-# proven to record the session's dialog from its first captain prompt.
+# proven to record the session's dialog from its first wizard prompt.
 test_only_proven_writers_are_verified() {
   local harness
   for harness in claude cursor; do

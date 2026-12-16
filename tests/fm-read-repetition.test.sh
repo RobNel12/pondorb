@@ -213,12 +213,12 @@ check("operational inputs, fresh turns and compaction cannot reset the budget", 
   for (const [source, text] of [
     ["extension", "unmarked automatic followup"],
     [undefined, "adapter input without provenance"],
-    ["rpc", "\u2063FIRSTMATE_OP: v1 watcher: heartbeat"],
-    ["rpc", "\u2063FIRSTMATE_OP: watcher wake"],
-    ["interactive", "\u2063FIRSTMATE_OP: v2 future-producer: followup"],
-    ["interactive", "\u2063FIRSTMATE_OP: v1 branch-outcome: ready"],
+    ["rpc", "\u2063PONDORB_OP: v1 watcher: heartbeat"],
+    ["rpc", "\u2063PONDORB_OP: watcher wake"],
+    ["interactive", "\u2063PONDORB_OP: v2 future-producer: followup"],
+    ["interactive", "\u2063PONDORB_OP: v1 branch-outcome: ready"],
     ["rpc", "\u2063Supervisor escalate (test): review"],
-    ["extension", "\u2063FIRSTMATE_OP: v1 session-start: digest"],
+    ["extension", "\u2063PONDORB_OP: v1 session-start: digest"],
   ]) h.emit("input", { source, text });
   h.emit("agent_start"); h.emit("session_compact"); h.emit("session_start");
   assert.equal(h.complete().block, true);
@@ -326,7 +326,7 @@ check("primary ownership requires exact root, primary PID marker, session namesp
   for (const env of [{ FM_TASK_ID: "worker" }, { FM_TASK_INBOX: "worker-inbox" }, { FM_SUPERVISION_ACTOR: "branch" }])
     assert.equal(primaryOwnsContext(ctx, { ...opts, env }), false);
   assert.equal(primaryOwnsContext(ctx, { ...opts, pid: 600 }), false); // nested Pi probe
-  assert.equal(primaryOwnsContext(ctx, { ...opts, home: "/tmp" }), false); // secondmate
+  assert.equal(primaryOwnsContext(ctx, { ...opts, home: "/tmp" }), false); // apprentice
   assert.equal(primaryOwnsContext({ ...ctx, cwd: "/tmp" }, opts), false);
   assert.equal(primaryOwnsContext({ ...ctx, sessionManager: { ...ctx.sessionManager, getSessionDir: () => `${root}/state/branch-session` } }, opts), false);
   files["/private-state/.lock"] = "999\n";
@@ -352,7 +352,7 @@ check("state memory and persisted payload are bounded and contain only hashes/la
   assert.equal(HISTORY_TYPE, "fm-read-repetition-state-v1");
 });
 
-check("fresh captain reset survives temporary missing or stale ownership", () => {
+check("fresh wizard reset survives temporary missing or stale ownership", () => {
   for (const missing of ["missing-lock", "stale-pid"]) {
     const original = harness();
     for (let i = 0; i < 4; i++) original.complete();
@@ -372,7 +372,7 @@ check("operational input cannot defer a reset until ownership returns", () => {
   const original = harness(); for (let i = 0; i < 4; i++) original.complete();
   let owned = false;
   const resumed = harness({ entries: [...original.entries], owned: () => owned });
-  resumed.emit("input", { source: "rpc", text: "\u2063FIRSTMATE_OP: v1 watcher: heartbeat" });
+  resumed.emit("input", { source: "rpc", text: "\u2063PONDORB_OP: v1 watcher: heartbeat" });
   owned = true; resumed.emit("agent_start");
   assert.equal(resumed.aborts, 1);
 });

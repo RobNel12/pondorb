@@ -45,7 +45,7 @@ make_split() {  # <name>; prints the case directory
   printf '%s\n' "$dir"
 }
 
-# Run the wrapper from the code root, as firstmate does.
+# Run the wrapper from the code root, as pondorb does.
 wrapper_from_code() {  # <case-dir> <tasks-axi args...>
   local dir=$1
   shift
@@ -143,8 +143,8 @@ test_wrapper_writes_through_to_home() {
     wrapper_from_code "$dir" start "ship-$i" >/dev/null || fail "start ship-$i failed"
     wrapper_from_code "$dir" "done" "ship-$i" >/dev/null || fail "done ship-$i failed"
   done
-  wrapper_from_code "$dir" add call-1 "captain call" >/dev/null || fail "add call-1 failed"
-  wrapper_from_code "$dir" hold call-1 --reason "awaiting the captain" --kind captain >/dev/null \
+  wrapper_from_code "$dir" add call-1 "wizard call" >/dev/null || fail "add call-1 failed"
+  wrapper_from_code "$dir" hold call-1 --reason "awaiting the wizard" --kind captain >/dev/null \
     || fail "hold call-1 failed"
   printf 'RELATIVE-BODY-MARKER\n' > "$dir/code/body.md"
   wrapper_from_code "$dir" update call-1 --body-file body.md >/dev/null \

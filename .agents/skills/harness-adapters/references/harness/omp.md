@@ -1,6 +1,6 @@
 # omp (Oh My Pi)
 
-Verified for crew, scout, secondmate, and primary work on Herdr on 2026-09-05 with omp 18.1.11, building on the 2026-09-02 adapter investigation against 18.1.2.
+Verified for coven, scout, apprentice, and primary work on Herdr on 2026-09-05 with omp 18.1.11, building on the 2026-09-02 adapter investigation against 18.1.2.
 omp is a Pi fork, so `references/harness/pi.md` is the nearest relative; every difference from Pi is stated here.
 Cross-harness provider and credential identity is owned by `references/common/model-and-effort.md`.
 
@@ -9,15 +9,15 @@ Cross-harness provider and credential identity is owned by `references/common/mo
 | Fact | Value |
 |---|---|
 | Binary | `omp`, a single Bun-compiled executable resolved from `PATH` by `../../../bin/fm-spawn.sh`; a missing binary refuses the spawn. |
-| Launch | Foreign markers cleared (`CLAUDECODE`, `PI_CODING_AGENT`, `GROK_AGENT`, `FM_PI_HARNESS`, `GEMINI_CLI`, Cursor's), `FM_OMP_HARNESS=omp OMP_SKIP_SETUP=1`, then `omp [--profile <name>] --config <.omp/fm-worker-overlay.yml> --auto-approve --cwd <worktree> [--model] [--thinking] -e state/<id>.omp-ext.ts <one positional brief>`; a secondmate passes that same `-e` for the busy extension and still relies on auto-discovery for its primary extensions. `--profile` appears only for a local secondmate pinned by the [per-secondmate omp profile](../../../../../docs/configuration.md#per-secondmate-omp-profile). |
+| Launch | Foreign markers cleared (`CLAUDECODE`, `PI_CODING_AGENT`, `GROK_AGENT`, `FM_PI_HARNESS`, `GEMINI_CLI`, Cursor's), `FM_OMP_HARNESS=omp OMP_SKIP_SETUP=1`, then `omp [--profile <name>] --config <.omp/fm-worker-overlay.yml> --auto-approve --cwd <worktree> [--model] [--thinking] -e state/<id>.omp-ext.ts <one positional brief>`; an apprentice passes that same `-e` for the busy extension and still relies on auto-discovery for its primary extensions. `--profile` appears only for a local apprentice pinned by the [per-apprentice omp profile](../../../../../docs/configuration.md#per-apprentice-omp-profile). |
 | Busy state | `../../../bin/fm-busy-lib.sh` source `omp-ext`: the per-task extension marks busy at `agent_start` and idle at `agent_end` only when `willContinue` is not true; `ctx.isIdle()` is deliberately not consulted because it reads false at a natural TUI `agent_end` (`session_stop` is awaited before settle). |
 | Exit command | `/quit` (`/exit` and `/q` are aliases). |
 | Interrupt | Single Escape; the composer is left empty, no clear key. |
 | Skill invocation | No separate verified form beyond normal command behavior; use natural language when the exact command is uncertain. |
-| Model flag | `--model <provider>/<id>` (fuzzy patterns are accepted by omp but bypass Firstmate's pre-launch check). |
+| Model flag | `--model <provider>/<id>` (fuzzy patterns are accepted by omp but bypass Pondorb's pre-launch check). |
 | Effort flag | `--thinking <off\|minimal\|low\|medium\|high\|xhigh\|max\|auto>`, a superset of the shared vocabulary, so every level including `max` maps straight across. |
 | Model discovery | `omp models [--json]` lists built-in and auto-discovered providers only; extension-registered providers such as `claude-bridge` never appear, so those models pass through the spawn unvalidated with a stderr notice. `omp usage` shows provider windows; `quota-axi` covers the `claude` provider when the bridge is in use. |
-| Marker | None of omp's own (verified: `PI_CODING_AGENT` absent from the binary, no `PI_CODING_AGENT_DIR` or `OMP_PROFILE` in the default profile). `FM_OMP_HARNESS=omp` is Firstmate's launch marker; ancestry matches the exact process name `omp` or bun running the package's `omp` launcher. |
+| Marker | None of omp's own (verified: `PI_CODING_AGENT` absent from the binary, no `PI_CODING_AGENT_DIR` or `OMP_PROFILE` in the default profile). `FM_OMP_HARNESS=omp` is Pondorb's launch marker; ancestry matches the exact process name `omp` or bun running the package's `omp` launcher. |
 | Composer | Pinned to `composer.shape: borderless` and `composer.predictions: false` by the overlay: a bare `❯` (U+276F) row the shared classifier already reads, with no predicted-next-message ghost text to misread as a typed draft (the overlay owns the full rationale); busy text is `Working…` (U+2026), the only spelling the omp busy regex accepts (the three-dot form its headless `-p` mode writes never reaches a supervised pane), with the status row's braille spinner plus elapsed cell as the second signal. |
 | Autonomy | `--auto-approve` owns approval (omp forces `tools.approvalMode: yolo` for the session under it); the overlay pins `plan.defaultOnStartup: false`, `prewalk.enabled: false`, `retry.usageReservePolicy: auto`. |
 | Trust | No project-trust gate at all; a fresh profile shows a provider-login wizard instead, suppressed by `OMP_SKIP_SETUP=1`. |
@@ -25,26 +25,26 @@ Cross-harness provider and credential identity is owned by `references/common/mo
 
 Keep the instructions as one positional argument; a second positional never surfaced as a submitted message.
 The openai-codex models reach an extension-registered tool through omp's `xd://` virtual-file bridge: the model reads `xd://fm_watch_arm_omp` for the description and writes `xd://fm_watch_arm_omp` to invoke it, so a transcript or rpc stream shows a `write` to that path rather than a direct `fm_watch_arm_omp` call; both are the same invocation (verified 18.1.11).
-omp cold start is roughly twenty seconds to the first agent turn, paid once per worker.
+omp cold start is roughly twenty seconds to the first agent turn, paid once per homunculus.
 
 ## Detection
 
 `../../../bin/fm-harness.sh` tests `FM_OMP_HARNESS=omp` before `CLAUDECODE`, like Cursor's markers, and its ancestry walk matches the anchored identity from `../../../bin/fm-omp-process-lib.sh` (the exact process name `omp`, or `bun` whose next argument is a script named exactly `omp`) above the interpreter fallback.
-The omp template in `../../../bin/fm-spawn.sh` clears every foreign marker at its own launch boundary, and `FM_OMP_HARNESS=omp` counts only under a real `omp` ancestor, so the marker inherited by any other launch is inert: an omp secondmate's workers keep their own identity and an inherited `CLAUDECODE` cannot outrank a worker that omp launched.
+The omp template in `../../../bin/fm-spawn.sh` clears every foreign marker at its own launch boundary, and `FM_OMP_HARNESS=omp` counts only under a real `omp` ancestor, so the marker inherited by any other launch is inert: an omp apprentice's homunculi keep their own identity and an inherited `CLAUDECODE` cannot outrank a homunculus that omp launched.
 `../../../bin/fm-session-lock-lib.sh` uses the same `fm_omp_process_matches` identity for session-lock ownership, while `../../../bin/backends/tmux.sh` classifies only the exact name `omp` as `agent` for liveness.
-omp's daemon workers (`omp __omp_worker_daemon_broker`, `omp __omp_worker_mnemopi_embed`, ...) carry the same name but are never a session: the lock library rejects them and stops its ancestry walk at one (verified 18.8.0-18.8.4).
+omp's daemon homunculi (`omp __omp_worker_daemon_broker`, `omp __omp_worker_mnemopi_embed`, ...) carry the same name but are never a session: the lock library rejects them and stops its ancestry walk at one (verified 18.8.0-18.8.4).
 The broker hosts the bash tool's `name`d calls and is shared by every omp in one project directory, so its parent is whichever omp started it; run `../../../bin/fm-session-start.sh` and other lock-taking scripts as ordinary bash calls without `name`.
-The optional claude-bridge extension runs a nested executable literally named `claude` as a sibling of tool execution, never an ancestor of it, so omp's own tool calls detect as omp; that subtree is never walked by a Firstmate script.
+The optional claude-bridge extension runs a nested executable literally named `claude` as a sibling of tool execution, never an ancestor of it, so omp's own tool calls detect as omp; that subtree is never walked by a Pondorb script.
 
-## Worker posture overlay
+## Homunculus posture overlay
 
-The captain's own `~/.omp/agent/config.yml` is never written; the tracked `.omp/fm-worker-overlay.yml` is passed with `--config` for the one session and pins only the settings whose captain-level values would park an unattended worker on a prompt, change its pinned model, or make its composer unreadable.
+The wizard's own `~/.omp/agent/config.yml` is never written; the tracked `.omp/fm-worker-overlay.yml` is passed with `--config` for the one session and pins only the settings whose wizard-level values would park an unattended homunculus on a prompt, change its pinned model, or make its composer unreadable.
 `../../../bin/fm-spawn.sh`'s header owns the exact list and the reason for each pin.
 
 ## Extension loading
 
 omp auto-discovers `<cwd>/.omp/extensions/*.ts` (top level only, cwd only, no ancestor walk, no trust dialog) and the active profile's `agent/extensions/`; `.pi/extensions/` is not a discovery root.
-A file that is both auto-discovered and named with `-e` loads twice, so the per-task busy extension lives in `state/` and is the only `-e` a secondmate launch names.
+A file that is both auto-discovered and named with `-e` loads twice, so the per-task busy extension lives in `state/` and is the only `-e` an apprentice launch names.
 The primary extensions stay auto-discovered and are not named again.
 There is no `agent_settled` event; `agent_end` plus `willContinue` replaces it.
 

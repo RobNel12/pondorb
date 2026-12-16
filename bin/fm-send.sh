@@ -9,7 +9,7 @@
 #   worse than a loud failure.
 # The text must be nonempty: an empty or whitespace-only message is refused
 # before anything is marked, recorded, or submitted, because an empty marked
-# secondmate request delivers only marker and correlation bytes and leaves the
+# apprentice request delivers only marker and correlation bytes and leaves the
 # parent waiting on a reply to nothing.
 # Special keys instead of text: fm-send.sh <target> --key Enter
 # Key support is backend-specific: tmux/herdr support Escape, Enter, and C-c;
@@ -22,7 +22,7 @@
 # remote alike. The message is appended as a durable sequenced record under
 # the task's steering inbox (newlines are legal) - state/<id>.inbox/ for a
 # local task, or the remote home's host-local inbox reached through fm-on.sh
-# for a remote secondmate - and the endpoint receives only one short constant
+# for a remote apprentice - and the endpoint receives only one short constant
 # self-describing doorbell, best-effort. Pane backends type its line plus Enter;
 # T3 Code starts one native turn. The durable record IS
 # the delivery, so the record's fate alone governs the exit: 0 = the steer is
@@ -78,30 +78,30 @@
 # default to 20 for agy's late busy render) / FM_SEND_SLEEP (0.4). Slash
 # commands, and codex `$...` skill invocations resolved through harness meta,
 # get a longer pre-Enter settle so completion popups do not swallow Enter.
-# A remote secondmate target has no typed text plane at all:
-# every remote text steer rides the inbox (a marked secondmate request already
+# A remote apprentice target has no typed text plane at all:
+# every remote text steer rides the inbox (a marked apprentice request already
 # reaches the harness as marker-prefixed chat rather than a parser command, so
 # routing a remote "/..." or "$..." through the record changes nothing the
 # parser would have seen); only --key still crosses to the remote endpoint.
 #
 # Stage-1 compatibility boundary: classification uses the original pre-marker
-# text, but secondmate marking still precedes every typed submission. Therefore
-# a marked parser-native secondmate invocation intentionally reaches the harness
+# text, but apprentice marking still precedes every typed submission. Therefore
+# a marked parser-native apprentice invocation intentionally reaches the harness
 # as marker-prefixed chat rather than executing as a parser command. This is a
 # pre-existing interaction retained for byte compatibility in this local-inbox
 # stage; do not move the marker behind the invocation or omit it here. Follow-up
-# fm-send-secondmate-harness-invocation-r1 owns that behavior.
+# fm-send-apprentice-harness-invocation-r1 owns that behavior.
 #
-# From-firstmate marker: when the resolved target is a task selector whose meta
-# records kind=secondmate, the message uses the live-charter-compatible
-# from-firstmate carrier owned by bin/fm-operational-input.sh so the secondmate
+# From-pondorb marker: when the resolved target is a task selector whose meta
+# records kind=apprentice, the message uses the live-charter-compatible
+# from-pondorb carrier owned by bin/fm-operational-input.sh so the apprentice
 # routes its reply via its status file or a status-pointed doc instead of
-# stranding it in chat the main firstmate never reads. On the inbox plane the
-# marker travels verbatim inside the recorded body. A crewmate/scout target,
+# stranding it in chat the main pondorb never reads. On the inbox plane the
+# marker travels verbatim inside the recorded body. A homunculus/scout target,
 # an explicit backend-target escape-hatch target, and the --key path are never
 # marked - their behavior is unchanged.
 #
-# Parent-owned pending-reply expectation: every newly marked secondmate request
+# Parent-owned pending-reply expectation: every newly marked apprentice request
 # except an explicit --fire-and-forget delivery receives a privacy-safe
 # correlation id and a durable parent record under state/pending-replies/ before
 # delivery (bin/fm-pending-reply-lib.sh). Delivery
@@ -117,13 +117,13 @@
 # it armed rather than dropping it, and only a proven send failure discards it.
 # Set FM_PENDING_REPLY_EXISTING_CORR=<id> when re-sending a recovery request
 # for an already-open expectation so a second record is not created. Direct
-# unmarked captain input never creates one. A marked secondmate instruction
+# unmarked wizard input never creates one. A marked apprentice instruction
 # sent with --fire-and-forget <16-hex-delivery-id> uses the same inbox transport
 # without creating a reply expectation; its delivery id makes uncertain retries
 # idempotent while allowing a later identical instruction to be distinct.
 #
-# Remote secondmate delivery: the send crosses fm-on.sh to a host-local leg
-# (bin/fm-remote-secondmate-control.sh cmd_send_stdin) that writes the message as a
+# Remote apprentice delivery: the send crosses fm-on.sh to a host-local leg
+# (bin/fm-remote-apprentice-control.sh cmd_send_stdin) that writes the message as a
 # durable record into the remote home's steering inbox and rings the remote
 # doorbell, best-effort. The message body travels on the leg's stdin, never as
 # an SSH exec argument, so its size is not bounded by remote argv limits; the
@@ -157,7 +157,7 @@
 # Decision closure (answerer-closes): pass --resolve-key <key> (repeatable,
 # before the message) when this send answers an open keyed needs-decision: or
 # blocked: record in the target task's state/<id>.status. fm-send itself
-# appends the closing resolved line to that status file, so the captain-facing
+# appends the closing resolved line to that status file, so the wizard-facing
 # OPEN DECISIONS record closes at answer time and never depends on the busy
 # worker writing a matching resolved line. For ordinary keys the payload is
 # "resolved [key=<key>]: answered: <capped excerpt>" before the emission-time
@@ -180,7 +180,7 @@
 # refused key, and the keyed resend keeps every accepted key in the operator's
 # order with a placeholder in each refused key's position, so the corrected
 # resend closes all of them. It is printed even when the status log holds
-# nothing open, because a key transferred to a captain-held task is answerable
+# nothing open, because a key transferred to a wizard-held task is answerable
 # through that other ledger alone; the status log's own emptiness is stated as
 # the emptiness of that FILE, never as a claim about the task. The plain resend
 # delivers the message without closing any decision. After a delivered close it
@@ -189,38 +189,38 @@
 # the task's record; the worker reading the answer late is covered by the
 # acknowledgement re-ring ladder. On the typed plane it still waits for the
 # confirmed submit. The close is a LOCAL append for every target kind -
-# crewmate, scout, local secondmate, and remote secondmate alike - because the
+# homunculus, scout, local apprentice, and remote apprentice alike - because the
 # open-decision ledger fm-wake-drain folds lives in this home's own state dir
 # (a remote mate's escalations reach it through the parent-replies ingest);
 # only the answer message crosses the backend or remote transport.
 #
 # Answering a decision is the gate-answer path and is main-owned while
-# attended: when any named key is an open needs-decision or a captain-held task
+# attended: when any named key is an open needs-decision or a wizard-held task
 # (a blocked: key is ordinary steering and stays lease-guarded only), the Pi
 # supervision branch is refused outright, exactly as its prompt promises. While
 # the away-posture record exists main is parked and that one refusal relocates
-# to the branch (contract: bin/fm-lease-lib.sh); which findings firstmate may
+# to the branch (contract: bin/fm-lease-lib.sh); which findings pondorb may
 # decide at all remains ask-user-authority's judgment for either actor.
 #
-# Chat is also a channel that carries keyed captain answers, so the same flag
-# feeds bin/fm-captain-hold.sh's one keyed-answer intake for any key that names
-# a captain-held task in this home - the key as a task id itself, or through
+# Chat is also a channel that carries keyed wizard answers, so the same flag
+# feeds bin/fm-wizard-hold.sh's one keyed-answer intake for any key that names
+# a wizard-held task in this home - the key as a task id itself, or through
 # the legacy `<task>-decision-<key>` identity for pre-collapse rows. fm-send
 # closes nothing itself; it hands the intake `<task-id>\t<answer>\t<label>`
 # exactly as every other channel does, and the intake owns what that means.
 # This is what lets an answer reach a decision that has already been
-# transferred from the live status log to its durable captain-held task, which
+# transferred from the live status log to its durable wizard-held task, which
 # the status ledger alone can no longer close.
 #
 # Each named key must therefore currently be open in ONE of the two ledgers: open
 # in this home's status log per status_open_decisions (bin/fm-classify-lib.sh), or
-# a still-open captain-held task resolved as above. A key in neither is refused
+# a still-open wizard-held task resolved as above. A key in neither is refused
 # before sending, so a mistyped key cannot deliver an answer while silently
 # orphaning the decision. A failed or unconfirmed send never closes a key; a
 # delivered answer whose closing append fails exits nonzero with the exact
 # manual close command, leaving the decision open to re-surface (the safe
 # direction). A send without the flag never closes anything: a routine steer,
-# working:, or done: event still cannot clear a captain decision. The flag is
+# working:, or done: event still cannot clear a wizard decision. The flag is
 # refused with --key, with an explicit backend target (no task ledger in this
 # home), and with an empty message.
 #
@@ -248,12 +248,12 @@ FM_ROOT="${FM_ROOT_OVERRIDE:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 
 # shellcheck source=bin/fm-gate-refuse-lib.sh
 . "$SCRIPT_DIR/fm-gate-refuse-lib.sh"
-# Fail closed before any fleet mutation: a no-mistakes gate agent must never steer
-# a crewmate (see bin/fm-gate-refuse-lib.sh).
+# Fail closed before any tower mutation: a no-mistakes gate agent must never steer
+# a homunculus (see bin/fm-gate-refuse-lib.sh).
 fm_refuse_if_gate_agent
 
 if [ -z "${FM_HOME+x}" ] || [ -z "${FM_HOME:-}" ]; then
-  echo "error: FM_HOME is not set; fm-send refuses to resolve targets without an explicit firstmate home" >&2
+  echo "error: FM_HOME is not set; fm-send refuses to resolve targets without an explicit pondorb home" >&2
   exit 1
 fi
 
@@ -435,7 +435,7 @@ fm_send_resolve_target() { # <raw-target>
     ;;
   fm-*)
     RESOLUTION_TRIED="meta=$STATE/$raw.meta; legacy-meta=$STATE/${raw#fm-}.meta; backend=none"
-    echo "error: no metadata for $raw in $STATE (tried $RESOLUTION_TRIED); pass a well-formed explicit backend target only when targeting outside this firstmate home" >&2
+    echo "error: no metadata for $raw in $STATE (tried $RESOLUTION_TRIED); pass a well-formed explicit backend target only when targeting outside this pondorb home" >&2
     return 1
     ;;
   esac
@@ -575,12 +575,12 @@ if [ "$TARGET_BACKEND" != remote ]; then
   fm_backend_validate "$TARGET_BACKEND" || exit 1
 fi
 
-# Classify a from-firstmate -> secondmate request. Only a task selector resolved
-# through this home's meta whose authoritative kind is secondmate is marked: the
-# secondmate then routes its reply via the status path (see fm-marker-lib.sh).
+# Classify a from-pondorb -> apprentice request. Only a task selector resolved
+# through this home's meta whose authoritative kind is apprentice is marked: the
+# apprentice then routes its reply via the status path (see fm-marker-lib.sh).
 # An explicit backend target (the escape hatch for endpoints outside this home)
-# and any crewmate/scout target are left unmarked, and so is the --key path.
-MARK_FROM_FIRSTMATE=0
+# and any homunculus/scout target are left unmarked, and so is the --key path.
+MARK_FROM_PONDORB=0
 PENDING_REPLY_CORR=
 PENDING_REPLY_CREATED=0
 TARGET_TASK_ID=
@@ -592,8 +592,8 @@ fm_send_known_undelivered_cleanup() {
     fm_pending_reply_reset_known_undelivered "$STATE" "$PENDING_REPLY_CORR"
   fi
 }
-if [ -n "$TARGET_SELECTOR" ] && [ -n "$TARGET_META" ] && [ "$(fm_meta_get "$TARGET_META" kind)" = secondmate ]; then
-  MARK_FROM_FIRSTMATE=1
+if [ -n "$TARGET_SELECTOR" ] && [ -n "$TARGET_META" ] && [ "$(fm_meta_get "$TARGET_META" kind)" = apprentice ]; then
+  MARK_FROM_PONDORB=1
   TARGET_TASK_ID=$(fm_send_id_from_meta "$TARGET_META")
 fi
 
@@ -605,8 +605,8 @@ fi
 # silently leaves its decision open.
 RESOLVE_STATUS_FILE=
 # Which ledger each answered key belongs to. A key still open in the status log
-# is owned by the status log: fm-captain-hold's `complete` closes that live copy
-# at the moment it transfers a decision to its durable captain-held task, so
+# is owned by the status log: fm-wizard-hold's `complete` closes that live copy
+# at the moment it transfers a decision to its durable wizard-held task, so
 # "still open in status" and "already held" are the two sides of one transfer,
 # never both at once. Checking the backlog only for keys the status log no
 # longer owns also keeps the common path free of any backlog read.
@@ -615,10 +615,10 @@ RESOLVE_HOLD_KEYS=
 RESOLVE_CLOSE_MAX=$FM_LINE_CAP_DEFAULT
 
 # Resolve a --resolve-key key that the status log no longer owns to the
-# captain-held task that carries it: the key as a task id itself (the collapsed
-# identity - a captain call IS a task held for the captain), then the legacy
+# wizard-held task that carries it: the key as a task id itself (the collapsed
+# identity - a wizard call IS a task held for the wizard), then the legacy
 # derived `<task>-decision-<key>` identity for pre-collapse rows. Answerable
-# means not closed and still carrying the captain-hold annotations tasks-axi
+# means not closed and still carrying the wizard-hold annotations tasks-axi
 # preserves even past a hold-until date.
 fm_send_hold_resolved_id() { # <task-id> <decision-key>
   local show id state hold_kind
@@ -697,9 +697,9 @@ if [ -n "$FIRE_AND_FORGET_ID" ]; then
       echo "error: --fire-and-forget delivery id must be 16 lowercase hex characters" >&2
       exit 1
     }
-  [ "$MARK_FROM_FIRSTMATE" = 1 ] ||
+  [ "$MARK_FROM_PONDORB" = 1 ] ||
     {
-      echo "error: --fire-and-forget requires a recorded secondmate task selector" >&2
+      echo "error: --fire-and-forget requires a recorded apprentice task selector" >&2
       exit 1
     }
   [ -z "$RESOLVE_KEYS" ] ||
@@ -736,7 +736,7 @@ if [ -n "$RESOLVE_KEYS" ]; then
       ;;
     esac
     # Not open in the status log. A decision already transferred to its durable
-    # captain-held task is exactly this case, and it is answerable - just
+    # wizard-held task is exactly this case, and it is answerable - just
     # through the other ledger - so check there before refusing.
     if resolved_hold_id=$(fm_send_hold_resolved_id "$RESOLVE_TASK_ID" "$k"); then
       RESOLVE_HOLD_KEYS="${RESOLVE_HOLD_KEYS}${RESOLVE_HOLD_KEYS:+ }$resolved_hold_id"
@@ -756,7 +756,7 @@ if [ -n "$RESOLVE_KEYS" ]; then
   if [ -n "$resolve_refused_keys" ]; then
     {
       for k in $resolve_refused_keys; do
-        echo "error: --resolve-key '$k': no open decision or blocker with that key in $RESOLVE_STATUS_FILE, and no captain-held task '$k' or '$RESOLVE_TASK_ID-decision-$k' still open (already closed or mistyped); nothing was sent."
+        echo "error: --resolve-key '$k': no open decision or blocker with that key in $RESOLVE_STATUS_FILE, and no wizard-held task '$k' or '$RESOLVE_TASK_ID-decision-$k' still open (already closed or mistyped); nothing was sent."
       done
       resolve_open_keys=$(fm_send_open_set_keys "$resolve_open_set")
       if [ -n "$resolve_open_keys" ]; then
@@ -778,11 +778,11 @@ if [ -n "$RESOLVE_KEYS" ]; then
     exit 1
   fi
   # The decision-answer partition (the header's "Answering a decision"
-  # contract): a key that is an open needs-decision, or already a captain-held
+  # contract): a key that is an open needs-decision, or already a wizard-held
   # task, is a decision, and answering one is main-owned while attended. A
   # blocked: key is ordinary steering and takes no partition guard. Under the
   # away-posture record the guard passes the branch instead (relocation:
-  # bin/fm-lease-lib.sh); which findings firstmate may decide at all stays
+  # bin/fm-lease-lib.sh); which findings pondorb may decide at all stays
   # ask-user-authority's judgment, for either actor.
   RESOLVE_IS_DECISION=0
   [ -z "$RESOLVE_HOLD_KEYS" ] || RESOLVE_IS_DECISION=1
@@ -859,7 +859,7 @@ fm_send_close_resolved_keys() { # <answer-text>
   done
 }
 
-# Feed the answered captain-held tasks to the ONE keyed-answer intake, as keyed
+# Feed the answered wizard-held tasks to the ONE keyed-answer intake, as keyed
 # lines, exactly the way every other channel does. fm-send decides nothing here:
 # it does not build a decision record or choose a close path; the keys were
 # already resolved to task ids above, so the intake needs no legacy origin.
@@ -870,9 +870,9 @@ fm_send_feed_resolved_holds() { # <answer-text>
   for k in $RESOLVE_HOLD_KEYS; do
     lines="${lines}${k}"$'\t'"${note}"$'\t'$'\n'
   done
-  if ! printf '%s' "$lines" | "$SCRIPT_DIR/fm-captain-hold.sh" answers \
-    --source "a firstmate answer sent to $RESOLVE_TASK_ID" >/dev/null 2>&1; then
-    echo "error: the answer was delivered to $T, but this captain-held task could not be closed: ${RESOLVE_HOLD_KEYS}. Close it with fm-captain-hold.sh answer - do not resend the answer." >&2
+  if ! printf '%s' "$lines" | "$SCRIPT_DIR/fm-wizard-hold.sh" answers \
+    --source "a pondorb answer sent to $RESOLVE_TASK_ID" >/dev/null 2>&1; then
+    echo "error: the answer was delivered to $T, but this wizard-held task could not be closed: ${RESOLVE_HOLD_KEYS}. Close it with fm-wizard-hold.sh answer - do not resend the answer." >&2
     return 1
   fi
 }
@@ -914,8 +914,8 @@ if [ "${1:-}" = "--key" ]; then
       ;;
     esac
     if ! fm_run_timed "$FM_SEND_REMOTE_BUDGET" "$SCRIPT_DIR/fm-on.sh" "$TARGET_REMOTE_ID" \
-      fm-remote-secondmate-control.sh key "$TARGET_REMOTE_ID" "$key" </dev/null; then
-      echo "error: key '$key' not sent to remote secondmate $TARGET_REMOTE_ID; completion may be unknown" >&2
+      fm-remote-apprentice-control.sh key "$TARGET_REMOTE_ID" "$key" </dev/null; then
+      echo "error: key '$key' not sent to remote apprentice $TARGET_REMOTE_ID; completion may be unknown" >&2
       exit 1
     fi
   elif ! fm_backend_send_key "$TARGET_BACKEND" "$T" "$key" "$EXPECTED_LABEL"; then
@@ -942,11 +942,11 @@ else
   # The pre-marker answer text, kept for the closing resolved note so the
   # durable ledger records the plain answer without marker or corr bytes.
   RESOLVE_ANSWER_TEXT=$MESSAGE
-  if [ "$MARK_FROM_FIRSTMATE" = 1 ] && [ -n "$FIRE_AND_FORGET_ID" ]; then
-    fm_message_mark_from_firstmate "$MESSAGE" MESSAGE
+  if [ "$MARK_FROM_PONDORB" = 1 ] && [ -n "$FIRE_AND_FORGET_ID" ]; then
+    fm_message_mark_from_pondorb "$MESSAGE" MESSAGE
     MESSAGE="${FM_FROMFIRST_MARK}delivery=${FIRE_AND_FORGET_ID} ${MESSAGE#"$FM_FROMFIRST_MARK"}"
     FM_SEND_IDEMPOTENT=1
-  elif [ "$MARK_FROM_FIRSTMATE" = 1 ]; then
+  elif [ "$MARK_FROM_PONDORB" = 1 ]; then
     # Reuse an existing correlation id for recovery resends; otherwise create a
     # durable parent expectation before delivery. Transport success never
     # resolves that expectation (see fm-pending-reply-lib.sh).
@@ -966,7 +966,7 @@ else
         exit 1
       fi
       if [ -z "$TARGET_TASK_ID" ]; then
-        echo "error: cannot create pending-reply expectation without a resolvable secondmate task id" >&2
+        echo "error: cannot create pending-reply expectation without a resolvable apprentice task id" >&2
         exit 1
       fi
       PENDING_REPLY_CORR=$(fm_pending_reply_create "$FM_HOME" "$STATE" "$TARGET_TASK_ID" "$MESSAGE") ||
@@ -1000,15 +1000,15 @@ else
   # resolved through this home's metadata rides the inbox plane, unless it is
   # a LOCAL harness-native invocation that must reach the harness's own parser
   # - a leading "/" (slash command), or a leading "$" to a codex target (skill
-  # invocation). A remote secondmate selector always rides the inbox: its
+  # invocation). A remote apprentice selector always rides the inbox: its
   # requests are marked, and a marked request reaches the harness as
   # marker-prefixed chat rather than a parser command anyway, so no remote
   # text has a typed plane to lose. An explicit backend target stays typed
   # even when it happens to match local metadata: it names an endpoint, not a
   # task, the same boundary that keeps it unmarked and outside --resolve-key.
-  # Classification reads the pre-marker text so a marked secondmate request
-  # and a plain crewmate steer classify identically. It deliberately does NOT
-  # promise that a marked parser-native secondmate request executes as a parser
+  # Classification reads the pre-marker text so a marked apprentice request
+  # and a plain homunculus steer classify identically. It deliberately does NOT
+  # promise that a marked parser-native apprentice request executes as a parser
   # command: the pre-existing marker-first wire bytes are retained in stage 1.
   INBOX_PLANE=0
   if [ -n "$TARGET_SELECTOR" ]; then
@@ -1038,7 +1038,7 @@ else
       if [ "$PENDING_REPLY_CREATED" = 1 ] && [ -n "$PENDING_REPLY_CORR" ]; then
         fm_pending_reply_discard_undelivered "$STATE" "$PENDING_REPLY_CORR" || true
       fi
-      echo "error: steer not sent to remote secondmate $TARGET_REMOTE_ID: its parent task metadata could not be locked for final delivery validation" >&2
+      echo "error: steer not sent to remote apprentice $TARGET_REMOTE_ID: its parent task metadata could not be locked for final delivery validation" >&2
       exit 1
     fi
     CURRENT_REMOTE_ID=
@@ -1060,7 +1060,7 @@ else
       if [ "$PENDING_REPLY_CREATED" = 1 ] && [ -n "$PENDING_REPLY_CORR" ]; then
         fm_pending_reply_discard_undelivered "$STATE" "$PENDING_REPLY_CORR" || true
       fi
-      echo "error: steer not sent to remote secondmate $TARGET_REMOTE_ID: its parent task retired or changed route during target resolution" >&2
+      echo "error: steer not sent to remote apprentice $TARGET_REMOTE_ID: its parent task retired or changed route during target resolution" >&2
       exit 1
     fi
     remote_rc=0
@@ -1075,30 +1075,30 @@ else
     # remote job's own timeout also relays as 124; treating it as unconfirmed
     # stays safe because the remote enqueue deduplicates.)
     printf '%s' "$MESSAGE" | fm_run_timed "$FM_SEND_REMOTE_BUDGET" "$SCRIPT_DIR/fm-on.sh" --stdin \
-      "$TARGET_REMOTE_ID" fm-remote-secondmate-control.sh send-stdin "${REMOTE_SEND_ARGS[@]}" || remote_rc=$?
+      "$TARGET_REMOTE_ID" fm-remote-apprentice-control.sh send-stdin "${REMOTE_SEND_ARGS[@]}" || remote_rc=$?
     if [ "$remote_rc" -eq 124 ]; then
       remote_completion_unknown=1
     elif [ "$remote_rc" -eq 255 ]; then
       remote_completion_unknown=1
       remote_rc=0
       printf '%s' "$MESSAGE" | fm_run_timed "$FM_SEND_REMOTE_BUDGET" "$SCRIPT_DIR/fm-on.sh" --stdin \
-        "$TARGET_REMOTE_ID" fm-remote-secondmate-control.sh send-stdin "${REMOTE_SEND_ARGS[@]}" || remote_rc=$?
+        "$TARGET_REMOTE_ID" fm-remote-apprentice-control.sh send-stdin "${REMOTE_SEND_ARGS[@]}" || remote_rc=$?
     fi
     fm_lock_release "$REMOTE_META_LOCK"
     if [ "$remote_rc" -ne 0 ] && [ "$remote_completion_unknown" -eq 1 ]; then
       if [ -n "$FIRE_AND_FORGET_ID" ]; then
-        echo "error: fire-and-forget steer to remote secondmate $TARGET_REMOTE_ID is unconfirmed (delivery-id=$FIRE_AND_FORGET_ID); retry only with the same delivery id" >&2
+        echo "error: fire-and-forget steer to remote apprentice $TARGET_REMOTE_ID is unconfirmed (delivery-id=$FIRE_AND_FORGET_ID); retry only with the same delivery id" >&2
         exit 3
       fi
       if [ -n "$PENDING_REPLY_CORR" ]; then
         fm_pending_reply_mark_delivery_unknown "$STATE" "$PENDING_REPLY_CORR" || true
       fi
       if [ "$remote_rc" -eq 255 ]; then
-        echo "error: steer to remote secondmate $TARGET_REMOTE_ID is unconfirmed (transport lost twice; remote completion unknown). Only the correlation-reusing resend below is idempotent and lands on the same remote inbox record:" >&2
+        echo "error: steer to remote apprentice $TARGET_REMOTE_ID is unconfirmed (transport lost twice; remote completion unknown). Only the correlation-reusing resend below is idempotent and lands on the same remote inbox record:" >&2
       elif [ "$remote_rc" -eq 124 ]; then
-        echo "error: steer to remote secondmate $TARGET_REMOTE_ID is unconfirmed (the remote transport did not complete within its ${FM_SEND_REMOTE_BUDGET}s budget; remote completion unknown). Only the correlation-reusing resend below is idempotent and lands on the same remote inbox record:" >&2
+        echo "error: steer to remote apprentice $TARGET_REMOTE_ID is unconfirmed (the remote transport did not complete within its ${FM_SEND_REMOTE_BUDGET}s budget; remote completion unknown). Only the correlation-reusing resend below is idempotent and lands on the same remote inbox record:" >&2
       else
-        echo "error: steer to remote secondmate $TARGET_REMOTE_ID is unconfirmed (the first transport attempt had unknown completion and the retry failed). Only the correlation-reusing resend below is idempotent and lands on the same remote inbox record:" >&2
+        echo "error: steer to remote apprentice $TARGET_REMOTE_ID is unconfirmed (the first transport attempt had unknown completion and the retry failed). Only the correlation-reusing resend below is idempotent and lands on the same remote inbox record:" >&2
       fi
       printf '%s' "$(fm_send_resend_env)" >&2
       printf 'FM_PENDING_REPLY_EXISTING_CORR=%q %s' \
@@ -1112,7 +1112,7 @@ else
     if [ "$remote_rc" -ne 0 ]; then
       fm_send_known_undelivered_cleanup ||
         echo "error: known-undelivered pending-reply state could not be reset for $TARGET_TASK_ID" >&2
-      echo "error: steer not sent to remote secondmate $TARGET_REMOTE_ID (the remote steering-inbox record could not be written; the remote leg's stderr above has the reason)" >&2
+      echo "error: steer not sent to remote apprentice $TARGET_REMOTE_ID (the remote steering-inbox record could not be written; the remote leg's stderr above has the reason)" >&2
       exit 1
     fi
     # The remote record is durable delivery, exactly as a local enqueue is.
@@ -1245,7 +1245,7 @@ else
     case "$ring_rc" in
     1) echo "fm-send: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at $INBOX_RECORD and $ring_retry" >&2 ;;
     2) echo "fm-send: doorbell did not reach $T; the steer is durably recorded at $INBOX_RECORD and $ring_retry" >&2 ;;
-    3) echo "fm-send: doorbell not typed because the agent in $T has exited; the steer is durably recorded at $INBOX_RECORD for recovery (stuck-crewmate-recovery), and the watcher will not re-ring a dead pane" >&2 ;;
+    3) echo "fm-send: doorbell not typed because the agent in $T has exited; the steer is durably recorded at $INBOX_RECORD for recovery (stuck-homunculus-recovery), and the watcher will not re-ring a dead pane" >&2 ;;
     esac
     exit 0
   fi
@@ -1326,7 +1326,7 @@ else
     # pending, delivery is unproven
     # rather than refused, so the pending-reply expectation stays armed; the
     # adapter retains the logical delivery's request id under the retry policy
-    # in docs/t3code-backend.md. A marked secondmate request is the exception:
+    # in docs/t3code-backend.md. A marked apprentice request is the exception:
     # a plain rerun mints a new
     # correlation, so its text and request id differ, and the armed attempt
     # refuses a resend of this one.
@@ -1369,7 +1369,7 @@ else
   # Submit landed with exact empty. Confirmation only proves the text was
   # accepted; the harness still needs a beat to spin up the
   # turn before its busy footer shows. Pause so an immediate peek catches the
-  # crewmate actually working instead of the stale idle pane. FM_SEND_SETTLE=0
+  # homunculus actually working instead of the stale idle pane. FM_SEND_SETTLE=0
   # disables it. Scoped to this path only, never the shared submit core.
   [ "${FM_SEND_SETTLE:-1}" = 0 ] || sleep "${FM_SEND_SETTLE:-1}"
 fi

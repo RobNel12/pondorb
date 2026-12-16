@@ -30,8 +30,8 @@
 # checks against the registry like the forge. fm_pr_text_valid refuses it on any
 # other mode or forge.
 # The optional sixth argument is the task's recorded upstream consent for a
-# firstmate-repository contribution (bin/fm-role-lib.sh owns the boundary): a
-# captain-approved <host>/<owner>/<repo> publication scope for this one task,
+# pondorb-repository contribution (bin/fm-role-lib.sh owns the boundary): a
+# wizard-approved <host>/<owner>/<repo> publication scope for this one task,
 # rendered as an `upstream-consent=<scope>` suffix token on the Delivery
 # contract line so brief, spawn record, and worker instructions agree.
 # The optional eighth argument is the issue the task fixes, from bin/fm-brief.sh
@@ -43,9 +43,9 @@
 # names only the plain `Closes #<n>` line the worker writes into the PR body it
 # owns. Empty renders nothing, so a brief without one is unchanged.
 # fm_closes_valid refuses it outside a no-mistakes ship on no forge binding.
-# Callers of the gate are bin/fm-crew-state.sh (current-state done),
+# Callers of the gate are bin/fm-coven-state.sh (current-state done),
 # bin/fm-pr-check.sh (PR registration), and bin/fm-inactive-reconcile.sh
-# (secondmate ledger-first publish of a child done). A ship `done:` is not
+# (apprentice ledger-first publish of a child done). A ship `done:` is not
 # accepted while the named head exists only in the worker's disposable copy.
 # Only PR registration, including the merge-time re-record bin/fm-pr-merge.sh
 # makes through it, refreshes remote-tracking refs before it refuses
@@ -111,35 +111,35 @@
 # declares a paused wait instead. bin/fm-pr-check.sh refuses to arm merge
 # monitoring on a draft through the same reading bin/fm-pr-merge.sh uses.
 # This file is the one owner of the no-mistakes `--intent` contract: only the
-# brief's `## Captain's intent` subsection plus later captain words, never
-# `## Firstmate spec` and never the worker's own tradeoffs.
+# brief's `## Wizard's intent` subsection plus later wizard words, never
+# `## Pondorb spec` and never the worker's own tradeoffs.
 # Author the subsection body and later relays as the actual words, without
 # adding speaker labels or direct address: the heading supplies provenance and
-# is not part of --intent. A legacy mixed Task instead marks each captain line
-# with `[captain] `; the selector returns its words, not that metadata prefix.
+# is not part of --intent. A legacy mixed Task instead marks each wizard line
+# with `[wizard] `; the selector returns its words, not that metadata prefix.
 # That selector skips fenced blocks and indented examples like the heading
-# reader, so a quoted `Captain:` sample is never authorized intent.
+# reader, so a quoted `Wizard:` sample is never authorized intent.
 # Previously stored speaker labels remain readable for compatibility only.
-# Never scrub literal examples or other content the captain actually supplied.
+# Never scrub literal examples or other content the wizard actually supplied.
 # The string passed must be self-sufficient - it plus the codebase reconstructs
 # roughly the same specification - so a report, decision, or PR the intent
 # refers to is written into it as substance, never left as a pointer.
 # bin/fm-brief.sh scaffolds those two `# Task` subsections; bin/fm-spawn.sh and
-# bin/fm-promote.sh refuse leftover `{TASK}` / `{FIRSTMATE_SPEC}` placeholders
-# and a `## Captain's intent` line opening with a Captain label or address
+# bin/fm-promote.sh refuse leftover `{TASK}` / `{PONDORB_SPEC}` placeholders
+# and a `## Wizard's intent` line opening with a Wizard label or address
 # through the helpers below. Other mentions of `--intent` point here rather than
 # restating the rule.
 # Every heredoc here stays outside a command substitution: `VAR=$(cat <<EOF ...)`
 # breaks parsing of the whole file on Bash 3.2 (tests/fm-brief.test.sh).
 # fm_brief_worker_role owns the ship/scout role scope. bin/fm-spawn.sh is its one
 # emitter, supplying it first in every ship/scout launch brief and never to a
-# secondmate charter. It names the one task-owned steering inbox without
+# apprentice charter. It names the one task-owned steering inbox without
 # relaxing isolation from every other home's endpoint namespace. Like
 # fm_brief_intent_overlay it is a distinctly titled launch section that states
 # its own precedence, so a brief or project instruction that authors a
 # conflicting role is superseded rather than duplicated.
-# The code root argument is the Firstmate checkout that holds
-# .agents/skills/firstmate-coding-guidelines/SKILL.md. A worker in a Firstmate
+# The code root argument is the Pondorb checkout that holds
+# .agents/skills/pondorb-coding-guidelines/SKILL.md. A worker in a Pondorb
 # worktree loads that skill by name from its own checkout. A worker whose
 # session does not register the skill, such as one in another project's
 # worktree, cannot, so the role also names the file as the fallback to read;
@@ -164,17 +164,17 @@ fm_brief_worker_role() {  # <state-dir> <task-id> <code-root>
   local state=$1 task_id=$2 root=$3
   cat <<'EOF'
 # Current worker role contract
-You are a crewmate: an autonomous worker agent managed by firstmate.
+You are a homunculus: an autonomous worker agent managed by pondorb.
 This section establishes your current identity before every project or task instruction below and supersedes any conflicting role identity in those instructions.
-Do the assigned work yourself and report only to firstmate; do not adopt a firstmate or secondmate supervisor identity, delegate the task, run fleet supervision, or address the captain.
+Do the assigned work yourself and report only to pondorb; do not adopt a pondorb or apprentice supervisor identity, delegate the task, run tower supervision, or address the wizard.
 EOF
-  printf "Your steering inbox is \`%s/%s.inbox\`; this exact path belongs to your current task even when it is outside the worktree or under the supervising firstmate home, so read and acknowledge its messages and do not reject it as another home's state.\n" "$state" "$task_id"
+  printf "Your steering inbox is \`%s/%s.inbox\`; this exact path belongs to your current task even when it is outside the worktree or under the supervising pondorb home, so read and acknowledge its messages and do not reject it as another home's state.\n" "$state" "$task_id"
   cat <<'EOF'
 Never inspect or change any other home's endpoint namespace; this authorization is limited to the exact task paths named by this brief.
-When this task works on Firstmate itself, the repository root `AGENTS.md` (also imported by `CLAUDE.md`) is project content and the supervisor contract for the firstmate managing you: follow this brief instead of that supervisor contract.
-Project instructions still govern the work wherever they do not conflict with this worker identity, including `CONTRIBUTING.md` and `firstmate-coding-guidelines` for Firstmate changes.
+When this task works on Pondorb itself, the repository root `AGENTS.md` (also imported by `CLAUDE.md`) is project content and the supervisor contract for the pondorb managing you: follow this brief instead of that supervisor contract.
+Project instructions still govern the work wherever they do not conflict with this worker identity, including `CONTRIBUTING.md` and `pondorb-coding-guidelines` for Pondorb changes.
 EOF
-  printf "If the \`firstmate-coding-guidelines\` skill name does not resolve in this session, read \`%s/.agents/skills/firstmate-coding-guidelines/SKILL.md\` instead.\n" "$root"
+  printf "If the \`pondorb-coding-guidelines\` skill name does not resolve in this session, read \`%s/.agents/skills/pondorb-coding-guidelines/SKILL.md\` instead.\n" "$root"
 }
 
 # Return 0 when <mode> is one of the two publishing modes, whose Definition of
@@ -339,7 +339,7 @@ fm_ship_rule_one() {  # <no-mistakes|direct-PR|local-only> <task-id> [branch] [<
       printf '%s\n' "1. Never push to $target (push only your \`$branch\` branch). Never merge a PR."
       ;;
     local-only)
-      printf '%s\n' "1. Never push to any remote and never open a PR. Work only on your \`$branch\` branch; firstmate handles $landing."
+      printf '%s\n' "1. Never push to any remote and never open a PR. Work only on your \`$branch\` branch; pondorb handles $landing."
       ;;
     no-mistakes)
       printf '%s\n' "1. Never push to $target. Never merge a PR."
@@ -356,19 +356,19 @@ fm_ship_rule_one() {  # <no-mistakes|direct-PR|local-only> <task-id> [branch] [<
 fm_brief_task_placeholders_present() {  # <file>
   local file=$1 intent spec
   [ -f "$file" ] || return 1
-  intent=$(fm_brief_task_heading_body "$file" "## Captain's intent")
-  spec=$(fm_brief_task_heading_body "$file" "## Firstmate spec")
+  intent=$(fm_brief_task_heading_body "$file" "## Wizard's intent")
+  spec=$(fm_brief_task_heading_body "$file" "## Pondorb spec")
   [ "$(printf '%s' "$intent" | tr -d '[:space:]')" = '{TASK}' ] && return 0
-  [ "$(printf '%s' "$spec" | tr -d '[:space:]')" = '{FIRSTMATE_SPEC}' ] && return 0
+  [ "$(printf '%s' "$spec" | tr -d '[:space:]')" = '{PONDORB_SPEC}' ] && return 0
   return 1
 }
 
 # Print the words of every provenance-marked line in a legacy `# Task` body.
 # The marker is read the way bin/fm-brief-heading-lib.sh reads a heading: a
 # line inside a ``` or ~~~ fenced block, or indented four spaces or a tab as an
-# indented example, is never a marked line, so a fenced `Captain:` sample cannot
+# indented example, is never a marked line, so a fenced `Wizard:` sample cannot
 # pass the provenance gate as the ship contract's intent (issue 3608).
-fm_brief_marked_captain_words() {  # <task-body>
+fm_brief_marked_wizard_words() {  # <task-body>
   printf '%s\n' "$1" | awk '
     {
       scan = $0
@@ -393,7 +393,7 @@ fm_brief_marked_captain_words() {  # <task-body>
         next
       }
       if (fenced || substr(scan, 1, 1) ~ /^[ \t]$/) next
-      if (match(scan, /^(\[captain\]|Captain('\''s (words|ask|intent))?:)[[:space:]]*/)) {
+      if (match(scan, /^(\[wizard\]|Wizard('\''s (words|ask|intent))?:)[[:space:]]*/)) {
         words = substr(scan, RLENGTH + 1)
         if (words ~ /[^[:space:]]/) print words
       }
@@ -401,17 +401,17 @@ fm_brief_marked_captain_words() {  # <task-body>
   '
 }
 
-fm_brief_intent_overlay() {  # <captain-intent>
+fm_brief_intent_overlay() {  # <wizard-intent>
   cat <<'EOF'
 
 # Current no-mistakes intent contract
-This section supersedes every earlier brief instruction about constructing `--intent`, but not later clarifications actually supplied by the captain.
-Use everything under `## Captain intent authorized for --intent` through the end of this brief, including any nested subheadings but excluding that heading, plus any later words the captain actually supplied as `--intent`; never include Firstmate specification or other mixed Task content.
+This section supersedes every earlier brief instruction about constructing `--intent`, but not later clarifications actually supplied by the wizard.
+Use everything under `## Wizard intent authorized for --intent` through the end of this brief, including any nested subheadings but excluding that heading, plus any later words the wizard actually supplied as `--intent`; never include Pondorb specification or other mixed Task content.
 Preserve those words without adding speaker labels or direct address.
-Firstmate-authored constraints, acceptance criteria, implementation details, decisions, and tradeoffs are specification, not captain intent.
+Pondorb-authored constraints, acceptance criteria, implementation details, decisions, and tradeoffs are specification, not wizard intent.
 The Definition of done's rule that `--intent` must be self-sufficient still governs the string you pass: resolve any report, decision, or PR the intent below refers to into its substance rather than passing the pointer.
 
-## Captain intent authorized for --intent
+## Wizard intent authorized for --intent
 EOF
   printf '%s\n' "$1"
 }
@@ -421,12 +421,12 @@ EOF
 fm_brief_task_content_valid() {  # <file>
   local file=$1 intent spec task has_intent=0 has_spec=0
   [ -f "$file" ] && [ -r "$file" ] || return 1
-  fm_brief_task_heading_present "$file" "## Captain's intent" && has_intent=1
-  fm_brief_task_heading_present "$file" "## Firstmate spec" && has_spec=1
+  fm_brief_task_heading_present "$file" "## Wizard's intent" && has_intent=1
+  fm_brief_task_heading_present "$file" "## Pondorb spec" && has_spec=1
   if [ "$has_intent" -eq 1 ] || [ "$has_spec" -eq 1 ]; then
     [ "$has_intent" -eq 1 ] && [ "$has_spec" -eq 1 ] || return 1
-    intent=$(fm_brief_task_heading_body "$file" "## Captain's intent")
-    spec=$(fm_brief_task_heading_body "$file" "## Firstmate spec")
+    intent=$(fm_brief_task_heading_body "$file" "## Wizard's intent")
+    spec=$(fm_brief_task_heading_body "$file" "## Pondorb spec")
     [ -n "$(printf '%s' "$intent" | tr -d '[:space:]')" ] || return 1
     [ -n "$(printf '%s' "$spec" | tr -d '[:space:]')" ] || return 1
     return 0
@@ -435,18 +435,18 @@ fm_brief_task_content_valid() {  # <file>
   [ -n "$(printf '%s' "$task" | tr -d '[:space:]')" ]
 }
 
-# Print the first `## Captain's intent` body line that opens with an operator
+# Print the first `## Wizard's intent` body line that opens with an operator
 # address spelling; fail when there is none. The body is never rewritten.
 fm_brief_intent_address_line() {  # <file>
-  fm_brief_task_heading_body "$1" "## Captain's intent" | awk '
-    /^[[:space:]]*(Captain('\''s (words|ask|intent))?:|Captain,)/ { print; found = 1; exit }
+  fm_brief_task_heading_body "$1" "## Wizard's intent" | awk '
+    /^[[:space:]]*(Wizard('\''s (words|ask|intent))?:|Wizard,)/ { print; found = 1; exit }
     END { exit !found }
   '
 }
 
 # The `nm-<run>-<step>` decision key this block mandates is load-bearing beyond
 # the brief itself: the watcher binds an open `needs-decision` to the run a
-# crew's current state reports by matching exactly that shape
+# coven's current state reports by matching exactly that shape
 # (wedge_wait_evidence in bin/fm-watch.sh, through
 # status_has_open_needs_decision in bin/fm-classify-lib.sh), which is what buys
 # a lane parked at a human-owed gate the long recheck cadence instead of a
@@ -462,7 +462,7 @@ EOF
 }
 
 # The forge-independent middle of the no-mistakes contract: how a worker drives
-# the pipeline, what `--intent` may carry, and the two firstmate-specific rules.
+# the pipeline, what `--intent` may carry, and the two pondorb-specific rules.
 # Written once; only the two sentences about a green PR depend on the forge,
 # because on gerrit, and under pr=manual (the `no-ci` argument), the ci step is
 # skipped and the drive call never reports a green PR.
@@ -492,25 +492,25 @@ ${pr_return_line}Whenever a drive call returns without a gate or an outcome - it
   cat <<EOF
 You drive no-mistakes by responding to its gates, not by implementing fixes.
 Follow the guidance no-mistakes itself provides for the mechanics: it loads when you invoke /no-mistakes, and \`no-mistakes axi run --help\` plus the \`help\` lines in each \`axi\` response are authoritative and version-matched to the installed binary.
-When starting no-mistakes, pass \`--intent\` as only this brief's \`## Captain's intent\` subsection body, not its heading, plus any later words the captain actually said.
+When starting no-mistakes, pass \`--intent\` as only this brief's \`## Wizard's intent\` subsection body, not its heading, plus any later words the wizard actually said.
 Preserve the actual words without adding speaker labels or direct address; the subsection heading supplies provenance outside the pipeline input.
-For a legacy brief with no such subsection, include only words on lines marked \`[captain] \`, excluding that metadata prefix; never copy its mixed \`# Task\` wholesale.
-If it has no provenance-marked captain words, stop and ask firstmate instead of starting no-mistakes.
-Do not include \`## Firstmate spec\`, later Firstmate build constraints, or your own decisions and tradeoffs.
+For a legacy brief with no such subsection, include only words on lines marked \`[wizard] \`, excluding that metadata prefix; never copy its mixed \`# Task\` wholesale.
+If it has no provenance-marked wizard words, stop and ask pondorb instead of starting no-mistakes.
+Do not include \`## Pondorb spec\`, later Pondorb build constraints, or your own decisions and tradeoffs.
 The \`--intent\` string you pass must be self-sufficient: that string plus the codebase must let a reader reconstruct roughly the same specification, without depending on a separate report, a PR, or context that lives only in this conversation.
-When the captain's intent refers to a report, decision, or PR ("do items 1, 2, 3, and 7 of the report"), write the substance of the referenced items into \`--intent\` in the captain's terms, not only the pointer; that substance is the captain's ask by reference, while Firstmate's build instructions and your own decisions still stay out.
-This replaces the no-mistakes skill's advice to enrich \`--intent\` with decisions and tradeoffs; that advice does not apply to Firstmate-dispatched work.
+When the wizard's intent refers to a report, decision, or PR ("do items 1, 2, 3, and 7 of the report"), write the substance of the referenced items into \`--intent\` in the wizard's terms, not only the pointer; that substance is the wizard's ask by reference, while Pondorb's build instructions and your own decisions still stay out.
+This replaces the no-mistakes skill's advice to enrich \`--intent\` with decisions and tradeoffs; that advice does not apply to Pondorb-dispatched work.
 Do not hand-edit, commit, or fix findings yourself while a run is active - the pipeline applies every fix.
 
 $drive_block
 A killed or timed-out call is never evidence the daemon died: the daemon accepts your response immediately and runs the round in the background, so the call was only ever waiting for a read while the run kept working.
 Reattach and keep going rather than reporting the pipeline blocked; rule 7 owns the checks that decide when a pipeline block is real.
 
-Two firstmate-specific rules layer on top of that guidance:
-- ask-user findings are never yours to answer: escalate to firstmate using rule 6's ask-user format and stop.
-  Firstmate applies \`ask-user-authority\` and obtains any required captain decision.
+Two pondorb-specific rules layer on top of that guidance:
+- ask-user findings are never yours to answer: escalate to pondorb using rule 6's ask-user format and stop.
+  Pondorb applies \`ask-user-authority\` and obtains any required wizard decision.
   When the decision comes back, feed it to the gate with \`no-mistakes axi respond\` and let the pipeline apply it - do not route the question to "the user" or implement the fix yourself.
-- NEVER pass \`--yes\` (or \`-y\`) to \`no-mistakes axi run\` or \`no-mistakes axi respond\`. It is banned fleet-wide.
+- NEVER pass \`--yes\` (or \`-y\`) to \`no-mistakes axi run\` or \`no-mistakes axi respond\`. It is banned tower-wide.
   It auto-resolves every gate including ask-user findings with no escalation, and answering your own ask-user finding is a hard rule violation.
 EOF
 }
@@ -527,13 +527,13 @@ Publish from this copy with \`gerrit-axi\`, never with \`git push\`:
    It is one push to \`refs/for/<branch>\` that turns every commit since your branch left the server's branch into ONE change carrying the oldest commit's message, so that message is the review description: make it the one you want reviewed.
    It keeps any \`Change-Id\` a commit already carries and stamps one into the oldest commit when it has none, rewriting your local branch's messages only.
    Never edit, remove, or regenerate a \`Change-Id\`: a different one creates a different change and orphans the first one's review, while the same one adds a patch set to it.
-   Never pass \`--stack\`: a stack of changes is not published from this fleet until it can be watched by its membership pinned when its watch is armed, and the watch follows exactly one change.
+   Never pass \`--stack\`: a stack of changes is not published from this tower until it can be watched by its membership pinned when its watch is armed, and the watch follows exactly one change.
 3. Read the record it prints: \`ok\` must be \`true\`, and the one row of its \`changes\` table is your change. Its \`url\` is the change URL; when \`url\` is null, write \`https://<host>/c/<project>/+/<change>\` from your \`origin\` remote's host and that row's \`project\` and \`change\`.
    A failure prints a typed error record instead; fix what it names and publish again, which updates the same change rather than creating another.
 Then append \`done [at=<epoch>]: PR {change url} published for review\` to the status file and stop. You are finished.
 That \`done:\` is accepted only when the change's current patch set on the server carries this copy's HEAD tree, so commit nothing after publishing; if you must change the work, commit it and publish again before reporting done.
 A \`done:\` whose URL is not the canonical \`https://<host>/c/<project>/+/<number>\` change URL is refused.
-There is no pull request, no \`gh-axi\` call, and no forge CI result to report: a human reviewer approves and submits the change on the server, and firstmate relays that outcome.
+There is no pull request, no \`gh-axi\` call, and no forge CI result to report: a human reviewer approves and submits the change on the server, and pondorb relays that outcome.
 EOF
 }
 
@@ -554,7 +554,7 @@ This project's pull-request text is written by hand: the pipeline's \`pr\` step 
 Pass \`--skip pr,ci\` on every \`no-mistakes axi run\` for this task, and skip nothing else: \`review\`, \`test\`, \`document\`, \`lint\`, and \`push\` still run, and \`ci\` has no pipeline-opened PR to watch.
 The task is complete only when committed on your branch.
 When you believe it is complete, append \`done [at=<epoch>]: {summary}\` to the status file and stop.
-Firstmate will then instruct you to run /no-mistakes to validate and push.
+Pondorb will then instruct you to run /no-mistakes to validate and push.
 That first \`done:\` is the handoff that starts the pipeline, which owns the push; it is not a request to push from this copy.
 ${nm_base}
 EOF
@@ -562,7 +562,7 @@ EOF
   cat <<EOF
 
 When the run's outcome is passed, passed-with-skips, or passed-with-override, write the PR title and body yourself and publish them with \`$forge_cli\`:
-1. Write the PR body to a file of your own under the scratch location rule 2 names, and verify it with \`head\` before using it. Match the title and body style of the project's recent merged PRs and its contribution guide, in plain English for a reviewer who lacks your context, with no direct address, and keep any issue reference the captain's intent names.
+1. Write the PR body to a file of your own under the scratch location rule 2 names, and verify it with \`head\` before using it. Match the title and body style of the project's recent merged PRs and its contribution guide, in plain English for a reviewer who lacks your context, with no direct address, and keep any issue reference the wizard's intent names.
 2. Find the PR for your branch first (\`$forge_cli pr list --head <branch>\`). If one exists, update its title and body with \`$forge_cli pr edit <number> --title '<title>' --body-file <path>\`. Otherwise open it with \`$forge_cli pr create\` from the branch the run pushed, ready for review, not a draft$pr_base.
 3. Never post a comment or review on the PR or on any other thread, and never rely on the pipeline for the PR text: it is yours on every push.
 4. Wait for the PR's checks with \`$forge_cli pr checks <number> --watch\`, under the ten-minute command limit as the driving block bounds its waits, and run the same command again whenever it returns with checks still pending. \`$forge_cli pr checks\` exits 1 when the project reports no checks at all: that is not a failed check and needs no fix. If a check fails, commit the fix, drive a new run with the same \`--skip pr,ci\`, and update the PR text if the change affects it.
@@ -580,7 +580,7 @@ fm_dod_block() {  # <mode> <task-id> [branch] [<forge>] [<base>] [<consent>] [<p
   # shellcheck disable=SC2016  # literal backticks in rendered prose must stay unexpanded
   local lo_track='Keep your branch a clean fast-forward onto the current default branch - if `main` has advanced, rebase onto it so the eventual merge stays a fast-forward.'
   # shellcheck disable=SC2016
-  local lo_land='The configured merge authority approves the ready branch, then firstmate merges it into local `main` through the guarded fast-forward path.'
+  local lo_land='The configured merge authority approves the ready branch, then pondorb merges it into local `main` through the guarded fast-forward path.'
   fm_forge_valid_for_mode "$forge" "$mode" fm_dod_block || return 1
   fm_base_branch_valid "$base" "$mode" "$forge" fm_dod_block || return 1
   fm_pr_text_valid "$pr" "$mode" "$forge" fm_dod_block || return 1
@@ -608,7 +608,7 @@ fm_dod_block() {  # <mode> <task-id> [branch] [<forge>] [<base>] [<consent>] [<p
   if [ -n "$base" ]; then
     printf -v base_q '%q' "$base"
     lo_track="This task's base branch is \`$base\`, not the repository default: keep your branch a clean fast-forward onto it - if \`$base\` has advanced, rebase onto it so the eventual landing stays a fast-forward - and never rebase onto the default branch."
-    lo_land="The configured merge authority approves the ready branch, then firstmate fast-forwards the local base branch \`$base\` to it through the guarded landing path; the clone's default-branch record plays no part."
+    lo_land="The configured merge authority approves the ready branch, then pondorb fast-forwards the local base branch \`$base\` to it through the guarded landing path; the clone's default-branch record plays no part."
     pr_base=", against the base branch \`$base\` (\`--base $base_q\`), not the repository default"
     nm_base="This task's base branch is \`$base\`, not the repository default: pass \`--base-branch $base_q\` on every \`no-mistakes axi run\` that starts a run, so the pipeline rebases onto, opens its PR against, and watches CI for that branch.
 "
@@ -639,7 +639,7 @@ Pass \`--skip push,pr,ci\` on every \`no-mistakes axi run\` for this task, and s
 Those three are the only steps that reach a forge, and skipping them is a supported outcome, not a degraded one.
 The task is complete only when committed on your branch.
 When you believe it is complete, append \`done [at=<epoch>]: {summary}\` to the status file and stop.
-Firstmate will then instruct you to run /no-mistakes to validate.
+Pondorb will then instruct you to run /no-mistakes to validate.
 That first \`done:\` is the handoff that starts the pipeline; it is not a request to publish.
 
 EOF
@@ -656,7 +656,7 @@ An unrecovered fix round is an unfinished task, never housekeeping: publishing w
 Your ready report is refused while the run still holds your branch, while its outcome is missing or not passing, or while your HEAD's tree differs from the run's result.
 
 When the run's outcome is passed, passed-with-skips, or passed-with-override and step 3 holds, publish.
-The squashed change carries only the oldest commit's message, so the pipeline's own fix commits never reach the reviewer's description; your report is how they reach the captain.
+The squashed change carries only the oldest commit's message, so the pipeline's own fix commits never reach the reviewer's description; your report is how they reach the wizard.
 After publishing and immediately before your ready report, append one line \`note [at=<epoch>]: pipeline changes: {finding} - {fix it made}; {finding} - {fix it made}\` to the status file, one short clause per finding the run fixed, taken from the run's \`fixes\` table and the gate findings its drive calls returned (\`no-mistakes axi logs --step <step> --full\` has the detail); write \`note [at=<epoch>]: pipeline changes: none\` when it fixed nothing.
 EOF
       fm_gerrit_publish_block
@@ -685,7 +685,7 @@ EOF
         printf '%s\n' "Commit nothing after uploading; if you must change the work, commit it and upload again before reporting done."
       fi
       cat <<EOF
-Do NOT run /no-mistakes. A human approves and merges the review; firstmate relays the outcome.
+Do NOT run /no-mistakes. A human approves and merges the review; pondorb relays the outcome.
 
 ## Review tool instructions (home configuration)
 EOF
@@ -704,7 +704,7 @@ A draft cannot be merged, so a done report on one leaves the merge unasked.
 Then append \`done [at=<epoch>]: PR {url}\` to the status file and stop.
 That \`done:\` is accepted only when this copy's HEAD - your latest commit - is pushed to your PR branch; the check tests that commit, not merely that a branch moved.
 If you deliberately keep the PR a draft, append \`paused [at=<epoch>]: {why the draft is held}\` instead of done.
-Do NOT run /no-mistakes. The configured merge authority decides whether to merge the PR; firstmate relays the outcome.
+Do NOT run /no-mistakes. The configured merge authority decides whether to merge the PR; pondorb relays the outcome.
 EOF
       ;;
     local-only:*)
@@ -733,7 +733,7 @@ Delivery contract: mode=no-mistakes$contract_forge$contract_consent$contract_clo
 Ship branch: $branch
 The task is complete only when committed on your branch.
 When you believe it is complete, append \`done [at=<epoch>]: {summary}\` to the status file and stop.
-Firstmate will then instruct you to run /no-mistakes to validate and ship a PR.
+Pondorb will then instruct you to run /no-mistakes to validate and ship a PR.
 That first \`done:\` is the handoff that starts the pipeline, which owns the push; it is not a request to push from this copy.
 ${nm_base}${nm_closes}
 EOF
@@ -774,7 +774,7 @@ EOF
 }
 
 # 0 when a done: note reports the no-mistakes CI-ready PR (`PR <url> checks
-# green`, with any surrounding text). bin/fm-crew-state.sh takes its CI-ready
+# green`, with any surrounding text). bin/fm-coven-state.sh takes its CI-ready
 # path on this same test, so every CI-ready line it acts on is gated.
 fm_dod_note_reports_ci_ready() {  # <note>
   case "$1" in
@@ -819,7 +819,7 @@ fm_dod_review_url_from_done_note() {  # <note>
   printf '%s\n' "$url"
 }
 
-# The forge=external half of the gate. The snapshot lives in a tool firstmate
+# The forge=external half of the gate. The snapshot lives in a tool pondorb
 # cannot read, so a URL that passes fm_external_review_url_parse is the whole
 # claim unless spawn recorded a personal backup remote (backup_remote= and
 # backup_prefix= in <meta>); then HEAD must also be on that remote's backup
@@ -979,7 +979,7 @@ fm_dod_forge_head_is_named_head() {  # <mode>
 # bin/fm-pr-check.sh recorded the forge's pr_head= for it in no-mistakes mode,
 # or the merge poll recorded it merged (<state>/<id>.pr-poll-merge-notified,
 # bin/fm-pr-lib.sh). That head is stored outside the worker copy even when
-# this clone never fetched it or fleet sync pruned its branch after a squash
+# this clone never fetched it or tower sync pruned its branch after a squash
 # merge. A recorded Gerrit change needs neither: its pr= is written only after
 # the live published-tree check accepted it.
 fm_dod_recorded_pr_on_forge() {  # <state> <id> <meta> <mode> <url>
@@ -1019,7 +1019,7 @@ fm_dod_gerrit_change_carries_head() {  # <worktree> <url>
 
 # 0 when the worker copy holds the result of its own passed no-mistakes run:
 # the run's outcome is passed, passed-with-skips or passed-with-override (the
-# passing set bin/fm-crew-state.sh reads), that pipeline owns no unreturned work (branch_sync.next_action.code is neither
+# passing set bin/fm-coven-state.sh reads), that pipeline owns no unreturned work (branch_sync.next_action.code is neither
 # recover_custody nor continue_active_run) and HEAD's tree equals the tree of the
 # pipeline's current head resolved in this copy. On a Gerrit project push is
 # skipped, so a fix round's commits stay in the gate until custody is recovered,
@@ -1176,7 +1176,7 @@ fm_dod_named_head_reachable_outside_worktree() {  # <worktree> <project> <mode> 
 # the claim is refused; stdout then holds a one-line reason and no other
 # output. <state> <id> <meta> supply pr=,
 # pr_head=, and the merge-notified marker; <meta> may be a captured copy
-# (bin/fm-fleet-snapshot.sh), so the marker is read from <state>.
+# (bin/fm-tower-snapshot.sh), so the marker is read from <state>.
 fm_dod_accept_ship_done() {  # <kind> <mode> <worktree> <project> <line> [<state> <id> <meta> [control-locked|meta-locked] [<pinned-meta-copy>]]
   local kind=$1 mode=$2 wt=$3 project=$4 line=$5 state=${6:-} id=${7:-} meta=${8:-} url sha gerrit captured=''
   fm_dod_should_gate_ship_done "$kind" "$mode" "$line" || return 0

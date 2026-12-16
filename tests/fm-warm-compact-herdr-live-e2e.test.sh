@@ -5,13 +5,13 @@
 #
 # Proves against the real installed Claude Code and Herdr, in an isolated Herdr
 # lab session and a lab copy of this checkout opted in to the supervision host
-# and to warm-cache compaction (never a live fleet home or session):
+# and to warm-cache compaction (never a live tower home or session):
 #   1. an idle interactive Claude primary in a Herdr pane, with the tracked Stop
 #      hook registered, is compacted once through the backend's submit
 #      primitive after its idle window, and never a second time in that episode;
 #   2. the supervision host's headless engine conversation, after one handled
 #      away-posture wake, is compacted once by a resumed /compact turn;
-#   3. neither compaction reaches the captain (no wake, no outcome, no close);
+#   3. neither compaction reaches the wizard (no wake, no outcome, no close);
 #   4. a main-only wake that was queued on disk after both compactions is
 #      picked up by the compacted primary, which drains and acknowledges it.
 # The lab opts in with short windows (60s idle, 5000 tokens) so the guard
@@ -164,9 +164,9 @@ lab pane run "$PANE" 'echo MARK_$((6*7))' >/dev/null
 shell_ready() { screen | grep -q MARK_42; }
 wait_until 600 shell_ready || fail "the lab pane's shell never answered"
 
-PROMPT='This is an isolated Firstmate test lab, not a real fleet. Reply with exactly READY now and use no tools. Later, whenever a "Stop hook feedback" message wakes you, do exactly this and nothing else: run `bin/fm-wake-drain.sh` once with the Bash tool, then run the exact `bin/fm-wake-drain.sh --ack-through ...` command that its WAKE_ACK_REQUIRED line prints, then reply with exactly ACKED. Never run any other command, never run bin/fm-watch-arm.sh, and never use any other tool.'
+PROMPT='This is an isolated Pondorb test lab, not a real tower. Reply with exactly READY now and use no tools. Later, whenever a "Stop hook feedback" message wakes you, do exactly this and nothing else: run `bin/fm-wake-drain.sh` once with the Bash tool, then run the exact `bin/fm-wake-drain.sh --ack-through ...` command that its WAKE_ACK_REQUIRED line prints, then reply with exactly ACKED. Never run any other command, never run bin/fm-watch-arm.sh, and never use any other tool.'
 lab pane run "$PANE" ". '$LAB/env'; printf '%s\\n' \"\$\$\" > state/.lock; exec claude --model $MODEL --effort low --dangerously-skip-permissions" >/dev/null
-FM_HOME="$FM" "$FM/bin/fm-afk-contract.sh" enter --words 'Watch the fleet. Merge nothing and dispatch nothing.' >/dev/null \
+FM_HOME="$FM" "$FM/bin/fm-afk-contract.sh" enter --words 'Watch the tower. Merge nothing and dispatch nothing.' >/dev/null \
   || fail "could not record the lab's away posture"
 
 choose() {  # <screen> <option>: move the dialog cursor to <option> and confirm

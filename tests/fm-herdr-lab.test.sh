@@ -5,7 +5,7 @@ set -u
 # shellcheck source=tests/lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-unset FM_HERDR_LAB_FLEET_SESSION
+unset FM_HERDR_LAB_TOWER_SESSION
 export HOME=/home/test
 unset XDG_CONFIG_HOME
 
@@ -38,11 +38,11 @@ done
 [ "${previous:-}" = --session ] || { echo "fake herdr: missing --session before any -- delimiter" >&2; exit 90; }
 session=$last
 default_socket=$(cat "$state/default-socket")
-# A custom-named fleet runs in a non-default session, leaving the literal
+# A custom-named tower runs in a non-default session, leaving the literal
 # default session stopped.
-fleet_rows='[{default:true,name:"default",running:true,socket_path:$socket}]'
-if [ -n "${FM_FAKE_HERDR_FLEET:-}" ]; then
-  fleet_rows='[{default:true,name:"default",running:false,socket_path:"/home/test/.config/herdr/default.sock"},{default:false,name:$fleet,running:true,socket_path:$socket}]'
+tower_rows='[{default:true,name:"default",running:true,socket_path:$socket}]'
+if [ -n "${FM_FAKE_HERDR_TOWER:-}" ]; then
+  tower_rows='[{default:true,name:"default",running:false,socket_path:"/home/test/.config/herdr/default.sock"},{default:false,name:$tower,running:true,socket_path:$socket}]'
 fi
 lab_state=absent
 [ ! -f "$state/$session" ] || lab_state=$(cat "$state/$session")
@@ -50,12 +50,12 @@ lab_state=absent
 case "$1 ${2:-}" in
   "session list")
     if [ "$lab_state" = absent ] || [ "$lab_state" = deleted ]; then
-      jq -nc --arg socket "$default_socket" --arg fleet "${FM_FAKE_HERDR_FLEET:-}" "{sessions:$fleet_rows}"
+      jq -nc --arg socket "$default_socket" --arg tower "${FM_FAKE_HERDR_TOWER:-}" "{sessions:$tower_rows}"
     else
       running=false
       [ "$lab_state" = running ] && running=true
-      jq -nc --arg socket "$default_socket" --arg fleet "${FM_FAKE_HERDR_FLEET:-}" --arg name "$session" --argjson running "$running" \
-        "{sessions:($fleet_rows + [{default:false,name:\$name,running:\$running,socket_path:(\"/tmp/\" + \$name + \".sock\")}])}"
+      jq -nc --arg socket "$default_socket" --arg tower "${FM_FAKE_HERDR_TOWER:-}" --arg name "$session" --argjson running "$running" \
+        "{sessions:($tower_rows + [{default:false,name:\$name,running:\$running,socket_path:(\"/tmp/\" + \$name + \".sock\")}])}"
     fi
     ;;
   "server --session")
@@ -119,7 +119,7 @@ run_with_fake() {
     FM_FAKE_HERDR_FAST_POLL="${FM_FAKE_HERDR_FAST_POLL:-}" \
     FM_FAKE_HERDR_DELETE_FAIL="${FM_FAKE_HERDR_DELETE_FAIL:-}" \
     FM_FAKE_HERDR_TITLE_FAIL="${FM_FAKE_HERDR_TITLE_FAIL:-}" \
-    FM_FAKE_HERDR_FLEET="${FM_FAKE_HERDR_FLEET:-}" \
+    FM_FAKE_HERDR_TOWER="${FM_FAKE_HERDR_TOWER:-}" \
     FM_FAKE_HERDR_SERVER_FAIL="${FM_FAKE_HERDR_SERVER_FAIL:-}" \
     FM_FAKE_HERDR_SERVER_STAY="${FM_FAKE_HERDR_SERVER_STAY:-}" \
     FM_HERDR_LAB_STATE_DIR="$TRIPWIRES" \
@@ -219,7 +219,7 @@ test_provision_run_and_guarded_teardown() {
   : > "$FAKE_LOG"
   run_with_fake fm_herdr_lab_provision "$name" || fail "provision failed"
   [ "$(cat "$FAKE_STATE/$name")" = running ] || fail "provision did not start the named lab session"
-  assert_present "$TRIPWIRES/$name.fleet-state.json" "provision did not record the fleet-state tripwire"
+  assert_present "$TRIPWIRES/$name.tower-state.json" "provision did not record the tower-state tripwire"
 
   run_with_fake fm_herdr_lab_cli "$name" workspace list >/dev/null || fail "safe run command failed"
   run_with_fake fm_herdr_lab_cli "$name" server >/dev/null 2>&1 || status=$?
@@ -248,7 +248,7 @@ test_provision_run_and_guarded_teardown() {
 
   run_with_fake fm_herdr_lab_teardown "$name" || fail "guarded teardown failed"
   [ "$(cat "$FAKE_STATE/$name")" = deleted ] || fail "teardown did not delete the lab session"
-  assert_absent "$TRIPWIRES/$name.fleet-state.json" "successful teardown left its tripwire behind"
+  assert_absent "$TRIPWIRES/$name.tower-state.json" "successful teardown left its tripwire behind"
 
   while IFS= read -r line; do
     case "$line" in
@@ -266,7 +266,7 @@ test_provision_run_and_guarded_teardown() {
     || fail "stop was not immediately preceded by a fresh refuse-default session list"
   sed -n "$((delete_line - 1))p" "$FAKE_LOG" | grep -F "session list --json --session $name" >/dev/null \
     || fail "delete was not immediately preceded by a fresh refuse-default session list"
-  pass "fm-herdr-lab: provisioning, scoped calls, guarded teardown, and fleet tripwire are deterministic"
+  pass "fm-herdr-lab: provisioning, scoped calls, guarded teardown, and tower tripwire are deterministic"
 }
 
 test_run_scopes_session_before_double_dash() {
@@ -320,82 +320,82 @@ test_changed_default_trips_after_teardown() {
   run_with_fake fm_herdr_lab_provision "$name" || fail "tripwire fixture provision failed"
   printf '%s\n' '/changed/default.sock' > "$FAKE_STATE/default-socket"
   run_with_fake fm_herdr_lab_teardown "$name" >/dev/null 2>&1 || status=$?
-  expect_code 1 "$status" "changed default fleet state must fail teardown"
-  assert_present "$TRIPWIRES/$name.fleet-state.json" "failed tripwire should retain evidence"
+  expect_code 1 "$status" "changed default tower state must fail teardown"
+  assert_present "$TRIPWIRES/$name.tower-state.json" "failed tripwire should retain evidence"
   printf '%s\n' '/home/test/.config/herdr/herdr.sock' > "$FAKE_STATE/default-socket"
-  rm -f "$TRIPWIRES/$name.fleet-state.json"
-  pass "fm-herdr-lab: changed default fleet state is a hard failure"
+  rm -f "$TRIPWIRES/$name.tower-state.json"
+  pass "fm-herdr-lab: changed default tower state is a hard failure"
 }
 
-test_default_fleet_session_is_recorded() {
-  local name="fm-lab-default-fleet-$$"
+test_default_tower_session_is_recorded() {
+  local name="fm-lab-default-tower-$$"
   : > "$FAKE_LOG"
-  FM_HERDR_LAB_FLEET_SESSION=default run_with_fake fm_herdr_lab_provision "$name" \
-    || fail "an explicit default fleet session failed to provision"
+  FM_HERDR_LAB_TOWER_SESSION=default run_with_fake fm_herdr_lab_provision "$name" \
+    || fail "an explicit default tower session failed to provision"
   jq -e '.name == "default" and .default == true and .running == true' \
-    "$TRIPWIRES/$name.fleet-state.json" >/dev/null \
-    || fail "the default fleet tripwire did not record the running default session"
-  FM_HERDR_LAB_FLEET_SESSION=default run_with_fake fm_herdr_lab_teardown "$name" \
-    || fail "an explicit default fleet session failed teardown"
-  pass "fm-herdr-lab: the default fleet session stays the recorded tripwire"
+    "$TRIPWIRES/$name.tower-state.json" >/dev/null \
+    || fail "the default tower tripwire did not record the running default session"
+  FM_HERDR_LAB_TOWER_SESSION=default run_with_fake fm_herdr_lab_teardown "$name" \
+    || fail "an explicit default tower session failed teardown"
+  pass "fm-herdr-lab: the default tower session stays the recorded tripwire"
 }
 
-test_custom_fleet_session_tripwire() {
-  local name="fm-lab-custom-fleet-$$" status=0 err="$TMP_ROOT/custom-fleet.err"
+test_custom_tower_session_tripwire() {
+  local name="fm-lab-custom-tower-$$" status=0 err="$TMP_ROOT/custom-tower.err"
   : > "$FAKE_LOG"
-  FM_FAKE_HERDR_FLEET=fleet-main run_with_fake fm_herdr_lab_provision "$name" 2>"$err" || status=$?
-  expect_code 1 "$status" "a custom-named fleet must not satisfy the default tripwire"
+  FM_FAKE_HERDR_TOWER=tower-main run_with_fake fm_herdr_lab_provision "$name" 2>"$err" || status=$?
+  expect_code 1 "$status" "a custom-named tower must not satisfy the default tripwire"
   grep -F "exactly one running default session" "$err" >/dev/null \
     || fail "the default tripwire refusal did not name the default session"
-  assert_absent "$TRIPWIRES/$name.fleet-state.json" "a refused tripwire left a record behind"
+  assert_absent "$TRIPWIRES/$name.tower-state.json" "a refused tripwire left a record behind"
   assert_absent "$FAKE_STATE/$name" "a refused tripwire still started the lab session"
 
-  FM_HERDR_LAB_FLEET_SESSION=fleet-main FM_FAKE_HERDR_FLEET=fleet-main \
-    run_with_fake fm_herdr_lab_provision "$name" || fail "a custom fleet session failed to provision"
-  jq -e '.name == "fleet-main" and .default == false and .running == true and .socket_path == "/home/test/.config/herdr/herdr.sock"' \
-    "$TRIPWIRES/$name.fleet-state.json" >/dev/null \
-    || fail "the custom fleet tripwire did not record the running fleet session"
-  FM_HERDR_LAB_FLEET_SESSION=fleet-main FM_FAKE_HERDR_FLEET=fleet-main \
-    run_with_fake fm_herdr_lab_teardown "$name" || fail "a custom fleet session failed teardown"
-  assert_absent "$TRIPWIRES/$name.fleet-state.json" "custom fleet teardown left its tripwire behind"
+  FM_HERDR_LAB_TOWER_SESSION=tower-main FM_FAKE_HERDR_TOWER=tower-main \
+    run_with_fake fm_herdr_lab_provision "$name" || fail "a custom tower session failed to provision"
+  jq -e '.name == "tower-main" and .default == false and .running == true and .socket_path == "/home/test/.config/herdr/herdr.sock"' \
+    "$TRIPWIRES/$name.tower-state.json" >/dev/null \
+    || fail "the custom tower tripwire did not record the running tower session"
+  FM_HERDR_LAB_TOWER_SESSION=tower-main FM_FAKE_HERDR_TOWER=tower-main \
+    run_with_fake fm_herdr_lab_teardown "$name" || fail "a custom tower session failed teardown"
+  assert_absent "$TRIPWIRES/$name.tower-state.json" "custom tower teardown left its tripwire behind"
 
   name="fm-lab-custom-change-$$"
   status=0
-  FM_HERDR_LAB_FLEET_SESSION=fleet-main FM_FAKE_HERDR_FLEET=fleet-main \
-    run_with_fake fm_herdr_lab_provision "$name" || fail "custom fleet change fixture failed to provision"
-  printf '%s\n' '/changed/fleet.sock' > "$FAKE_STATE/default-socket"
-  FM_HERDR_LAB_FLEET_SESSION=fleet-main FM_FAKE_HERDR_FLEET=fleet-main \
+  FM_HERDR_LAB_TOWER_SESSION=tower-main FM_FAKE_HERDR_TOWER=tower-main \
+    run_with_fake fm_herdr_lab_provision "$name" || fail "custom tower change fixture failed to provision"
+  printf '%s\n' '/changed/tower.sock' > "$FAKE_STATE/default-socket"
+  FM_HERDR_LAB_TOWER_SESSION=tower-main FM_FAKE_HERDR_TOWER=tower-main \
     run_with_fake fm_herdr_lab_teardown "$name" 2>"$err" || status=$?
-  expect_code 1 "$status" "a changed custom fleet session must fail teardown"
-  grep -F "FLEET-STATE TRIPWIRE FAILED: fleet-main session changed" "$err" >/dev/null \
-    || fail "the tripwire failure did not name the custom fleet session"
-  assert_present "$TRIPWIRES/$name.fleet-state.json" "failed custom tripwire should retain evidence"
+  expect_code 1 "$status" "a changed custom tower session must fail teardown"
+  grep -F "TOWER-STATE TRIPWIRE FAILED: tower-main session changed" "$err" >/dev/null \
+    || fail "the tripwire failure did not name the custom tower session"
+  assert_present "$TRIPWIRES/$name.tower-state.json" "failed custom tripwire should retain evidence"
   printf '%s\n' '/home/test/.config/herdr/herdr.sock' > "$FAKE_STATE/default-socket"
-  FM_HERDR_LAB_FLEET_SESSION=fleet-main FM_FAKE_HERDR_FLEET=fleet-main \
-    run_with_fake fm_herdr_lab_teardown "$name" || fail "custom fleet change fixture cleanup failed"
-  pass "fm-herdr-lab: a custom fleet session is recorded and compared like the default session"
+  FM_HERDR_LAB_TOWER_SESSION=tower-main FM_FAKE_HERDR_TOWER=tower-main \
+    run_with_fake fm_herdr_lab_teardown "$name" || fail "custom tower change fixture cleanup failed"
+  pass "fm-herdr-lab: a custom tower session is recorded and compared like the default session"
 }
 
-test_refuses_unsafe_fleet_session_names() {
-  local name="fm-lab-bad-fleet-$$" fleet status err="$TMP_ROOT/bad-fleet.err"
-  for fleet in fm-lab-other 'bad name' -leading other-fleet; do
+test_refuses_unsafe_tower_session_names() {
+  local name="fm-lab-bad-tower-$$" tower status err="$TMP_ROOT/bad-tower.err"
+  for tower in fm-lab-other 'bad name' -leading other-tower; do
     status=0
     : > "$FAKE_LOG"
-    FM_HERDR_LAB_FLEET_SESSION=$fleet FM_FAKE_HERDR_FLEET=fleet-main \
+    FM_HERDR_LAB_TOWER_SESSION=$tower FM_FAKE_HERDR_TOWER=tower-main \
       run_with_fake fm_herdr_lab_provision "$name" 2>"$err" || status=$?
-    expect_code 1 "$status" "fleet session '$fleet' must be refused"
-    assert_absent "$TRIPWIRES/$name.fleet-state.json" "refused fleet session '$fleet' left a tripwire"
-    assert_absent "$FAKE_STATE/$name" "refused fleet session '$fleet' still started the lab session"
+    expect_code 1 "$status" "tower session '$tower' must be refused"
+    assert_absent "$TRIPWIRES/$name.tower-state.json" "refused tower session '$tower' left a tripwire"
+    assert_absent "$FAKE_STATE/$name" "refused tower session '$tower' still started the lab session"
   done
-  grep -F "exactly one running other-fleet session" "$err" >/dev/null \
-    || fail "an absent custom fleet session was not named in the refusal"
-  for fleet in fm-lab-other 'bad name'; do
+  grep -F "exactly one running other-tower session" "$err" >/dev/null \
+    || fail "an absent custom tower session was not named in the refusal"
+  for tower in fm-lab-other 'bad name'; do
     status=0
-    FM_HERDR_LAB_FLEET_SESSION=$fleet fm_herdr_lab_fleet_session >/dev/null 2>"$err" || status=$?
-    expect_code 1 "$status" "fleet session '$fleet' must fail validation"
-    grep -F "never a lab session" "$err" >/dev/null || fail "fleet session '$fleet' refusal lacked its reason"
+    FM_HERDR_LAB_TOWER_SESSION=$tower fm_herdr_lab_tower_session >/dev/null 2>"$err" || status=$?
+    expect_code 1 "$status" "tower session '$tower' must fail validation"
+    grep -F "never a lab session" "$err" >/dev/null || fail "tower session '$tower' refusal lacked its reason"
   done
-  pass "fm-herdr-lab: the fleet session can never be a lab or malformed session"
+  pass "fm-herdr-lab: the tower session can never be a lab or malformed session"
 }
 
 test_clears_inherited_herdr_pane_env() {
@@ -419,10 +419,10 @@ test_stopped_owned_lab_can_reprovision() {
   run_with_fake fm_herdr_lab_provision "$name" || fail "initial provision failed"
   run_with_fake fm_herdr_lab_stop "$name" || fail "guarded stop failed"
   [ "$(cat "$FAKE_STATE/$name")" = stopped ] || fail "guarded stop did not stop the lab session"
-  assert_present "$TRIPWIRES/$name.fleet-state.json" "stop removed the lab ownership tripwire"
+  assert_present "$TRIPWIRES/$name.tower-state.json" "stop removed the lab ownership tripwire"
   run_with_fake fm_herdr_lab_provision "$name" || fail "re-provision after guarded stop failed"
   [ "$(cat "$FAKE_STATE/$name")" = running ] || fail "re-provision did not restart the stopped lab session"
-  assert_present "$TRIPWIRES/$name.fleet-state.json" "re-provision removed the lab ownership tripwire"
+  assert_present "$TRIPWIRES/$name.tower-state.json" "re-provision removed the lab ownership tripwire"
   run_with_fake fm_herdr_lab_teardown "$name" || fail "teardown after re-provision failed"
   pass "fm-herdr-lab: an owned stopped lab can re-provision safely"
 }
@@ -434,9 +434,9 @@ test_failed_delete_retains_tripwire() {
   FM_FAKE_HERDR_DELETE_FAIL=1 run_with_fake fm_herdr_lab_teardown "$name" >/dev/null 2>&1 || status=$?
   expect_code 1 "$status" "failed delete must fail teardown"
   [ "$(cat "$FAKE_STATE/$name")" = stopped ] || fail "failed delete unexpectedly removed the lab session"
-  assert_present "$TRIPWIRES/$name.fleet-state.json" "failed delete removed the ownership tripwire"
+  assert_present "$TRIPWIRES/$name.tower-state.json" "failed delete removed the ownership tripwire"
   run_with_fake fm_herdr_lab_teardown "$name" || fail "retry after failed delete did not clean up the lab session"
-  assert_absent "$TRIPWIRES/$name.fleet-state.json" "successful retry left the ownership tripwire behind"
+  assert_absent "$TRIPWIRES/$name.tower-state.json" "successful retry left the ownership tripwire behind"
   pass "fm-herdr-lab: failed deletion retains ownership until absence is confirmed"
 }
 
@@ -467,10 +467,10 @@ SH
     kill -KILL "$launch_pid" 2>/dev/null || true
     fail "timed-out provision returned with its herdr server launch (pid $launch_pid) still running"
   fi
-  assert_present "$TRIPWIRES/$name.fleet-state.json" \
+  assert_present "$TRIPWIRES/$name.tower-state.json" \
     "timed-out provision must retain its tripwire until teardown"
   run_with_fake fm_herdr_lab_teardown "$name" || fail "teardown after timed-out provision failed"
-  assert_absent "$TRIPWIRES/$name.fleet-state.json" \
+  assert_absent "$TRIPWIRES/$name.tower-state.json" \
     "teardown after timed-out provision did not remove its tripwire"
   if [ -f "$FAKE_STATE/$name" ] && [ "$(cat "$FAKE_STATE/$name")" = running ]; then
     fail "timed-out provision left a late-starting lab session after teardown"
@@ -746,9 +746,9 @@ test_provision_run_and_guarded_teardown
 test_run_scopes_session_before_double_dash
 test_missing_tripwire_blocks_destruction
 test_changed_default_trips_after_teardown
-test_default_fleet_session_is_recorded
-test_custom_fleet_session_tripwire
-test_refuses_unsafe_fleet_session_names
+test_default_tower_session_is_recorded
+test_custom_tower_session_tripwire
+test_refuses_unsafe_tower_session_names
 test_clears_inherited_herdr_pane_env
 test_stopped_owned_lab_can_reprovision
 test_failed_delete_retains_tripwire

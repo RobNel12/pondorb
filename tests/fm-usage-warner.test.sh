@@ -125,7 +125,7 @@ test_notification_sound_preference() {
     : > "$notify_log"
     out=$(run_check "$home" "$fakebin")
     assert_contains "$out" "five_hour at 85% (>=80%)" "sound preference preserves the warning"
-    assert_grep 'Firstmate: Claude usage' "$notify_log" "sound preference preserves the title"
+    assert_grep 'Pondorb: Claude usage' "$notify_log" "sound preference preserves the title"
     # macOS treats any `sound name` clause, even an empty one, as a sounding
     # banner, so neither silent nor default delivery may carry one.
     grep -q 'sound name' "$notify_log" && fail "$mode delivery passed a sound name clause"
@@ -191,7 +191,7 @@ test_check_crosses_notifies_stays_quiet_then_rearms() {
   fake_quota_axi "$fakebin" '{"id":"five_hour","percentUsed":90}'
   out=$(run_check "$home" "$fakebin")
   assert_contains "$out" "five_hour at 90% (>=80%)" "a fresh crossing is reported"
-  assert_grep "Firstmate: Claude usage" "$notify_log" "a fresh crossing posts one osascript notification"
+  assert_grep "Pondorb: Claude usage" "$notify_log" "a fresh crossing posts one osascript notification"
 
   : > "$notify_log"
   fake_quota_axi "$fakebin" '{"id":"five_hour","percentUsed":95}'
@@ -207,7 +207,7 @@ test_check_crosses_notifies_stays_quiet_then_rearms() {
   fake_quota_axi "$fakebin" '{"id":"five_hour","percentUsed":85}'
   out=$(run_check "$home" "$fakebin")
   assert_contains "$out" "five_hour at 85% (>=80%)" "crossing again after dropping below must notify again"
-  assert_grep "Firstmate: Claude usage" "$notify_log" "the re-crossing posts a fresh notification"
+  assert_grep "Pondorb: Claude usage" "$notify_log" "the re-crossing posts a fresh notification"
   pass "fm-usage-warner: edge-triggered de-dupe crosses once, stays quiet, and re-arms on drop"
 }
 
@@ -230,7 +230,7 @@ test_check_tiered_thresholds_on_one_window_each_warn() {
   out=$(run_check "$home" "$fakebin")
   assert_contains "$out" "five_hour at 96% (>=95%)" "the higher tier warns on its own later crossing"
   assert_not_contains "$out" ">=80%" "the already-reported lower tier stays quiet"
-  assert_grep "Firstmate: Claude usage" "$notify_log" "the higher-tier crossing posts a notification"
+  assert_grep "Pondorb: Claude usage" "$notify_log" "the higher-tier crossing posts a notification"
 
   fake_quota_axi "$fakebin" '{"id":"five_hour","percentUsed":97}'
   out=$(run_check "$home" "$fakebin")
@@ -583,7 +583,7 @@ EOF
   first_out=$(cat "$TMP_ROOT/overlap/first.out")
   [ -z "$second_out" ] || fail "a check overlapping a running one must stay quiet: $second_out"
   assert_contains "$first_out" "five_hour at 90% (>=80%)" "the running check still reports the crossing"
-  [ "$(grep -c "Firstmate: Claude usage" "$notify_log")" = 1 ] \
+  [ "$(grep -c "Pondorb: Claude usage" "$notify_log")" = 1 ] \
     || fail "overlapping checks must post exactly one notification for one crossing"
   pass "fm-usage-warner: overlapping checks warn once for one crossing"
 }

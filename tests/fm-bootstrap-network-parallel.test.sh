@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Concurrent deferred-network secondmate probes must keep every per-mate
+# Concurrent deferred-network apprentice probes must keep every per-mate
 # diagnostic complete, attributed, and fail-closed.
 #
-# The session-start network stage used to walk remote secondmates one after
+# The session-start network stage used to walk remote apprentices one after
 # another. The public contract that must survive concurrency is not a particular
-# worker scheduler: it is that each mate still emits its own SECONDMATE_LIVENESS
-# / SECONDMATE_SYNC line, that those lines cannot splice into each other, and
+# worker scheduler: it is that each mate still emits its own APPRENTICE_LIVENESS
+# / APPRENTICE_SYNC line, that those lines cannot splice into each other, and
 # that a dirty or unreachable mate still refuses rather than proceeding. This
 # suite drives bin/fm-bootstrap.sh's network-only phase through FM_SSH_BIN, so
 # it exercises the same remote probe path a real session start uses.
@@ -68,7 +68,7 @@ item_rel=$(printf '%s\n' "$cmd" | sed -n '3p')
 slow=0
 case "$command_name" in
   fm-remote-doctor.sh) slow=1 ;;
-  fm-remote-secondmate-control.sh)
+  fm-remote-apprentice-control.sh)
     case "$subcommand" in state|sync) slow=1 ;; esac
     ;;
 esac
@@ -78,7 +78,7 @@ if [ "$slow" -eq 1 ]; then
   # between equal sleeps. If the fetch worker was launched concurrently, give
   # it a bounded opportunity to publish its START record.
   waited=0
-  while ! grep -q '^START fleet-fetch ' "$log" && [ "$waited" -lt 500 ]; do
+  while ! grep -q '^START tower-fetch ' "$log" && [ "$waited" -lt 500 ]; do
     sleep 0.01
     waited=$((waited + 1))
   done
@@ -96,7 +96,7 @@ case "$command_name" in
   fm-remote-doctor.sh)
     exit 0
     ;;
-  fm-remote-secondmate-control.sh)
+  fm-remote-apprentice-control.sh)
     case "$subcommand" in
       state)
         printf 'alive\n'
@@ -113,7 +113,7 @@ case "$command_name" in
             exit 1
             ;;
           "${FM_FAKE_SSH_DIRTY_HOST:-host-charlie}")
-            printf 'remote secondmate checkout is dirty; sync skipped\n'
+            printf 'remote apprentice checkout is dirty; sync skipped\n'
             exit 1
             ;;
         esac
@@ -149,14 +149,14 @@ for arg in "\$@"; do
   fi
 done
 if [ "\$slow" -eq 1 ]; then
-  printf 'START fleet-fetch git fetch\n' >> '$log'
+  printf 'START tower-fetch git fetch\n' >> '$log'
   waited=0
   while ! grep -q '^START host-.* fm-remote-doctor.sh ' '$log' && [ "\$waited" -lt 500 ]; do
     sleep 0.01
     waited=\$((waited + 1))
   done
   sleep "\${FM_FAKE_GIT_FETCH_SLEEP:-0.4}"
-  printf 'END fleet-fetch git fetch\n' >> '$log'
+  printf 'END tower-fetch git fetch\n' >> '$log'
 fi
 exec '$real_git' "\$@"
 SH
@@ -211,16 +211,16 @@ SH
   charlie_home="$dir/remote/charlie/home"
   mkdir -p "$alpha_root" "$alpha_home" "$bravo_root" "$bravo_home" "$charlie_root" "$charlie_home"
 
-  : > "$home/data/secondmates.md"
-  write_remote_registry_line "$home/data/secondmates.md" alpha host-alpha "$alpha_root" "$alpha_home"
-  write_remote_registry_line "$home/data/secondmates.md" bravo host-bravo "$bravo_root" "$bravo_home"
-  write_remote_registry_line "$home/data/secondmates.md" charlie host-charlie "$charlie_root" "$charlie_home"
+  : > "$home/data/apprentices.md"
+  write_remote_registry_line "$home/data/apprentices.md" alpha host-alpha "$alpha_root" "$alpha_home"
+  write_remote_registry_line "$home/data/apprentices.md" bravo host-bravo "$bravo_root" "$bravo_home"
+  write_remote_registry_line "$home/data/apprentices.md" charlie host-charlie "$charlie_root" "$charlie_home"
 
-  fm_write_secondmate_meta "$home/state/alpha.meta" "$alpha_home"
+  fm_write_apprentice_meta "$home/state/alpha.meta" "$alpha_home"
   printf 'remote_host=host-alpha\n' >> "$home/state/alpha.meta"
-  fm_write_secondmate_meta "$home/state/bravo.meta" "$bravo_home"
+  fm_write_apprentice_meta "$home/state/bravo.meta" "$bravo_home"
   printf 'remote_host=host-bravo\n' >> "$home/state/bravo.meta"
-  fm_write_secondmate_meta "$home/state/charlie.meta" "$charlie_home"
+  fm_write_apprentice_meta "$home/state/charlie.meta" "$charlie_home"
   printf 'remote_host=host-charlie\n' >> "$home/state/charlie.meta"
 
   fm_git_init_commit "$home/projects/alpha"
@@ -244,48 +244,48 @@ SH
   )
 
   assert_contains "$out" \
-    "SECONDMATE_LIVENESS: secondmate bravo: skipped: remote host unavailable or endpoint state unknown; route preserved on host-bravo" \
+    "APPRENTICE_LIVENESS: apprentice bravo: skipped: remote host unavailable or endpoint state unknown; route preserved on host-bravo" \
     "an unreachable mate must fail closed with its own liveness line"
   assert_contains "$out" \
-    "SECONDMATE_SYNC: secondmate bravo: skipped:" \
+    "APPRENTICE_SYNC: apprentice bravo: skipped:" \
     "an unreachable mate must also fail closed on convergence rather than disappearing"
   assert_contains "$out" \
-    "SECONDMATE_SYNC: secondmate charlie: skipped: remote tracked-file sync failed on host-charlie:" \
+    "APPRENTICE_SYNC: apprentice charlie: skipped: remote tracked-file sync failed on host-charlie:" \
     "a dirty remote mate must fail closed with its own sync line"
   assert_contains "$out" "dirty" \
     "the dirty mate's skip line must still name dirtiness"
 
-  n=$(printf '%s\n' "$out" | grep -c 'SECONDMATE_LIVENESS: secondmate bravo:' || true)
+  n=$(printf '%s\n' "$out" | grep -c 'APPRENTICE_LIVENESS: apprentice bravo:' || true)
   [ "$n" -eq 1 ] || fail "bravo liveness line was lost or duplicated (count=$n)"$'\n'"$out"
-  n=$(printf '%s\n' "$out" | grep -c 'SECONDMATE_SYNC: secondmate charlie:' || true)
+  n=$(printf '%s\n' "$out" | grep -c 'APPRENTICE_SYNC: apprentice charlie:' || true)
   [ "$n" -eq 1 ] || fail "charlie sync line was lost or duplicated (count=$n)"$'\n'"$out"
-  n=$(printf '%s\n' "$out" | sed -n 's/^SECONDMATE_SYNC: secondmate \([^:]*\):.*/\1/p' | tr '\n' ' ')
+  n=$(printf '%s\n' "$out" | sed -n 's/^APPRENTICE_SYNC: apprentice \([^:]*\):.*/\1/p' | tr '\n' ' ')
   [ "$n" = "alpha bravo bravo charlie " ] \
     || fail "sync diagnostics were lost, duplicated, or replayed outside spawn order: $n"$'\n'"$out"
 
   assert_not_contains "$out" \
-    "SECONDMATE_LIVENESS: secondmate alpha: skipped: remote host unavailable or endpoint state unknown" \
+    "APPRENTICE_LIVENESS: apprentice alpha: skipped: remote host unavailable or endpoint state unknown" \
     "a reachable mate must not inherit the unreachable mate's liveness skip"
   assert_contains "$out" \
-    "SECONDMATE_SYNC: secondmate alpha: skipped: remote tracked-file sync failed on host-alpha: synthetic tracked-file sync refusal for host-alpha" \
+    "APPRENTICE_SYNC: apprentice alpha: skipped: remote tracked-file sync failed on host-alpha: synthetic tracked-file sync refusal for host-alpha" \
     "the first worker's diagnostic must retain its own host and complete message"
   assert_not_contains "$out" \
-    "SECONDMATE_SYNC: secondmate alpha: skipped: remote tracked-file sync failed on host-alpha: remote secondmate checkout is dirty" \
+    "APPRENTICE_SYNC: apprentice alpha: skipped: remote tracked-file sync failed on host-alpha: remote apprentice checkout is dirty" \
     "the first worker must not inherit the dirty mate's reason"
 
   while IFS= read -r line; do
     [ -n "$line" ] || continue
     case "$line" in
-      SECONDMATE_LIVENESS:\ secondmate\ [A-Za-z0-9._-]*:*|SECONDMATE_SYNC:\ secondmate\ [A-Za-z0-9._-]*:*) ;;
+      APPRENTICE_LIVENESS:\ apprentice\ [A-Za-z0-9._-]*:*|APPRENTICE_SYNC:\ apprentice\ [A-Za-z0-9._-]*:*) ;;
       *) fail "a per-mate line was interleave-corrupted: $line" ;;
     esac
     n=0
-    case "$line" in *" secondmate alpha:"*) n=$((n + 1)) ;; esac
-    case "$line" in *" secondmate bravo:"*) n=$((n + 1)) ;; esac
-    case "$line" in *" secondmate charlie:"*) n=$((n + 1)) ;; esac
+    case "$line" in *" apprentice alpha:"*) n=$((n + 1)) ;; esac
+    case "$line" in *" apprentice bravo:"*) n=$((n + 1)) ;; esac
+    case "$line" in *" apprentice charlie:"*) n=$((n + 1)) ;; esac
     [ "$n" -le 1 ] || fail "a per-mate line named more than one mate: $line"
   done <<EOF
-$(printf '%s\n' "$out" | grep '^SECONDMATE_' || true)
+$(printf '%s\n' "$out" | grep '^APPRENTICE_' || true)
 EOF
 
   doctor_overlap=$(starts_before_first_end "$log" 'fm-remote-doctor.sh')
@@ -297,24 +297,24 @@ EOF
       || fail "mktemp failure did not select sequential liveness fallback (starts before first doctor end=$doctor_overlap)"$'\n'"$(cat "$log")"
   fi
 
-  liveness_starts=$(grep -c '^START .* fm-remote-secondmate-control.sh state$' "$log" || true)
+  liveness_starts=$(grep -c '^START .* fm-remote-apprentice-control.sh state$' "$log" || true)
   [ "$liveness_starts" -ge 2 ] \
     || fail "expected concurrent remote state probes, got $liveness_starts"$'\n'"$(cat "$log")"
 
-  fetch_starts=$(grep -c '^START fleet-fetch ' "$log" || true)
+  fetch_starts=$(grep -c '^START tower-fetch ' "$log" || true)
   [ "$fetch_starts" -ge 1 ] \
-    || fail "clone refresh did not start a fetch to overlap with secondmate probes"$'\n'"$(cat "$log")"
+    || fail "clone refresh did not start a fetch to overlap with apprentice probes"$'\n'"$(cat "$log")"
   awk '
-    /^START fleet-fetch / { fleet = 1; if (remote) overlap = 1; next }
-    /^END fleet-fetch / { fleet = 0; next }
-    /^START host-/ { remote++; if (fleet) overlap = 1; next }
+    /^START tower-fetch / { tower = 1; if (remote) overlap = 1; next }
+    /^END tower-fetch / { tower = 0; next }
+    /^START host-/ { remote++; if (tower) overlap = 1; next }
     /^END host-/ { remote-- }
     END { exit !overlap }
-  ' "$log" || fail "clone refresh did not overlap the secondmate sweeps"$'\n'"$(cat "$log")"
+  ' "$log" || fail "clone refresh did not overlap the apprentice sweeps"$'\n'"$(cat "$log")"
 
   awk '
-    /END .* fm-remote-secondmate-control.sh state$/ { last_liveness = NR }
-    /START .* fm-remote-secondmate-control.sh sync$/ && !first_sync { first_sync = NR }
+    /END .* fm-remote-apprentice-control.sh state$/ { last_liveness = NR }
+    /START .* fm-remote-apprentice-control.sh sync$/ && !first_sync { first_sync = NR }
     END { exit !(last_liveness && first_sync && last_liveness < first_sync) }
   ' "$log" || fail "convergence began before all liveness probes finished"$'\n'"$(cat "$log")"
 
@@ -350,25 +350,25 @@ test_remote_inheritance_failure_names_its_own_error_not_an_unchanged_item() {
   sm_home="$dir/remote/sm/home"
   mkdir -p "$sm_root" "$sm_home"
 
-  : > "$home/data/secondmates.md"
-  write_remote_registry_line "$home/data/secondmates.md" sm host-sm "$sm_root" "$sm_home"
-  fm_write_secondmate_meta "$home/state/sm.meta" "$sm_home"
+  : > "$home/data/apprentices.md"
+  write_remote_registry_line "$home/data/apprentices.md" sm host-sm "$sm_root" "$sm_home"
+  fm_write_apprentice_meta "$home/state/sm.meta" "$sm_home"
   printf 'remote_host=host-sm\n' >> "$home/state/sm.meta"
 
   fm_git_init_commit "$home/projects/alpha"
   fm_git_add_origin "$home/projects/alpha" "$dir/alpha.origin.git"
 
-  printf '{}\n' > "$home/config/crew-dispatch.json"
-  printf 'codex\n' > "$home/config/crew-harness"
+  printf '{}\n' > "$home/config/coven-dispatch.json"
+  printf 'codex\n' > "$home/config/coven-harness"
   # Header omits "must not be edited there" so the local check fails before
   # any ssh call for this item, after the two config items above already
   # reported "unchanged:" from the (faked) remote.
-  cat > "$home/data/captain-shared.md" <<'EOF'
-# Shared captain preferences
+  cat > "$home/data/wizard-shared.md" <<'EOF'
+# Shared wizard preferences
 
-This file is main-authoritative in the main firstmate home.
-In secondmate homes it is read-only in secondmate homes.
-Route new captain-preference discoveries to the main firstmate through marked status or a document pointer.
+This file is main-authoritative in the main pondorb home.
+In apprentice homes it is read-only in apprentice homes.
+Route new wizard-preference discoveries to the main pondorb through marked status or a document pointer.
 EOF
 
   out=$(
@@ -380,16 +380,16 @@ EOF
     FM_FAKE_SSH_LOG="$log" \
     FM_FAKE_SSH_SLEEP=0 \
     FM_FAKE_GIT_FETCH_SLEEP=0 \
-    FM_INHERITABLE_CONFIG='crew-dispatch.json crew-harness' \
+    FM_INHERITABLE_CONFIG='coven-dispatch.json coven-harness' \
     FM_FAKE_TREEHOUSE_LEASE_HELP=1 \
     "$ROOT/bin/fm-bootstrap.sh" 2>&1
   )
 
-  line=$(printf '%s\n' "$out" | grep '^SECONDMATE_SYNC: secondmate sm: skipped: remote inheritance failed on host-sm:' || true)
+  line=$(printf '%s\n' "$out" | grep '^APPRENTICE_SYNC: apprentice sm: skipped: remote inheritance failed on host-sm:' || true)
   [ -n "$line" ] || fail "expected a remote inheritance failure line: $out"
   case "$line" in
-    *"shared captain preferences"*) ;;
-    *) fail "the failure reason should name the shared captain header problem, got: $line" ;;
+    *"shared wizard preferences"*) ;;
+    *) fail "the failure reason should name the shared wizard header problem, got: $line" ;;
   esac
   case "$line" in
     *"unchanged:"*) fail "the failure reason must not report an earlier unchanged item, got: $line" ;;
@@ -445,7 +445,7 @@ fi
 cat > /dev/null
 printf 'START %s %s %s %s\n' "$host" "$command_name" "$subcommand" "$item_rel" >> "$log"
 case "$command_name:$subcommand" in
-  fm-remote-secondmate-control.sh:sync)
+  fm-remote-apprentice-control.sh:sync)
     if [ "$host" = "${FM_FAKE_SYNC_HANG_HOST:-none}" ]; then
       sleep 120
     fi
@@ -454,8 +454,8 @@ case "$command_name:$subcommand" in
     printf 'current: test\n'
     exit 0
     ;;
-  fm-remote-secondmate-control.sh:state) printf 'END %s\n' "$host" >> "$log"; printf 'alive\n'; exit 0 ;;
-  fm-remote-secondmate-control.sh:route) printf 'END %s\n' "$host" >> "$log"; printf 'backend=herdr\n'; exit 0 ;;
+  fm-remote-apprentice-control.sh:state) printf 'END %s\n' "$host" >> "$log"; printf 'alive\n'; exit 0 ;;
+  fm-remote-apprentice-control.sh:route) printf 'END %s\n' "$host" >> "$log"; printf 'backend=herdr\n'; exit 0 ;;
   fm-remote-inherit.sh:generation)
     sleep "${FM_FAKE_QUERY_SLEEP:-0}"
     printf 'END %s %s %s\n' "$host" "$command_name" "$subcommand" >> "$log"
@@ -508,13 +508,13 @@ convergence_fixture() {
   CF_LOG="$dir/remote.log"
   : > "$CF_LOG"
   install_item_ssh "$CF_FAKEBIN"
-  : > "$CF_HOME/data/secondmates.md"
+  : > "$CF_HOME/data/apprentices.md"
   for spec in "$@"; do
     id=${spec%%:*}
     host=${spec#*:}
     mkdir -p "$dir/remote/$id/root" "$dir/remote/$id/home"
-    write_remote_registry_line "$CF_HOME/data/secondmates.md" "$id" "$host" "$dir/remote/$id/root" "$dir/remote/$id/home"
-    fm_write_secondmate_meta "$CF_HOME/state/$id.meta" "$dir/remote/$id/home"
+    write_remote_registry_line "$CF_HOME/data/apprentices.md" "$id" "$host" "$dir/remote/$id/root" "$dir/remote/$id/home"
+    fm_write_apprentice_meta "$CF_HOME/state/$id.meta" "$dir/remote/$id/home"
     printf 'remote_host=%s\n' "$host" >> "$CF_HOME/state/$id.meta"
   done
 }
@@ -547,7 +547,7 @@ test_inherit_push_overlaps_items_and_replays_in_order() {
   [ "$(max_inherit_overlap "$CF_LOG")" -le 4 ] \
     || fail "more than the default four inheritance items were in flight"$'\n'"$(cat "$CF_LOG")"
   order=$(printf '%s\n' "$out" | sed -n 's/^unchanged: //p' | tr '\n' ' ')
-  [ "$order" = "config/item-a config/item-b config/item-c config/item-d config/item-e config/item-f data/captain-shared.md " ] \
+  [ "$order" = "config/item-a config/item-b config/item-c config/item-d config/item-e config/item-f data/wizard-shared.md " ] \
     || fail "the push output was not replayed in allowlist order: $order"$'\n'"$out"
 
   : > "$CF_LOG"
@@ -573,7 +573,7 @@ test_inherit_push_failure_stops_new_sends() {
   : > "$CF_LOG"
   out=$(FM_FAKE_ITEM_FAIL=config/item-a FM_FAKE_ITEM_SLEEP=2 run_inherit_push sm 2); rc=$?
   [ "$rc" -ne 0 ] || fail "a failed first item must fail a concurrent push: $out"
-  if grep -q 'START .* data/captain-shared.md' "$CF_LOG"; then
+  if grep -q 'START .* data/wizard-shared.md' "$CF_LOG"; then
     fail "a concurrent push kept starting items after the first item failed"$'\n'"$(cat "$CF_LOG")"
   fi
   pass "remote inheritance push: a failed item fails the push and no later item is started"
@@ -599,7 +599,7 @@ test_inherit_push_older_receiver_absent_item_is_unchanged() {
   assert_contains "$out" "unchanged: config/item-c" "the undeclared absent item reads as unchanged"
   assert_not_contains "$out" "error:" "the older receiver's refusal of an absent item is not reported as an error"
   assert_contains "$out" "pushed: config/item-f" "items after the undeclared one are still sent"
-  assert_contains "$out" "unchanged: data/captain-shared.md" "the shared captain file is still converged"
+  assert_contains "$out" "unchanged: data/wizard-shared.md" "the shared wizard file is still converged"
   [ "$(cat "$remote_home/config/item-f")" = last ] \
     || fail "an item after the undeclared one did not land in the remote home"
   assert_absent "$remote_home/config/item-c" "the older receiver must not gain the undeclared item"
@@ -641,7 +641,7 @@ test_convergence_budget_isolates_a_hung_mate() {
     FM_SSH_BIN="$CF_FAKEBIN/fake-ssh" \
     FM_FAKE_SSH_LOG="$CF_LOG" \
     FM_FAKE_SYNC_HANG_HOST=host-alpha \
-    FM_SECONDMATE_CONVERGENCE_TIMEOUT=15 \
+    FM_APPRENTICE_CONVERGENCE_TIMEOUT=15 \
     FM_INHERITABLE_CONFIG='item-a' \
     FM_FAKE_TREEHOUSE_LEASE_HELP=1 \
     "$ROOT/bin/fm-bootstrap.sh" 2>&1
@@ -649,19 +649,19 @@ test_convergence_budget_isolates_a_hung_mate() {
   elapsed=$(( $(date +%s) - start ))
   [ "$elapsed" -lt 90 ] || fail "a hung mate held the network phase for ${elapsed}s past its 15s budget"$'\n'"$out"
   assert_contains "$out" \
-    "SECONDMATE_SYNC: secondmate alpha: skipped: remote tracked-file sync failed on host-alpha: no answer within the 15s per-mate convergence budget" \
+    "APPRENTICE_SYNC: apprentice alpha: skipped: remote tracked-file sync failed on host-alpha: no answer within the 15s per-mate convergence budget" \
     "the hung mate must be reported as its own skip"
   assert_contains "$out" \
-    "SECONDMATE_SYNC: secondmate alpha: skipped: remote inheritance failed on host-alpha: no answer within the 15s per-mate convergence budget" \
+    "APPRENTICE_SYNC: apprentice alpha: skipped: remote inheritance failed on host-alpha: no answer within the 15s per-mate convergence budget" \
     "an exhausted budget skips the hung mate's inheritance push too"
-  assert_not_contains "$out" "SECONDMATE_SYNC: secondmate bravo:" "the healthy mate must converge without a skip"
+  assert_not_contains "$out" "APPRENTICE_SYNC: apprentice bravo:" "the healthy mate must converge without a skip"
   grep -q 'START host-bravo fm-remote-inherit.sh' "$CF_LOG" \
     || fail "the healthy mate's inheritance push did not run"$'\n'"$(cat "$CF_LOG")"
-  [ -f "$CF_HOME/state/.secondmate-nudge-pending/alpha.pending" ] \
+  [ -f "$CF_HOME/state/.apprentice-nudge-pending/alpha.pending" ] \
     || fail "the hung mate's retry marker must survive so the next session start retries it"
-  assert_grep 'owed=1' "$CF_HOME/state/.secondmate-nudge-pending/alpha.pending" \
+  assert_grep 'owed=1' "$CF_HOME/state/.apprentice-nudge-pending/alpha.pending" \
     "a step cut off by the budget may have changed the home, so the re-read must stay owed"
-  [ ! -f "$CF_HOME/state/.secondmate-nudge-pending/bravo.pending" ] \
+  [ ! -f "$CF_HOME/state/.apprentice-nudge-pending/bravo.pending" ] \
     || fail "the converged mate's retry marker must be cleared"
   pass "per-mate convergence budget: a hung host is that mate's skip, keeps its retry marker, and does not hold the others"
 }
@@ -684,9 +684,9 @@ test_partial_push_failure_keeps_the_reread_owed() {
     "$ROOT/bin/fm-bootstrap.sh" 2>&1
   )
   assert_contains "$out" \
-    "SECONDMATE_SYNC: secondmate alpha: skipped: remote inheritance failed on host-alpha: error: synthetic refusal of config/item-b" \
+    "APPRENTICE_SYNC: apprentice alpha: skipped: remote inheritance failed on host-alpha: error: synthetic refusal of config/item-b" \
     "the failed push must be reported with its own error"
-  assert_grep 'owed=1' "$CF_HOME/state/.secondmate-nudge-pending/alpha.pending" \
+  assert_grep 'owed=1' "$CF_HOME/state/.apprentice-nudge-pending/alpha.pending" \
     "an item the failed push already applied changed the home, so the re-read must stay owed"
   pass "a push that fails after applying an item keeps the mate's re-read owed"
 }
@@ -703,14 +703,14 @@ run_nudge_convergence() {
 
 assert_owed_reread_survives_unchanged_retry() {  # <script> <why>
   local script=$1 why=$2 marker out
-  marker="$CF_HOME/state/.secondmate-nudge-pending/sm.pending"
+  marker="$CF_HOME/state/.apprentice-nudge-pending/sm.pending"
   assert_grep 'owed=1' "$marker" "$why"
   out=$(run_nudge_convergence "$script")
   if [ "$script" = fm-config-push.sh ]; then
     assert_contains "$out" 'config-reread:' "unchanged retry must deliver the owed reread: $out"
   else
     case "$out" in
-      *NUDGE_SECONDMATES*) ;;
+      *NUDGE_APPRENTICES*) ;;
       *'BOOTSTRAP_INFO: nudged remote fm-sm'*) ;;
       *) fail "unchanged retry must attempt the owed reread: $out" ;;
     esac
@@ -766,9 +766,9 @@ test_kill_during_remote_call_keeps_the_reread_owed() {
   local script pid marker waited started pg own_pg
   for script in fm-bootstrap.sh fm-config-push.sh; do
     convergence_fixture "$TMP_ROOT/kill-$script" sm:host-sm
-    marker="$CF_HOME/state/.secondmate-nudge-pending/sm.pending"
+    marker="$CF_HOME/state/.apprentice-nudge-pending/sm.pending"
     if [ "$script" = fm-bootstrap.sh ]; then
-      started='fm-remote-secondmate-control.sh sync'
+      started='fm-remote-apprentice-control.sh sync'
       cat > "$CF_FAKEBIN/mktemp" <<SH
 #!/usr/bin/env bash
 case "\$*" in *fm-bootstrap-par.XXXXXX*) exit 1 ;; esac

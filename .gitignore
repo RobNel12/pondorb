@@ -4,8 +4,8 @@ data/
 scratchpad*
 .no-mistakes/
 .lavish/
-.fm-secondmate-home
-.fm-secondmate-parent
+.fm-apprentice-home
+.fm-apprentice-parent
 .DS_Store
 __pycache__/
 *.pyc

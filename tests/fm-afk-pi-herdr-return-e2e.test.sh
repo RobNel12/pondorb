@@ -11,7 +11,7 @@
 #   - a real Pi draft is never touched by away mode (nothing injects on Pi);
 #   - an unmarked return request is recognized as the return, opens the
 #     catch-up gate on the live blocker, renders the brief, and still lets
-#     Bearings report that catch-up posture as content;
+#     Scry report that catch-up posture as content;
 #   - remediation/resolution clears the gate, and re-entry is idempotent.
 # The 2026-07-14 two-owner incident's daemon-injection assertions retired with
 # the daemon on Pi; the daemon transport keeps its coverage in
@@ -60,14 +60,14 @@ trap cleanup EXIT
 "$LAB_HELPER" provision "$SESSION"
 
 mkdir -p "$HOME_DIR"/{state,data,config,projects} "$PROJECT" "$PI_DIR" "$FAKEBIN"
-printf '# Synthetic isolated Firstmate primary\n' > "$PROJECT/AGENTS.md"
+printf '# Synthetic isolated Pondorb primary\n' > "$PROJECT/AGENTS.md"
 
 # A task-local extension grants session-only trust, captures exact submitted
 # input bytes through Pi's `input` hook and marks them handled, so no provider,
 # model, or credential is ever involved (the lab agent dir has none), and it
 # aborts as a backstop should a turn ever start. No production supervision
 # extension is loaded in this synthetic primary, so nothing except the test can
-# mutate fleet state.
+# mutate tower state.
 CAPTURE_EXT="$TMP_ROOT/capture-extension.ts"
 cat > "$CAPTURE_EXT" <<'EOF'
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -192,12 +192,12 @@ sleep 2
 pass "real Pi primary: the away posture is recorded with no daemon launched"
 
 # A real draft in Pi and a live blocker from the child: with no daemon on Pi,
-# nothing is typed into the captain's pane and the draft survives untouched.
+# nothing is typed into the wizard's pane and the draft survives untouched.
 "$LAB_HELPER" run "$SESSION" pane send-text "$PRIMARY_PANE" 'privacy safe human draft' >/dev/null
 sleep 0.5
 composer=$(PATH="$FAKEBIN:$ORIGINAL_PATH" HERDR_SESSION="$SESSION" fm_backend_composer_state herdr "$PRIMARY_TARGET")
 [ "$composer" = pending ] || fail "real Pi draft did not classify pending (got $composer)"
-CHILD_CMD=$(printf "printf 'blocked [key=synthetic-dependency]: firstmate can refresh the synthetic token\\n' >> %q; exec sleep 120" "$STATE/repair-task.status")
+CHILD_CMD=$(printf "printf 'blocked [key=synthetic-dependency]: pondorb can refresh the synthetic token\\n' >> %q; exec sleep 120" "$STATE/repair-task.status")
 "$LAB_HELPER" run "$SESSION" pane run "$CHILD_PANE" "$CHILD_CMD" >/dev/null
 for _ in $(seq 1 40); do grep -q 'synthetic-dependency' "$STATE/repair-task.status" 2>/dev/null && break; sleep 0.1; done
 assert_blocker_open 'after the child declared it'
@@ -206,10 +206,10 @@ sleep 3
 plain=$("$LAB_HELPER" run "$SESSION" pane read "$PRIMARY_PANE" --source recent --lines 200)
 printf '%s' "$plain" | grep -F 'privacy safe human draft' >/dev/null || fail "the pending Pi draft was modified or submitted"
 [ ! -e "$STATE/.subsuper-inject-wedged" ] || fail "a daemon wedge marker appeared with no daemon on Pi"
-pass "real Pi/Herdr: nothing injects into the captain pane under the away posture"
+pass "real Pi/Herdr: nothing injects into the wizard pane under the away posture"
 
-# Clear, never submit, the synthetic human draft; then the captain returns with
-# an ordinary unmarked Bearings request, captured byte-exact.
+# Clear, never submit, the synthetic human draft; then the wizard returns with
+# an ordinary unmarked Scry request, captured byte-exact.
 "$LAB_HELPER" run "$SESSION" pane send-keys "$PRIMARY_PANE" ctrl+c >/dev/null
 wait_for_idle || fail "real Pi did not return idle after clearing the draft"
 for _ in $(seq 1 80); do
@@ -221,13 +221,13 @@ done
 # Type once, then submit with Enter retried until Pi starts the turn, the same
 # Enter-only retry the production submit primitive uses (a lone Enter on a
 # freshly typed Pi composer can be swallowed while the composer settles).
-"$LAB_HELPER" run "$SESSION" pane send-text "$PRIMARY_PANE" 'Synthetic Bearings request' >/dev/null
+"$LAB_HELPER" run "$SESSION" pane send-text "$PRIMARY_PANE" 'Synthetic Scry request' >/dev/null
 sleep 0.5
 RETURN_SEEN=0
 for _ in $(seq 1 6); do
   "$LAB_HELPER" run "$SESSION" pane send-keys "$PRIMARY_PANE" enter >/dev/null
   for _ in $(seq 1 40); do
-    if [ -s "$CAPTURE" ] && jq -s -e 'any(.[]; .prompt == "Synthetic Bearings request")' "$CAPTURE" >/dev/null 2>&1; then
+    if [ -s "$CAPTURE" ] && jq -s -e 'any(.[]; .prompt == "Synthetic Scry request")' "$CAPTURE" >/dev/null 2>&1; then
       RETURN_SEEN=1
       break
     fi
@@ -236,7 +236,7 @@ for _ in $(seq 1 6); do
   [ "$RETURN_SEEN" -eq 1 ] && break
 done
 [ "$RETURN_SEEN" -eq 1 ] || fail "real Pi did not receive the unmarked return request; agent=$("$LAB_HELPER" run "$SESSION" agent get "$PRIMARY_PANE" 2>/dev/null | jq -c '.result.agent // empty' 2>/dev/null); pane: $("$LAB_HELPER" run "$SESSION" pane read "$PRIMARY_PANE" --source recent --lines 40 2>/dev/null)"
-RETURN_PROMPT=$(jq -r 'select(.prompt == "Synthetic Bearings request") | .prompt' "$CAPTURE" | tail -1)
+RETURN_PROMPT=$(jq -r 'select(.prompt == "Synthetic Scry request") | .prompt' "$CAPTURE" | tail -1)
 should_exit_afk "$STATE" "$RETURN_PROMPT" || fail "unmarked Pi return request did not trigger the away exit contract"
 assert_blocker_open 'before return catch-up'
 [ -f "$STATE/repair-task.meta" ] || fail "live blocker metadata disappeared before return catch-up"
@@ -247,27 +247,27 @@ RETURN_OUT=$(PATH="$FAKEBIN:$ORIGINAL_PATH" HERDR_SESSION="$SESSION" FM_ROOT_OVE
 RETURN_RC=$?
 set -e
 [ "$RETURN_RC" -eq 3 ] || fail "return catch-up did not gate the still-live blocker (rc=$RETURN_RC): $RETURN_OUT"
-assert_contains "$RETURN_OUT" 'firstmate-actionable blocker: repair-task [key=synthetic-dependency]' "return gate did not assign remediation"
+assert_contains "$RETURN_OUT" 'pondorb-actionable blocker: repair-task [key=synthetic-dependency]' "return gate did not assign remediation"
 assert_contains "$RETURN_OUT" '=== Return brief (away ' "the return did not render the brief"
 assert_contains "$RETURN_OUT" 'Supervisor health:' "the brief did not lead with supervisor health"
 [ ! -f "$STATE/.afk-contract" ] || fail "the return did not archive the away-posture record"
-BEARINGS_OUT=$(PATH="$FAKEBIN:$ORIGINAL_PATH" HERDR_SESSION="$SESSION" FM_ROOT_OVERRIDE="$PROJECT" FM_HOME="$HOME_DIR" FM_STATE_OVERRIDE="$STATE" \
-  "$ROOT/bin/fm-bearings-snapshot.sh" --json 2>&1) \
-  || fail "Bearings refused behind the return gate instead of reporting it: $BEARINGS_OUT"
-printf '%s' "$BEARINGS_OUT" | jq -e '
+SCRY_OUT=$(PATH="$FAKEBIN:$ORIGINAL_PATH" HERDR_SESSION="$SESSION" FM_ROOT_OVERRIDE="$PROJECT" FM_HOME="$HOME_DIR" FM_STATE_OVERRIDE="$STATE" \
+  "$ROOT/bin/fm-scry-snapshot.sh" --json 2>&1) \
+  || fail "Scry refused behind the return gate instead of reporting it: $SCRY_OUT"
+printf '%s' "$SCRY_OUT" | jq -e '
   (.in_flight | any(.id == "repair-task"))
   and (.gates | any(.id == "(return-catchup)" and .reason == "away-return catch-up"))
   and ([.decisions_open[].id] | index("(return-catchup)") | not)' >/dev/null \
-  || fail "Bearings did not surface the catch-up posture as content: $BEARINGS_OUT"
-pass "real unmarked Pi return renders the brief, opens catch-up, and reports that posture through Bearings while the blocker stays Firstmate's to remediate"
+  || fail "Scry did not surface the catch-up posture as content: $SCRY_OUT"
+pass "real unmarked Pi return renders the brief, opens catch-up, and reports that posture through Scry while the blocker stays Pondorb's to remediate"
 
 printf 'resolved [key=synthetic-dependency]: refreshed the synthetic token and resumed the task\n' >> "$STATE/repair-task.status"
 PATH="$FAKEBIN:$ORIGINAL_PATH" HERDR_SESSION="$SESSION" FM_ROOT_OVERRIDE="$PROJECT" FM_HOME="$HOME_DIR" FM_STATE_OVERRIDE="$STATE" \
   "$ROOT/bin/fm-afk-return.sh" check >/dev/null || fail "remediated blocker did not clear return catch-up"
 PATH="$FAKEBIN:$ORIGINAL_PATH" HERDR_SESSION="$SESSION" FM_ROOT_OVERRIDE="$PROJECT" FM_HOME="$HOME_DIR" FM_STATE_OVERRIDE="$STATE" \
-  "$ROOT/bin/fm-bearings-snapshot.sh" --json \
+  "$ROOT/bin/fm-scry-snapshot.sh" --json \
   | jq -e '[.gates[].id] | index("(return-catchup)") | not' >/dev/null \
-  || fail "Bearings kept the catch-up posture row after the gate cleared"
+  || fail "Scry kept the catch-up posture row after the gate cleared"
 
 # A clean re-entry records a fresh posture, and an immediate return is
 # idempotently clear because the keyed blocker is resolved.
@@ -277,7 +277,7 @@ PATH="$FAKEBIN:$ORIGINAL_PATH" HERDR_SESSION="$SESSION" FM_ROOT_OVERRIDE="$PROJE
   PI_CODING_AGENT=true "$ROOT/bin/fm-afk-return.sh" begin >/dev/null \
   || fail "clean away re-entry/return was not idempotent"
 [ "$(find "$STATE/afk-contracts" -name '*.afk-contract' | wc -l | tr -d ' ')" -eq 2 ] || fail "each away window did not leave exactly one archived record"
-pass "resolved return catch-up allows Bearings and a clean idempotent away re-entry"
+pass "resolved return catch-up allows Scry and a clean idempotent away re-entry"
 
 printf 'evidence: herdr=%s pi=%s target=%s archived-records=2\n' \
   "$(herdr --version)" "$(pi --version)" "$PRIMARY_TARGET"

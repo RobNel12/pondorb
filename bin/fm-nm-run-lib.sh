@@ -2,14 +2,14 @@
 # Shared no-mistakes axi run attribution primitives.
 #
 # ONE owner for the no-mistakes run-attribution primitives used by
-# fm-crew-state.sh (read-only current-state reporting), fm-teardown.sh
+# fm-coven-state.sh (read-only current-state reporting), fm-teardown.sh
 # (pre-teardown run abort, see its "Fix 1" header comment), and fm-dod-lib.sh
-# (the custody check a Gerrit no-mistakes ready report must pass). Crew-state binds
+# (the custody check a Gerrit no-mistakes ready report must pass). Coven-state binds
 # an EXECUTING run (pending, running, fixing or ci) on the task's branch
 # regardless of head (fm_nm_run_is_executing); every other run still needs
 # strict branch-and-head identity. Both callers then recognize a provable
 # pipeline-owned continuation through fm_nm_runs_status_for_worktree below:
-# crew-state for an ACTIVE run - parked, or executing with the daemon answered
+# coven-state for an ACTIVE run - parked, or executing with the daemon answered
 # down - so a fix round never reads as an older
 # failed run, and teardown for a run PARKED at a gate, so cleanup concludes it
 # instead of orphaning it. Getting this wrong in either
@@ -39,7 +39,7 @@ fm_nm_bounded() {  # <dir> <timeout_secs> <command> <args...>
 # Opt-in no-mistakes home resolver for sites that run one no-mistakes daemon
 # per isolated workspace, each against its own NM_HOME. The home cannot be
 # derived from the worktree's `no-mistakes` remote, because every workspace of
-# a project shares one gate URL, so the site provides a resolver and Firstmate
+# a project shares one gate URL, so the site provides a resolver and Pondorb
 # only calls it. The resolver is the executable whose absolute path is the
 # first line of this home's config/nm-home-resolver; it is called with the
 # worktree path as its only argument, bounded by 5 seconds, and its stdout,
@@ -235,7 +235,7 @@ fm_nm_run_is_newer_than() {  # <branch> <candidate-id> <reported-id> <candidate-
 # release emits: it is the `working_path` the CLI itself resolved for the
 # queried worktree. That is NOT the task worktree path in general - a linked
 # git worktree resolves to its main clone's registered path (observed
-# 2026-09-22 on v1.79.0: every task copy of a firstmate home reports
+# 2026-09-22 on v1.79.0: every task copy of a pondorb home reports
 # `repo: <home clone>`, and looking the repo up by the task worktree path
 # matched no row, so every capped read reported the inventory unreadable).
 # The recorded spelling is matched exactly, so an overview without exactly one
@@ -461,10 +461,10 @@ fm_nm_run_is_pipeline_owned_active() {  # <toon-output>
 
 # The gate evidence in an `axi status` TOON, as ONE set of patterns. Both
 # readers must agree exactly: fm_nm_run_is_parked below decides whether a run
-# keeps the strict head rule, and fm-crew-state.sh's nm_gate_step_row /
+# keeps the strict head rule, and fm-coven-state.sh's nm_gate_step_row /
 # nm_gate_status / nm_has_gate render the `parked at <gate>` detail from the
 # same evidence. If a new parked marker is added to one reader only, an
-# unverified run's gate detail reaches the crew report.
+# unverified run's gate detail reaches the coven report.
 FM_NM_GATE_LINE_RE='^[[:space:]]*gate:[[:space:]]*'
 FM_NM_AWAITING_AGENT_RE='^[[:space:]]*awaiting_agent:'
 FM_NM_GATE_SCALAR_RE='^[[:space:]]*(status|state):[[:space:]]*"?(awaiting_approval|fix_review)"?[[:space:]]*$'
@@ -481,17 +481,17 @@ fm_nm_run_is_parked() {  # <toon-output>
 
 # 0 if the run in captured `axi status` TOON $1 is EXECUTING: in flight and
 # actively working (pending, running, fixing, or ci), not parked at a gate.
-# Read-only current-state reporting (fm-crew-state.sh) treats an executing run
+# Read-only current-state reporting (fm-coven-state.sh) treats an executing run
 # on the task's own branch as authoritative REGARDLESS of head: the pipeline
 # rebases the branch and commits fix rounds in its own checkout, so a live run's
 # head routinely differs from the task worktree's local head, and falling back
-# to an older run that matches the local head reads a working crew as failed.
+# to an older run that matches the local head reads a working coven as failed.
 # A run parked at a gate keeps the strict head rule, and no destructive caller
 # uses this predicate: teardown stays on fm_nm_head_matches_worktree and the
 # ledger rule below.
 # This predicate reads the RECORD only; it cannot tell a live run from one whose
 # daemon died still saying `running`. The head-free route through it is the
-# caller's to license, and fm-crew-state.sh pairs it with an explicit
+# caller's to license, and fm-coven-state.sh pairs it with an explicit
 # daemon-down probe for exactly that reason.
 # All four accepted words reach here on BOTH surfaces. The overview table
 # fm_nm_select_run validates carries a narrower column

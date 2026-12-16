@@ -6,22 +6,22 @@ const operationalInputScript =
   process.env.FM_OPERATIONAL_INPUT_SCRIPT ||
   resolve(dirname(fileURLToPath(import.meta.url)), "../../../bin/fm-operational-input.sh");
 
-export const FIRSTMATE_CURRENT_OPERATIONAL_KINDS = [
+export const PONDORB_CURRENT_OPERATIONAL_KINDS = [
   "session-start",
   "watcher",
   "turn-end-guard",
   "away-supervisor",
-  "from-firstmate",
+  "from-pondorb",
   "launch-brief",
   "branch-outcome",
 ] as const;
 
-export type FirstmateCurrentOperationalKind =
-  (typeof FIRSTMATE_CURRENT_OPERATIONAL_KINDS)[number];
+export type PondorbCurrentOperationalKind =
+  (typeof PONDORB_CURRENT_OPERATIONAL_KINDS)[number];
 
 type OperationalInputCommand = "encode" | "classify" | "kind";
 
-export function firstmateShellInvocation(
+export function pondorbShellInvocation(
   script: string,
   args: readonly string[],
 ): { command: string; args: string[] } {
@@ -35,7 +35,7 @@ export function firstmateShellInvocation(
 // below so the two can never drift.
 function operationalInputArgs(
   command: OperationalInputCommand,
-  kind?: FirstmateCurrentOperationalKind,
+  kind?: PondorbCurrentOperationalKind,
 ): string[] {
   return command === "encode" ? [command, kind ?? ""] : [command];
 }
@@ -52,9 +52,9 @@ function operationalInputAnswer(
 function runOperationalInputCommand(
   command: OperationalInputCommand,
   content: string,
-  kind?: FirstmateCurrentOperationalKind,
+  kind?: PondorbCurrentOperationalKind,
 ): string | undefined {
-  const invocation = firstmateShellInvocation(
+  const invocation = pondorbShellInvocation(
     operationalInputScript,
     operationalInputArgs(command, kind),
   );
@@ -70,12 +70,12 @@ function runOperationalInputCommand(
   }
 }
 
-function encodeFailure(kind: FirstmateCurrentOperationalKind): Error {
-  return new Error(`could not encode Firstmate operational input kind ${kind}`);
+function encodeFailure(kind: PondorbCurrentOperationalKind): Error {
+  return new Error(`could not encode Pondorb operational input kind ${kind}`);
 }
 
-export function encodeFirstmateOperationalInput(
-  kind: FirstmateCurrentOperationalKind,
+export function encodePondorbOperationalInput(
+  kind: PondorbCurrentOperationalKind,
   content: string,
 ): string {
   const encoded = runOperationalInputCommand("encode", content, kind);
@@ -83,7 +83,7 @@ export function encodeFirstmateOperationalInput(
   return encoded;
 }
 
-// The supervision branch encodes on Pi's render thread while a captain
+// The supervision branch encodes on Pi's render thread while a wizard
 // outcome is being delivered, so that one caller must await the child rather
 // than stop the TUI for it. It supplies the wait; everything that makes this
 // an encode - the script, its argument shape, and how its exit status and
@@ -97,12 +97,12 @@ export type OperationalInputRunner = (
   options: { input: string },
 ) => Promise<{ status: number | null; stdout: string }>;
 
-export async function encodeFirstmateOperationalInputWith(
+export async function encodePondorbOperationalInputWith(
   run: OperationalInputRunner,
-  kind: FirstmateCurrentOperationalKind,
+  kind: PondorbCurrentOperationalKind,
   content: string,
 ): Promise<string> {
-  const invocation = firstmateShellInvocation(
+  const invocation = pondorbShellInvocation(
     operationalInputScript,
     operationalInputArgs("encode", kind),
   );
@@ -112,11 +112,11 @@ export async function encodeFirstmateOperationalInputWith(
   return encoded;
 }
 
-export function classifyFirstmateOperationalText(content: string): string | undefined {
+export function classifyPondorbOperationalText(content: string): string | undefined {
   return runOperationalInputCommand("classify", content);
 }
 
-export function classifyFirstmateCurrentOperationalText(
+export function classifyPondorbCurrentOperationalText(
   content: string,
 ): string | undefined {
   return runOperationalInputCommand("kind", content);
@@ -124,16 +124,16 @@ export function classifyFirstmateCurrentOperationalText(
 
 // The only legacy operational shape Calm presentation hides on top of the current
 // typed kinds. The broader `classify` legacy set stays out: its bare forms are text a
-// captain can type, so hiding them would hide real input.
+// wizard can type, so hiding them would hide real input.
 const LEGACY_CALM_OPERATIONAL_PREFIX = "\u2063Supervisor escalate (";
 
 // Single owner of "may Calm presentation hide this exact input?", shared by the
 // transcript-row and queued-row adapters so the two can never disagree about a message.
 // Text without the U+2063 marker answers here without spawning the classifier.
-export function isFirstmateOperationalPresentationText(text: string): boolean {
+export function isPondorbOperationalPresentationText(text: string): boolean {
   if (!text.includes("\u2063")) return false;
   return (
-    classifyFirstmateCurrentOperationalText(text) !== undefined ||
+    classifyPondorbCurrentOperationalText(text) !== undefined ||
     text.startsWith(LEGACY_CALM_OPERATIONAL_PREFIX)
   );
 }

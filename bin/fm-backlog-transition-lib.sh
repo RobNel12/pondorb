@@ -14,14 +14,14 @@
 #   bin/fm-spawn.sh      meta published => `tasks-axi start`
 #   bin/fm-teardown.sh   meta removed => `tasks-axi done`, or `tasks-axi reopen`
 #                        with the deliverable recorded when the row is still an
-#                        open captain call (bin/fm-captain-hold.sh `open`), so
-#                        cleanup never retires the captain's own question
+#                        open wizard call (bin/fm-wizard-hold.sh `open`), so
+#                        cleanup never retires the wizard's own question
 #   bin/fm-bootstrap.sh  replays whatever a crash left behind, THIS HOME ONLY.
-# bin/fm-fleet-snapshot.sh's classifier and bin/fm-secondmate-reconcile.sh's
+# bin/fm-tower-snapshot.sh's classifier and bin/fm-apprentice-reconcile.sh's
 # cross-home nudge stay defense in depth, not the primary mechanism.
 #
 # SCOPE. fm_backlog_transition_applies is the single gate. It excludes
-# secondmates (persistent agents are never backlog items, AGENTS.md section 10),
+# apprentices (persistent agents are never backlog items, AGENTS.md section 10),
 # homes whose configured backlog backend is manual and markdown homes that keep
 # no backlog file. Those return-1 exemptions are never errors; an
 # unresolvable configured data directory, a backend resolution error, or
@@ -50,9 +50,9 @@
 # without moving the close date, so replay is idempotent. Spawn needs no marker:
 # it publishes the meta first, so a crash
 # leaves the meta itself as the evidence that the row is owed a start.
-# A captain-held row uses the same record with a `mode=retain` line: replay then
+# A wizard-held row uses the same record with a `mode=retain` line: replay then
 # records the deliverable and reopens the row instead of closing it, and never
-# closes a row that reads as an open captain call. An answer that closes the row
+# closes a row that reads as an open wizard call. An answer that closes the row
 # first applies any supported retained artifact from the validated record, then
 # replay simply retires the record.
 
@@ -287,8 +287,8 @@ fm_backlog_tasks_axi_addressing() {  # <data-dir>
 fm_backlog_transition_applies() {  # <config-dir> <data-dir> <kind>
   local config=$1 data authorized_data=$2 kind=$3 file root backend authorized_root
   FM_BACKLOG_TRANSITION_SKIP=
-  if [ "$kind" = secondmate ]; then
-    FM_BACKLOG_TRANSITION_SKIP="secondmates are not backlog items"
+  if [ "$kind" = apprentice ]; then
+    FM_BACKLOG_TRANSITION_SKIP="apprentices are not backlog items"
     return 1
   fi
   if fm_backlog_backend_manual "$config"; then
@@ -356,11 +356,11 @@ fm_tasks_axi() {
 # whole session start: bin/fm-bootstrap.sh's reconcile and close-replay sweeps
 # call this once per item, and one unbounded read consumes the entire
 # FM_SESSION_START_TIMEOUT and truncates the digest before the wake queue,
-# supervision instructions, fleet state and context sections ever print. The
+# supervision instructions, tower state and context sections ever print. The
 # bound turns that into a loud partial reconcile: the caller reports the item it
 # could not read and moves to the next one.
 #
-# A per-item bound alone is not enough on a home carrying a large fleet, because
+# A per-item bound alone is not enough on a home carrying a large tower, because
 # N wedged items still cost N bounds and the digest is truncated anyway. So the
 # first bound hit latches FM_BACKLOG_ROW_SHOW_WEDGED and every later read in the
 # same sweep returns immediately, still naming its own item so nothing is
@@ -554,13 +554,13 @@ fm_backlog_row_artifact_supported() {
   esac
 }
 
-# Keep a captain-held row open across the removal of the work record that
+# Keep a wizard-held row open across the removal of the work record that
 # discovered it: record the finished work's deliverable as one line at the end
 # of the task body (a line already present is left alone), preserve supported
 # artifacts on the row, and return it to Queued, the conventional post-cleanup
-# shape for an open captain call.
-# bin/fm-fleet-snapshot.sh classifies that retained hold from its structured
-# fields; only bin/fm-captain-hold.sh answer resolves the call.
+# shape for an open wizard call.
+# bin/fm-tower-snapshot.sh classifies that retained hold from its structured
+# fields; only bin/fm-wizard-hold.sh answer resolves the call.
 fm_backlog_retain() {  # <data-dir> <id> [flag...]
   local data authorized_data=$1 id=$2 out command_status previous_arg=''
   local arg deliverable='' line body new_body tmp
@@ -855,7 +855,7 @@ fm_backlog_close_transition() {
   fm_backlog_record_remove "$marker" "pending-close record" "$state"
 }
 
-# The captain-held twin of the close transition: same record, same ordering,
+# The wizard-held twin of the close transition: same record, same ordering,
 # `reopen` with the deliverable recorded instead of `done`.
 fm_backlog_retain_transition() {
   local meta=$1 marker=$2 data=$3 id=$4 state=$5
@@ -1058,7 +1058,7 @@ fm_backlog_close_marker_validate() {  # <marker-path> <authorized-data-dir> <exp
   FM_BACKLOG_CLOSE_VALIDATED_ARGS=("${args[@]+"${args[@]}"}")
 }
 
-# A leading `--retain` flag records the captain-held transition (`mode=retain`)
+# A leading `--retain` flag records the wizard-held transition (`mode=retain`)
 # instead of a close; the remaining flags are the same completion links either
 # transition records.
 fm_backlog_close_marker_stage() {  # <temporary-path> <id> <data-dir> <spawn-gen> <state-dir> <cleanup-incomplete: 0|1> [--retain] [flag...]
@@ -1197,7 +1197,7 @@ fm_backlog_close_marker_replay() {  # <state-dir> <marker-path> <authorized-data
   case "$row_state" in
     done\ *)
       if [ "$mode" = retain ]; then
-        # The captain's answer closed the row before this replay; the retained
+        # The wizard's answer closed the row before this replay; the retained
         # transition owes it nothing more than retiring the record.
         fm_backlog_close_marker_remove "$marker" "$state" || return 1
         FM_BACKLOG_CLOSE_REPLAY_RESULT=answered

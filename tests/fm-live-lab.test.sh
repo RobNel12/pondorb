@@ -94,23 +94,23 @@ make_lab() {
     echo "tmux_dir=$tmux_dir"
   } > "$root/.fm-live-lab"
 
-  lab_tmux "$root" new-session -d -s firstmate -n lab -c "$root" 'exec sleep 600'
+  lab_tmux "$root" new-session -d -s pondorb -n lab -c "$root" 'exec sleep 600'
   record_pid "$root" "$(lab_tmux "$root" display-message -p '#{pid}')"
-  lab_tmux "$root" new-window -d -t firstmate: -n main -c "$home" "printf 'LABREADY-$NONCE\n'; exec sleep 600"
-  lab_tmux "$root" new-window -d -t firstmate: -n "fm-$MATE_ID" -c "$root/mate" 'exec sleep 600'
-  lab_tmux "$root" new-window -d -t firstmate: -n "fm-$WORKER_ID" -c "$root" 'exec sleep 600'
-  fm_write_meta "$home/state/$MATE_ID.meta" "window=firstmate:fm-$MATE_ID" "tasktmp=/tmp/fm-$MATE_ID"
-  fm_write_meta "$home/state/$WORKER_ID.meta" "window=firstmate:fm-$WORKER_ID" "worktree=$home/projects/notes" "kind=secondmate" "tasktmp=/tmp/fm-$WORKER_ID"
+  lab_tmux "$root" new-window -d -t pondorb: -n main -c "$home" "printf 'LABREADY-$NONCE\n'; exec sleep 600"
+  lab_tmux "$root" new-window -d -t pondorb: -n "fm-$MATE_ID" -c "$root/mate" 'exec sleep 600'
+  lab_tmux "$root" new-window -d -t pondorb: -n "fm-$WORKER_ID" -c "$root" 'exec sleep 600'
+  fm_write_meta "$home/state/$MATE_ID.meta" "window=pondorb:fm-$MATE_ID" "tasktmp=/tmp/fm-$MATE_ID"
+  fm_write_meta "$home/state/$WORKER_ID.meta" "window=pondorb:fm-$WORKER_ID" "worktree=$home/projects/notes" "kind=apprentice" "tasktmp=/tmp/fm-$WORKER_ID"
   mkdir -p "$home/projects/notes"
   printf 'paused [at=1]: waiting on gate file %s to exist\n' "$home/data/$WORKER_ID/gate" > "$home/state/$WORKER_ID.status"
 
-  lock_pid=$(lab_tmux "$root" display-message -p -t firstmate:=main '#{pane_pid}')
+  lock_pid=$(lab_tmux "$root" display-message -p -t pondorb:=main '#{pane_pid}')
   printf '%s\n' "$lock_pid" > "$home/state/.lock"
-  printf '%s\n' "$(lab_tmux "$root" display-message -p -t "firstmate:=fm-$MATE_ID" '#{pane_pid}')" > "$root/mate/state/.lock"
+  printf '%s\n' "$(lab_tmux "$root" display-message -p -t "pondorb:=fm-$MATE_ID" '#{pane_pid}')" > "$root/mate/state/.lock"
   start_watcher "$home"
   printf 'host\t%s\tx\n' "$(start_sleeper)" > "$home/state/.supervision-host"
   printf '%s\n' \
-    '{"seq":1,"epoch":1,"key":"k","id":"a","tag":"captain","text":"probe"}' \
+    '{"seq":1,"epoch":1,"key":"k","id":"a","tag":"wizard","text":"probe"}' \
     '{"seq":2,"epoch":2,"key":"k","id":"b","tag":"main","text":"LABREADY"}' > "$home/state/.host-mirror.jsonl"
   write_pi_markers "$home" "$lock_pid"
   [ "$harness" = claude ] && node -e 'const fs=require("node:fs");const [s,h,r]=process.argv.slice(1);fs.writeFileSync(s,JSON.stringify({keep:1,projects:{[h]:{hasTrustDialogAccepted:true},[r+"/mate"]:{hasTrustDialogAccepted:true},"/elsewhere/project":{hasTrustDialogAccepted:true}}},null,2)+"\n")' \
@@ -183,7 +183,7 @@ printf '999999\n' > "$CH/state/.lock"
 run_check "$C"
 expect_code 1 "$CHECK_RC" "a dead session lock is not ready"
 assert_contains "$CHECK_OUT" "fail primary: the lab session lock names no live process" "primary names the dead lock"
-lab_tmux "$C" display-message -p -t firstmate:=main '#{pane_pid}' > "$CH/state/.lock"
+lab_tmux "$C" display-message -p -t pondorb:=main '#{pane_pid}' > "$CH/state/.lock"
 pass "primary fails when session start never took the lab lock"
 
 # primary: a lab home that is a linked worktree is not the genuine primary
@@ -192,14 +192,14 @@ WT_CASE="$TMP_ROOT/wtcase"
 fm_git_worktree "$WT_CASE/project" "$WT_CASE/wt" lab-wt
 cp "$C/.fm-live-lab" "$WT_CASE/.fm-live-lab"
 set_record "$WT_CASE" home "$WT_CASE/wt"
-lab_tmux "$C" new-window -d -t firstmate: -n wtmain -c "$WT_CASE/wt" 'exec sleep 600'
-lab_tmux "$C" kill-window -t firstmate:=main
-lab_tmux "$C" rename-window -t firstmate:=wtmain main
+lab_tmux "$C" new-window -d -t pondorb: -n wtmain -c "$WT_CASE/wt" 'exec sleep 600'
+lab_tmux "$C" kill-window -t pondorb:=main
+lab_tmux "$C" rename-window -t pondorb:=wtmain main
 run_check "$WT_CASE"
 assert_contains "$CHECK_OUT" "fail primary: the lab home is not a primary checkout" "primary refuses a linked-worktree home"
-lab_tmux "$C" kill-window -t firstmate:=main
-lab_tmux "$C" new-window -d -t firstmate: -n main -c "$CH" "printf 'LABREADY-$NONCE\n'; exec sleep 600"
-lab_tmux "$C" display-message -p -t firstmate:=main '#{pane_pid}' > "$CH/state/.lock"
+lab_tmux "$C" kill-window -t pondorb:=main
+lab_tmux "$C" new-window -d -t pondorb: -n main -c "$CH" "printf 'LABREADY-$NONCE\n'; exec sleep 600"
+lab_tmux "$C" display-message -p -t pondorb:=main '#{pane_pid}' > "$CH/state/.lock"
 pass "primary fails when the primary runs in a linked worktree instead of the lab's primary checkout"
 
 # probe: the nonce reply proves the model is accepted and a turn completed.
@@ -221,7 +221,7 @@ pass "trust fails when the lab home has no registered Claude trust"
 cp "$CH/state/.host-mirror.jsonl" "$TMP_ROOT/mirror.keep"
 head -n 1 "$TMP_ROOT/mirror.keep" > "$CH/state/.host-mirror.jsonl"
 run_check "$C"
-assert_contains "$CHECK_OUT" "fail mirror: the dialog mirror has no captain and main entry yet (captain=1 main=0)" "mirror needs a main entry"
+assert_contains "$CHECK_OUT" "fail mirror: the dialog mirror has no wizard and main entry yet (wizard=1 main=0)" "mirror needs a main entry"
 rm -f "$CH/state/.host-mirror.jsonl"
 run_check "$C"
 assert_contains "$CHECK_OUT" "fail mirror: fm-host-mirror.sh check exited 1" "mirror fails without a mirror file"
@@ -254,14 +254,14 @@ pass "watcher fails on a stale beacon"
 
 # mate: its own window, targeted exactly. A missing window must not resolve to
 # another one (tmux falls back to the current window for an unknown name).
-lab_tmux "$C" kill-window -t "firstmate:=fm-$MATE_ID"
+lab_tmux "$C" kill-window -t "pondorb:=fm-$MATE_ID"
 run_check "$C"
 assert_contains "$CHECK_OUT" "fail mate: the $MATE_ID window is not running" "mate names its missing window"
-lab_tmux "$C" new-window -d -t firstmate: -n "fm-$MATE_ID" -c "$C/mate" 'exec sleep 600'
+lab_tmux "$C" new-window -d -t pondorb: -n "fm-$MATE_ID" -c "$C/mate" 'exec sleep 600'
 rm -f "$C/mate/state/.lock"
 run_check "$C"
 assert_contains "$CHECK_OUT" "fail mate: the mate holds no session lock yet" "mate needs its own session lock"
-lab_tmux "$C" display-message -p -t "firstmate:=fm-$MATE_ID" '#{pane_pid}' > "$C/mate/state/.lock"
+lab_tmux "$C" display-message -p -t "pondorb:=fm-$MATE_ID" '#{pane_pid}' > "$C/mate/state/.lock"
 pass "mate fails when its window is gone or it never reached its charter"
 
 # Opt-out readiness must observe the mate's inherited material and its real
@@ -302,7 +302,7 @@ assert_contains "$CHECK_OUT" "fail worker: the worker is not currently parked" "
 printf 'paused [at=3]: waiting on gate file %s to exist\n' "$GATE" >> "$CH/state/$WORKER_ID.status"
 run_check "$C"
 assert_contains "$CHECK_OUT" "ok worker: $WORKER_ID parked on $GATE" "current pause passes readiness"
-pass "worker readiness follows current crew state and the recorded accessible gate"
+pass "worker readiness follows current coven state and the recorded accessible gate"
 
 # treehouse: a worker pool must land inside the lab, never in ~/.treehouse.
 mkdir "$HOME/.treehouse/notes-leaked"
@@ -345,7 +345,7 @@ pass "down refuses anything up did not build"
 
 C_HASH=$(printf '%s' "$CH" | shasum -a 256 | awk '{print $1}')
 OTHER_ID="labt$$-other"
-fm_write_meta "$CH/state/$OTHER_ID.meta" "window=firstmate:fm-$OTHER_ID" "tasktmp=/tmp/fm-$OTHER_ID"
+fm_write_meta "$CH/state/$OTHER_ID.meta" "window=pondorb:fm-$OTHER_ID" "tasktmp=/tmp/fm-$OTHER_ID"
 mkdir -p "/tmp/fm-$WORKER_ID/gotmp" "/tmp/fm-$MATE_ID" "/tmp/fm-$WORKER_ID+$C_HASH" "/tmp/fm-$OTHER_ID+$C_HASH" "/tmp/fm-$OTHER_ID"
 # An outsider opening a lab path is not owned by the lab.
 printf 'sleep 600\n' > "$C/stray.sh"
@@ -638,7 +638,7 @@ cp -R "$UPSRC" "$WORKSRC"
 cat > "$WORKSRC/bin/fm-brief.sh" <<'SH'
 #!/usr/bin/env bash
 mkdir -p "$FM_HOME/data/$1"
-printf '{TASK}\n{FIRSTMATE_SPEC}\n' > "$FM_HOME/data/$1/brief.md"
+printf '{TASK}\n{PONDORB_SPEC}\n' > "$FM_HOME/data/$1/brief.md"
 SH
 cat > "$WORKSRC/bin/fm-tasks-axi.sh" <<'SH'
 #!/usr/bin/env bash
@@ -650,17 +650,17 @@ id=$1
 # The lab's explicit socket, never TMUX_TMPDIR alone, which falls back to the
 # user's default server when its directory is missing.
 lab_tmux() { tmux -S "${TMUX_TMPDIR:?}/tmux-$(id -u)/default" "$@"; }
-lab_tmux new-window -d -t firstmate: -n "fm-$id" -c "$FM_HOME" 'exec sleep 45 >/dev/null 2>&1' || exit 1
+lab_tmux new-window -d -t pondorb: -n "fm-$id" -c "$FM_HOME" 'exec sleep 45 >/dev/null 2>&1' || exit 1
 # A missing =name can silently resolve to the current window: verify the name.
 for (( n=0; n<30; n++ )); do
-  if lab_tmux list-windows -t firstmate -F '#{window_name}' | grep -Fxq "fm-$id"; then
-    pid=$(lab_tmux display-message -p -t "firstmate:=fm-$id" '#{pane_pid}')
+  if lab_tmux list-windows -t pondorb -F '#{window_name}' | grep -Fxq "fm-$id"; then
+    pid=$(lab_tmux display-message -p -t "pondorb:=fm-$id" '#{pane_pid}')
     [ -z "$pid" ] || break
   fi
   sleep 0.1
 done
 [ -n "${pid:-}" ] || exit 1
-printf 'window=firstmate:fm-%s\n' "$id" > "$FM_HOME/state/$id.meta"
+printf 'window=pondorb:fm-%s\n' "$id" > "$FM_HOME/state/$id.meta"
 printf 'working [at=1]: setting up\n' > "$FM_HOME/state/$id.status"
 SH
 chmod +x "$WORKSRC/bin/"{fm-brief,fm-tasks-axi,fm-spawn}.sh
@@ -689,7 +689,7 @@ pass "up launches primary after worker status without weakening final parked rea
 cat > "$WORKSRC/bin/fm-spawn.sh" <<'SH'
 #!/usr/bin/env bash
 id=$1
-printf 'window=firstmate:fm-%s\n' "$id" > "$FM_HOME/state/$id.meta"
+printf 'window=pondorb:fm-%s\n' "$id" > "$FM_HOME/state/$id.meta"
 printf 'working [at=1]: setting up\n' > "$FM_HOME/state/$id.status"
 SH
 git -C "$WORKSRC" add bin/fm-spawn.sh

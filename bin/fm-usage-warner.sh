@@ -8,7 +8,7 @@
 #   fm-usage-warner.sh --help
 #
 # A THRESHOLD WARNER, NOT A USAGE VIEWER. quota-axi is the one Claude-quota
-# reader this fleet depends on (bin/fm-quota-axi-lib.sh); this script never
+# reader this tower depends on (bin/fm-quota-axi-lib.sh); this script never
 # re-implements that read, and never renders a live percentage report. All it
 # adds is: run that existing read, and speak once when a configured window
 # reaches a configured percentage of itself consumed. docs/usage-warner.md
@@ -233,7 +233,7 @@ usage_warner_read() {
 # silent form. sound:off in config/usage-warner therefore needs no extra
 # argument here; the default delivery already omits the clause.
 usage_warner_notify() {  # <summary>
-  local summary=$1 script='display notification (item 1 of argv) with title "Firstmate: Claude usage"'
+  local summary=$1 script='display notification (item 1 of argv) with title "Pondorb: Claude usage"'
   command -v osascript >/dev/null 2>&1 || {
     printf 'fm-usage-warner: osascript not found; cannot post a notification\n' >&2
     return 1
@@ -436,7 +436,7 @@ shim_backup() {
 ARM_BACKUP=
 
 # An unregistered shim is not inert: the watcher rejects it on every cycle and
-# wakes firstmate about unauthenticated state checks. So a failed or
+# wakes pondorb about unauthenticated state checks. So a failed or
 # interrupted arm never leaves the home holding a shim without a matching trust
 # binding: an already-bound shim is put back, otherwise the shim goes.
 arm_rollback() {

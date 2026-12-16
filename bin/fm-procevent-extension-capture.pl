@@ -162,7 +162,7 @@ sub host_error_identity {
   my ($bytes) = @_;
   my $error = eval { decode_json($bytes) };
   return undef unless ref($error) eq 'HASH'
-    && ($error->{schema} // '') eq 'firstmate.process-event-extension-error.v1'
+    && ($error->{schema} // '') eq 'pondorb.process-event-extension-error.v1'
     && ($error->{extension_id} // '') eq $extension_id
     && ($error->{operation} // '') eq 'source.poll'
     && !ref($error->{code}) && ($error->{code} // '') =~ /\A[a-z0-9-]{1,64}\z/;

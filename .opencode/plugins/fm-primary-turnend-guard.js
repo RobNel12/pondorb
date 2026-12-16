@@ -1,10 +1,10 @@
 import { spawn } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
-import { encodeFirstmateOperationalInput } from "./lib/fm-operational-input.js";
+import { encodePondorbOperationalInput } from "./lib/fm-operational-input.js";
 import { contextDirectory, createTurnEndLatch, promptSession, setupEventSubscription } from "./lib/fm-opencode2.js";
 
-const COORDINATOR_KEY = "__firstmateOpenCodeWatchArm";
+const COORDINATOR_KEY = "__pondorbOpenCodeWatchArm";
 
 function runProcess(command, args, input = "") {
   return new Promise((resolve) => {
@@ -76,7 +76,7 @@ export const FmPrimaryTurnendGuard = async ({ client, directory, worktree }) => 
       if (result.code !== 2) return;
 
       try {
-        const text = await encodeFirstmateOperationalInput(
+        const text = await encodePondorbOperationalInput(
           root,
           "turn-end-guard",
           "TURN WOULD END BLIND - supervision is off. " +
@@ -116,7 +116,7 @@ function installTurnendGuard(ctx) {
     if (result.code !== 2) return;
 
     try {
-      const text = await encodeFirstmateOperationalInput(
+      const text = await encodePondorbOperationalInput(
         root,
         "turn-end-guard",
         "TURN WOULD END BLIND - supervision is off. " +

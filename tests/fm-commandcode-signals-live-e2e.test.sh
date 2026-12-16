@@ -3,7 +3,7 @@
 # FM_COMMANDCODE_MODEL chooses the model (default deepseek/deepseek-v4.1-flash).
 # Runs the real fm-spawn launch command in a private tmux server; only worktree
 # allocation and initial endpoint delivery use fixtures. All later steering,
-# interrupt, exit, and relaunch operations use the real Firstmate control plane.
+# interrupt, exit, and relaunch operations use the real Pondorb control plane.
 # The isolated home carries a user SessionStart hook, which must keep running
 # beside the per-process busy mod, and the worker's own commit must carry no
 # Command Code attribution.
@@ -72,8 +72,8 @@ printf '#!/bin/sh\nexec "%s" -S "%s" "$@"\n' "$REAL_TMUX" "$SOCKET" > "$LAB/bin/
 chmod +x "$LAB/bin/tmux"
 export PATH="$LAB/bin:$PATH" FM_HOME="$H"
 unset FM_ROOT_OVERRIDE FM_STATE_OVERRIDE FM_DATA_OVERRIDE FM_CONFIG_OVERRIDE FM_PROJECTS_OVERRIDE
-TARGET="firstmate:fm-$ID"
-"$REAL_TMUX" -S "$SOCKET" new-session -d -s firstmate -n "fm-$ID" -x 120 -y 40 -c "$WT" \
+TARGET="pondorb:fm-$ID"
+"$REAL_TMUX" -S "$SOCKET" new-session -d -s pondorb -n "fm-$ID" -x 120 -y 40 -c "$WT" \
   "HOME='$H/user-home' /bin/sh '$LAB/launch.sh'; HOME='$H/user-home' exec /bin/bash --noprofile --norc" || fail 'could not start pane'
 capture() { "$REAL_TMUX" -S "$SOCKET" capture-pane -p -e -t "$TARGET"; }
 screen_text() { "$REAL_TMUX" -S "$SOCKET" capture-pane -p -t "$TARGET"; }

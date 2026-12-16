@@ -96,10 +96,10 @@ record_pi_state() {  # <state-dir> <id> <busy|idle>
 # poll reports a death. The busy route writes neither the stale suppressor nor
 # the escalation counter, on either watcher, by both files' own design.
 BUSY_ENV=(FM_FAKE_TMUX_CURRENT_COMMAND=grok FM_BUSY_TURN_MAX_SECS=1)
-IDLE_CREW='state: idle · source: none'
+IDLE_COVEN='state: idle · source: none'
 
-parity_run() {  # <dir> <watch> <label> <crew-state> <cap-assignment> [extra-env...]
-  local dir=$1 watch=$2 label=$3 crew=$4 cap_assignment=$5
+parity_run() {  # <dir> <watch> <label> <coven-state> <cap-assignment> [extra-env...]
+  local dir=$1 watch=$2 label=$3 coven=$4 cap_assignment=$5
   shift 5
   local out pid
   local -a cap_args=()
@@ -114,8 +114,8 @@ parity_run() {  # <dir> <watch> <label> <crew-state> <cap-assignment> [extra-env
   # comparison stays like-for-like.
   env \
     FM_FAKE_TMUX_WINDOW="$PARITY_WINDOW" FM_FAKE_TMUX_CAPTURE="$dir/pane.txt" \
-    FM_STATE_OVERRIDE="$dir/state" FM_CREW_STATE_BIN="$dir/fakebin/fm-crew-state.sh" \
-    FM_FAKE_CREW_STATE="$crew" FM_WATCH_HANDLING_SUCCESSOR=1 \
+    FM_STATE_OVERRIDE="$dir/state" FM_COVEN_STATE_BIN="$dir/fakebin/fm-coven-state.sh" \
+    FM_FAKE_COVEN_STATE="$coven" FM_WATCH_HANDLING_SUCCESSOR=1 \
     FM_POLL=1 FM_SIGNAL_GRACE=1 FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 \
     FM_STALE_ESCALATE_SECS=240 \
     PATH="$dir/fakebin:$PATH" "${cap_args[@]}" "$@" \
@@ -174,8 +174,8 @@ run_scenario() {  # <watch> <tag> [cap-env] [rounds]: drive the stuck-pane scena
   printf '1\n' > "$state/.count-$PARITY_KEY"
 
   # The busy-pane ladder climbs to 2 on the unchanged frame.
-  parity_run "$dir" "$watch" busy-rung1 "$IDLE_CREW" "$cap_env" "${BUSY_ENV[@]}"
-  parity_run "$dir" "$watch" busy-rung2 "$IDLE_CREW" "$cap_env" "${BUSY_ENV[@]}"
+  parity_run "$dir" "$watch" busy-rung1 "$IDLE_COVEN" "$cap_env" "${BUSY_ENV[@]}"
+  parity_run "$dir" "$watch" busy-rung2 "$IDLE_COVEN" "$cap_env" "${BUSY_ENV[@]}"
   # A short scenario stops here: the two rungs are all the caller needs.
   if [ -n "$rounds" ] && [ "$rounds" -le 2 ]; then
     record_state "$dir"
@@ -189,12 +189,12 @@ run_scenario() {  # <watch> <tag> [cap-env] [rounds]: drive the stuck-pane scena
   # counter at 2; a watcher that resets it here restarts. The surface wakes
   # without an escalation count.
   record_pi_state "$state" wedge-cap-parity idle
-  parity_run "$dir" "$watch" first-sight-surface "$IDLE_CREW" "$cap_env"
+  parity_run "$dir" "$watch" first-sight-surface "$IDLE_COVEN" "$cap_env"
 
   # The re-wedge: THE discriminator. Upstream and this branch show escalation 3
   # with demand-deep-inspection; a counter-resetting watcher shows 1 without it.
-  parity_run "$dir" "$watch" rung3-after-surface "$IDLE_CREW" "$cap_env"
-  parity_run "$dir" "$watch" rung4 "$IDLE_CREW" "$cap_env"
+  parity_run "$dir" "$watch" rung3-after-surface "$IDLE_COVEN" "$cap_env"
+  parity_run "$dir" "$watch" rung4 "$IDLE_COVEN" "$cap_env"
 
   record_state "$dir"
   printf '%s\n' "$dir/trace"

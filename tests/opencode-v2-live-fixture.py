@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the real V2 server and Firstmate hooks with a local protocol fixture."""
+"""Exercise the real V2 server and Pondorb hooks with a local protocol fixture."""
 
 import base64
 import http.server
@@ -136,16 +136,16 @@ def run(lab):
             plugins = [p for p in api("/api/plugin?" + location_query)["data"] if p.get("id", "").startswith("fm.primary.")]
             return plugins if len(plugins) == 5 and all(p["state"]["status"] == "active" for p in plugins) else None
 
-        until(plugins_ready, "native Firstmate plugin readiness")
+        until(plugins_ready, "native Pondorb plugin readiness")
         configured_model = until(lambda: next((a.get("model") for a in api("/api/agent?" + location_query)["data"] if a["id"] == "build"), None), "configured build-agent model")
         assert configured_model == {"providerID": "fixture", "id": "native", "variant": "proof"}, configured_model
         session = api("/api/session", {"location": {"directory": str(project)}, "agent": "build", "model": configured_model})["data"]
         sid = session["id"]
         api(f"/api/session/{sid}/prompt", {"text": "Native plugin smoke test."})
         until(lambda: api(f"/api/session/{sid}")["data"].get("outcome") == "succeeded", "native prompt completion")
-        firstmate = [p for p in api("/api/plugin")["data"] if p.get("id", "").startswith("fm.primary.")]
-        assert len(firstmate) == 5 and all(p["state"]["status"] == "active" for p in firstmate), firstmate
-        print(f"ok - OpenCode {version} loaded all five V2 Firstmate plugins")
+        pondorb = [p for p in api("/api/plugin")["data"] if p.get("id", "").startswith("fm.primary.")]
+        assert len(pondorb) == 5 and all(p["state"]["status"] == "active" for p in pondorb), pondorb
+        print(f"ok - OpenCode {version} loaded all five V2 Pondorb plugins")
         context = lambda: api(f"/api/session/{sid}/context")["data"]
         until(lambda: sum(m["type"] == "user" and "session-start:" in m.get("text", "") for m in context()) == 1, "native startup nudge")
         assert any(r.get("fixture_variant") == "proof" for r in requests), "selected native agent model variant did not reach the provider"

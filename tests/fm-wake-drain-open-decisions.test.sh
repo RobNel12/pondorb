@@ -116,16 +116,16 @@ test_no_open_decisions_prints_nothing() {
     fail "the empty case printed an OPEN DECISIONS section: $(cat "$out")"
   fi
   [ ! -s "$out" ] || fail "the empty case with no queued wakes was not silent: $(cat "$out")"
-  pass "no open decisions across the fleet prints nothing"
+  pass "no open decisions across the tower prints nothing"
 }
 
 test_open_decision_surfaces_even_with_an_unrelated_queued_wake() {
   local dir state out
-  dir=$(make_case fleet-wide)
+  dir=$(make_case tower-wide)
   state="$dir/state"
   out="$dir/drain.out"
   # task6 has a buried, still-open decision but generates NO new queue record
-  # this turn; task7 is what actually wakes the drain. The fleet-wide scan
+  # this turn; task7 is what actually wakes the drain. The tower-wide scan
   # must still catch task6's decision alongside task7's own raw row.
   printf 'needs-decision [key=migration]: pick the rollout plan\n' > "$state/task6.status"
   printf 'working: continuing\n' >> "$state/task6.status"
@@ -133,12 +133,12 @@ test_open_decision_surfaces_even_with_an_unrelated_queued_wake() {
   append_wake "$state" signal task7.status "blocked: waiting on credentials" \
     || fail "queueing the unrelated wake failed"
 
-  FM_STATE_OVERRIDE="$state" "$DRAIN" > "$out" || fail "drain failed with a mixed fleet"
+  FM_STATE_OVERRIDE="$state" "$DRAIN" > "$out" || fail "drain failed with a mixed tower"
 
   grep "$(printf '\tsignal\ttask7.status\t')" "$out" >/dev/null || fail "task7's own raw row is missing"
   grep -F 'task6' "$out" | grep -F '[key=migration]' >/dev/null \
     || fail "task6's buried decision was not surfaced even though only task7 queued a wake"
-  pass "the open-decision section is fleet-wide, not scoped to this drain's own queued records"
+  pass "the open-decision section is tower-wide, not scoped to this drain's own queued records"
 }
 
 test_buried_decision_surfaces_on_the_empty_queue_fast_path() {
@@ -173,9 +173,9 @@ test_status_symlink_is_not_followed() {
   grep -F 'local [key=local] needs-decision: keep this visible' "$out" >/dev/null \
     || fail "the valid local decision did not surface alongside a rejected status symlink"
   if grep -F 'do not expose this' "$out" >/dev/null; then
-    fail "the fleet scan followed a status symlink outside the state directory"
+    fail "the tower scan followed a status symlink outside the state directory"
   fi
-  pass "the fleet-wide decision scan does not follow status symlinks"
+  pass "the tower-wide decision scan does not follow status symlinks"
 }
 
 # The per-item cut now comes from bin/fm-line-cap-lib.sh, shared with the

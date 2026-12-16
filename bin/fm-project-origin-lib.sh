@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Validate a project origin URL that one home hands to another.
 #
-# Firstmate supplies a project's origin instead of discovering it from a local
+# Pondorb supplies a project's origin instead of discovering it from a local
 # clone, and the receiving host re-validates whatever reached it, so this file
 # is the single owner of which origins are accepted. Nothing here discovers an
 # origin, so no caller has to create a local clone just to learn one. It is
@@ -11,7 +11,7 @@
 # at it.
 #
 # Validation is STRUCTURE AND SAFETY ONLY, never the forge or the domain.
-# Firstmate is a shared template, so any host must be able to serve a project:
+# Pondorb is a shared template, so any host must be able to serve a project:
 # GitHub, GitHub Enterprise on a private domain, GitLab hosted or self-hosted,
 # Bitbucket, Gitea, Codeberg, sr.ht, a bare IP, an SSH config alias, or a plain
 # server nobody else has heard of. There is no host, domain, or forge allowlist

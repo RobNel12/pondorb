@@ -15,10 +15,10 @@ TMP_ROOT=$(fm_test_tmproot fm-trace-context-spawn)
 write_ship_brief() {  # <file> <id>
   cat > "$1" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise trace propagation for $2.
 
-## Firstmate spec
+## Pondorb spec
 Verify the spawned process receives the expected trace context.
 EOF
 }
@@ -37,7 +37,7 @@ case "$*" in
 esac
 window_file="$(dirname "$0")/.spawn-window"
 case "${1:-}" in
-  display-message) printf 'firstmate\n'; exit 0 ;;
+  display-message) printf 'pondorb\n'; exit 0 ;;
   list-windows)
     [ -z "${FM_FAKE_DUPLICATE_WINDOW:-}" ] || printf '%s\n' "$FM_FAKE_DUPLICATE_WINDOW"
     [ ! -s "$window_file" ] || cat "$window_file"
@@ -127,7 +127,7 @@ make_spawn_case() {
   launchlog="$case_dir/launch.log"
   fakebin=$(make_spawn_fakebin "$case_dir/fake")
   mkdir -p "$home/data" "$home/projects" "$home/state" "$home/config"
-  printf 'claude\n' > "$home/config/crew-harness"
+  printf 'claude\n' > "$home/config/coven-harness"
   printf '%s\n' "$$" > "$home/state/.lock"
   printf '%s off\n' "$$" > "$home/state/.trace-context-effective"
   fm_git_worktree "$proj" "$wt" "wt-$name"
@@ -204,11 +204,11 @@ EOF
 meta_traceparent() { sed -n 's/^traceparent=//p' "$1"; }
 injected_traceparent() { sed -n 's/^export TRACEPARENT=//p' "$1"; }
 
-# Two-level primary -> secondmate -> worker regression for the FM_TRACE_CONTEXT
+# Two-level primary -> apprentice -> worker regression for the FM_TRACE_CONTEXT
 # effective override. Drives bin/fm-spawn.sh TWICE against real homes and a real
-# worktree: first the primary launches a secondmate (capturing the exact env the
-# primary injects into it), then that secondmate launches its OWN worker with
-# exactly that inherited env, reading the secondmate home's own inherited config.
+# worktree: first the primary launches an apprentice (capturing the exact env the
+# primary injects into it), then that apprentice launches its OWN worker with
+# exactly that inherited env, reading the apprentice home's own inherited config.
 # This is what proves the primary's effective on/off decision - not only the
 # copied config/trace-context file - governs the nested worker, which a
 # single-home spawn test cannot reach. Sets TL_ENV_TC, TL_CARRIER, TL_WORKER_TP,
@@ -221,27 +221,27 @@ run_two_level() {
   prim="$base/primary"
   sm="$base/sm"
   mkdir -p "$prim/config" "$prim/data" "$prim/state" "$prim/projects"
-  printf 'claude\n' > "$prim/config/crew-harness"
+  printf 'claude\n' > "$prim/config/coven-harness"
   [ "$pfile" = present ] && : > "$prim/config/trace-context"
   touch "$prim/state/.last-watcher-beat"
   start_trace_session "$prim" "$penv"
 
-  # Seed the secondmate home so validate_firstmate_home_for_spawn accepts it.
+  # Seed the apprentice home so validate_pondorb_home_for_spawn accepts it.
   mkdir -p "$sm/bin" "$sm/data"
-  printf '# Firstmate\n' > "$sm/AGENTS.md"
-  printf 'sm-%s\n' "$name" > "$sm/.fm-secondmate-home"
+  printf '# Pondorb\n' > "$sm/AGENTS.md"
+  printf 'sm-%s\n' "$name" > "$sm/.fm-apprentice-home"
   printf 'charter\n' > "$sm/data/charter.md"
   git -C "$sm" init -q -b main
   printf '%s\n' 'projects/' 'state/' 'data/' 'config/' '.no-mistakes/' > "$sm/.gitignore"
 
-  # Spawn 1: the primary launches the secondmate; capture what it injects.
+  # Spawn 1: the primary launches the apprentice; capture what it injects.
   sm_id="sm-$name"
   mkdir -p "$prim/data/$sm_id"
   printf 'charter brief\n' > "$prim/data/$sm_id/brief.md"
   smlog="$base/sm-launch.log"
   smfake=$(make_spawn_fakebin "$base/sm-fake")
   : > "$smlog"
-  # A claude secondmate spawn pre-registers workspace trust for the HOME it
+  # A claude apprentice spawn pre-registers workspace trust for the HOME it
   # launches into (bin/fm-claude-trust.sh), so this runs against a throwaway
   # HOME; without it this suite would write the developer's real ~/.claude.json.
   mkdir -p "$base/user-home"
@@ -251,15 +251,15 @@ run_two_level() {
     FM_PROJECTS_OVERRIDE="$prim/projects" FM_CONFIG_OVERRIDE="$prim/config" \
     FM_SPAWN_NO_GUARD=1 CLAUDECODE=1 TMUX="fake,1,0" \
     FM_FAKE_LAUNCH_LOG="$smlog" PATH="$smfake:$PATH" \
-    "$SPAWN" "$sm_id" "$sm" --secondmate >/dev/null 2>&1 || true
+    "$SPAWN" "$sm_id" "$sm" --apprentice >/dev/null 2>&1 || true
 
-  # Extract the EXACT env the primary put on the secondmate: the normalized
+  # Extract the EXACT env the primary put on the apprentice: the normalized
   # FM_TRACE_CONTEXT in the launch prefix, and the TRACEPARENT carrier (if any).
   TL_ENV_TC=$(grep -o 'FM_TRACE_CONTEXT=[a-z]*' "$smlog" | head -1 | cut -d= -f2)
   TL_CARRIER=$(injected_traceparent "$smlog" | head -1)
 
-  # Spawn 2: the secondmate launches its own worker with exactly that inherited
-  # env, reading the secondmate home's own (inherited) config.
+  # Spawn 2: the apprentice launches its own worker with exactly that inherited
+  # env, reading the apprentice home's own (inherited) config.
   worker_id="w-$name"
   wproj="$base/wproj"
   wwt="$base/wwt"
@@ -299,7 +299,7 @@ test_enabled_records_and_injects_identical_carrier_before_launch() {
   assert_contains "$out" "spawned $CASE_ID" "enabled spawn should report success"
   meta="$HOME_DIR/state/$CASE_ID.meta"
   jq -e --arg id "$CASE_ID" '
-    .schema == "fm-secondmate-home-summary.v1"
+    .schema == "fm-apprentice-home-summary.v1"
     and any(.endpoints[]; .id == $id)
   ' "$HOME_DIR/state/home-summary.json" >/dev/null \
     || fail "successful task spawn did not publish the task in the home summary ledger"
@@ -399,9 +399,9 @@ test_failed_metadata_append_unsets_carrier_and_still_launches() {
   pass "failed traceparent metadata append removes the carrier from the launched task"
 }
 
-test_duplicate_secondmate_spawn_does_not_converge_trace_context() {
+test_duplicate_apprentice_spawn_does_not_converge_trace_context() {
   local base prim sm id log fake out status
-  base="$TMP_ROOT/duplicate-secondmate"
+  base="$TMP_ROOT/duplicate-apprentice"
   prim="$base/primary"
   sm="$base/sm"
   # shellcheck disable=SC2100 # Literal task id, not arithmetic.
@@ -413,13 +413,13 @@ test_duplicate_secondmate_spawn_does_not_converge_trace_context() {
   touch "$prim/state/.last-watcher-beat"
   start_trace_session "$prim"
   mkdir -p "$sm/bin" "$sm/data"
-  printf '# Firstmate\n' > "$sm/AGENTS.md"
-  printf '%s\n' "$id" > "$sm/.fm-secondmate-home"
+  printf '# Pondorb\n' > "$sm/AGENTS.md"
+  printf '%s\n' "$id" > "$sm/.fm-apprentice-home"
   printf 'charter\n' > "$sm/data/charter.md"
   git -C "$sm" init -q -b main
   fake=$(make_spawn_fakebin "$base/fake")
 
-  # A claude secondmate spawn pre-registers workspace trust for the HOME it
+  # A claude apprentice spawn pre-registers workspace trust for the HOME it
   # launches into (bin/fm-claude-trust.sh), so this runs against a throwaway
   # HOME; without it this suite would write the developer's real ~/.claude.json.
   mkdir -p "$base/user-home"
@@ -429,14 +429,14 @@ test_duplicate_secondmate_spawn_does_not_converge_trace_context() {
     FM_PROJECTS_OVERRIDE="$prim/projects" FM_CONFIG_OVERRIDE="$prim/config" \
     FM_SPAWN_NO_GUARD=1 CLAUDECODE=1 TMUX="fake,1,0" \
     FM_FAKE_DUPLICATE_WINDOW="fm-$id" FM_FAKE_LAUNCH_LOG="$log" \
-    PATH="$fake:$PATH" "$SPAWN" "$id" "$sm" --secondmate 2>&1)
+    PATH="$fake:$PATH" "$SPAWN" "$id" "$sm" --apprentice 2>&1)
   status=$?
 
-  [ "$status" -ne 0 ] || fail "duplicate secondmate spawn should be refused"
-  assert_contains "$out" "already exists" "duplicate secondmate spawn should report the existing endpoint"
+  [ "$status" -ne 0 ] || fail "duplicate apprentice spawn should be refused"
+  assert_contains "$out" "already exists" "duplicate apprentice spawn should report the existing endpoint"
   [ ! -e "$sm/config/trace-context" ] \
-    || fail "duplicate preflight must not converge trace-context into the secondmate home"
-  pass "duplicate secondmate preflight leaves trace-context unchanged"
+    || fail "duplicate preflight must not converge trace-context into the apprentice home"
+  pass "duplicate apprentice preflight leaves trace-context unchanged"
 }
 
 test_relaunch_reuses_recorded_carrier() {
@@ -497,57 +497,57 @@ test_session_start_freezes_env_override_and_ignores_later_edits() {
 
 # End-to-end two-level enable path: the primary is enabled by the environment
 # override with NO config file, and that enablement must reach the newly launched
-# secondmate's own worker. Before the effective-override fix, the secondmate saw
+# apprentice's own worker. Before the effective-override fix, the apprentice saw
 # only the (absent) inherited file and left its worker untraced despite holding
 # the delivered carrier. Enablement is what propagates; trace identity is not:
 # the worker is a routed task with its own trace boundary, so it must root a
-# fresh trace rather than adopt the Secondmate's carrier from the environment.
-test_secondmate_env_on_file_absent_keeps_nested_worker_enabled() {
+# fresh trace rather than adopt the Apprentice's carrier from the environment.
+test_apprentice_env_on_file_absent_keeps_nested_worker_enabled() {
   run_two_level enable absent on
-  [ "$TL_ENV_TC" = on ] || fail "the primary must deliver FM_TRACE_CONTEXT=on to the secondmate (got '$TL_ENV_TC')"
-  fm_trace_context_valid "$TL_CARRIER" || fail "an enabled primary must mint a carrier for the secondmate (got '$TL_CARRIER')"
+  [ "$TL_ENV_TC" = on ] || fail "the primary must deliver FM_TRACE_CONTEXT=on to the apprentice (got '$TL_ENV_TC')"
+  fm_trace_context_valid "$TL_CARRIER" || fail "an enabled primary must mint a carrier for the apprentice (got '$TL_CARRIER')"
   fm_trace_context_valid "$TL_WORKER_TP" \
     || fail "env-on/file-absent must keep the nested worker enabled (got '$TL_WORKER_TP')"
   [ "${TL_CARRIER:3:32}" != "${TL_WORKER_TP:3:32}" ] \
-    || fail "the nested worker must root its own trace, not adopt the Secondmate's trace id (secondmate='${TL_CARRIER:3:32}' worker='${TL_WORKER_TP:3:32}')"
+    || fail "the nested worker must root its own trace, not adopt the Apprentice's trace id (apprentice='${TL_CARRIER:3:32}' worker='${TL_WORKER_TP:3:32}')"
   pass "two-level: env-on/file-absent keeps the nested worker enabled, rooting its own per-task trace"
 }
 
 # End-to-end two-level disable path: the primary is disabled by the environment
-# override while the config file is PRESENT (so it is copied into the secondmate
-# home). The override must still disable the secondmate's own worker, or
+# override while the config file is PRESENT (so it is copied into the apprentice
+# home). The override must still disable the apprentice's own worker, or
 # FM_TRACE_CONTEXT=off is not a real kill switch. Before the fix the copied file
 # re-enabled the nested worker.
-test_secondmate_env_off_file_present_keeps_nested_worker_disabled() {
+test_apprentice_env_off_file_present_keeps_nested_worker_disabled() {
   run_two_level disable present off
-  [ "$TL_ENV_TC" = off ] || fail "the primary must deliver FM_TRACE_CONTEXT=off to the secondmate (got '$TL_ENV_TC')"
-  [ -z "$TL_CARRIER" ] || fail "a disabled primary must inject no carrier into the secondmate (got '$TL_CARRIER')"
+  [ "$TL_ENV_TC" = off ] || fail "the primary must deliver FM_TRACE_CONTEXT=off to the apprentice (got '$TL_ENV_TC')"
+  [ -z "$TL_CARRIER" ] || fail "a disabled primary must inject no carrier into the apprentice (got '$TL_CARRIER')"
   [ "$TL_SM_FILE" = present ] \
-    || fail "the disable case must exercise a copied config/trace-context in the secondmate home (got '$TL_SM_FILE')"
+    || fail "the disable case must exercise a copied config/trace-context in the apprentice home (got '$TL_SM_FILE')"
   [ -z "$TL_WORKER_TP" ] \
     || fail "env-off must keep the nested worker disabled even with the file present (got '$TL_WORKER_TP')"
-  pass "two-level: env-off/file-present keeps the nested worker disabled even though the config file was copied into the secondmate home"
+  pass "two-level: env-off/file-present keeps the nested worker disabled even though the config file was copied into the apprentice home"
 }
 
 # The trace boundary is each routed task, not the routing agent: a persistent
-# Secondmate exports one TRACEPARENT into its process environment at its own
+# Apprentice exports one TRACEPARENT into its process environment at its own
 # launch, and later routed requests never replace that environment. Two
 # unrelated tasks spawned sequentially from that one environment must root two
-# distinct traces, and neither may adopt the Secondmate's own trace id, while
+# distinct traces, and neither may adopt the Apprentice's own trace id, while
 # each task still keeps one stable identity across its own relaunch.
-test_two_routed_tasks_through_one_secondmate_root_distinct_traces() {
+test_two_routed_tasks_through_one_apprentice_root_distinct_traces() {
   local base sm fakebin sm_tp out status
   local id_a id_b proj_a proj_b wt_a wt_b log_a log_b
   local tp_a tp_b in_a in_b relaunch_tp relaunch_in
   base="$TMP_ROOT/routed-boundary"
   sm="$base/sm-home"
   mkdir -p "$sm/data" "$sm/projects" "$sm/state" "$sm/config"
-  printf 'claude\n' > "$sm/config/crew-harness"
+  printf 'claude\n' > "$sm/config/coven-harness"
   : > "$sm/config/trace-context"
   printf '%s\n' "$$" > "$sm/state/.lock"
   touch "$sm/state/.last-watcher-beat"
   start_trace_session "$sm"
-  # The Secondmate's own launch-time carrier: exported once into its pane shell
+  # The Apprentice's own launch-time carrier: exported once into its pane shell
   # by the primary's spawn and inherited by every subprocess for the process's
   # whole life. Fixed here so any adoption of its trace id is unambiguous.
   sm_tp='00-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab-bbbbbbbbbbbbbbbb-01'
@@ -583,9 +583,9 @@ test_two_routed_tasks_through_one_secondmate_root_distinct_traces() {
   [ "$in_a" = "$tp_a" ] || fail "task A's injected and recorded carriers must match (injected='$in_a' meta='$tp_a')"
   [ "$in_b" = "$tp_b" ] || fail "task B's injected and recorded carriers must match (injected='$in_b' meta='$tp_b')"
   [ "${tp_a:3:32}" != "${sm_tp:3:32}" ] \
-    || fail "routed task A must not adopt the persistent Secondmate's trace id (got '$tp_a')"
+    || fail "routed task A must not adopt the persistent Apprentice's trace id (got '$tp_a')"
   [ "${tp_b:3:32}" != "${sm_tp:3:32}" ] \
-    || fail "routed task B must not adopt the persistent Secondmate's trace id (got '$tp_b')"
+    || fail "routed task B must not adopt the persistent Apprentice's trace id (got '$tp_b')"
   [ "${tp_a:3:32}" != "${tp_b:3:32}" ] \
     || fail "two unrelated routed tasks must root distinct trace ids (A='$tp_a' B='$tp_b')"
 
@@ -600,26 +600,26 @@ test_two_routed_tasks_through_one_secondmate_root_distinct_traces() {
     || fail "task A's relaunch must keep its original carrier (first='$tp_a' relaunch='$relaunch_tp')"
   [ "$relaunch_in" = "$tp_a" ] \
     || fail "task A's relaunch must inject its original carrier (first='$tp_a' injected='$relaunch_in')"
-  pass "two unrelated routed tasks through one persistent Secondmate root distinct traces, adopt nothing from its environment, and keep per-task identity across relaunch"
+  pass "two unrelated routed tasks through one persistent Apprentice root distinct traces, adopt nothing from its environment, and keep per-task identity across relaunch"
 }
 
-# Single-frozen-decision guarantee: for a secondmate spawn the recorded/injected
+# Single-frozen-decision guarantee: for an apprentice spawn the recorded/injected
 # carrier and the delivered FM_TRACE_CONTEXT snapshot are always derived from ONE
 # effective decision, so they cannot disagree (no carrier paired with off, no
 # off snapshot paired with a carrier). This drives the file-decided path
 # (FM_TRACE_CONTEXT unset), which is exactly where the two-read correction matters
 # because the environment override is empty and only the config file decides.
-test_secondmate_carrier_and_snapshot_share_one_decision() {
+test_apprentice_carrier_and_snapshot_share_one_decision() {
   run_two_level fileon present ""
-  [ "$TL_ENV_TC" = on ] || fail "a file-enabled secondmate must snapshot FM_TRACE_CONTEXT=on (got '$TL_ENV_TC')"
+  [ "$TL_ENV_TC" = on ] || fail "a file-enabled apprentice must snapshot FM_TRACE_CONTEXT=on (got '$TL_ENV_TC')"
   fm_trace_context_valid "$TL_CARRIER" \
-    || fail "a file-enabled secondmate's carrier must be present and valid, consistent with the on snapshot (got '$TL_CARRIER')"
+    || fail "a file-enabled apprentice's carrier must be present and valid, consistent with the on snapshot (got '$TL_CARRIER')"
 
   run_two_level fileoff absent ""
-  [ "$TL_ENV_TC" = off ] || fail "a file-disabled secondmate must snapshot FM_TRACE_CONTEXT=off (got '$TL_ENV_TC')"
+  [ "$TL_ENV_TC" = off ] || fail "a file-disabled apprentice must snapshot FM_TRACE_CONTEXT=off (got '$TL_ENV_TC')"
   [ -z "$TL_CARRIER" ] \
-    || fail "a file-disabled secondmate must inject no carrier, consistent with the off snapshot (got '$TL_CARRIER')"
-  pass "secondmate carrier and FM_TRACE_CONTEXT snapshot always agree, both derived from one frozen decision (file-decided path)"
+    || fail "a file-disabled apprentice must inject no carrier, consistent with the off snapshot (got '$TL_CARRIER')"
+  pass "apprentice carrier and FM_TRACE_CONTEXT snapshot always agree, both derived from one frozen decision (file-decided path)"
 }
 
 test_enabled_records_and_injects_identical_carrier_before_launch
@@ -627,12 +627,12 @@ test_disabled_writes_and_injects_neither
 test_failed_delivery_omits_metadata_and_still_launches
 test_unsafe_delivery_refuses_to_append_launch
 test_failed_metadata_append_unsets_carrier_and_still_launches
-test_duplicate_secondmate_spawn_does_not_converge_trace_context
+test_duplicate_apprentice_spawn_does_not_converge_trace_context
 test_relaunch_reuses_recorded_carrier
 test_session_start_freezes_env_override_and_ignores_later_edits
-test_secondmate_env_on_file_absent_keeps_nested_worker_enabled
-test_secondmate_env_off_file_present_keeps_nested_worker_disabled
-test_two_routed_tasks_through_one_secondmate_root_distinct_traces
-test_secondmate_carrier_and_snapshot_share_one_decision
+test_apprentice_env_on_file_absent_keeps_nested_worker_enabled
+test_apprentice_env_off_file_present_keeps_nested_worker_disabled
+test_two_routed_tasks_through_one_apprentice_root_distinct_traces
+test_apprentice_carrier_and_snapshot_share_one_decision
 
 echo "# all fm-trace-context-spawn tests passed"

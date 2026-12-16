@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Set or clear Firstmate's project-group agent view on a Herdr control socket.
+"""Set or clear Pondorb's project-group agent view on a Herdr control socket.
 
-This helper is the wire transport for Firstmate's opt-in Herdr project groups
+This helper is the wire transport for Pondorb's opt-in Herdr project groups
 (docs/herdr-backend.md "Project groups"). It sends only ``agent.view.set``
 with one fixed, display-only sort, or ``agent.view.clear`` for the same fixed
 source, and prints the verified JSON response. Herdr exposes no CLI
@@ -10,11 +10,11 @@ subcommand for either method.
 Wire protocol from the bundled Herdr 0.9.3 schema, protocol 22:
 
   request:  {"id":"fm-agent-view","method":"agent.view.set",
-             "params":{"source":"firstmate","label":"projects",
+             "params":{"source":"pondorb","label":"projects",
                        "sort":[{"field":{"token":"fm_sort"}},
                                {"field":"workspace_order"}]}}\n
   request:  {"id":"fm-agent-view","method":"agent.view.clear",
-             "params":{"source":"firstmate"}}\n
+             "params":{"source":"pondorb"}}\n
   response: {"id":"fm-agent-view","result":{"type":"agent_view",...}}\n
             or {"id":"fm-agent-view","result":{"type":"ok"}}\n
 
@@ -38,7 +38,7 @@ RESPONSE_TIMEOUT = 5.0
 RECV_CHUNK = 65536
 MAX_RESPONSE_BYTES = 1024 * 1024
 REQUEST_ID = "fm-agent-view"
-SOURCE = "firstmate"
+SOURCE = "pondorb"
 LABEL = "projects"
 SORT = [{"field": {"token": "fm_sort"}}, {"field": "workspace_order"}]
 

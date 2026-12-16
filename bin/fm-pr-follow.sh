@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Follow only PRs/MRs the captain explicitly asks about, without inventing a task.
-# Usage: fm-pr-follow.sh add <url> --requested <captain-words>
+# Follow only PRs/MRs the wizard explicitly asks about, without inventing a task.
+# Usage: fm-pr-follow.sh add <url> --requested <wizard-words>
 #        fm-pr-follow.sh remove <url> | list | arm | poll
 # config/pr-follow is opt-in, absent by default. add requires a live model-free
 # outcome surface. Pi/pi-signed and Claude's activated Calm mod publish the
@@ -153,7 +153,7 @@ action_tasks() {
   for meta in "$STATE"/*.meta; do
     [ -f "$meta" ] && [ ! -L "$meta" ] || continue
     kind=$(sed -n 's/^kind=//p' "$meta" | tail -1)
-    [ "$kind" != scout ] && [ "$kind" != secondmate ] || continue
+    [ "$kind" != scout ] && [ "$kind" != apprentice ] || continue
     pr=$(sed -n 's/^pr=//p' "$meta" | tail -1)
     [ "$pr" = "$1" ] || continue
     basename "$meta" .meta
@@ -212,7 +212,7 @@ case "$cmd" in
       while IFS= read -r notice; do
         [ -n "$notice" ] || continue
         n=$((n + 1))
-        bash "$SCRIPT_DIR/fm-branch-outcome.sh" append --task fleet --verdict notice \
+        bash "$SCRIPT_DIR/fm-branch-outcome.sh" append --task tower --verdict notice \
           --wake "pr-follow:$generation:$revision:$n:$current" --summary "$notice" >/dev/null
         case "$(printf '%s' "$current" | jq -r '.state')" in MERGED|merged) continue ;; esac
         for task in $(action_tasks "$url"); do
@@ -227,7 +227,7 @@ EOF_NOTICES
     done < <(printf '%s' "$RECORD" | jq -r '.cursor as $cursor | [.follows[].url] | ((index($cursor) // -1) + 1) as $i | (.[$i:] + .[:$i])[]')
     ;;
   add)
-    [ "$#" = 3 ] && [ "$2" = --requested ] && [ -n "$3" ] || fail 'add requires <url> --requested <captain-words>'
+    [ "$#" = 3 ] && [ "$2" = --requested ] && [ -n "$3" ] || fail 'add requires <url> --requested <wizard-words>'
     [ -e "$CONFIG/pr-follow" ] || fail 'config/pr-follow is absent; following is off'
     surface_available || fail 'no active model-free outcome surface; enrollment requires Pi or Claude with the Calm mod'
     fm_pr_url_parse "$1" || fail 'invalid PR/MR URL'

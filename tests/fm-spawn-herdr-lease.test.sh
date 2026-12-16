@@ -110,7 +110,7 @@ case "${1:-} ${2:-}" in
         [ ! -f "$D/drop-first-cd" ] || [ "$sends" -gt 1 ] || exit 0
         bash -c 'cd -- "$1" && pwd -P > "$2"' bash "$path" "$D/cwd"
         cp "$D/cwd" "$D/fg" ;;
-      *'encode launch-brief'* | *'Firstmate operational input waiting: read'*)
+      *'encode launch-brief'* | *'Pondorb operational input waiting: read'*)
         [ ! -f "$D/launch-send-fails" ] || exit 1
         printf '%s\n' "$payload" > "$D/launched-command"
         : > "$D/herdr-agent-live" ;;
@@ -186,22 +186,22 @@ printf '%s\n' \"\${FM_HOME-unset}\"") \
   pass "a fresh herdr spawn leases the copy, exports FM_HOME into the pane, and moves the pane's top-level shell into it"
 }
 
-test_local_secondmate_leases_from_its_own_pool() {
-  local id=lease-secondmate-pool dir out status root
+test_local_apprentice_leases_from_its_own_pool() {
+  local id=lease-apprentice-pool dir out status root
   dir=$(make_lease_case "$id")
   mkdir -p "$dir/parent-home/state"
-  printf 'schema=fm-secondmate-parent.v1\nroute=local\nparent_home=%s\n' \
-    "$dir/parent-home" > "$dir/home/.fm-secondmate-parent"
+  printf 'schema=fm-apprentice-parent.v1\nroute=local\nparent_home=%s\n' \
+    "$dir/parent-home" > "$dir/home/.fm-apprentice-parent"
   root=$(FM_HOME="$dir/home" /bin/bash -c '. "$1" && fm_treehouse_spawn_root "$2"' \
     _ "$ROOT/bin/fm-wake-lib.sh" "$dir/home")
-  [ -n "$root" ] || fail "a local secondmate spawn root was empty"
+  [ -n "$root" ] || fail "a local apprentice spawn root was empty"
   out=$(run_lease_spawn "$dir" "$id")
   status=$?
-  expect_code 0 "$status" "a local secondmate's herdr spawn should succeed"$'\n'"$out"
+  expect_code 0 "$status" "a local apprentice's herdr spawn should succeed"$'\n'"$out"
   grep -Fqx -- "--root $root get --lease --lease-holder $id" "$dir/fake/treehouse-log" \
-    || fail "a local secondmate's lease did not come from its own outside-home pool: $(cat "$dir/fake/treehouse-log")"
+    || fail "a local apprentice's lease did not come from its own outside-home pool: $(cat "$dir/fake/treehouse-log")"
   assert_grep "worktree=$dir/slot" "$dir/home/state/$id.meta" "meta did not record the leased copy"
-  pass "a local secondmate's herdr spawn leases its copy from a pool of its own clone"
+  pass "a local apprentice's herdr spawn leases its copy from a pool of its own clone"
 }
 
 test_failed_lease_refuses_without_a_record() {
@@ -527,7 +527,7 @@ test_dropped_worktree_entry
 test_never_moving_worktree_entry
 
 test_fresh_spawn_leases_and_moves_the_top_level_shell
-test_local_secondmate_leases_from_its_own_pool
+test_local_apprentice_leases_from_its_own_pool
 test_failed_lease_refuses_without_a_record
 test_aborted_spawn_names_the_lease_it_keeps
 test_rolled_back_spawn_after_launch_names_the_lease_it_keeps

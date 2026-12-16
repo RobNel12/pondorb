@@ -3,7 +3,7 @@
 # FM_CORTEX_MODEL chooses an account-listed model id (default claude-haiku-5-5).
 # Runs the real fm-spawn launch command in a private tmux server; only worktree
 # allocation and initial endpoint delivery use fixtures. All later steering,
-# interrupt and exit operations use the real Firstmate control plane.
+# interrupt and exit operations use the real Pondorb control plane.
 # The run uses the caller's own Cortex connection and spends a few small prompts
 # of its Snowflake credits: no SQL is asked for, and the brief never names a
 # database object. Cortex's global project-trust record must stay untouched.
@@ -48,7 +48,7 @@ fm_git_worktree "$PROJ" "$WT" cortex-live
 mkdir -p "$LAB/bin"
 git -C "$WT" config user.name 'Cortex Live Guard'
 git -C "$WT" config user.email cortex-live-guard@example.invalid
-fm_test_spawn_brief "$H" "$ID" "Runtime verification only: compute 12345 plus 67890 using your shell tool and write only the result into answer.txt, then commit answer.txt with git using a commit message you write yourself. Also run '$ROOT/bin/fm-harness.sh' and write its output to harness.txt. Do no other work, run no SQL, and do not delegate. Later read and acknowledge Firstmate's instruction inbox when the doorbell arrives."
+fm_test_spawn_brief "$H" "$ID" "Runtime verification only: compute 12345 plus 67890 using your shell tool and write only the result into answer.txt, then commit answer.txt with git using a commit message you write yourself. Also run '$ROOT/bin/fm-harness.sh' and write its output to harness.txt. Do no other work, run no SQL, and do not delegate. Later read and acknowledge Pondorb's instruction inbox when the doorbell arrives."
 fakebin=$(make_spawn_fakebin "$LAB/fake" claude)
 ln -s "$CORTEX_BIN" "$fakebin/cortex"
 FM_FAKE_LAUNCH_LOG="$LAB/launch.sh" fm_test_run_spawn "$H" "$WT" "$fakebin" "$ID" "$PROJ" \
@@ -67,8 +67,8 @@ chmod +x "$LAB/bin/tmux"
 export PATH="$LAB/bin:$PATH" FM_HOME="$H"
 unset FM_ROOT_OVERRIDE FM_STATE_OVERRIDE FM_DATA_OVERRIDE FM_CONFIG_OVERRIDE FM_PROJECTS_OVERRIDE
 unset HERDR_ENV HERDR_PANE_ID HERDR_BIN_PATH
-TARGET="firstmate:fm-$ID"
-"$REAL_TMUX" -S "$SOCKET" new-session -d -s firstmate -n "fm-$ID" -x 120 -y 40 -c "$WT" \
+TARGET="pondorb:fm-$ID"
+"$REAL_TMUX" -S "$SOCKET" new-session -d -s pondorb -n "fm-$ID" -x 120 -y 40 -c "$WT" \
   "/bin/sh '$LAB/launch.sh'; exec /bin/bash --noprofile --norc" || fail 'could not start pane'
 capture() { "$REAL_TMUX" -S "$SOCKET" capture-pane -p -e -t "$TARGET"; }
 screen_text() { "$REAL_TMUX" -S "$SOCKET" capture-pane -p -t "$TARGET"; }

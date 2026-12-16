@@ -499,7 +499,7 @@ fm_afk_daemon_owns_supervision() {
 # default: missing, empty, unreadable, or unrecognized content, and the
 # legacy bare-epoch-timestamp content written before mode existed, all read
 # as "away". Only an exact first-line "quiet" ever reads as "quiet" -
-# kunchenguid/firstmate#2356's standing captain-present quiet mode, entered
+# kunchenguid/firstmate#2356's standing wizard-present quiet mode, entered
 # only through /quiet and exited only through an explicit /quiet off
 # (AGENTS.md section 8's away-mode stub).
 fm_afk_mode() {
@@ -1892,7 +1892,7 @@ fm_meta_lock_path() {
 # as opposed to fm_meta_lock_path, which guards one task's record.
 #
 # A per-task lock cannot protect a task that does not exist yet. Forced
-# secondmate teardown enumerates a home's task set, locks what it found, and
+# apprentice teardown enumerates a home's task set, locks what it found, and
 # then re-enumerates while removing; a fresh spawn publishing a record inside
 # that window is invisible to the first enumeration and visible to the second,
 # so it gets destructively processed while never lifecycle-locked (reproduced
@@ -1909,36 +1909,36 @@ fm_task_set_lock_path() {  # <state-dir>
   printf '%s/.task-set.lock\n' "$state"
 }
 
-# The top-most firstmate home reachable from this one on THIS machine, used as
+# The top-most pondorb home reachable from this one on THIS machine, used as
 # the single anchor every local home agrees on for machine-local shared state.
 #
 # A local parent binding is followed upward. A remote parent binding terminates
 # the walk at the current home, which is the correct answer rather than an
 # error: the parent lives on another machine, so its filesystem can neither hold
 # nor be observed by a lock taken here, and a remote-seeded home is itself the
-# top of the local tree that fm_local_firstmate_state_dirs below enumerates
+# top of the local tree that fm_local_pondorb_state_dirs below enumerates
 # (that walk already skips remote registry entries for the same reason).
 # Refusing a remote binding instead made every operation anchored here fail
-# closed inside a remote secondmate home and its local descendants.
+# closed inside a remote apprentice home and its local descendants.
 #
 # Everything else still fails closed: an unreadable or malformed binding, an
 # unreachable local parent, a cycle, and a chain deeper than the bound.
-fm_firstmate_root_home() {
+fm_pondorb_root_home() {
   local home=${1:-$FM_HOME} marker parent seen="|" depth=0
   home=$(CDPATH='' cd -- "$home" 2>/dev/null && pwd -P) || return 1
-  while [ -e "$home/.fm-secondmate-parent" ] || [ -L "$home/.fm-secondmate-parent" ]; do
-    marker="$home/.fm-secondmate-parent"
-    if ! command -v fm_secondmate_parent_record_parse >/dev/null 2>&1; then
-      # shellcheck source=bin/fm-secondmate-parent-lib.sh
-      . "$FM_WAKE_LIB_DIR/fm-secondmate-parent-lib.sh"
+  while [ -e "$home/.fm-apprentice-parent" ] || [ -L "$home/.fm-apprentice-parent" ]; do
+    marker="$home/.fm-apprentice-parent"
+    if ! command -v fm_apprentice_parent_record_parse >/dev/null 2>&1; then
+      # shellcheck source=bin/fm-apprentice-parent-lib.sh
+      . "$FM_WAKE_LIB_DIR/fm-apprentice-parent-lib.sh"
     fi
-    fm_secondmate_parent_record_parse "$marker" || return 1
-    case "$FM_SECONDMATE_PARENT_ROUTE" in
+    fm_apprentice_parent_record_parse "$marker" || return 1
+    case "$FM_APPRENTICE_PARENT_ROUTE" in
       local) ;;
       remote) break ;;
       *) return 1 ;;
     esac
-    parent=$(CDPATH='' cd -- "$FM_SECONDMATE_PARENT_HOME" 2>/dev/null && pwd -P) || return 1
+    parent=$(CDPATH='' cd -- "$FM_APPRENTICE_PARENT_HOME" 2>/dev/null && pwd -P) || return 1
     case "$seen" in *"|$parent|"*) return 1 ;; esac
     seen="$seen$home|"
     home=$parent
@@ -1948,26 +1948,26 @@ fm_firstmate_root_home() {
   printf '%s\n' "$home"
 }
 
-# Every Firstmate state directory on THIS machine whose task records can share a
+# Every Pondorb state directory on THIS machine whose task records can share a
 # machine-local resource with <first-state>: <first-state> itself, then the local
-# root home and each local secondmate home registered below it, walked through
-# every data/secondmates.md breadth-first. Remote registry entries are skipped,
+# root home and each local apprentice home registered below it, walked through
+# every data/apprentices.md breadth-first. Remote registry entries are skipped,
 # because their workers run on another machine.
 #
-# Sets FM_LOCAL_FIRSTMATE_STATES to that list, <first-state> first and without
+# Sets FM_LOCAL_PONDORB_STATES to that list, <first-state> first and without
 # duplicates however each directory is spelled. Returns 1 with
-# FM_LOCAL_FIRSTMATE_ERROR naming what could not be proved - an unresolvable
+# FM_LOCAL_PONDORB_ERROR naming what could not be proved - an unresolvable
 # root, an unsafe or malformed registry, or an unavailable registered local
 # home - so a caller refuses rather than treating an unreadable home as one
-# with no tasks. Requires bin/fm-secondmate-registry-lib.sh to be sourced first.
-# shellcheck disable=SC2034 # FM_LOCAL_FIRSTMATE_ERROR is read by callers.
-fm_local_firstmate_state_dirs() {  # <first-state>
+# with no tasks. Requires bin/fm-apprentice-registry-lib.sh to be sourced first.
+# shellcheck disable=SC2034 # FM_LOCAL_PONDORB_ERROR is read by callers.
+fm_local_pondorb_state_dirs() {  # <first-state>
   local first=$1 root home reg line child known existing i=0
   local -a homes
-  FM_LOCAL_FIRSTMATE_STATES=("$first")
-  FM_LOCAL_FIRSTMATE_ERROR=
-  root=$(fm_firstmate_root_home "$FM_HOME") || {
-    FM_LOCAL_FIRSTMATE_ERROR="cannot resolve the root Firstmate home"
+  FM_LOCAL_PONDORB_STATES=("$first")
+  FM_LOCAL_PONDORB_ERROR=
+  root=$(fm_pondorb_root_home "$FM_HOME") || {
+    FM_LOCAL_PONDORB_ERROR="cannot resolve the root Pondorb home"
     return 1
   }
   homes=("$root")
@@ -1975,29 +1975,29 @@ fm_local_firstmate_state_dirs() {  # <first-state>
     home=${homes[$i]}
     i=$((i + 1))
     known=0
-    for existing in "${FM_LOCAL_FIRSTMATE_STATES[@]}"; do
+    for existing in "${FM_LOCAL_PONDORB_STATES[@]}"; do
       if [ "$existing" = "$home/state" ] || [ "$existing" -ef "$home/state" ]; then
         known=1
       fi
     done
-    [ "$known" = 1 ] || FM_LOCAL_FIRSTMATE_STATES+=("$home/state")
-    reg="$home/data/secondmates.md"
+    [ "$known" = 1 ] || FM_LOCAL_PONDORB_STATES+=("$home/state")
+    reg="$home/data/apprentices.md"
     [ ! -e "$reg" ] && [ ! -L "$reg" ] && continue
     [ -f "$reg" ] && [ ! -L "$reg" ] || {
-      FM_LOCAL_FIRSTMATE_ERROR="local Firstmate registry is unsafe at $reg"
+      FM_LOCAL_PONDORB_ERROR="local Pondorb registry is unsafe at $reg"
       return 1
     }
     while IFS= read -r line || [ -n "$line" ]; do
       case "$line" in
         "- "*)
-          secondmate_registry_parse_line "$line" || {
-            FM_LOCAL_FIRSTMATE_ERROR="malformed local Firstmate registry entry in $reg"
+          apprentice_registry_parse_line "$line" || {
+            FM_LOCAL_PONDORB_ERROR="malformed local Pondorb registry entry in $reg"
             return 1
           }
-          [ "$SECONDMATE_REGISTRY_REMOTE" -eq 0 ] || continue
-          child=$([ -d "$SECONDMATE_REGISTRY_HOME" ] &&
-            CDPATH='' cd -- "$SECONDMATE_REGISTRY_HOME" 2>/dev/null && pwd -P) || {
-            FM_LOCAL_FIRSTMATE_ERROR="registered local Firstmate home is unavailable: $SECONDMATE_REGISTRY_HOME"
+          [ "$APPRENTICE_REGISTRY_REMOTE" -eq 0 ] || continue
+          child=$([ -d "$APPRENTICE_REGISTRY_HOME" ] &&
+            CDPATH='' cd -- "$APPRENTICE_REGISTRY_HOME" 2>/dev/null && pwd -P) || {
+            FM_LOCAL_PONDORB_ERROR="registered local Pondorb home is unavailable: $APPRENTICE_REGISTRY_HOME"
             return 1
           }
           known=0
@@ -2018,7 +2018,7 @@ fm_local_firstmate_state_dirs() {  # <first-state>
 # every backend.
 #
 # It is anchored in the local root home's state directory so that every home on
-# this machine - the root, and each secondmate home below it, including a
+# this machine - the root, and each apprentice home below it, including a
 # remote-seeded home and its own local descendants - derives the identical
 # path. Its identity is the project's resolved origin, so separate clones of
 # one origin share a single lock; an origin-less local-only project falls back
@@ -2026,7 +2026,7 @@ fm_local_firstmate_state_dirs() {  # <first-state>
 fm_treehouse_project_lock_path() {  # <project-dir>
   local project=$1 root origin identity hash top
   [ -d "$project" ] || return 1
-  root=$(fm_firstmate_root_home "$FM_HOME") || return 1
+  root=$(fm_pondorb_root_home "$FM_HOME") || return 1
   origin=$(git -C "$project" remote get-url origin 2>/dev/null || true)
   if [ -n "$origin" ]; then
     case "$origin" in
@@ -2051,12 +2051,12 @@ fm_treehouse_project_lock_path() {  # <project-dir>
 # Treehouse names a pool from the repository basename and its origin URL alone,
 # so every clone of one origin on this machine resolves to the same default
 # pool, and each slot in it is a linked worktree of whichever clone grew it. A
-# secondmate home keeps standalone clones of its projects (bin/fm-home-seed.sh),
+# apprentice home keeps standalone clones of its projects (bin/fm-home-seed.sh),
 # so a slot from that shared pool is a worktree of another home's clone, and the
 # spawn's worktree-of-project checks correctly refuse it. The root home keeps
 # the default pool unchanged; every other local home roots its pools at
-# ${TREEHOUSE_ROOT:-$HOME/.treehouse}/fm-secondmate/<home-id>, outside the
-# Firstmate home, so a slot's ancestors never include that home's CLAUDE.md or
+# ${TREEHOUSE_ROOT:-$HOME/.treehouse}/fm-apprentice/<home-id>, outside the
+# Pondorb home, so a slot's ancestors never include that home's CLAUDE.md or
 # AGENTS.md. A relative TREEHOUSE_ROOT is ignored in favor of $HOME/.treehouse;
 # a root equal to the home, or under it, is refused. <home-id> is the git
 # object id of the resolved home path. A remote home is the root of its own
@@ -2064,7 +2064,7 @@ fm_treehouse_project_lock_path() {  # <project-dir>
 fm_treehouse_spawn_root() {  # <home>
   local home=$1 resolved root id base printed
   resolved=$(CDPATH='' cd -- "$home" 2>/dev/null && pwd -P) || return 1
-  root=$(fm_firstmate_root_home "$resolved") || return 1
+  root=$(fm_pondorb_root_home "$resolved") || return 1
   [ "$root" != "$resolved" ] || return 0
   id=$(printf '%s' "$resolved" | git hash-object --stdin 2>/dev/null) || return 1
   [ -n "$id" ] || return 1
@@ -2077,7 +2077,7 @@ fm_treehouse_spawn_root() {  # <home>
   if [ -d "$base" ]; then
     base=$(CDPATH='' cd -- "$base" && pwd -P) || return 1
   fi
-  printed="$base/fm-secondmate/$id"
+  printed="$base/fm-apprentice/$id"
   case "$printed" in
     "$resolved"|"$resolved"/*) return 1 ;;
   esac
@@ -2105,20 +2105,20 @@ fm_treehouse_pool_slot() {  # <project-dir> <worktree>
 #
 # Treehouse can record ownership durably: `treehouse get --lease --lease-holder`
 # reserves a slot under a label until `treehouse return --if-lease-holder`
-# releases it, and Firstmate uses exactly that for secondmate homes
-# (bin/fm-home-seed.sh). Herdr crewmate spawns take that path too; the other
-# crewmate spawns acquire their slot through the interactive pane-driven
+# releases it, and Pondorb uses exactly that for apprentice homes
+# (bin/fm-home-seed.sh). Herdr homunculus spawns take that path too; the other
+# homunculus spawns acquire their slot through the interactive pane-driven
 # `treehouse get`, whose state
 # entry is a live process lease (owner_pid plus owner_started_at, and `treehouse
 # status` reports in-use from the processes actually running under the path).
 # That answers "is anything running here", never "which task owns this", and it
 # is released by the very event that makes a task record stale - the worker
 # exiting - so a slot whose lease has lapsed reads identical whether it is still
-# this task's or has since been handed to another one. Firstmate therefore keeps
+# this task's or has since been handed to another one. Pondorb therefore keeps
 # its own claim on top: one file naming the task that took the slot, written by
 # bin/fm-spawn.sh under the same project lock that allocates the slot and
 # released by bin/fm-teardown.sh when the slot goes back to the pool. Moving
-# the remaining crewmate spawns onto the durable lease is separate follow-up work.
+# the remaining homunculus spawns onto the durable lease is separate follow-up work.
 #
 # The claim lives at <pool>/<slot>/.fm-slot-owner - a sibling of the repo
 # checkout rather than a file inside it - so claiming a slot can never dirty the
@@ -2283,7 +2283,7 @@ fm_failure_episode_reset() {
 #     The reachability test is what makes a claim deliverable: a hook whose
 #     session exited mid-cycle stays alive, reparented to init, with no parent
 #     to receive its exit 2, so deferring to it leaves the home deaf until a
-#     captain turn (tests/fm-claude-stop-autoarm.test.sh,
+#     wizard turn (tests/fm-claude-stop-autoarm.test.sh,
 #     test_orphaned_claim_from_dead_session_is_superseded_by_replacement). Such
 #     an orphan fails both signals: it no longer descends from the replacement's
 #     lock pid, and its recorded lock-holder identity is the dead session's,
@@ -2936,16 +2936,16 @@ fm_wake_queued_carries_locked() {
      END { exit !found }' "$FM_WAKE_QUEUE" 2>/dev/null
 }
 
-fm_wake_secondmate_progress_marker_write() { # <task> <observed-at> <oldest-row-key>
+fm_wake_apprentice_progress_marker_write() { # <task> <observed-at> <oldest-row-key>
   local task=$1 observed_at=$2 oldest_row_key=$3 marker tmp
   case "$task" in ''|*[!A-Za-z0-9._-]*) return 1 ;; esac
   case "$observed_at" in ''|*[!0-9]*) return 1 ;; esac
   case "$oldest_row_key" in ''|*[!0-9-]*) return 1 ;; esac
-  marker="$STATE/.secondmate-wake-progress-$task"
+  marker="$STATE/.apprentice-wake-progress-$task"
   if [ -e "$marker" ] || [ -L "$marker" ]; then
     [ -f "$marker" ] && [ ! -L "$marker" ] || return 1
   fi
-  tmp=$(mktemp "$STATE/.secondmate-wake-progress.XXXXXX") || return 1
+  tmp=$(mktemp "$STATE/.apprentice-wake-progress.XXXXXX") || return 1
   if ! printf '%s\t%s\n' "$observed_at" "$oldest_row_key" > "$tmp" || ! chmod 0600 "$tmp" \
     || ! _fm_atomic_replace "$tmp" "$marker"; then
     rm -f -- "$tmp"
@@ -2953,15 +2953,15 @@ fm_wake_secondmate_progress_marker_write() { # <task> <observed-at> <oldest-row-
   fi
 }
 
-fm_wake_secondmate_ring_marker_write() { # <task> <row-key>
+fm_wake_apprentice_ring_marker_write() { # <task> <row-key>
   local task=$1 row_key=$2 marker tmp
   case "$task" in ''|*[!A-Za-z0-9._-]*) return 1 ;; esac
   case "$row_key" in ''|*[!0-9-]*) return 1 ;; esac
-  marker="$STATE/.secondmate-wake-ring-$task"
+  marker="$STATE/.apprentice-wake-ring-$task"
   if [ -e "$marker" ] || [ -L "$marker" ]; then
     [ -f "$marker" ] && [ ! -L "$marker" ] || return 1
   fi
-  tmp=$(mktemp "$STATE/.secondmate-wake-ring.XXXXXX") || return 1
+  tmp=$(mktemp "$STATE/.apprentice-wake-ring.XXXXXX") || return 1
   if ! printf '%s\n' "$row_key" > "$tmp" || ! chmod 0600 "$tmp" \
     || ! _fm_atomic_replace "$tmp" "$marker"; then
     rm -f -- "$tmp"
@@ -2969,15 +2969,15 @@ fm_wake_secondmate_ring_marker_write() { # <task> <row-key>
   fi
 }
 
-fm_wake_secondmate_stall_marker_write() { # <task> <row-key>
+fm_wake_apprentice_stall_marker_write() { # <task> <row-key>
   local task=$1 row_key=$2 marker tmp
   case "$task" in ''|*[!A-Za-z0-9._-]*) return 1 ;; esac
   case "$row_key" in ''|*[!0-9-]*) return 1 ;; esac
-  marker="$STATE/.secondmate-wake-stall-$task"
+  marker="$STATE/.apprentice-wake-stall-$task"
   if [ -e "$marker" ] || [ -L "$marker" ]; then
     [ -f "$marker" ] && [ ! -L "$marker" ] || return 1
   fi
-  tmp=$(mktemp "$STATE/.secondmate-wake-stall.XXXXXX") || return 1
+  tmp=$(mktemp "$STATE/.apprentice-wake-stall.XXXXXX") || return 1
   if ! printf '%s\n' "$row_key" > "$tmp" || ! chmod 0600 "$tmp" \
     || ! _fm_atomic_replace "$tmp" "$marker"; then
     rm -f -- "$tmp"
@@ -2985,11 +2985,11 @@ fm_wake_secondmate_stall_marker_write() { # <task> <row-key>
   fi
 }
 
-fm_wake_secondmate_stall_receipt_write() { # <task> <row-key>
+fm_wake_apprentice_stall_receipt_write() { # <task> <row-key>
   local task=$1 row_key=$2 root task_dir receipt tmp
   case "$task" in ''|*[!A-Za-z0-9._-]*) return 1 ;; esac
   case "$row_key" in ''|*[!0-9-]*) return 1 ;; esac
-  root="$STATE/.secondmate-wake-stall-receipts"
+  root="$STATE/.apprentice-wake-stall-receipts"
   task_dir="$root/$task"
   if [ -e "$root" ] || [ -L "$root" ]; then
     [ -d "$root" ] && [ ! -L "$root" ] || return 1
@@ -3013,24 +3013,24 @@ fm_wake_secondmate_stall_receipt_write() { # <task> <row-key>
   fi
 }
 
-fm_wake_commit_secondmate_stall_receipts_through() { # <cutoff> [<rows-file>]
+fm_wake_commit_apprentice_stall_receipts_through() { # <cutoff> [<rows-file>]
   local cutoff=$1 rows=${2:-} key seq rest epoch task row_key
   while IFS= read -r key; do
     seq=${key##*-}
     rest=${key%-*}
     epoch=${rest##*-}
-    task=${rest#secondmate-wake-loop-}
+    task=${rest#apprentice-wake-loop-}
     task=${task%-"$epoch"}
     case "$seq" in ''|*[!0-9]*) return 1 ;; esac
     case "$epoch" in ''|*[!0-9]*) return 1 ;; esac
     case "$task" in ''|*[!A-Za-z0-9._-]*) return 1 ;; esac
     row_key="$epoch-$seq"
-    fm_wake_secondmate_stall_receipt_write "$task" "$row_key" || return 1
+    fm_wake_apprentice_stall_receipt_write "$task" "$row_key" || return 1
   done < <(awk -F '\t' -v cutoff="$cutoff" -v rows="$rows" '
     BEGIN { if (rows != "") while ((getline line < rows) > 0) owned[line]=1 }
     NF >= 5 && $2 ~ /^[0-9]+$/ && $2 <= cutoff \
       && (rows == "" || ($2 in owned)) && $3 == "check" \
-      && $4 ~ /^secondmate-wake-loop-[A-Za-z0-9._-]+-[0-9]+-[0-9]+$/ { print $4 }
+      && $4 ~ /^apprentice-wake-loop-[A-Za-z0-9._-]+-[0-9]+-[0-9]+$/ { print $4 }
   ' "$FM_WAKE_QUEUE" 2>/dev/null)
 }
 
@@ -3299,7 +3299,7 @@ fm_wake_signal_seen_size() {  # <state> <file>
 # A missing marker or unreadable signature is not a match, so uncertainty reads
 # as an unreported state.
 # This predicate never consults the owned-append ledger, which is what makes it
-# the safe gate for a captain-facing surface: a line must never be withheld from
+# the safe gate for a wizard-facing surface: a line must never be withheld from
 # presentation merely because this home is the writer that appended it.
 # A caller that has just computed <file>'s signature may pass it as <sig> so the
 # file is not signed twice in one check.
@@ -3362,7 +3362,7 @@ fm_wake_status_mark_current() {  # <state> <status-file>
 # Guarded self-announced status append - the one dedup primitive for the status
 # lines THIS home's own machinery writes as bookkeeping it has already presented
 # in the very turn or tick that writes them (answerer-closes resolved lines, a
-# pending-reply escalation close, captain-held transfers). Such a close must
+# pending-reply escalation close, wizard-held transfers). Such a close must
 # not wake the session that wrote it, so this appends one command's lines
 # together, records the exact appended byte range in the home-owned append
 # ledger (bin/fm-classify-lib.sh), and then advances the watcher's seen marker
@@ -3380,7 +3380,7 @@ fm_wake_status_mark_current() {  # <state> <status-file>
 #     needs-decision or blocked line, which OPEN DECISIONS listed as open. The
 #     fold reads bytes it never prints, so a worker's `failed:`, `paused:`,
 #     `working:`, `resolved` or verb-less line there must still wake, and so
-#     must a captain-held line, which raises the watcher's needs-decision
+#     must a wizard-held line, which raises the watcher's needs-decision
 #     side-band;
 #   - on ANY other condition - a missing file, pending foreign bytes, an
 #     interleaved writer, an unreadable size or identity - the lines are still
@@ -3388,7 +3388,7 @@ fm_wake_status_mark_current() {  # <state> <status-file>
 #     the marker is left alone, so the watcher surfaces the file normally.
 # Later signal scans treat owned ranges as already owned even when the watcher
 # has not caught up, so separate --resolve-key answers do not each force a
-# captain-facing wake. A later, different line from any other writer grows the
+# wizard-facing wake. A later, different line from any other writer grows the
 # size past the owned ranges and wakes as before: task identity alone can never
 # suppress new content.
 # Each line is stamped with its emission time on the way in (status_stamp_line,
@@ -3586,7 +3586,7 @@ fm_wake_print_annotations() {  # <deduped-raw-rows> [<presentation-snapshot>]
     path="$STATE/$status_key"
     # A turn-ended-only (historical) row's annotation would show unread status
     # lines even when those bytes are fully covered by the seen marker - already
-    # surfaced to firstmate or deliberately absorbed by the signal triage.
+    # surfaced to pondorb or deliberately absorbed by the signal triage.
     # Presenting such an already-announced line again makes a bare turn-end look
     # like fresh progress, so skip the annotation when the status file's
     # signature still matches its marker (a proven replay). Any uncertainty -

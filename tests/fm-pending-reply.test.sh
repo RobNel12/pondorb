@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Parent-owned secondmate pending-reply guards (bin/fm-pending-reply-lib.sh).
+# Parent-owned apprentice pending-reply guards (bin/fm-pending-reply-lib.sh).
 #
 # Reproduces the missed-report experience: a marked request is delivered, the
 # target turn completes, and no correlated parent report arrives. The parent
@@ -17,10 +17,10 @@
 #        token embedded in a longer word
 #   7. Restart/compaction preserves the expectation and exact parent destination
 #   8. Wrong-home reports are detected but do not silently acknowledge
-#   9. Direct unmarked captain input creates no expectation
-#  10. fm-send secondmate path embeds corr and creates durable pending records
+#   9. Direct unmarked wizard input creates no expectation
+#  10. fm-send apprentice path embeds corr and creates durable pending records
 #  11. Backend busy/idle observation works through the shared busy abstraction
-#      used by Pi/Claude secondmate backends (no conversation scrape)
+#      used by Pi/Claude apprentice backends (no conversation scrape)
 #  12. A remote mate's repost waits for its asynchronous reply mirror to be read
 #      past the turn, so a mirrored reply is never nagged and a real miss still
 #      gets its one repost
@@ -50,7 +50,7 @@ set -u
 . "$ROOT/bin/fm-pending-reply-lib.sh"
 
 SEND="$ROOT/bin/fm-send.sh"
-REPORT="$ROOT/bin/fm-secondmate-report.sh"
+REPORT="$ROOT/bin/fm-apprentice-report.sh"
 TMP_ROOT=$(fm_test_tmproot fm-pending-reply)
 
 export FM_PENDING_REPLY_GRACE_SECS=0
@@ -102,14 +102,14 @@ setup_parent() {  # <name> -> home
   printf '%s\n' "$home"
 }
 
-# Seed a local secondmate home bound to <parent> with identity <id>.
+# Seed a local apprentice home bound to <parent> with identity <id>.
 bind_local_mate() {  # <parent-home> <id> -> mate-home
   local parent=$1 id=$2 mate
   mate="$TMP_ROOT/${id}-home-$RANDOM"
   mkdir -p "$mate/state"
-  printf '%s\n' "$id" > "$mate/.fm-secondmate-home"
-  cat > "$mate/.fm-secondmate-parent" <<EOF
-schema=fm-secondmate-parent.v1
+  printf '%s\n' "$id" > "$mate/.fm-apprentice-home"
+  cat > "$mate/.fm-apprentice-parent" <<EOF
+schema=fm-apprentice-parent.v1
 route=local
 parent_home=$parent
 EOF
@@ -876,7 +876,7 @@ test_undelivered_records_are_scan_immutable() {
     rec=$(fm_pending_reply_path "$state" "$corr")
     printf 'done [corr=%s]: arrived too early\n' "$corr" > "$state/hibit.status"
     printf 'done [corr=%s]: wrong home too early\n' "$corr" > "$sm_home/state/hibit.status"
-    fm_write_secondmate_meta "$state/hibit.meta" "$sm_home" "sess:fm-hibit"
+    fm_write_apprentice_meta "$state/hibit.meta" "$sm_home" "sess:fm-hibit"
     before=$(cat "$rec")
     if fm_pending_reply_try_resolve "$state" "$corr"; then
       fail "undelivered expectation must not resolve"
@@ -1140,7 +1140,7 @@ test_wrong_home_detected_not_acknowledged() {
   export FM_PENDING_REPLY_NOW=8000
   corr=$(fm_pending_reply_create "$home" "$state" "hibit" "report to parent")
   fm_pending_reply_mark_delivered "$state" "$corr"
-  # Historical incident shape: report written under the secondmate home.
+  # Historical incident shape: report written under the apprentice home.
   printf 'done [corr=%s]: stranded in self-home\n' "$corr" > "$sm_home/state/hibit.status"
   fm_pending_reply_detect_wrong_home "$state" "$corr" "$sm_home" \
     || fail "wrong-home detect should succeed"
@@ -1168,36 +1168,36 @@ test_wrong_home_detected_not_acknowledged() {
   pass "wrong-home reports are detected but do not silently acknowledge"
 }
 
-test_unmarked_captain_input_creates_no_expectation() {
+test_unmarked_wizard_input_creates_no_expectation() {
   local dir fb log home rc pending_count
   dir="$TMP_ROOT/unmarked"; mkdir -p "$dir"
   fb=$(make_stubs "$dir"); log="$dir/send.log"
   home=$(setup_parent unmarked)
-  # Crewmate target stays unmarked and creates no pending-reply record.
+  # Homunculus target stays unmarked and creates no pending-reply record.
   fm_write_meta "$home/state/build.meta" \
     "window=sess:fm-build" "worktree=$home/wt" "project=$home/p" \
     "harness=echo" "kind=ship" "mode=no-mistakes" "yolo=off"
-  run_send "$fb" "$home" "$log" "build" "captain says hello"; rc=$?
-  expect_code 0 "$rc" "unmarked crewmate send should succeed"
-  [ "$(latest_record_body "$home" build)" = "captain says hello" ] \
-    || fail "crewmate steer should be recorded unmarked"$'\n'"$(latest_record_body "$home" build | od -An -c)"
+  run_send "$fb" "$home" "$log" "build" "wizard says hello"; rc=$?
+  expect_code 0 "$rc" "unmarked homunculus send should succeed"
+  [ "$(latest_record_body "$home" build)" = "wizard says hello" ] \
+    || fail "homunculus steer should be recorded unmarked"$'\n'"$(latest_record_body "$home" build | od -An -c)"
   pending_count=$(find "$home/state/pending-replies" -type f 2>/dev/null | wc -l | tr -d ' ')
   [ "$pending_count" = 0 ] || fail "unmarked input must create no pending-reply records (got $pending_count)"
-  pass "direct unmarked captain input creates no expectation"
+  pass "direct unmarked wizard input creates no expectation"
 }
 
-test_fm_send_marked_secondmate_creates_pending_and_embeds_corr() {
+test_fm_send_marked_apprentice_creates_pending_and_embeds_corr() {
   local dir fb log home rc got corr rec
   dir="$TMP_ROOT/send-pending"; mkdir -p "$dir"
   fb=$(make_stubs "$dir"); log="$dir/send.log"
   home=$(setup_parent send-pending)
-  fm_write_secondmate_meta "$home/state/hibit.meta" "$home/sm" "sess:fm-hibit"
+  fm_write_apprentice_meta "$home/state/hibit.meta" "$home/sm" "sess:fm-hibit"
   run_send "$fb" "$home" "$log" "hibit" "audit the build"; rc=$?
-  expect_code 0 "$rc" "secondmate send should succeed"
+  expect_code 0 "$rc" "apprentice send should succeed"
   got=$(latest_record_body "$home" hibit)
   case "$got" in
     "$FM_FROMFIRST_MARK"corr=*) : ;;
-    *) fail "secondmate steer record must embed marker+corr"$'\n'"$(printf '%s' "$got" | od -An -c)" ;;
+    *) fail "apprentice steer record must embed marker+corr"$'\n'"$(printf '%s' "$got" | od -An -c)" ;;
   esac
   corr=$(fm_pending_reply_extract_corr "$got")
   [ "${#corr}" -eq 16 ] || fail "corr id should be 16 hex chars, got '$corr'"
@@ -1208,8 +1208,8 @@ test_fm_send_marked_secondmate_creates_pending_and_embeds_corr() {
   [ -n "$(fm_pending_reply_get "$rec" delivered_epoch)" ] \
     || fail "delivered_epoch must be set after successful send"
   [ "$(fm_pending_reply_get "$rec" task_id)" = hibit ] \
-    || fail "task_id must match secondmate id"
-  pass "fm-send marked secondmate path creates pending and embeds corr"
+    || fail "task_id must match apprentice id"
+  pass "fm-send marked apprentice path creates pending and embeds corr"
 }
 
 test_document_pointer_resolves() {
@@ -1253,7 +1253,7 @@ test_busy_idle_observation_via_backend_abstraction() {
   export FM_PENDING_REPLY_NOW=9200
   corr=$(fm_pending_reply_create "$home" "$state" "hibit" "backend turn")
   fm_pending_reply_mark_delivered "$state" "$corr"
-  # Simulates Pi/Claude secondmate busy_state from fm_backend_busy_state without
+  # Simulates Pi/Claude apprentice busy_state from fm_backend_busy_state without
   # reading conversation text (herdr native idle/busy or tmux unknown fallback).
   fm_pending_reply_observe_busy "$state" "$corr" unknown
   [ -z "$(fm_pending_reply_get "$(fm_pending_reply_path "$state" "$corr")" request_turn_completed_epoch)" ] \
@@ -1280,7 +1280,7 @@ test_unknown_backend_state_uses_capture_fallback() {
       export FM_PENDING_REPLY_NOW=10000
       corr=$(fm_pending_reply_create "$home" "$state" "hibit" "$backend fallback")
       fm_pending_reply_mark_delivered "$state" "$corr"
-      fm_write_secondmate_meta "$state/hibit.meta" "$sm_home" "session:fm-hibit" alpha pi
+      fm_write_apprentice_meta "$state/hibit.meta" "$sm_home" "session:fm-hibit" alpha pi
       [ "$backend" = tmux ] || printf 'backend=%s\n' "$backend" >> "$state/hibit.meta"
       fm_backend_busy_state() { printf 'unknown'; }
       fm_backend_capture() { printf '%s' "$FM_PENDING_TEST_CAPTURE"; }
@@ -1338,7 +1338,7 @@ test_kimi_capture_fallback_uses_recorded_harness() (
   export FM_PENDING_REPLY_NOW=10020
   corr=$(fm_pending_reply_create "$home" "$state" hibit "kimi fallback")
   fm_pending_reply_mark_delivered "$state" "$corr"
-  fm_write_secondmate_meta "$state/hibit.meta" "$sm_home" "session:fm-hibit" alpha kimi
+  fm_write_apprentice_meta "$state/hibit.meta" "$sm_home" "session:fm-hibit" alpha kimi
   fm_backend_busy_state() { printf 'unknown'; }
   fm_backend_capture() { printf '%s' "$FM_PENDING_KIMI_CAPTURE"; }
   export FM_PENDING_KIMI_CAPTURE=' 🌑 · Tip: ask Kimi to schedule tasks, e.g. "remind me at 5pm"'
@@ -1354,7 +1354,7 @@ test_kimi_capture_fallback_uses_recorded_harness() (
   [ "$(fm_pending_reply_get "$rec" turn_seen_busy)" = 1 ] \
     || fail "recorded Kimi spinner was not observed as busy"
   [ "$(phase_of "$state" "$corr")" = awaiting_report ] \
-    || fail "working Kimi secondmate entered recovery"
+    || fail "working Kimi apprentice entered recovery"
   pass "pending replies scope Kimi capture fallback by recorded harness"
 )
 
@@ -1384,9 +1384,9 @@ test_tick_skips_terminal_and_reuses_target_observation() {
     fm_pending_reply_set "$rec" phase escalated || fail "escalated fixture should transition"
     mkdir -p "$home/escalated/state"
     printf 'done [corr=%s]: wrong home\n' "$escalated" > "$home/escalated/state/child.status"
-    fm_write_secondmate_meta "$state/hibit.meta" "$home/hibit" "sess:fm-hibit"
-    fm_write_secondmate_meta "$state/resolved.meta" "$home/resolved" "sess:fm-resolved"
-    fm_write_secondmate_meta "$state/escalated.meta" "$home/escalated" "sess:fm-escalated"
+    fm_write_apprentice_meta "$state/hibit.meta" "$home/hibit" "sess:fm-hibit"
+    fm_write_apprentice_meta "$state/resolved.meta" "$home/resolved" "sess:fm-resolved"
+    fm_write_apprentice_meta "$state/escalated.meta" "$home/escalated" "sess:fm-escalated"
     # Runtime overrides called indirectly by the pending-reply tick.
     # shellcheck disable=SC2329
     fm_backend_busy_state() {
@@ -1447,7 +1447,7 @@ test_tick_checkpoints_once_per_selected_record() {
     fm_pending_reply_mark_delivered "$state" "$resolved"
     printf 'done [corr=%s]: complete\n' "$resolved" > "$state/resolved.status"
     fm_pending_reply_try_resolve "$state" "$resolved" || fail "resolved fixture should resolve"
-    fm_write_secondmate_meta "$state/hibit.meta" "$home/hibit" "sess:fm-hibit"
+    fm_write_apprentice_meta "$state/hibit.meta" "$home/hibit" "sess:fm-hibit"
     # Runtime overrides called indirectly by the pending-reply tick.
     # shellcheck disable=SC2329
     fm_backend_busy_state() { printf 'busy'; }
@@ -1560,8 +1560,8 @@ test_correlations_reuse_only_for_matching_open_task() {
   fb=$(make_stubs "$dir"); log="$dir/send.log"
   home=$(setup_parent corr-reuse)
   state="$home/state"
-  fm_write_secondmate_meta "$state/domain.meta" "$home/domain" "sess:fm-domain"
-  fm_write_secondmate_meta "$state/other.meta" "$home/other" "sess:fm-other"
+  fm_write_apprentice_meta "$state/domain.meta" "$home/domain" "sess:fm-domain"
+  fm_write_apprentice_meta "$state/other.meta" "$home/other" "sess:fm-other"
   run_send "$fb" "$home" "$log" domain "first request" || fail "first marked send failed"
   got=$(latest_record_body "$home" domain)
   corr1=$(fm_pending_reply_extract_corr "$got")
@@ -1614,7 +1614,7 @@ test_tick_end_to_end_missed_then_escalate() {
 
   corr=$(fm_pending_reply_create "$home" "$state" "hibit" "e2e miss")
   fm_pending_reply_mark_delivered "$state" "$corr"
-  fm_write_secondmate_meta "$state/hibit.meta" "$sm_home" "sess:fm-hibit"
+  fm_write_apprentice_meta "$state/hibit.meta" "$sm_home" "sess:fm-hibit"
   # Override backend busy via direct tick_one (backend may be unknown in hermetic home).
   fm_pending_reply_tick_one "$state" "$corr" busy "$sm_home"
   fm_pending_reply_tick_one "$state" "$corr" idle "$sm_home"
@@ -1651,7 +1651,7 @@ test_remote_repost_waits_for_the_reply_channel() {
   export FM_PENDING_REPLY_SEND_HOOK=remote_repost_hook
 
   fm_write_meta "$state/ios.meta" \
-    "window=fm-remote:w1:p1" "harness=claude" "kind=secondmate" "mode=secondmate" \
+    "window=fm-remote:w1:p1" "harness=claude" "kind=apprentice" "mode=apprentice" \
     "remote_host=remote-mac" "remote_root=/remote/root" "remote_backend=herdr"
   corr=$(fm_pending_reply_create "$home" "$state" "ios" "status of the iOS build")
   fm_pending_reply_mark_delivered "$state" "$corr"
@@ -1709,7 +1709,7 @@ test_mirrored_remote_reply_never_triggers_a_repost() {
   export FM_PENDING_REPLY_SEND_HOOK=mirrored_reply_hook
 
   fm_write_meta "$state/ios.meta" \
-    "window=fm-remote:w1:p1" "harness=claude" "kind=secondmate" "mode=secondmate" \
+    "window=fm-remote:w1:p1" "harness=claude" "kind=apprentice" "mode=apprentice" \
     "remote_host=remote-mac" "remote_root=/remote/root" "remote_backend=herdr"
   corr=$(fm_pending_reply_create "$home" "$state" "ios" "did the build go green")
   fm_pending_reply_mark_delivered "$state" "$corr"
@@ -1784,18 +1784,18 @@ test_same_basename_self_home_corr_resolves_on_tick() {
     || fail "publication retry of a recovered reply should succeed"
   cmp -s "$sm_home/state/mate.status" "$parent_status" \
     || fail "recovery and retries must preserve the legacy reply bytes without duplicates"
-  fm_write_secondmate_meta "$state/mate.meta" "$sm_home"
+  fm_write_apprentice_meta "$state/mate.meta" "$sm_home"
   fb=$(make_stubs "$home")
-  out=$(PATH="$fb:$PATH" FM_HOME="$home" "$ROOT/bin/fm-fleet-snapshot.sh" --json) \
+  out=$(PATH="$fb:$PATH" FM_HOME="$home" "$ROOT/bin/fm-tower-snapshot.sh" --json) \
     || fail "snapshot of the recovered reply should succeed"
   printf '%s' "$out" | jq -e '
     .tasks[] | select(.id == "mate") | .paths.status_log.last_event
     | has("age_seconds") and .age_seconds == null
   ' >/dev/null || fail "recovered legacy reply must retain an unknown age"
   printf '%s' "$out" | jq -e '
-    .secondmate_current.records[] | select(.id == "mate") | .parent_event
+    .apprentice_current.records[] | select(.id == "mate") | .parent_event
     | has("age_seconds") and .age_seconds == null
-  ' >/dev/null || fail "secondmate summary must retain the recovered reply's unknown age"
+  ' >/dev/null || fail "apprentice summary must retain the recovered reply's unknown age"
   fm_parent_channel_report "$sm_home" "$sm_home/state" 'done: new report' \
     || fail "new publication should succeed"
   status_line_at_epoch "$(tail -1 "$parent_status")" >/dev/null \
@@ -1825,7 +1825,7 @@ test_same_basename_reply_resolves_after_recovery_failure() {
     || fail "fixture should reach recovery_failed"
   rec=$(fm_pending_reply_path "$state" "$corr")
   parent_status=$(fm_pending_reply_get "$rec" parent_status)
-  fm_write_secondmate_meta "$state/mate.meta" "$sm_home"
+  fm_write_apprentice_meta "$state/mate.meta" "$sm_home"
   printf 'done [corr=%s] [at=11000]: answer landed after recovery failure\n' "$corr" \
     > "$sm_home/state/mate.status"
 
@@ -1934,9 +1934,9 @@ test_remote_parent_replies_is_not_wrong_home() {
   state="$home/state"
   sm_home="$TMP_ROOT/remote-replies-home-$RANDOM"
   mkdir -p "$sm_home/state"
-  printf '%s\n' mate > "$sm_home/.fm-secondmate-home"
-  cat > "$sm_home/.fm-secondmate-parent" <<EOF
-schema=fm-secondmate-parent.v1
+  printf '%s\n' mate > "$sm_home/.fm-apprentice-home"
+  cat > "$sm_home/.fm-apprentice-parent" <<EOF
+schema=fm-apprentice-parent.v1
 route=remote
 parent_host=remote.example
 EOF
@@ -2077,7 +2077,7 @@ test_same_kind_escalation_reopens_after_operator_close() {
     log="$dir/send.log"
     home=$(setup_parent same-kind)
     state="$home/state"
-    fm_write_secondmate_meta "$state/mate.meta" "$home/sm" "sess:fm-mate"
+    fm_write_apprentice_meta "$state/mate.meta" "$home/sm" "sess:fm-mate"
     export FM_PENDING_REPLY_NOW=10000
     corr=$(fm_pending_reply_create "$home" "$state" mate "wake after lost transport")
     status="$state/mate.status"
@@ -2164,7 +2164,7 @@ test_summary_keeps_accents_and_caps_by_character() {
 
 # --- child result on a correlated reply ---------------------------------------
 # A routed request can be answered while the child task behind it is unfinished,
-# so the parent reads the child's fm-crew-state verdict, never the reply's verb.
+# so the parent reads the child's fm-coven-state verdict, never the reply's verb.
 
 make_child_stubs() {  # <dir> -> fakebin with a tmux that lists the mate's windows
   local fb="$1/fakebin"
@@ -2359,7 +2359,7 @@ test_hand_written_reply_and_forged_note_read_unknown() {
 
 test_child_results_are_off_by_default() {
   local home state mate setting corr rec out expected close
-  for setting in none wait-no-turns fleet-ledger ready-after-green; do
+  for setting in none wait-no-turns tower-ledger ready-after-green; do
     home=$(setup_parent "child-default-$setting")
     state="$home/state"
     mate=$(bind_local_mate "$home" kid)
@@ -2373,7 +2373,7 @@ test_child_results_are_off_by_default() {
     assert_no_grep 'reply_overall=' "$rec" "default creation added an overall field ($setting)"
     fm_pending_reply_mark_delivered "$state" "$corr"
     out=$(FM_HOME="$mate" "$REPORT" 2>&1) && fail "empty helper invocation should fail"
-    expected=$(printf 'Usage:\n  fm-secondmate-report.sh <verb> <corr_id> <note...>\n  fm-secondmate-report.sh --doc <verb> <corr_id> <doc-path> <note...>')
+    expected=$(printf 'Usage:\n  fm-apprentice-report.sh <verb> <corr_id> <note...>\n  fm-apprentice-report.sh --doc <verb> <corr_id> <doc-path> <note...>')
     [ "$out" = "$expected" ] || fail "default usage changed ($setting): $out"
     out=$(FM_HOME="$mate" "$REPORT" --task repack "done" "$corr" answered 2>&1) \
       && fail "--task must not be accepted without opt-in"
@@ -2494,8 +2494,8 @@ test_unrelated_and_stale_corr_cannot_resolve
 test_another_mates_echo_cannot_resolve
 test_restart_preserves_expectation_and_parent_destination
 test_wrong_home_detected_not_acknowledged
-test_unmarked_captain_input_creates_no_expectation
-test_fm_send_marked_secondmate_creates_pending_and_embeds_corr
+test_unmarked_wizard_input_creates_no_expectation
+test_fm_send_marked_apprentice_creates_pending_and_embeds_corr
 test_document_pointer_resolves
 test_helper_report_resolves
 test_busy_idle_observation_via_backend_abstraction

@@ -2,7 +2,7 @@
 
 Google's `gemini` TUI, verified end to end on 2026-09-04 with gemini-cli 0.58.0 on Linux.
 Launch shape: `GEMINI_CLI_TRUST_WORKSPACE=true gemini -y "$(cat <brief>)"`.
-Verified as a CREWMATE and SCOUT adapter only; `../../../../../bin/fm-spawn.sh` refuses a secondmate launch on it because `../../../../../docs/supervision-protocols/` carries no gemini wake protocol.
+Verified as a HOMUNCULUS and SCOUT adapter only; `../../../../../bin/fm-spawn.sh` refuses an apprentice launch on it because `../../../../../docs/supervision-protocols/` carries no gemini wake protocol.
 
 ## Operating facts
 
@@ -28,8 +28,8 @@ Headless, that refusal exits 55.
 
 The CLI presents those two options as equivalents and they are not.
 A controlled A/B on one worktree - same config home, same prompt, only the trust mechanism changed - showed `--skip-trust` runs the turn while leaving PROJECT configuration unloaded, so the project's own hooks never fire and its `.agents/skills` are never discovered, while `GEMINI_CLI_TRUST_WORKSPACE=true` loads both.
-A firstmate-repo task needs exactly those workspace skills, so the spawn uses the environment variable and `--skip-trust` must not be substituted for it.
-Firstmate's OWN busy hooks do not depend on this, because they ride the system settings layer described below.
+A pondorb-repo task needs exactly those workspace skills, so the spawn uses the environment variable and `--skip-trust` must not be substituted for it.
+Pondorb's OWN busy hooks do not depend on this, because they ride the system settings layer described below.
 Trusting the workspace loads that project's `.gemini/settings.json`, hooks, MCP servers, and skills, which is the same posture the other adapters already run under in a task worktree.
 
 The interactive trust dialog is `Do you trust the files in this folder?` with three choices.
@@ -38,9 +38,9 @@ Accepting persists to `~/.gemini/trustedFolders.json`, so the spawn's environmen
 
 ## Credential precondition, and the wedge it causes
 
-A Gemini worker needs a credential it can use without a dialog, and firstmate does not manage one.
+A Gemini homunculus needs a credential it can use without a dialog, and pondorb does not manage one.
 Export `GEMINI_API_KEY` into the environment BEFORE the session-provider daemon starts, or complete `gemini`'s own sign-in.
-The daemon matters: a long-lived tmux or Herdr server hands panes the environment it was started with, so a key exported after that server came up never reaches a worker.
+The daemon matters: a long-lived tmux or Herdr server hands panes the environment it was started with, so a key exported after that server came up never reaches a homunculus.
 The headless probe `gemini --skip-trust -p '<prompt>'` exits 41 with `you must specify the GEMINI_API_KEY environment variable` when no credential is resolvable, which is the cheapest pre-dispatch confirmation.
 A first run also shows an auth-method picker (`How would you like to authenticate for this project?`, default `● 2. Use Gemini API Key`); answering it once writes `security.auth.selectedType` to the user `settings.json` and it does not return.
 
@@ -51,13 +51,13 @@ That poisons the machine for every later run - a credential-less run then stops 
 So never drive lifecycle text into a gemini pane that is showing this dialog.
 Treat it as a credential blocker under `../../../../../AGENTS.md` section 9, fix the environment, and retire the endpoint rather than typing into it.
 
-Do NOT give a worker an isolated `GEMINI_CLI_HOME`.
-It hides `~/.agents/skills`, so `/no-mistakes` and every other user skill silently disappear from that worker.
+Do NOT give a homunculus an isolated `GEMINI_CLI_HOME`.
+It hides `~/.agents/skills`, so `/no-mistakes` and every other user skill silently disappear from that homunculus.
 
 ## Detection
 
 `GEMINI_CLI=1` is load-bearing rather than a fast path, so `../../../../../bin/fm-harness.sh` checks it BEFORE `CLAUDECODE`.
-Gemini does not clear an inherited `CLAUDECODE`, so a gemini worker under a claude primary carries both markers and whichever is tested first wins; the spawn additionally clears the foreign markers at the launch boundary.
+Gemini does not clear an inherited `CLAUDECODE`, so a gemini homunculus under a claude primary carries both markers and whichever is tested first wins; the spawn additionally clears the foreign markers at the launch boundary.
 
 Ancestry cannot cover the gap.
 The shipped CLI is a node bundle (`~/.local/bin/gemini` -> `@google/gemini-cli/bundle/gemini.js`) and modern Node on Linux reports `comm` as `MainThread` rather than `node` (measured on Node v24.20.0), so neither the command-name arm nor the interpreter arm matches a live gemini process.
@@ -73,13 +73,13 @@ A live gemini pane's foreground group reads `comm=MainThread` and `argv0=<node p
 It is structural and runs no subprocess, for the same reason cursor's rule does not: probing a stranger's binary during a liveness poll is the hazard being avoided.
 A bare interpreter, an unrelated node script, and a gemini name appearing later on a command line are all rejected, so a stranger's node pane is never reported as a live agent.
 
-## Worker busy state and turn end
+## Homunculus busy state and turn end
 
-`../../../../../bin/fm-spawn.sh` writes a firstmate-owned per-task settings file at `state/<id>.gemini-settings.json` with three hooks bound to the minted busy generation, and the launch reaches it through `GEMINI_CLI_SYSTEM_SETTINGS_PATH`.
+`../../../../../bin/fm-spawn.sh` writes a pondorb-owned per-task settings file at `state/<id>.gemini-settings.json` with three hooks bound to the minted busy generation, and the launch reaches it through `GEMINI_CLI_SYSTEM_SETTINGS_PATH`.
 This wiring belongs only to the canonical exact `gemini` adapter template, which receives busy-state wiring, the turn-end hook, and trusted busy state together.
 A raw Gemini-shaped launch is an unverified escape hatch: it receives no busy-state wiring or turn-end hook and therefore has no trusted busy state.
 It is deliberately NOT the worktree's `.gemini/settings.json`: unlike Claude's `settings.local.json`, that path is the PROJECT's own committed settings file, so writing it would clobber a project's configuration and retiring it would delete a tracked file.
-Hook arrays MERGE across Gemini's settings layers rather than overriding, so a project's own hooks still run alongside firstmate's; both were observed firing for one turn.
+Hook arrays MERGE across Gemini's settings layers rather than overriding, so a project's own hooks still run alongside pondorb's; both were observed firing for one turn.
 `../../../../../bin/fm-teardown.sh` removes the file, so nothing survives into a pooled worktree.
 `BeforeAgent` records busy, `AfterAgent` records idle and keeps the `state/<id>.turn-ended` touch as the watcher NOTIFICATION, and `SessionEnd` records idle so an abnormal end cannot strand a busy record.
 Each hook command prints the empty JSON object Gemini's hook contract requires and tolerates a refused event, so a stale-generation writer can never break Gemini's own lifecycle.
@@ -90,20 +90,20 @@ Two quirks are wired for deliberately.
 
 The system settings layer also makes the busy contract independent of the trust decision: its hooks were verified firing under `--skip-trust` in an untrusted folder, and they need no entry in Gemini's per-workspace `~/.gemini/trusted_hooks.json`, which only records PROJECT hooks.
 Workspace trust therefore buys skills, not state.
-A guarded user-level hook in `~/.gemini/settings.json` was also proven to work, gated grok-style by a worktree pointer and a private token registry, and was rejected because it mutates the captain's own global settings for every session on the machine.
+A guarded user-level hook in `~/.gemini/settings.json` was also proven to work, gated grok-style by a worktree pointer and a private token registry, and was rejected because it mutates the wizard's own global settings for every session on the machine.
 
 While a hook runs, the status row shows `Executing Hook: <name>` and the `(esc to cancel,` token is already gone, so that brief window reads idle; the turn itself is genuinely over by then.
 
 ## Skills
 
 Gemini discovers user skills from `~/.gemini/skills/` or `~/.agents/skills/` and workspace skills from `.gemini/skills/` or `.agents/skills/`.
-`~/.agents/skills/no-mistakes` is therefore discovered as a user skill and loads even in an untrusted folder, which is what keeps firstmate's delivery path available.
-Workspace skills need the workspace trust the launch already grants, which is what makes a firstmate-repo task's own `.agents/skills` reachable.
+`~/.agents/skills/no-mistakes` is therefore discovered as a user skill and loads even in an untrusted folder, which is what keeps pondorb's delivery path available.
+Workspace skills need the workspace trust the launch already grants, which is what makes a pondorb-repo task's own `.agents/skills` reachable.
 Gemini does NOT read `.claude/skills`.
 
 ## Primary integration
 
 Unsupported and unverified.
-`../../../../../docs/supervision-protocols/` carries no gemini protocol, no turn-end guard adapter exists for it, and this adapter verified only the crewmate-side launch, busy state, interrupt, and exit.
+`../../../../../docs/supervision-protocols/` carries no gemini protocol, no turn-end guard adapter exists for it, and this adapter verified only the homunculus-side launch, busy state, interrupt, and exit.
 `references/common/primary-hooks.md`'s unsupported-boundary rule applies: never invent a wake protocol from a similar TUI.
 Gemini's `BeforeAgent`/`AfterAgent` pair and its `gemini hooks migrate` command make a future primary integration plausible, but it remains unbuilt work, not a fact to rely on.

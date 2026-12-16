@@ -6,8 +6,8 @@
 # record its exact id, tear it down by that exact id, and reconcile a leaked one
 # after a crash.
 #
-# ENTRY (the posture record). `/afk [words]` is itself the captain's go, because
-# the captain who typed it may not look at the screen again: `enter` records the
+# ENTRY (the posture record). `/afk [words]` is itself the wizard's go, because
+# the wizard who typed it may not look at the screen again: `enter` records the
 # away words verbatim straight into state/.afk-contract in the same turn, with no
 # separate confirmation step, then prints the entry announcement (hold-for-return
 # only: no phone channel exists; a quiet entry's says nothing is held) and the
@@ -31,13 +31,13 @@
 # and a verified dialog-mirror writer), the main session can be identified,
 # and the dialog mirror passes the feed's validation (bin/fm-host-mirror.sh
 # check), because that host already keeps the wakes it can take off a present
-# captain's main. `quiet-check` then says so, or, while the host's
+# wizard's main. `quiet-check` then says so, or, while the host's
 # broken-session latch holds, that the session is paused and when it retries;
 # either way a quiet `enter` refuses (exit 3) before writing anything, so quiet
-# mode never leaves a record that would park a present captain's main. While
+# mode never leaves a record that would park a present wizard's main. While
 # an away record (one without the quiet mode a quiet entry records) is live on
 # that home, whatever state/.afk says, `quiet-check` (exit 2) and a quiet
-# `enter` (exit 3) refuse and name it: the captain's return
+# `enter` (exit 3) refuse and name it: the wizard's return
 # (bin/fm-afk-return.sh and its catch-up gate) comes first. Where the attended
 # host lacks one of those parts, `quiet-check` names it and quiet mode enters
 # through the daemon as it does without the host. A quiet `enter` records its
@@ -45,7 +45,7 @@
 # FM_AFK_MODE; a running quiet daemon is refreshed by a later `/quiet` and runs
 # until `/quiet off`. A quiet `start` or `start-native` that fails while no
 # daemon runs ends quiet mode as `stop` does, so no quiet record outlives its
-# daemon to park a present captain's main.
+# daemon to park a present wizard's main.
 # On backend=t3code there is no terminal for `start` to create, so only a
 # harness with a tracked native background job can run `start-native` there.
 # `stop` (the return, driven by bin/fm-afk-return.sh) shuts the daemon down,
@@ -56,15 +56,15 @@
 # terminal it is already in. Harnesses with a native in-pane tracked-background
 # tool (claude, grok) run it there directly and it is fine. A harness with NO
 # native background mechanism (pi) has to manufacture a terminal, and doing that
-# by SPLITTING the captain's active pane visibly shrinks it - the regression this
+# by SPLITTING the wizard's active pane visibly shrinks it - the regression this
 # script fixes. Instead this creates a non-visible tracked terminal (a herdr tab/
 # workspace with --no-focus, or a detached tmux session) that never touches the
-# captain's active tab, and NEVER uses shell `&` (which herdr/codex can reap).
+# wizard's active tab, and NEVER uses shell `&` (which herdr/codex can reap).
 #
-# Correct supervisor targeting: the daemon finds the captain endpoint to inject
+# Correct supervisor targeting: the daemon finds the wizard endpoint to inject
 # into from its OWN inherited env (discover_supervisor_target). Running it in a
 # separate terminal would make it discover its OWN pane, so this captures the
-# captain endpoint FIRST (from the pane this script runs in) and passes it as
+# wizard endpoint FIRST (from the pane this script runs in) and passes it as
 # FM_SUPERVISOR_TARGET/FM_SUPERVISOR_BACKEND explicitly.
 #
 # Usage:
@@ -75,7 +75,7 @@
 #                              announcement and the read-back. With no words
 #                              while away it is a refresh; new words replace
 #                              the mandate. On Pi this is the whole entry.
-#   fm-afk-launch.sh start     Capture the captain pane, then (unless the daemon
+#   fm-afk-launch.sh start     Capture the wizard pane, then (unless the daemon
 #                              is already running) launch the daemon in a fresh
 #                              non-visible terminal for the detected backend and
 #                              record it. Idempotent: an already-running daemon
@@ -102,16 +102,16 @@
 #
 # Supported backends: herdr, tmux, and rex for `start`; t3code only through
 # `start-native` (T3 hosts no terminal to create, so the daemon runs as the
-# captain's own tracked background job, which means a Codex captain on t3code
+# wizard's own tracked background job, which means a Codex wizard on t3code
 # has no away mode). Others (zellij, orca, cmux, paseo, tern) have no verified
 # non-visible-launch primitive here yet and refuse loudly. On rex the daemon
-# runs in a dedicated Rex session of its own, so the captain's session gains no
+# runs in a dedicated Rex session of its own, so the wizard's session gains no
 # tab and keeps its focus.
 #
 # Test seam: FM_AFK_LAUNCH_ENTRY overrides the command run in the created
 # terminal (default bin/fm-afk-start.sh), so a topology test can run a harmless
 # placeholder instead of a real daemon. FM_SUPERVISOR_TARGET/FM_SUPERVISOR_BACKEND
-# override the captured captain pane/backend (an isolated lab pane in tests).
+# override the captured wizard pane/backend (an isolated lab pane in tests).
 # FM_AFK_MODE (away|quiet, default away) declares which mode an `enter` writes;
 # with it unset, a daemon start/refresh uses the record's mode.
 # FM_TEST_HARNESS pins the primary harness this launch path judges, through
@@ -146,7 +146,7 @@ fi
 FM_AFK_LAUNCH_STATE="${FM_STATE_OVERRIDE:-$FM_HOME/state}"
 FM_AFK_LAUNCH_RECORD="$FM_AFK_LAUNCH_STATE/.afk-daemon-terminal"
 FM_AFK_LAUNCH_LOCK="$FM_AFK_LAUNCH_STATE/.afk-launch.lock"
-FM_AFK_LAUNCH_WS_LABEL="firstmate-afk-daemon"
+FM_AFK_LAUNCH_WS_LABEL="pondorb-afk-daemon"
 
 # shellcheck source=bin/fm-backend.sh
 . "$FM_AFK_LAUNCH_DIR/fm-backend.sh"
@@ -160,7 +160,7 @@ FM_AFK_LAUNCH_WS_LABEL="firstmate-afk-daemon"
 . "$FM_AFK_LAUNCH_DIR/fm-afk-start.sh"
 set +e
 # The away-posture record owner; sourced for its path helpers, driven as a
-# command for every record mutation so its output reaches the captain.
+# command for every record mutation so its output reaches the wizard.
 # shellcheck source=bin/fm-afk-contract.sh
 . "$FM_AFK_LAUNCH_DIR/fm-afk-contract.sh"
 FM_AFK_CONTRACT_CMD="$FM_AFK_LAUNCH_DIR/fm-afk-contract.sh"
@@ -291,7 +291,7 @@ fm_afk_launch_quiet_check() {
   fm_afk_launch_quiet_needs_nothing
   rc=$?
   if [ "$rc" -eq 2 ]; then
-    printf 'Quiet mode starts nothing on this home while its away record (state/.afk-contract) is live: the captain has returned, so run the /afk return (bin/fm-afk-return.sh), pass its catch-up gate, then run quiet-check again.\n'
+    printf 'Quiet mode starts nothing on this home while its away record (state/.afk-contract) is live: the wizard has returned, so run the /afk return (bin/fm-afk-return.sh), pass its catch-up gate, then run quiet-check again.\n'
     return 2
   fi
   if [ "$rc" -ne 0 ]; then
@@ -308,7 +308,7 @@ fm_afk_launch_quiet_check() {
     printf 'Quiet mode starts nothing on this home, but its supervision session is paused after repeated engine errors: routine wakes reach this conversation until it recovers, and %s.\n' "$retry"
     return 0
   fi
-  printf 'Quiet mode needs nothing on this home: the ordinary supervision session already handles the wakes it can while the captain is present, never opens a turn here for a routine outcome, and hands this conversation only what needs it; no daemon and no away record are used.\n'
+  printf 'Quiet mode needs nothing on this home: the ordinary supervision session already handles the wakes it can while the wizard is present, never opens a turn here for a routine outcome, and hands this conversation only what needs it; no daemon and no away record are used.\n'
 }
 
 # The away daemon is no longer launched on Pi, nor for away mode on a primary
@@ -397,10 +397,10 @@ fm_afk_launch_entry_cmd() {
 }
 
 # The shell command a created daemon terminal runs. The terminal is not in the
-# captain's process tree, so the daemon cannot detect the captain's harness
+# wizard's process tree, so the daemon cannot detect the wizard's harness
 # itself; the launcher names it here (bin/fm-supervise-daemon.sh
 # fm_daemon_primary_harness).
-fm_afk_launch_daemon_cmd() {  # <captain-target> <captain-backend>
+fm_afk_launch_daemon_cmd() {  # <wizard-target> <wizard-backend>
   printf 'exec env FM_HOME=%q FM_SUPERVISOR_TARGET=%q FM_SUPERVISOR_BACKEND=%q FM_DAEMON_PRIMARY_HARNESS=%q %q' \
     "$FM_HOME" "$1" "$2" "$(fm_afk_launch_primary_harness)" "$(fm_afk_launch_entry_cmd)"
 }
@@ -655,15 +655,15 @@ fm_afk_launch_restore_backup() {  # <backup> <had-afk>
   return "$result"
 }
 
-# Launch the daemon in a non-visible herdr terminal in the CAPTAIN's session
-# (so the daemon can inject into the captain pane, which lives there). A
+# Launch the daemon in a non-visible herdr terminal in the WIZARD's session
+# (so the daemon can inject into the wizard pane, which lives there). A
 # dedicated background workspace (--no-focus) holds exactly one tab/pane; it
-# never touches the captain's active tab. Prints the record line on success.
-fm_afk_launch_create_herdr() {  # <captain-target> <captain-backend>
-  local captain_target=$1 captain_backend=$2 session out wsid pane cmd label recovered create_result
-  session=${captain_target%%:*}
-  if [ -z "$session" ] || [ "$session" = "$captain_target" ]; then
-    fm_afk_launch_log "cannot derive herdr session from captain target '$captain_target'"
+# never touches the wizard's active tab. Prints the record line on success.
+fm_afk_launch_create_herdr() {  # <wizard-target> <wizard-backend>
+  local wizard_target=$1 wizard_backend=$2 session out wsid pane cmd label recovered create_result
+  session=${wizard_target%%:*}
+  if [ -z "$session" ] || [ "$session" = "$wizard_target" ]; then
+    fm_afk_launch_log "cannot derive herdr session from wizard target '$wizard_target'"
     return 1
   fi
   fm_backend_source herdr || return 1
@@ -691,7 +691,7 @@ fm_afk_launch_create_herdr() {  # <captain-target> <captain-backend>
     }
     IFS=$'\t' read -r wsid pane <<< "$recovered"
   fi
-  cmd=$(fm_afk_launch_daemon_cmd "$captain_target" "$captain_backend")
+  cmd=$(fm_afk_launch_daemon_cmd "$wizard_target" "$wizard_backend")
   if ! fm_afk_launch_record_write herdr "$session:$pane" "$wsid"; then
     fm_afk_launch_log "failed to persist herdr daemon terminal record; closing $session:$pane"
     fm_afk_launch_close_terminal herdr "$session:$pane"
@@ -705,14 +705,14 @@ fm_afk_launch_create_herdr() {  # <captain-target> <captain-backend>
     return 1
   fi
   fm_afk_launch_commit_terminal herdr "$session:$pane" "$wsid" 1 || return 1
-  fm_afk_launch_log "daemon launched in non-visible herdr workspace $wsid (pane $session:$pane), supervising $captain_target"
+  fm_afk_launch_log "daemon launched in non-visible herdr workspace $wsid (pane $session:$pane), supervising $wizard_target"
 }
 
 # Launch the daemon in a dedicated Rex session of its own (never a tab in the
-# captain's session), recorded by exact ids before the daemon command is typed
+# wizard's session), recorded by exact ids before the daemon command is typed
 # into its shell, mirroring the herdr create-record-run order.
-fm_afk_launch_create_rex() {  # <captain-target> <captain-backend>
-  local captain_target=$1 captain_backend=$2 out sid bid target cmd label
+fm_afk_launch_create_rex() {  # <wizard-target> <wizard-backend>
+  local wizard_target=$1 wizard_backend=$2 out sid bid target cmd label
   fm_backend_source rex || return 1
   fm_backend_rex_version_check || { fm_afk_launch_log "rex server not ready"; return 1; }
   label=${FM_AFK_LAUNCH_LABEL:-"$FM_AFK_LAUNCH_WS_LABEL-$$-${RANDOM:-0}-$(date '+%s')"}
@@ -727,7 +727,7 @@ fm_afk_launch_create_rex() {  # <captain-target> <captain-backend>
     return 1
   fi
   target=$(fm_backend_rex_target "$sid" "$bid")
-  cmd=$(fm_afk_launch_daemon_cmd "$captain_target" "$captain_backend")
+  cmd=$(fm_afk_launch_daemon_cmd "$wizard_target" "$wizard_backend")
   if ! fm_afk_launch_record_write rex "$target" "$sid"; then
     fm_afk_launch_log "failed to persist rex daemon terminal record; closing $sid"
     fm_afk_launch_close_terminal rex "$target" "$sid"
@@ -742,18 +742,18 @@ fm_afk_launch_create_rex() {  # <captain-target> <captain-backend>
     return 1
   fi
   fm_afk_launch_commit_terminal rex "$target" "$sid" 1 || return 1
-  fm_afk_launch_log "daemon launched in dedicated rex session $sid (block $target), supervising $captain_target"
+  fm_afk_launch_log "daemon launched in dedicated rex session $sid (block $target), supervising $wizard_target"
 }
 
 # Launch the daemon in a detached tmux session (never a split-window in the
-# captain's window). tmux pane ids are server-global, so the daemon reaches the
-# captain pane by its %id from this separate session.
-fm_afk_launch_create_tmux() {  # <captain-target> <captain-backend>
-  local captain_target=$1 captain_backend=$2 session cmd hash nonce
+# wizard's window). tmux pane ids are server-global, so the daemon reaches the
+# wizard pane by its %id from this separate session.
+fm_afk_launch_create_tmux() {  # <wizard-target> <wizard-backend>
+  local wizard_target=$1 wizard_backend=$2 session cmd hash nonce
   hash=$(printf '%s' "$FM_HOME" | cksum | cut -d' ' -f1)
   nonce="$$-${RANDOM:-0}-$(date '+%s')"
   session="fm-afk-daemon-$hash-$nonce"
-  cmd=$(fm_afk_launch_daemon_cmd "$captain_target" "$captain_backend")
+  cmd=$(fm_afk_launch_daemon_cmd "$wizard_target" "$wizard_backend")
   if ! fm_afk_launch_record_write tmux "$session" ""; then
     fm_afk_launch_log "failed to persist planned tmux daemon session '$session'"
     return 1
@@ -766,22 +766,22 @@ fm_afk_launch_create_tmux() {  # <captain-target> <captain-backend>
     return 1
   fi
   fm_afk_launch_commit_terminal tmux "$session" "" 1 || return 1
-  fm_afk_launch_log "daemon launched in detached tmux session '$session', supervising $captain_target"
+  fm_afk_launch_log "daemon launched in detached tmux session '$session', supervising $wizard_target"
 }
 
 fm_afk_launch_start() {
-  local captain_target captain_backend backup artifact had_afk=0 result
+  local wizard_target wizard_backend backup artifact had_afk=0 result
   fm_afk_launch_catchup_pending && return 1
   fm_afk_launch_daemon_allowed || return 1
   fm_afk_launch_record_require || return 1
-  # Capture the captain endpoint FIRST, before creating anything.
-  captain_target=$(discover_supervisor_target) || {
-    fm_afk_launch_log "could not resolve the captain supervisor pane (set FM_SUPERVISOR_TARGET)"
+  # Capture the wizard endpoint FIRST, before creating anything.
+  wizard_target=$(discover_supervisor_target) || {
+    fm_afk_launch_log "could not resolve the wizard supervisor pane (set FM_SUPERVISOR_TARGET)"
     return 1; }
-  captain_backend=$(discover_supervisor_backend) || {
-    fm_afk_launch_log "could not resolve the captain supervisor backend (set FM_SUPERVISOR_BACKEND)"
+  wizard_backend=$(discover_supervisor_backend) || {
+    fm_afk_launch_log "could not resolve the wizard supervisor backend (set FM_SUPERVISOR_BACKEND)"
     return 1; }
-  if [ "$captain_backend" = t3code ]; then
+  if [ "$wizard_backend" = t3code ]; then
     fm_afk_launch_log "backend t3code hosts no terminal to launch the daemon in; use 'fm-afk-launch.sh start-native' and run bin/fm-afk-start.sh through the harness's tracked background tool"
     return 1
   fi
@@ -827,12 +827,12 @@ fm_afk_launch_start() {
   fi
 
   if [ "$result" -eq 0 ]; then
-    case "$captain_backend" in
-      herdr) fm_afk_launch_create_herdr "$captain_target" "$captain_backend"; result=$? ;;
-      tmux)  fm_afk_launch_create_tmux "$captain_target" "$captain_backend"; result=$? ;;
-      rex)   fm_afk_launch_create_rex "$captain_target" "$captain_backend"; result=$? ;;
+    case "$wizard_backend" in
+      herdr) fm_afk_launch_create_herdr "$wizard_target" "$wizard_backend"; result=$? ;;
+      tmux)  fm_afk_launch_create_tmux "$wizard_target" "$wizard_backend"; result=$? ;;
+      rex)   fm_afk_launch_create_rex "$wizard_target" "$wizard_backend"; result=$? ;;
       *)
-        fm_afk_launch_log "no non-visible daemon-launch primitive for backend '$captain_backend' yet (supported: herdr, tmux, rex)"
+        fm_afk_launch_log "no non-visible daemon-launch primitive for backend '$wizard_backend' yet (supported: herdr, tmux, rex)"
         result=1
         ;;
     esac

@@ -53,7 +53,7 @@ test_attended_routine_wake_is_handled_on_the_engine_and_stays_off_main() {
   first="$home/engine-call.1"
   assert_re '^actor=branch$' "$first" "the attended engine must run as the branch actor"
   assert_no_re '^POSTURE: AWAY' "$first" "an attended wake must carry no away tail"
-  assert_re '^(arg=)?FIRSTMATE SUPERVISION WAKE: signal: ' "$first" "the attended wake must carry the close"
+  assert_re '^(arg=)?PONDORB SUPERVISION WAKE: signal: ' "$first" "the attended wake must carry the close"
   assert_re '	handled	turn=[^	]*	posture=attended	' "$home/state/.supervision-host.log" "the ledger must record the attended turn"
   assert_grep '"verdict":"routine"' "$home/state/branch-outcomes.jsonl" "the engine's routine report did not reach the store"
   assert_no_grep 'demo.status' "$home/state/.wake-queue" "the engine's acknowledgement did not consume the wake"
@@ -126,78 +126,78 @@ test_engine_in_another_time_zone_handles_its_granted_rows() {
   pass "host: an engine in another time zone than the host drains, reports, and acknowledges its granted rows"
 }
 
-test_attended_captain_outcome_reaches_main_through_branch_outcomes() {
+test_attended_wizard_outcome_reaches_main_through_branch_outcomes() {
   local home drained
-  home=$(make_home attended-captain attended)
-  echo captain > "$home/stub-mode"
+  home=$(make_home attended-wizard attended)
+  echo wizard > "$home/stub-mode"
   start_host "$home"
-  wait_until 150 watcher_live "$home" || fail "captain: the host never started a watcher cycle"
+  wait_until 150 watcher_live "$home" || fail "wizard: the host never started a watcher cycle"
   append_status "$home" 'ready for review'
-  wait_until_deadline 60 host_exited "$home" || fail "captain: the captain outcome did not wake main: $(cat "$home/state/.supervision-host.log")"
-  expect_code 0 "$(cat "$home/host.rc")" "a captain-outcome exit must exit 0 for the owner to deliver"
+  wait_until_deadline 60 host_exited "$home" || fail "wizard: the wizard outcome did not wake main: $(cat "$home/state/.supervision-host.log")"
+  expect_code 0 "$(cat "$home/host.rc")" "a wizard-outcome exit must exit 0 for the owner to deliver"
   assert_re '^supervision-host: branch-outcome: .*\(store rows 1\); run bin/fm-wake-drain.sh' "$home/host.out" \
-    "the exit must name the captain outcome's store row and send main to its drain"
+    "the exit must name the wizard outcome's store row and send main to its drain"
   assert_no_re '^signal:' "$home/host.out" "the close the engine handled must not reach main as a wake"
-  assert_grep 'MAIN processes it from its next drain' "$home/engine-report.log" "an attended captain report must say main processes it"
+  assert_grep 'MAIN processes it from its next drain' "$home/engine-report.log" "an attended wizard report must say main processes it"
   assert_no_grep 'demo.status' "$home/state/.wake-queue" "the handled wake must stay acknowledged"
-  assert_no_grep 'supervision-host-return' "$home/state/.wake-queue" "an attended captain report must queue no return wake"
+  assert_no_grep 'supervision-host-return' "$home/state/.wake-queue" "an attended wizard report must queue no return wake"
   watcher_live "$home" && fail "the host left its successor cycle running when it woke main"
 
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
-  assert_contains "$drained" "BRANCH OUTCOMES (captain outcomes the supervision session recorded for you" "main's drain must present the captain outcome"
+  assert_contains "$drained" "BRANCH OUTCOMES (wizard outcomes the supervision session recorded for you" "main's drain must present the wizard outcome"
   assert_contains "$drained" "[seq 1, recorded " "the section must carry the outcome's row and when it was recorded"
   assert_contains "$drained" " ago] demo: stub escalated: " "the section must carry the outcome's task and summary"
   assert_contains "$drained" "run bin/fm-branch-outcome.sh mark-processed --through 1" "the section must print its exact acknowledgement"
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
-  assert_contains "$drained" " ago] demo: stub escalated: " "an unacknowledged captain outcome must be presented again"
+  assert_contains "$drained" " ago] demo: stub escalated: " "an unacknowledged wizard outcome must be presented again"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" mark-processed --through 1 >/dev/null \
     || fail "main's acknowledgement of the presented outcome was refused"
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
-  assert_not_contains "$drained" "BRANCH OUTCOMES" "an acknowledged captain outcome must not be presented again"
-  pass "host: an attended captain outcome wakes main once and stays in its drain until main acknowledges it"
+  assert_not_contains "$drained" "BRANCH OUTCOMES" "an acknowledged wizard outcome must not be presented again"
+  pass "host: an attended wizard outcome wakes main once and stays in its drain until main acknowledges it"
 }
 
-test_captain_leaving_mid_turn_keeps_its_captain_outcome_for_the_return() {
+test_wizard_leaving_mid_turn_keeps_its_wizard_outcome_for_the_return() {
   local home drained
   home=$(make_home attended-go-away attended)
   echo go-away > "$home/stub-mode"
   start_host "$home"
   wait_until 150 watcher_live "$home" || fail "go-away: the host never started a watcher cycle"
-  append_status "$home" 'finished while the captain left'
+  append_status "$home" 'finished while the wizard left'
   wait_until 250 handled_at_least "$home" 1 || fail "go-away: the wake was not handled: $(cat "$home/state/.supervision-host.log")"
   [ -f "$home/state/.afk-contract" ] || fail "fixture: the stub did not record the away posture"
-  [ ! -s "$home/host.rc" ] || fail "a captain outcome recorded after the captain left woke main: $(cat "$home/host.out")"
-  assert_grep '"verdict":"captain"' "$home/state/branch-outcomes.jsonl" "fixture: the stub did not report a captain outcome"
+  [ ! -s "$home/host.rc" ] || fail "a wizard outcome recorded after the wizard left woke main: $(cat "$home/host.out")"
+  assert_grep '"verdict":"wizard"' "$home/state/branch-outcomes.jsonl" "fixture: the stub did not report a wizard outcome"
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
-  assert_not_contains "$drained" "BRANCH OUTCOMES" "captain outcomes must wait for the return while the away record exists"
+  assert_not_contains "$drained" "BRANCH OUTCOMES" "wizard outcomes must wait for the return while the away record exists"
   FM_HOME="$home" "$CONTRACT" archive >/dev/null 2>&1 || fail "fixture: could not archive the away posture"
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
-  assert_contains "$drained" " ago] demo: stub handled demo" "after the return the drain must present the away window's captain outcome"
-  pass "host: a captain outcome recorded after the captain left waits for the return, then reaches main's drain"
+  assert_contains "$drained" " ago] demo: stub handled demo" "after the return the drain must present the away window's wizard outcome"
+  pass "host: a wizard outcome recorded after the wizard left waits for the return, then reaches main's drain"
 }
 
 
-# A quiet record left without its daemon (no state/.afk) is a present captain,
-# not an away one: the host runs attended beside it, so a captain outcome wakes
+# A quiet record left without its daemon (no state/.afk) is a present wizard,
+# not an away one: the host runs attended beside it, so a wizard outcome wakes
 # main and reaches its drain instead of waiting for a return that never comes,
 # and a decision close reaches main as the plain arm delivers it.
 
-test_quiet_record_without_its_daemon_is_a_present_captain() {
+test_quiet_record_without_its_daemon_is_a_present_wizard() {
   local home drained
-  home=$(make_home quiet-captain quiet)
-  echo captain > "$home/stub-mode"
+  home=$(make_home quiet-wizard quiet)
+  echo wizard > "$home/stub-mode"
   start_host "$home"
   wait_until 150 watcher_live "$home" || fail "quiet: the host never started a watcher cycle"
   append_status "$home" 'ready for review'
-  wait_until_deadline 60 host_exited "$home" || fail "quiet: the captain outcome did not wake the present captain's main: $(cat "$home/state/.supervision-host.log")"
+  wait_until_deadline 60 host_exited "$home" || fail "quiet: the wizard outcome did not wake the present wizard's main: $(cat "$home/state/.supervision-host.log")"
   assert_re '	handled	turn=[^	]*	posture=attended	' "$home/state/.supervision-host.log" "a quiet record must leave the host's turn attended"
   assert_no_re '^POSTURE: AWAY' "$home/engine-call.1" "a turn beside a quiet record must carry no away tail"
-  assert_re 'MAIN DIALOG MIRROR' "$home/engine-call.1" "a turn beside a quiet record must carry the captain's dialog"
-  assert_grep 'MAIN processes it from its next drain' "$home/engine-report.log" "a captain report beside a quiet record must say main processes it"
+  assert_re 'MAIN DIALOG MIRROR' "$home/engine-call.1" "a turn beside a quiet record must carry the wizard's dialog"
+  assert_grep 'MAIN processes it from its next drain' "$home/engine-report.log" "a wizard report beside a quiet record must say main processes it"
   assert_re '^supervision-host: branch-outcome: .*\(store rows 1\); run bin/fm-wake-drain.sh' "$home/host.out" \
-    "the exit must name the captain outcome's store row for the present captain"
+    "the exit must name the wizard outcome's store row for the present wizard"
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
-  assert_contains "$drained" "BRANCH OUTCOMES (captain outcomes the supervision session recorded for you" "main's drain must present the captain outcome beside a quiet record"
+  assert_contains "$drained" "BRANCH OUTCOMES (wizard outcomes the supervision session recorded for you" "main's drain must present the wizard outcome beside a quiet record"
   assert_contains "$drained" " ago] demo: stub escalated: " "the section must carry the outcome"
   [ -f "$home/state/.afk-contract" ] || fail "the host must leave quiet mode's record in place"
 
@@ -207,9 +207,9 @@ test_quiet_record_without_its_daemon_is_a_present_captain() {
   append_status "$home" 'which export format?' needs-decision
   wait_until_deadline 60 host_exited "$home" || fail "quiet main-only: the decision close did not reach main: $(cat "$home/state/.supervision-host.log")"
   assert_re '^signal: .*demo.status' "$home/host.out" "the decision close must reach main as the arm printed it"
-  [ "$(engine_calls "$home")" -eq 0 ] || fail "quiet main-only: the engine took a decision close from a present captain"
+  [ "$(engine_calls "$home")" -eq 0 ] || fail "quiet main-only: the engine took a decision close from a present wizard"
   assert_re '	pass-through	attended	main-only	signal:' "$home/state/.supervision-host.log" "the ledger must record the attended main-only pass-through"
-  pass "host: a quiet record without its daemon is a present captain, so outcomes and decisions reach main"
+  pass "host: a quiet record without its daemon is a present wizard, so outcomes and decisions reach main"
 }
 
 test_attended_main_only_close_passes_straight_to_main() {
@@ -286,7 +286,7 @@ test_main_only_pass_through_leaves_the_successor_watcher_running() {
 test_attended_close_with_unidentified_main_session_passes_to_main() {
   local home
   home=$(make_home attended-unidentified attended)
-  FM_HOME="$home" FM_CREW_STATE_BIN="$home/fakebin/fm-crew-state.sh" PATH="$home/fakebin:$PATH" \
+  FM_HOME="$home" FM_COVEN_STATE_BIN="$home/fakebin/fm-coven-state.sh" PATH="$home/fakebin:$PATH" \
     "$FAKE_CLAUDE" -c '
       printf "%s\n" "$$" > "$FM_HOME/state/.lock"
       printf "%s\n" "$$" >> "$FM_HOME/claude-pids"
@@ -311,17 +311,17 @@ test_attended_close_with_unidentified_main_session_passes_to_main() {
 }
 
 
-# The captain returns after the loop accepted a decision close away but before
+# The wizard returns after the loop accepted a decision close away but before
 # its turn starts: the turn meets the attended rule, so the close still reaches
 # main exactly as the arm printed it instead of being scoped to nothing.
 
 test_close_accepted_away_that_turns_attended_passes_to_main() {
   local home real_mktemp
   home=$(make_home away-then-attended away)
-  printf '{"hook_event_name":"UserPromptSubmit","prompt_id":"p0","prompt":"watch the fleet for me"}' > "$home/mirror-seed.0"
+  printf '{"hook_event_name":"UserPromptSubmit","prompt_id":"p0","prompt":"watch the tower for me"}' > "$home/mirror-seed.0"
   real_mktemp=$(command -v mktemp)
   # Starting the successor arm is the first step after the loop's away check;
-  # once the decision line is queued, the captain returns there.
+  # once the decision line is queued, the wizard returns there.
   cat > "$home/fakebin/mktemp" <<SH
 #!/usr/bin/env bash
 case "\$*" in
@@ -336,7 +336,7 @@ SH
   wait_until 150 watcher_live "$home" || fail "away-then-attended: the host never started a watcher cycle"
   append_status "$home" 'which export format?' needs-decision
   wait_until_deadline 60 host_exited "$home" || fail "away-then-attended: the decision close did not reach main: $(cat "$home/state/.supervision-host.log")"
-  assert_absent "$home/state/.afk-contract" "fixture: the captain did not return before the turn"
+  assert_absent "$home/state/.afk-contract" "fixture: the wizard did not return before the turn"
   expect_code 0 "$(cat "$home/host.rc")" "the close must exit 0"
   assert_re '^signal: .*demo.status' "$home/host.out" "the close must carry the watcher's reason line"
   assert_no_re '^supervision-host' "$home/host.out" "the close must reach main exactly as the arm printed it"
@@ -377,7 +377,7 @@ test_attended_close_that_turns_main_only_before_its_turn_passes_to_main() {
 
 
 # Grok and OpenCode have no mirror writer, because they cannot record a
-# session's first captain prompt, and neither Codex nor omp has a proven one,
+# session's first wizard prompt, and neither Codex nor omp has a proven one,
 # so none of them has a verified dialog mirror: every attended close reaches
 # main as without the host, while the away posture, which needs no mirror,
 # still runs on the engine.
@@ -415,26 +415,26 @@ test_attended_wake_carries_the_dialog_mirror() {
   home=$(make_home attended-mirror attended)
   printf '{"hook_event_name":"UserPromptSubmit","prompt_id":"p1","prompt":"keep the export worker on low effort"}' > "$home/mirror-seed.1"
   printf '{"hook_event_name":"Stop","prompt_id":"p1","last_assistant_message":"Understood, low effort it is."}' > "$home/mirror-seed.2"
-  printf '{"hook_event_name":"UserPromptSubmit","prompt_id":"p2","prompt":"\342\201\243FIRSTMATE_OP: v1 watcher: signal: demo.status"}' > "$home/mirror-seed.3"
+  printf '{"hook_event_name":"UserPromptSubmit","prompt_id":"p2","prompt":"\342\201\243PONDORB_OP: v1 watcher: signal: demo.status"}' > "$home/mirror-seed.3"
   start_host "$home"
   wait_until 150 watcher_live "$home" || fail "mirror: the host never started a watcher cycle"
   append_status "$home" 'step one'
   wait_until 250 handled_at_least "$home" 1 || fail "mirror: the wake was not handled: $(cat "$home/state/.supervision-host.log")"
   first="$home/engine-call.1"
   assert_re '^arg=MAIN DIALOG MIRROR \(read-only context' "$first" "the wake must open with the dialog mirror"
-  assert_re '^\[captain\] keep the export worker on low effort$' "$first" "the mirror must carry the captain's words"
+  assert_re '^\[wizard\] keep the export worker on low effort$' "$first" "the mirror must carry the wizard's words"
   assert_re '^\[main\] Understood, low effort it is\.$' "$first" "the mirror must carry main's reply"
-  assert_no_re 'FIRSTMATE_OP' "$first" "operational input must never be mirrored as dialog"
+  assert_no_re 'PONDORB_OP' "$first" "operational input must never be mirrored as dialog"
   append_status "$home" 'step two'
   wait_until 250 handled_at_least "$home" 2 || fail "mirror: the second wake was not handled"
   second="$home/engine-call.2"
   assert_re '^arg=--resume$' "$second" "fixture: the second turn did not resume the conversation"
   assert_no_re 'MAIN DIALOG MIRROR' "$second" "a resumed conversation must not be fed dialog it already has"
-  pass "host: each wake carries the captain's dialog since the last wake, without operational input"
+  pass "host: each wake carries the wizard's dialog since the last wake, without operational input"
 }
 
 
-# Every file carrying the captain's dialog is owner-only, even under an open
+# Every file carrying the wizard's dialog is owner-only, even under an open
 # umask and when a readable copy was already there. The feed is removed before
 # the engine starts, so a node wrapper records its mode as the wake renders.
 
@@ -464,7 +464,7 @@ SH
   wait_until 150 watcher_live "$home" || fail "private: the host never started a watcher cycle"
   append_status "$home" 'step one'
   wait_until 250 handled_at_least "$home" 1 || fail "private: the wake was not handled: $(cat "$home/state/.supervision-host.log")"
-  assert_re '^\[captain\] watch the fleet for me$' "$home/engine-call.1" "fixture: the wake must carry the captain's words"
+  assert_re '^\[wizard\] watch the tower for me$' "$home/engine-call.1" "fixture: the wake must carry the wizard's words"
   [ "$(mode_of "$home/state/.host-mirror.jsonl")" = 600 ] || fail "the dialog mirror must be owner-only, got $(mode_of "$home/state/.host-mirror.jsonl")"
   [ "$(mode_of "$home/state/.supervision-host-wake")" = 600 ] || fail "the wake file must be owner-only, got $(mode_of "$home/state/.supervision-host-wake")"
   [ "$(cat "$home/feed-modes" 2>/dev/null)" = 600 ] || fail "the mirror feed must be owner-only, got $(cat "$home/feed-modes" 2>/dev/null)"
@@ -496,7 +496,7 @@ SH
   park_again "$home"
   append_status "$home" 'first'
   wait_until 250 handled_at_least "$home" 1 || fail "mirror boundary: the first wake was not handled: $(cat "$home/state/.supervision-host.log")"
-  assert_re '^\[captain\] first ask$' "$home/engine-call.1" "fixture: the first turn did not carry the first dialog"
+  assert_re '^\[wizard\] first ask$' "$home/engine-call.1" "fixture: the first turn did not carry the first dialog"
   kill -TERM "$(awk -F '\t' '$1 == "host" { print $2 }' "$home/state/.supervision-host")"
   wait_until_deadline 60 host_exited "$home" || fail "mirror boundary: the first host did not stop on TERM"
 
@@ -517,9 +517,9 @@ SH
   wait_until 250 handled_at_least "$home" 2 || fail "mirror boundary: the next wake was not handled: $(cat "$home/state/.supervision-host.log")"
   second="$home/engine-call.2"
   assert_re '^arg=--resume$' "$second" "fixture: the next turn did not resume the conversation"
-  assert_re '^\[captain\] second ask, never handed over$' "$second" \
+  assert_re '^\[wizard\] second ask, never handed over$' "$second" \
     "dialog fed to a wake that never reached the engine must reach the next turn"
-  assert_no_re '^\[captain\] first ask$' "$second" "a resumed conversation must not be fed dialog it already has"
+  assert_no_re '^\[wizard\] first ask$' "$second" "a resumed conversation must not be fed dialog it already has"
 
   printf '{"hook_event_name":"UserPromptSubmit","prompt_id":"p3","prompt":"third ask, turn stopped"}' > "$home/mirror-seed.3"
   kill -TERM "$(awk -F '\t' '$1 == "host" { print $2 }' "$home/state/.supervision-host")"
@@ -528,7 +528,7 @@ SH
   park_after_stop "$home"
   append_status "$home" 'stopped mid-turn'
   wait_until 250 test -e "$home/engine-call.3" || fail "mirror boundary: the stopped turn never started"
-  assert_re '^\[captain\] third ask, turn stopped$' "$home/engine-call.3" "fixture: the stopped turn did not carry the third dialog"
+  assert_re '^\[wizard\] third ask, turn stopped$' "$home/engine-call.3" "fixture: the stopped turn did not carry the third dialog"
   kill -TERM "$(awk -F '\t' '$1 == "host" { print $2 }' "$home/state/.supervision-host")"
   wait_until_deadline 60 host_exited "$home" || fail "mirror boundary: the host did not stop mid-turn on TERM"
   echo handle > "$home/stub-mode"
@@ -537,8 +537,8 @@ SH
   wait_until 250 handled_at_least "$home" 3 || fail "mirror boundary: the wake after the stop was not handled: $(cat "$home/state/.supervision-host.log")"
   third="$home/engine-call.4"
   assert_re '^arg=--resume$' "$third" "fixture: the turn after the stop did not resume the conversation"
-  assert_re '^\[captain\] third ask, turn stopped$' "$third" "dialog of a turn stopped before its report must reach the next turn"
-  assert_no_re '^\[captain\] second ask' "$third" "a resumed conversation must not be fed dialog a handled turn delivered"
+  assert_re '^\[wizard\] third ask, turn stopped$' "$third" "dialog of a turn stopped before its report must reach the next turn"
+  assert_no_re '^\[wizard\] second ask' "$third" "a resumed conversation must not be fed dialog a handled turn delivered"
 
   printf '{"hook_event_name":"UserPromptSubmit","prompt_id":"p4","prompt":"fourth ask, turn unreported"}' > "$home/mirror-seed.4"
   kill -TERM "$(awk -F '\t' '$1 == "host" { print $2 }' "$home/state/.supervision-host")"
@@ -547,19 +547,19 @@ SH
   park_after_stop "$home"
   append_status "$home" 'no report'
   wait_until_deadline 60 host_exited "$home" || fail "mirror boundary: the unreported turn did not hand its wake back"
-  assert_re '^\[captain\] fourth ask, turn unreported$' "$home/engine-call.5" "fixture: the unreported turn did not carry the fourth dialog"
+  assert_re '^\[wizard\] fourth ask, turn unreported$' "$home/engine-call.5" "fixture: the unreported turn did not carry the fourth dialog"
   main_drain_and_ack "$home"
   echo handle > "$home/stub-mode"
   park_again "$home"
   append_status "$home" 'handled after no report'
   wait_until 250 handled_at_least "$home" 4 || fail "mirror boundary: the wake after the unreported turn was not handled: $(cat "$home/state/.supervision-host.log")"
   fourth="$home/engine-call.6"
-  assert_re '^\[captain\] fourth ask, turn unreported$' "$fourth" "dialog of a turn that recorded no report must reach the next turn"
+  assert_re '^\[wizard\] fourth ask, turn unreported$' "$fourth" "dialog of a turn that recorded no report must reach the next turn"
   pass "host: dialog a turn never completed with its report (a park boundary, a stopped turn, no report) reaches the next turn"
 }
 
 
-# The attended engine never judges without the captain's words: a mirror that
+# The attended engine never judges without the wizard's words: a mirror that
 # is missing, cannot be read, or holds an entry that does not parse hands the
 # wake to main before any engine turn and leaves the mirror cursor where it was.
 
@@ -647,7 +647,7 @@ test_away_wake_is_handled_on_the_engine_and_never_reaches_main() {
   assert_re '^arg=sonnet$' "$first" "the engine must default to its default model"
   assert_re '^arg=--session-id$' "$first" "the first turn must open a new conversation"
   assert_re '^POSTURE: AWAY\.' "$first" "the wake must carry the away tail"
-  assert_grep 'keep the export worker on low effort' "$home/state/.host-mirror.jsonl" "fixture: the captain's dialog was not mirrored"
+  assert_grep 'keep the export worker on low effort' "$home/state/.host-mirror.jsonl" "fixture: the wizard's dialog was not mirrored"
   assert_no_re 'MAIN DIALOG MIRROR|low effort' "$first" "an away wake must carry no dialog mirror"
   assert_absent "$home/state/.host-mirror-cursor" "a handled away wake must leave the mirror cursor where it was"
   assert_absent "$home/state/.host-mirror-cursor.next" "an away wake must stage no mirror cursor"
@@ -715,32 +715,32 @@ test_return_during_an_engine_turn_hands_its_outcomes_to_main() {
   expect_code 0 "$(cat "$home/host.rc")" "a late-outcome handoff must exit 0 for the owner to deliver"
   assert_absent "$home/state/.afk-contract" "fixture: the stub's return did not archive the record"
   assert_re '^signal: .*demo.status' "$home/host.out" "the handoff must carry the close"
-  assert_re '^supervision-host: the captain returned while the away session was handling this wake.*store rows 1[,)]' "$home/host.out" \
-    "the handoff must say the captain returned mid-turn and name the store rows"
+  assert_re '^supervision-host: the wizard returned while the away session was handling this wake.*store rows 1[,)]' "$home/host.out" \
+    "the handoff must say the wizard returned mid-turn and name the store rows"
   assert_re '^supervision-host: outcome 1 for demo \[routine\]: stub handled demo$' "$home/host.out" \
     "the handoff must carry the turn's outcome for main to relay"
   assert_re '	handled	turn=' "$home/state/.supervision-host.log" "the turn itself was handled"
   assert_no_grep 'demo.status' "$home/state/.wake-queue" "the handled wake must stay acknowledged"
   watcher_live "$home" && fail "the host left its successor cycle running when it handed the outcome to main"
-  pass "host: a captain return during an engine turn hands that turn's outcomes to main"
+  pass "host: a wizard return during an engine turn hands that turn's outcomes to main"
 }
 
 
-# Silent outcomes stay stored, but neither captain-return path names or relays
+# Silent outcomes stay stored, but neither wizard-return path names or relays
 # them when the host decides whether to hand the wake to main.
 
-test_silent_outcomes_are_not_relayed_when_the_captain_returns() {
+test_silent_outcomes_are_not_relayed_when_the_wizard_returns() {
   local mode home host
   for mode in return-silent return-fail-silent; do
     home=$(make_home "away-$mode" away)
     echo "$mode" > "$home/stub-mode"
     start_host "$home"
     wait_until 150 watcher_live "$home" || fail "$mode: the host never started a watcher cycle"
-    append_status "$home" 'no-change result during a captain return'
+    append_status "$home" 'no-change result during a wizard return'
 
     if [ "$mode" = return-silent ]; then
       wait_until 250 handled_at_least "$home" 1 || fail "$mode: the wake was not handled: host=$(cat "$home/host.out" 2>/dev/null) log=$(tail -n 8 "$home/state/.supervision-host.log" 2>/dev/null) report=$(cat "$home/engine-report.log" 2>/dev/null)"
-      [ ! -s "$home/host.rc" ] || fail "$mode: a silent-only outcome forced a captain handoff: $(cat "$home/host.out")"
+      [ ! -s "$home/host.rc" ] || fail "$mode: a silent-only outcome forced a wizard handoff: $(cat "$home/host.out")"
       watcher_live "$home" || fail "$mode: the host did not park on its successor"
       host=$(awk -F '\t' '$1 == "host" { print $2 }' "$home/state/.supervision-host")
       kill -TERM "$host"
@@ -750,12 +750,12 @@ test_silent_outcomes_are_not_relayed_when_the_captain_returns() {
       assert_re '^supervision-host: the away session could not take this wake: the engine turn failed \(exit 3\); this wake is yours$' \
         "$home/host.out" "$mode: the failed turn must still hand its wake to main"
     fi
-    assert_no_re 'captain returned|store rows|^supervision-host: outcome ' "$home/host.out" \
-      "$mode: a silent outcome was referenced in the captain-return handoff"
+    assert_no_re 'wizard returned|store rows|^supervision-host: outcome ' "$home/host.out" \
+      "$mode: a silent outcome was referenced in the wizard-return handoff"
     assert_grep '"silent":true' "$home/state/branch-outcomes.jsonl" "$mode: the silent outcome was not retained in the store"
-    assert_absent "$home/state/.afk-contract" "$mode: the captain return was not archived"
+    assert_absent "$home/state/.afk-contract" "$mode: the wizard return was not archived"
   done
-  pass "host: silent outcomes are excluded from both captain-return handoff paths"
+  pass "host: silent outcomes are excluded from both wizard-return handoff paths"
 }
 
 test_large_turn_relays_an_early_visible_outcome() {
@@ -765,7 +765,7 @@ test_large_turn_relays_an_early_visible_outcome() {
   start_host "$home"
   wait_until 150 watcher_live "$home" || fail "many receipts: the host never started a watcher cycle"
   append_status "$home" 'large turn with a visible first outcome'
-  wait_until_deadline 60 host_exited "$home" || fail "many receipts: the captain-return handoff did not finish: host=$(cat "$home/host.out" 2>/dev/null) log=$(tail -n 8 "$home/state/.supervision-host.log" 2>/dev/null) report=$(tail -n 5 "$home/engine-report.log" 2>/dev/null) rows=$(wc -l < "$home/state/branch-outcomes.jsonl" 2>/dev/null)"
+  wait_until_deadline 60 host_exited "$home" || fail "many receipts: the wizard-return handoff did not finish: host=$(cat "$home/host.out" 2>/dev/null) log=$(tail -n 8 "$home/state/.supervision-host.log" 2>/dev/null) report=$(tail -n 5 "$home/engine-report.log" 2>/dev/null) rows=$(wc -l < "$home/state/branch-outcomes.jsonl" 2>/dev/null)"
   count=$(grep -c '^supervision-host: outcome ' "$home/host.out")
   [ "$count" -eq 1 ] || fail "many receipts: expected one visible outcome, got $count: $(tail -n 5 "$home/host.out")"
   [ "$(wc -l < "$home/state/branch-outcomes.jsonl" | tr -d ' ')" -eq 1001 ] \
@@ -782,9 +782,9 @@ test_outcome_lookup_failure_is_not_treated_as_silence() {
   echo return-lookup-fail > "$home/stub-mode"
   start_host "$home"
   wait_until 150 watcher_live "$home" || fail "lookup failure: the host never started a watcher cycle"
-  append_status "$home" 'outcome lookup failure after a captain return'
+  append_status "$home" 'outcome lookup failure after a wizard return'
   wait_until_deadline 60 host_exited "$home" || fail "lookup failure: the host treated an unreadable store as a silent outcome"
-  assert_re '^supervision-host: the captain returned while the away session was handling this wake, but the recorded outcomes could not be verified; main must review them$' \
+  assert_re '^supervision-host: the wizard returned while the away session was handling this wake, but the recorded outcomes could not be verified; main must review them$' \
     "$home/host.out" "lookup failure: the main handoff did not explain the lookup failure"
   assert_re '^supervision-host: outcome lookup failed for turn receipt rows 1; visible outcomes may require manual review$' \
     "$home/host.out" "lookup failure: the missing outcome warning was not emitted"
@@ -792,7 +792,7 @@ test_outcome_lookup_failure_is_not_treated_as_silence() {
 }
 
 
-# The live failure this guards: a Cursor park superseded by the captain's
+# The live failure this guards: a Cursor park superseded by the wizard's
 # return kills its host as the engine turn ends, so the host's own handoff is
 # never printed. The outcome still reaches main: the next host's first cycle
 # resurfaces the durable queue and main's drain presents it.
@@ -803,7 +803,7 @@ test_outcome_after_the_return_survives_a_host_killed_at_the_turn_end() {
   echo return-first > "$home/stub-mode"
   start_host "$home"
   wait_until 150 watcher_live "$home" || fail "return-first: the host never started a watcher cycle"
-  append_status "$home" 'finishing while the captain comes back'
+  append_status "$home" 'finishing while the wizard comes back'
   wait_until 250 grep -qs 'supervision-host-return:1' "$home/state/.wake-queue" \
     || fail "return-first: the late outcome was never queued: $(cat "$home/engine-report.log" 2>/dev/null)"
   host=$(awk -F '\t' '$1 == "host" { print $2 }' "$home/state/.supervision-host")
@@ -823,7 +823,7 @@ test_outcome_after_the_return_survives_a_host_killed_at_the_turn_end() {
   assert_re '^check: rearm-resurface$' "$home/host.out" "the next host's first cycle must resurface the queue"
   assert_re '	pass-through	attended	main-only	check: rearm-resurface' "$home/state/.supervision-host.log" "the attended resurface must reach main"
   drained=$(FM_HOME="$home" "$ROOT/bin/fm-wake-drain.sh" 2>&1)
-  assert_contains "$drained" "supervision-host outcome 1 for demo [routine] was recorded after the captain returned" \
+  assert_contains "$drained" "supervision-host outcome 1 for demo [routine] was recorded after the wizard returned" \
     "main's drain must present the outcome the killed host never handed off"
   pass "host: an outcome recorded after the return reaches main even when its host dies at the turn's end"
 }
@@ -889,12 +889,12 @@ test_return_during_a_failed_turn_still_hands_its_outcomes_to_main() {
   wait_until_deadline 60 host_exited "$home" || fail "return-fail: the host did not hand the wake to main"
   expect_code 0 "$(cat "$home/host.rc")" "a failed turn's handback must exit 0 for the owner to deliver"
   assert_absent "$home/state/.afk-contract" "fixture: the stub's return did not archive the record"
-  assert_re '^supervision-host: the away session could not take this wake: the engine turn failed \(exit 3\); .*captain returned during its turn.*store rows 1[,)]' "$home/host.out" \
-    "the handback must say the turn failed, that the captain returned, and name the store rows"
+  assert_re '^supervision-host: the away session could not take this wake: the engine turn failed \(exit 3\); .*wizard returned during its turn.*store rows 1[,)]' "$home/host.out" \
+    "the handback must say the turn failed, that the wizard returned, and name the store rows"
   assert_re '^supervision-host: outcome 1 for demo \[routine\]: stub handled demo$' "$home/host.out" \
     "the handback must carry the failed turn's outcome for main to relay"
   assert_re '	failed	turn=' "$home/state/.supervision-host.log" "the turn itself failed"
-  pass "host: a captain return during a failed engine turn still hands that turn's outcomes to main"
+  pass "host: a wizard return during a failed engine turn still hands that turn's outcomes to main"
 }
 
 test_incomplete_engine_result_hands_the_wake_to_main() {
@@ -921,9 +921,9 @@ fm_test_run \
   test_attended_routine_wake_is_handled_on_the_engine_and_stays_off_main \
   test_host_stopped_right_after_a_handled_wake_exits_and_frees_the_queue \
   test_engine_in_another_time_zone_handles_its_granted_rows \
-  test_attended_captain_outcome_reaches_main_through_branch_outcomes \
-  test_captain_leaving_mid_turn_keeps_its_captain_outcome_for_the_return \
-  test_quiet_record_without_its_daemon_is_a_present_captain \
+  test_attended_wizard_outcome_reaches_main_through_branch_outcomes \
+  test_wizard_leaving_mid_turn_keeps_its_wizard_outcome_for_the_return \
+  test_quiet_record_without_its_daemon_is_a_present_wizard \
   test_attended_main_only_close_passes_straight_to_main \
   test_off_written_while_parked_passes_the_next_attended_close_to_main \
   test_main_only_pass_through_leaves_the_successor_watcher_running \
@@ -938,7 +938,7 @@ fm_test_run \
   test_away_wake_is_handled_on_the_engine_and_never_reaches_main \
   test_away_turn_without_a_report_hands_the_wake_to_main \
   test_return_during_an_engine_turn_hands_its_outcomes_to_main \
-  test_silent_outcomes_are_not_relayed_when_the_captain_returns \
+  test_silent_outcomes_are_not_relayed_when_the_wizard_returns \
   test_large_turn_relays_an_early_visible_outcome \
   test_outcome_lookup_failure_is_not_treated_as_silence \
   test_outcome_after_the_return_survives_a_host_killed_at_the_turn_end \

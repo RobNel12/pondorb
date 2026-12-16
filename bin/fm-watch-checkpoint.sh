@@ -9,7 +9,7 @@
 # as the host's park boundary; the host takes away-posture wakes itself and
 # returns only when main is needed (its header owns the output read here).
 # While an away record state/.afk-contract exists (never quiet mode's, whose
-# captain is present: bin/fm-afk-contract.sh mode), the bound is
+# wizard is present: bin/fm-afk-contract.sh mode), the bound is
 # raised to FM_CODEX_WATCH_CHECKPOINT_AWAY (default 3600) when that is longer,
 # so a parked main is not woken every few minutes; an engine turn that starts
 # before the bound may finish after it. A close that carries a wake or a

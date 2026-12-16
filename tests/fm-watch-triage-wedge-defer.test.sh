@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Behavior tests for watcher wedge-threshold deferrals to declared waits,
-# captain holds, parked gates, worker blockers, and validation runs
+# wizard holds, parked gates, worker blockers, and validation runs
 # (bin/fm-watch.sh). Shared fixtures live in tests/watch-triage-helpers.sh.
 set -u
 
@@ -14,7 +14,7 @@ arm_parked_gate() {  # <case-dir>
   : > "$1/config/wedge-defer-parked-gate"
 }
 
-# The wait age the deferral PUBLISHES to the captain, read back off the wake it
+# The wait age the deferral PUBLISHES to the wizard, read back off the wake it
 # emitted. The wake reason is the watcher's supervisor-facing output contract, so
 # the number in it is the thing under test: it must describe the wait that is
 # actually holding the lane, not whatever unrelated record happened to be handy.
@@ -65,7 +65,7 @@ test_wedge_threshold_defers_to_a_declared_wait_under_a_working_verdict() {
   grep -F 'confirm the wait still holds' "$out" >/dev/null \
     || fail "the declared-wait recheck lost its external-wait action: $(cat "$out")"
   grep -F 'release the hold' "$out" >/dev/null \
-    && fail "a declared external wait borrowed the captain-held release action: $(cat "$out")"
+    && fail "a declared external wait borrowed the wizard-held release action: $(cat "$out")"
   grep -F 'possible wedge' "$out" >/dev/null \
     && fail "the declared-wait recheck was worded as a possible wedge"
   ack_stopped_cycle "$state" || fail "could not acknowledge the declared-wait recheck"
@@ -134,75 +134,75 @@ test_wedge_threshold_keeps_a_wait_past_a_default_key_answer() {
   pass "a default-key answer leaves a keyless wait standing, while the worker's own keyless resolved line retracts it"
 }
 
-# The other status-line record. A verified `captain-held:` transfer also reaches
+# The other status-line record. A verified `wizard-held:` transfer also reaches
 # this deferral - the mate has an active run attributed to it, so pause_state_class
 # reports working and the stable hash is handed to the wedge timer - but it blocks
-# on a DIFFERENT human than a `paused:` declaration does. The captain reading the
+# on a DIFFERENT human than a `paused:` declaration does. The wizard reading the
 # recheck is the one who can clear it, so wording it as an external dependency to
 # confirm points them away from the only action that ends the wait. The sibling
 # absorber makes exactly this distinction, and a lane routed here must not lose it.
-test_wedge_threshold_recheck_names_the_captain_for_a_held_lane() {
+test_wedge_threshold_recheck_names_the_wizard_for_a_held_lane() {
   local dir state fakebin out capture window key n armed_timer
   local working='state: working · source: run-step · ci running'
 
-  dir=$(wedge_threshold_fixture captain-held-wait \
-    'captain-held: which retention window wins' 2000)
+  dir=$(wedge_threshold_fixture wizard-held-wait \
+    'wizard-held: which retention window wins' 2000)
   state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"; capture="$dir/pane.txt"
   window="test:fm-wedge"; key=$(watch_window_key "$window")
   FM_TEST_PAUSE_RESURFACE=240 wedge_threshold_round "$state" "$fakebin" "$out" "$capture" "$window" "$working" exit \
-    || fail "a captain-held lane older than the recheck cadence was never rechecked: $(cat "$out")"
-  grep -F 'awaiting the captain' "$out" >/dev/null \
-    || fail "the captain-held recheck did not name the captain as the human the wait is on: $(cat "$out")"
+    || fail "a wizard-held lane older than the recheck cadence was never rechecked: $(cat "$out")"
+  grep -F 'awaiting the wizard' "$out" >/dev/null \
+    || fail "the wizard-held recheck did not name the wizard as the human the wait is on: $(cat "$out")"
   grep -F 'answer the held decision or release the hold' "$out" >/dev/null \
-    || fail "the captain-held recheck did not name the action that clears the hold: $(cat "$out")"
+    || fail "the wizard-held recheck did not name the action that clears the hold: $(cat "$out")"
   grep -F 'awaiting external' "$out" >/dev/null \
-    && fail "a captain-held transfer was published as a wait on an external dependency: $(cat "$out")"
+    && fail "a wizard-held transfer was published as a wait on an external dependency: $(cat "$out")"
   grep -F 'confirm the wait still holds' "$out" >/dev/null \
-    && fail "a captain-held transfer borrowed the external-wait action: $(cat "$out")"
+    && fail "a wizard-held transfer borrowed the external-wait action: $(cat "$out")"
   grep -F 'possible wedge' "$out" >/dev/null \
-    && fail "a captain-held transfer was reported as a possible wedge: $(cat "$out")"
-  ack_stopped_cycle "$state" || fail "could not acknowledge the captain-held recheck"
+    && fail "a wizard-held transfer was reported as a possible wedge: $(cat "$out")"
+  ack_stopped_cycle "$state" || fail "could not acknowledge the wizard-held recheck"
 
   # The quiet direction is unchanged from a declared pause: inside the cadence the
   # hold is absorbed whole, with no escalation counted.
-  dir=$(wedge_threshold_fixture captain-held-quiet \
-    'captain-held: which retention window wins' 0)
+  dir=$(wedge_threshold_fixture wizard-held-quiet \
+    'wizard-held: which retention window wins' 0)
   state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"; capture="$dir/pane.txt"
   n=1
   while [ "$n" -le 3 ]; do
     wedge_threshold_round "$state" "$fakebin" "$out" "$capture" "$window" "$working" absorb \
-      || fail "a captain-held lane wedge-escalated at threshold $n under a working verdict: $(cat "$out")"
+      || fail "a wizard-held lane wedge-escalated at threshold $n under a working verdict: $(cat "$out")"
     n=$((n + 1))
   done
   [ "$(wedge_stale_wakes "$state" "$window")" -eq 0 ] \
-    || fail "a captain-held lane queued a wedge wake inside its recheck cadence: $(cat "$state/.wake-queue")"
+    || fail "a wizard-held lane queued a wedge wake inside its recheck cadence: $(cat "$state/.wake-queue")"
   [ ! -e "$state/.wedge-escalations-$key" ] \
-    || fail "a captain-held lane counted $(cat "$state/.wedge-escalations-$key") wedge escalation(s)"
+    || fail "a wizard-held lane counted $(cat "$state/.wedge-escalations-$key") wedge escalation(s)"
 
   # While the away-posture record exists there is nobody to answer the hold, so
-  # this path absorbs it in silence like every other captain-held path in the
+  # this path absorbs it in silence like every other wizard-held path in the
   # watcher. The recheck is not merely delayed but not owed at all: no wake, and
   # no throttle armed, so the moment the record is archived the hold is rechecked
-  # at once rather than waiting out a cadence that started while the captain was
+  # at once rather than waiting out a cadence that started while the wizard was
   # away. Same fixture and same age as the attended leg above, which is what makes
   # the difference attributable to the record alone.
   # The idle timer is pre-armed well past the threshold, so every round below
   # reaches the absorb with the same timer value and a restart would be visible.
-  dir=$(wedge_threshold_fixture captain-held-away \
-    'captain-held: which retention window wins' 2000 2000)
+  dir=$(wedge_threshold_fixture wizard-held-away \
+    'wizard-held: which retention window wins' 2000 2000)
   state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"; capture="$dir/pane.txt"
   armed_timer=$(cat "$state/.stale-since-$key")
   write_away_record "$state"
   n=1
   while [ "$n" -le 3 ]; do
     FM_TEST_PAUSE_RESURFACE=240 wedge_threshold_round "$state" "$fakebin" "$out" "$capture" "$window" "$working" absorb \
-      || fail "a captain-held lane was rechecked at threshold $n while the away-posture record existed: $(cat "$out")"
+      || fail "a wizard-held lane was rechecked at threshold $n while the away-posture record existed: $(cat "$out")"
     n=$((n + 1))
   done
   [ "$(wedge_stale_wakes "$state" "$window")" -eq 0 ] \
-    || fail "a captain-held lane woke the away captain: $(cat "$state/.wake-queue")"
+    || fail "a wizard-held lane woke the away wizard: $(cat "$state/.wake-queue")"
   [ ! -s "$out" ] \
-    || fail "a captain-held lane printed a recheck while the away-posture record existed: $(cat "$out")"
+    || fail "a wizard-held lane printed a recheck while the away-posture record existed: $(cat "$out")"
   [ ! -e "$state/.waiting-resurfaced-$key" ] \
     || fail "an away-silenced hold armed the recheck throttle, so the recheck owed on return would be delayed a full cadence"
   [ ! -e "$state/.wedge-escalations-$key" ] \
@@ -212,53 +212,53 @@ test_wedge_threshold_recheck_names_the_captain_for_a_held_lane() {
   [ "$(cat "$state/.stale-since-$key")" = "$armed_timer" ] \
     || fail "an away-silenced hold restarted the idle timer, so part of the away window would be spent against the cadence the recheck owed on return uses"
 
-  # And the recheck is owed in full the moment the captain is back: the absorb
+  # And the recheck is owed in full the moment the wizard is back: the absorb
   # above leaves the idle timer alone, so no part of the away window is spent
   # against the cadence the hold is rechecked on.
   archive_away_record "$state"
   : > "$out"
   FM_TEST_PAUSE_RESURFACE=240 wedge_threshold_round "$state" "$fakebin" "$out" "$capture" "$window" "$working" exit \
-    || fail "a captain-held lane was never rechecked after the away-posture record was archived: $(cat "$out")"
-  grep -F 'awaiting the captain' "$out" >/dev/null \
-    || fail "the recheck owed on return did not name the captain: $(cat "$out")"
-  ack_stopped_cycle "$state" || fail "could not acknowledge the on-return captain-held recheck"
-  pass "a captain-held lane is rechecked as a hold on the captain, never as an external wait, and never at all while the captain is away"
+    || fail "a wizard-held lane was never rechecked after the away-posture record was archived: $(cat "$out")"
+  grep -F 'awaiting the wizard' "$out" >/dev/null \
+    || fail "the recheck owed on return did not name the wizard: $(cat "$out")"
+  ack_stopped_cycle "$state" || fail "could not acknowledge the on-return wizard-held recheck"
+  pass "a wizard-held lane is rechecked as a hold on the wizard, never as an external wait, and never at all while the wizard is away"
 }
 
-# The backlog record of the same hold. Once firstmate hands a decision to the
-# captain through bin/fm-captain-hold.sh, the worker's own line stays whatever it
+# The backlog record of the same hold. Once pondorb hands a decision to the
+# wizard through bin/fm-wizard-hold.sh, the worker's own line stays whatever it
 # was, so a stuck worker on a stable pane reaches the wedge timer with nothing in
-# its status log that reads as a wait. The open captain call must bound the wedge
-# ladder exactly as a `captain-held:` line does.
+# its status log that reads as a wait. The open wizard call must bound the wedge
+# ladder exactly as a `wizard-held:` line does.
 backlog_hold_wedge_fixture() {  # <name> <status-age-secs> [<wedge-timer-age-secs>] [<status-log>]
   local dir
   dir=$(wedge_threshold_fixture "$1" "${4:-working: answering the dialog}" "$2" "${3-}") || return 1
   mkdir -p "$dir/data"
   fm_test_tasks_toml "$dir/.tasks.toml" || return 1
   printf '## In flight\n\n## Queued\n\n## Done\n' > "$dir/data/backlog.md"
-  (cd "$dir" && tasks-axi add wedge 'stuck at a captain-only dialog' --file data/backlog.md) >/dev/null 2>&1 \
+  (cd "$dir" && tasks-axi add wedge 'stuck at a wizard-only dialog' --file data/backlog.md) >/dev/null 2>&1 \
     || return 1
-  run_hold "$dir" hold wedge --reason 'awaiting the captain on the dialog' || return 1
+  run_hold "$dir" hold wedge --reason 'awaiting the wizard on the dialog' || return 1
   printf '%s\n' "$dir"
 }
 
-test_wedge_threshold_defers_to_a_backlog_captain_hold() {
+test_wedge_threshold_defers_to_a_backlog_wizard_hold() {
   local dir state fakebin out capture window key n queued armed_timer past
   local working='state: working · source: run-step · ci running'
   command -v tasks-axi >/dev/null 2>&1 \
-    || { echo "skip: tasks-axi not found (backlog captain hold wedge bound)"; return 0; }
+    || { echo "skip: tasks-axi not found (backlog wizard hold wedge bound)"; return 0; }
   window="test:fm-wedge"; key=$(watch_window_key "$window")
 
   # A fresh status line is no record of when the hold began, so the first
-  # threshold rechecks it once, as a wait on the captain with no wait age.
+  # threshold rechecks it once, as a wait on the wizard with no wait age.
   dir=$(backlog_hold_wedge_fixture backlog-hold-quiet 0) \
-    || fail "could not build a backlog captain-hold wedge fixture"
+    || fail "could not build a backlog wizard-hold wedge fixture"
   state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"; capture="$dir/pane.txt"
   FM_HOME="$dir" FM_DATA_OVERRIDE="$dir/data" \
     wedge_threshold_round "$state" "$fakebin" "$out" "$capture" "$window" "$working" exit \
     || fail "a backlog-held lane was never rechecked at the threshold: $(cat "$out")"
-  grep -F 'awaiting the captain' "$out" >/dev/null \
-    || fail "the backlog-hold recheck did not name the captain: $(cat "$out")"
+  grep -F 'awaiting the wizard' "$out" >/dev/null \
+    || fail "the backlog-hold recheck did not name the wizard: $(cat "$out")"
   grep -F 'possible wedge' "$out" >/dev/null \
     && fail "a backlog-held lane was reported as a possible wedge: $(cat "$out")"
   grep -E ', waiting [0-9]+s' "$out" >/dev/null \
@@ -284,13 +284,13 @@ test_wedge_threshold_defers_to_a_backlog_captain_hold() {
   past=$(iso_utc_at "$(( $(date +%s) - 7200 ))")
   dir=$(backlog_hold_wedge_fixture backlog-hold-elapsed-pause 0 '' \
     "paused: waiting on the build queue until $past") \
-    || fail "could not build a backlog captain-hold wedge fixture"
+    || fail "could not build a backlog wizard-hold wedge fixture"
   state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"; capture="$dir/pane.txt"
   FM_HOME="$dir" FM_DATA_OVERRIDE="$dir/data" \
     wedge_threshold_round "$state" "$fakebin" "$out" "$capture" "$window" "$working" exit \
     || fail "a backlog-held lane behind an elapsed pause was never rechecked: $(cat "$out")"
-  grep -F 'awaiting the captain' "$out" >/dev/null \
-    || fail "a backlog-held lane behind an elapsed pause was not rechecked as a wait on the captain: $(cat "$out")"
+  grep -F 'awaiting the wizard' "$out" >/dev/null \
+    || fail "a backlog-held lane behind an elapsed pause was not rechecked as a wait on the wizard: $(cat "$out")"
   grep -F 'possible wedge' "$out" >/dev/null \
     && fail "a backlog-held lane behind an elapsed pause was reported as a possible wedge: $(cat "$out")"
   [ ! -e "$state/.wedge-escalations-$key" ] \
@@ -300,7 +300,7 @@ test_wedge_threshold_defers_to_a_backlog_captain_hold() {
   # While the away-posture record exists it is never rechecked, and the backlog
   # read that proves the hold is paced by the idle timer rather than every poll.
   dir=$(backlog_hold_wedge_fixture backlog-hold-away 2000 2000) \
-    || fail "could not build a backlog captain-hold wedge fixture"
+    || fail "could not build a backlog wizard-hold wedge fixture"
   state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"; capture="$dir/pane.txt"
   armed_timer=$(cat "$state/.stale-since-$key")
   write_away_record "$state"
@@ -312,55 +312,55 @@ test_wedge_threshold_defers_to_a_backlog_captain_hold() {
     n=$((n + 1))
   done
   [ "$(wedge_stale_wakes "$state" "$window")" -eq 0 ] \
-    || fail "a backlog-held lane woke the away captain: $(cat "$state/.wake-queue")"
+    || fail "a backlog-held lane woke the away wizard: $(cat "$state/.wake-queue")"
   [ ! -s "$out" ] \
     || fail "a backlog-held lane printed a recheck while the away-posture record existed: $(cat "$out")"
   [ "$(cat "$state/.stale-since-$key")" != "$armed_timer" ] \
     || fail "an away-silenced backlog hold left the idle timer expired, so its backlog read repeats on every poll"
-  pass "a backlog captain hold bounds the wedge ladder like a captain-held line, and stays silent while the captain is away"
+  pass "a backlog wizard hold bounds the wedge ladder like a wizard-held line, and stays silent while the wizard is away"
 }
 
-# --- the wedge threshold reads the crew's own parked-gate state --------------
+# --- the wedge threshold reads the coven's own parked-gate state --------------
 # Upstream kunchenguid/firstmate#3055: a lane parked at a validation gate that is
 # waiting on a HUMAN is correctly quiet, but nothing in the status LINE says so -
 # the evidence is the pipeline's gate state, not anything the worker wrote. One
 # such lane reached 671 consecutive escalations on a single home. Neither landed
 # mitigation covers it: a declared `paused:` does nothing because a live ordinary
-# crewmate's absorb class never reads paused, and raising the threshold delays
+# homunculus's absorb class never reads paused, and raising the threshold delays
 # genuine wedge detection for every lane equally.
 #
-# The distinction that makes this safe is between the two gates the crew state
-# both reports as `parked`: one owed a HUMAN, and one owed the CREWMATE's own
-# answer. Only the first may go quiet - a crewmate that wedges before answering
+# The distinction that makes this safe is between the two gates the coven state
+# both reports as `parked`: one owed a HUMAN, and one owed the HOMUNCULUS's own
+# answer. Only the first may go quiet - a homunculus that wedges before answering
 # its own gate is exactly the failure this ladder exists to catch - so both
-# directions are pinned here, and the crewmate direction is written so that a
+# directions are pinned here, and the homunculus direction is written so that a
 # consumer which merely searched the verdict for the token would fail it.
 # The second half of that evidence - that the human was actually asked and has
 # not answered - is pinned in the test below this one.
 test_wedge_threshold_defers_to_a_parked_gate_awaiting_a_human() {
   local dir state fakebin out capture window key n queued
   # The gate's own findings table said a human owes this answer, so
-  # bin/fm-crew-state.sh minted the human-decision component (its derivation from
-  # the `action` column by position is pinned in tests/fm-crew-state.test.sh).
+  # bin/fm-coven-state.sh minted the human-decision component (its derivation from
+  # the `action` column by position is pinned in tests/fm-coven-state.test.sh).
   local human='state: parked · source: run-step · parked at awaiting_approval: 2 finding(s) · ask-user: authority decision · run: 01RUNGATE'
   # The same gate with no run component: nothing can tie a decision to it.
   local runless='state: parked · source: run-step · parked at awaiting_approval: 2 finding(s) · ask-user: authority decision'
-  # The same shape owed the crewmate itself. The gate name is free text carried
+  # The same shape owed the homunculus itself. The gate name is free text carried
   # out of the run payload, so this one spells the whole marker inside it: a
   # consumer that searched the verdict for those words instead of comparing a
   # whole component for equality would read this lane as human-owed and take its
   # ladder away.
-  local crewmate='state: parked · source: run-step · parked at fix_review (ask-user: authority decision follow-up): 2 finding(s) · run: 01RUNGATE'
+  local homunculus='state: parked · source: run-step · parked at fix_review (ask-user: authority decision follow-up): 2 finding(s) · run: 01RUNGATE'
 
   window="test:fm-wedge"; key=$(watch_window_key "$window")
 
-  # The log every case here shares: the crew escalated the gate's question and
+  # The log every case here shares: the coven escalated the gate's question and
   # nobody has answered it yet, so its decision fold still holds one open
-  # `needs-decision`. That is the record of who was TOLD; the crew-state verdict
+  # `needs-decision`. That is the record of who was TOLD; the coven-state verdict
   # above is the record of who OWES the answer, and the deferral needs both.
-  # The trailing `working:` note is what a crew appends next and does not close a
+  # The trailing `working:` note is what a coven appends next and does not close a
   # decision, so it leaves the fold open while keeping the LAST line
-  # non-captain-relevant - the plain route into the wedge timer these cases want.
+  # non-wizard-relevant - the plain route into the wedge timer these cases want.
   # The file is backdated well past the recheck cadence, and it is still not the
   # record of when this wait began, so nothing about the recheck may be computed
   # from its mtime.
@@ -379,12 +379,12 @@ working: still parked at that gate'
     || fail "a gate awaiting a human was never rechecked at the threshold: $(cat "$out")"
   grep -F 'verified wait at a parked gate' "$out" >/dev/null \
     || fail "the parked-gate recheck did not name its evidence: $(cat "$out")"
-  grep -F "awaiting firstmate's ask-user decision" "$out" >/dev/null \
-    || fail "the parked-gate recheck did not name firstmate as the one the wait is on: $(cat "$out")"
-  grep -F "decide the gate's ask-user finding and relay the decision to the crewmate" "$out" >/dev/null \
+  grep -F "awaiting pondorb's ask-user decision" "$out" >/dev/null \
+    || fail "the parked-gate recheck did not name pondorb as the one the wait is on: $(cat "$out")"
+  grep -F "decide the gate's ask-user finding and relay the decision to the homunculus" "$out" >/dev/null \
     || fail "the parked-gate recheck did not name the action that clears the lane: $(cat "$out")"
-  grep -F 'awaiting the captain' "$out" >/dev/null \
-    && fail "the parked-gate recheck named the captain for a decision firstmate owns: $(cat "$out")"
+  grep -F 'awaiting the wizard' "$out" >/dev/null \
+    && fail "the parked-gate recheck named the wizard for a decision pondorb owns: $(cat "$out")"
   grep -F 'confirm the wait still holds' "$out" >/dev/null \
     && fail "a parked gate borrowed the external-wait action, which does not clear it: $(cat "$out")"
   grep -F 'possible wedge' "$out" >/dev/null \
@@ -411,26 +411,26 @@ working: still parked at that gate'
     || fail "a gate awaiting a human counted $(cat "$state/.wedge-escalations-$key") wedge escalation(s)"
 
   # The other direction, and the whole reason the distinction is drawn: a gate
-  # the crewmate itself must answer keeps the unchanged schedule, reason and
+  # the homunculus itself must answer keeps the unchanged schedule, reason and
   # demand-deep-inspection wording.
-  dir=$(wedge_threshold_fixture parked-gate-crewmate "$escalated" 2000)
+  dir=$(wedge_threshold_fixture parked-gate-homunculus "$escalated" 2000)
   arm_parked_gate "$dir"
   state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"; capture="$dir/pane.txt"
   n=1
   while [ "$n" -le 3 ]; do
-    wedge_threshold_round "$state" "$fakebin" "$out" "$capture" "$window" "$crewmate" exit \
-      || fail "a gate awaiting the crewmate stopped escalating at threshold $n: $(cat "$out")"
-    ack_stopped_cycle "$state" || fail "could not acknowledge crewmate-gate escalation $n"
+    wedge_threshold_round "$state" "$fakebin" "$out" "$capture" "$window" "$homunculus" exit \
+      || fail "a gate awaiting the homunculus stopped escalating at threshold $n: $(cat "$out")"
+    ack_stopped_cycle "$state" || fail "could not acknowledge homunculus-gate escalation $n"
     grep -F "possible wedge, escalation $n" "$out" >/dev/null \
-      || fail "a gate awaiting the crewmate did not reach escalation $n: $(cat "$out")"
+      || fail "a gate awaiting the homunculus did not reach escalation $n: $(cat "$out")"
     n=$((n + 1))
   done
   grep -F 'demand-deep-inspection: same pane has wedge-escalated 3 times in a row' "$out" >/dev/null \
-    || fail "a gate awaiting the crewmate lost the demand-deep-inspection wording: $(cat "$out")"
+    || fail "a gate awaiting the homunculus lost the demand-deep-inspection wording: $(cat "$out")"
   grep -F 'verified wait at a parked gate' "$out" >/dev/null \
-    && fail "a gate awaiting the crewmate was deferred as a wait on a human: $(cat "$out")"
+    && fail "a gate awaiting the homunculus was deferred as a wait on a human: $(cat "$out")"
 
-  # The wait is owed by firstmate, not the captain, so the captain-away silence
+  # The wait is owed by pondorb, not the wizard, so the wizard-away silence
   # does not apply: under away posture the supervision branch is the actor
   # allowed to answer it, and it keeps the long recheck cadence throughout.
   dir=$(wedge_threshold_fixture parked-gate-away "$escalated" 2000)
@@ -438,13 +438,13 @@ working: still parked at that gate'
   state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"; capture="$dir/pane.txt"
   write_away_record "$state"
   wedge_threshold_round "$state" "$fakebin" "$out" "$capture" "$window" "$human" exit \
-    || fail "a parked gate owed firstmate's decision was silenced while the away-posture record existed: $(cat "$out")"
-  grep -F "awaiting firstmate's ask-user decision" "$out" >/dev/null \
-    || fail "the away-posture parked-gate recheck did not name firstmate: $(cat "$out")"
+    || fail "a parked gate owed pondorb's decision was silenced while the away-posture record existed: $(cat "$out")"
+  grep -F "awaiting pondorb's ask-user decision" "$out" >/dev/null \
+    || fail "the away-posture parked-gate recheck did not name pondorb: $(cat "$out")"
   grep -F 'possible wedge' "$out" >/dev/null \
     && fail "an away-posture parked gate was reported as a possible wedge: $(cat "$out")"
   grep -F 'never rechecked while the away-posture record exists' "$state/.watch-triage.log" >/dev/null \
-    && fail "a parked gate owed firstmate took the captain-away silence: $(cat "$state/.watch-triage.log")"
+    && fail "a parked gate owed pondorb took the wizard-away silence: $(cat "$state/.watch-triage.log")"
   ack_stopped_cycle "$state" || fail "could not acknowledge the away-posture parked-gate recheck"
   queued=$(wedge_stale_wakes "$state" "$window")
   n=1
@@ -487,7 +487,7 @@ working: still parked at that gate'
   ack_stopped_cycle "$state" || fail "could not acknowledge the runless-gate escalation"
   grep -F 'possible wedge, escalation 1' "$out" >/dev/null \
     || fail "a runless human-owed gate did not take the unchanged ladder: $(cat "$out")"
-  pass "a gate awaiting firstmate's decision for its own run is rechecked on the long cadence in either posture, while a crewmate-owed gate, an unrelated open decision and a runless verdict keep the unchanged ladder"
+  pass "a gate awaiting pondorb's decision for its own run is rechecked on the long cadence in either posture, while a homunculus-owed gate, an unrelated open decision and a runless verdict keep the unchanged ladder"
 }
 
 # --- an unconfigured home behaves exactly as it did before this evidence -----
@@ -512,8 +512,8 @@ working: still parked at that gate'
   state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"; capture="$dir/pane.txt"
   [ ! -e "$dir/config/wedge-defer-parked-gate" ] \
     || fail "the unarmed fixture armed the flag, so it proves nothing"
-  export FM_FAKE_CREW_STATE_LOG="$dir/crew-state.calls"
-  : > "$FM_FAKE_CREW_STATE_LOG"
+  export FM_FAKE_COVEN_STATE_LOG="$dir/coven-state.calls"
+  : > "$FM_FAKE_COVEN_STATE_LOG"
   n=1
   while [ "$n" -le 3 ]; do
     wedge_threshold_round "$state" "$fakebin" "$out" "$capture" "$window" "$human" exit \
@@ -529,8 +529,8 @@ working: still parked at that gate'
     && fail "an unarmed home deferred a parked gate: $(cat "$out")"
   [ ! -e "$state/.waiting-resurfaced-$key" ] \
     || fail "an unarmed home wrote the parked-gate recheck throttle"
-  unarmed_probes=$(wc -l < "$FM_FAKE_CREW_STATE_LOG" | tr -d ' ')
-  unset FM_FAKE_CREW_STATE_LOG
+  unarmed_probes=$(wc -l < "$FM_FAKE_COVEN_STATE_LOG" | tr -d ' ')
+  unset FM_FAKE_COVEN_STATE_LOG
 
   [ "$unarmed_probes" -eq 0 ] \
     || fail "an unarmed home spent $unarmed_probes current-state read(s) on a parked gate over three thresholds"
@@ -542,13 +542,13 @@ working: still parked at that gate'
   dir=$(wedge_threshold_fixture parked-gate-armed-probe-count "$escalated" 2000)
   arm_parked_gate "$dir"
   state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"; capture="$dir/pane.txt"
-  export FM_FAKE_CREW_STATE_LOG="$dir/crew-state.calls"
-  : > "$FM_FAKE_CREW_STATE_LOG"
+  export FM_FAKE_COVEN_STATE_LOG="$dir/coven-state.calls"
+  : > "$FM_FAKE_COVEN_STATE_LOG"
   wedge_threshold_round "$state" "$fakebin" "$out" "$capture" "$window" "$human" exit \
     || fail "the armed control was never rechecked: $(cat "$out")"
   ack_stopped_cycle "$state" || fail "could not acknowledge the armed control recheck"
-  armed_probes=$(wc -l < "$FM_FAKE_CREW_STATE_LOG" | tr -d ' ')
-  unset FM_FAKE_CREW_STATE_LOG
+  armed_probes=$(wc -l < "$FM_FAKE_COVEN_STATE_LOG" | tr -d ' ')
+  unset FM_FAKE_COVEN_STATE_LOG
   [ "$armed_probes" -gt 0 ] \
     || fail "the armed control spent no current-state read, so the probe count proves nothing"
   pass "with config/wedge-defer-parked-gate absent a parked gate keeps the unchanged ladder, wording and reads"
@@ -557,16 +557,16 @@ working: still parked at that gate'
 # --- a parked human-owed gate also needs the human to still owe an answer ----
 # The gate's findings table says who the answer is owed BY. It does not say the
 # human was ever asked, and it does not stop saying `ask-user` once they answer:
-# the run stays parked, and the row stays in the table, until the CREWMATE relays
-# the decision with `axi respond`. So a lane that is quiet because the crewmate
+# the run stays parked, and the row stays in the table, until the HOMUNCULUS relays
+# the decision with `axi respond`. So a lane that is quiet because the homunculus
 # wedged before relaying an answer it already has would read exactly like a lane
-# waiting on firstmate - and would lose the ladder for the one failure the
+# waiting on pondorb - and would lose the ladder for the one failure the
 # ladder exists to catch.
 # The task's own decision fold is the record that closes that hole, because it is
 # written at ANSWER time rather than at relay time: `fm-send --resolve-key`
 # appends the closing `resolved` line the moment the decision is answered. An open
 # `needs-decision` therefore means the human was told and has not answered; its
-# absence means the outstanding move belongs to the crewmate, or that nobody was
+# absence means the outstanding move belongs to the homunculus, or that nobody was
 # ever told at all. Each of those keeps the unchanged schedule below.
 test_wedge_threshold_parked_gate_needs_an_unanswered_decision() {
   local dir state fakebin out capture window key n
@@ -575,11 +575,11 @@ test_wedge_threshold_parked_gate_needs_an_unanswered_decision() {
 
   # Answered, not yet relayed. The gate verdict is byte-identical to the one the
   # test above defers on; only the closing `resolved` line differs, and the
-  # `resolved:` verb is not captain-relevant, so this lane takes the same plain
+  # `resolved:` verb is not wizard-relevant, so this lane takes the same plain
   # non-terminal route into the wedge timer as that one.
   dir=$(wedge_threshold_fixture parked-gate-decided \
     'needs-decision [key=nm-01RUNGATE-review]: the gate raised an authority question
-resolved [key=nm-01RUNGATE-review]: firstmate chose the second fix' 2000)
+resolved [key=nm-01RUNGATE-review]: pondorb chose the second fix' 2000)
   arm_parked_gate "$dir"
   state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"; capture="$dir/pane.txt"
   n=1
@@ -594,9 +594,9 @@ resolved [key=nm-01RUNGATE-review]: firstmate chose the second fix' 2000)
   grep -F 'demand-deep-inspection: same pane has wedge-escalated 3 times in a row' "$out" >/dev/null \
     || fail "a decided-but-unrelayed gate lost the demand-deep-inspection wording: $(cat "$out")"
   grep -F 'verified wait at a parked gate' "$out" >/dev/null \
-    && fail "a gate whose decision was already answered was deferred as a wait on the captain: $(cat "$out")"
+    && fail "a gate whose decision was already answered was deferred as a wait on the wizard: $(cat "$out")"
 
-  # Parked at a human-owed gate, quiet, and the crewmate never escalated it: no
+  # Parked at a human-owed gate, quiet, and the homunculus never escalated it: no
   # human has been told, so there is no wait to defer to.
   dir=$(wedge_threshold_fixture parked-gate-unescalated 'working: validation under way' 2000)
   arm_parked_gate "$dir"
@@ -608,8 +608,8 @@ resolved [key=nm-01RUNGATE-review]: firstmate chose the second fix' 2000)
     || fail "a human-owed gate nobody was told about did not take the unchanged ladder: $(cat "$out")"
 
   # An open `blocked` record is not an unanswered question: it is an obstacle the
-  # crew reported, and a different action clears it. A `blocked:` last line is
-  # captain-relevant, so this lane reaches the wedge timer through the
+  # coven reported, and a different action clears it. A `blocked:` last line is
+  # wizard-relevant, so this lane reaches the wedge timer through the
   # overridden-terminal-status branch instead, which only ever sees a hash whose
   # timer is already running - hence the fixture's fourth argument.
   dir=$(wedge_threshold_fixture parked-gate-blocked \
@@ -626,11 +626,11 @@ resolved [key=nm-01RUNGATE-review]: firstmate chose the second fix' 2000)
 
 # --- a worker's own newest blocker or decision, behind its opt-in flag -------
 # Upstream kunchenguid/firstmate#6899: a lane whose newest line is the worker's
-# own `blocked:` or `needs-decision:` already woke firstmate, so in a home that
+# own `blocked:` or `needs-decision:` already woke pondorb, so in a home that
 # armed config/wedge-defer-worker-wait the wedge timer defers it to the bounded
 # recheck instead of climbing the ladder. `blocked:` is the verb pinned here
 # because the parked-gate evidence above deliberately refuses it. A `blocked:`
-# last line is captain-relevant, so every fixture arms the wedge timer (the
+# last line is wizard-relevant, so every fixture arms the wedge timer (the
 # fourth argument) to reach it through the overridden-terminal-status branch.
 arm_worker_wait() {  # <case-dir>
   : > "$1/config/wedge-defer-worker-wait"
@@ -658,7 +658,7 @@ blocked: need the API key for the staging account' 0 600)
     || fail "a worker blocker counted $(cat "$state/.wedge-escalations-$key") wedge escalation(s)"
 
   # The deferral is bounded: once the blocker is older than the cadence it
-  # re-surfaces once, aged from the line, naming firstmate and the clearing action.
+  # re-surfaces once, aged from the line, naming pondorb and the clearing action.
   dir=$(wedge_threshold_fixture worker-blocker-aged 'blocked: need the API key for the staging account' 2000 600)
   arm_worker_wait "$dir"
   state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"; capture="$dir/pane.txt"
@@ -668,8 +668,8 @@ blocked: need the API key for the staging account' 0 600)
   reported=$(wedge_reported_wait_secs "$out")
   [ -n "$reported" ] && [ "$reported" -ge 1900 ] \
     || fail "the worker-blocker recheck reported '${reported}'s rather than the blocker's age: $(cat "$out")"
-  grep -F 'declared blocker, awaiting firstmate' "$out" >/dev/null \
-    || fail "the worker-blocker recheck did not name its evidence and firstmate: $(cat "$out")"
+  grep -F 'declared blocker, awaiting pondorb' "$out" >/dev/null \
+    || fail "the worker-blocker recheck did not name its evidence and pondorb: $(cat "$out")"
   grep -F 'clear the reported blocker' "$out" >/dev/null \
     || fail "the worker-blocker recheck lost its blocker-specific action: $(cat "$out")"
   grep -F 'possible wedge' "$out" >/dev/null \
@@ -683,8 +683,8 @@ blocked: need the API key for the staging account' 0 600)
   wedge_threshold_round "$state" "$fakebin" "$out" "$capture" "$window" "$working" exit \
     || fail "a worker decision older than the recheck cadence was never rechecked: $(cat "$out")"
   ack_stopped_cycle "$state" || fail "could not acknowledge the worker-decision recheck"
-  grep -F 'declared decision, awaiting firstmate' "$out" >/dev/null \
-    || fail "the worker-decision recheck did not name its evidence and firstmate: $(cat "$out")"
+  grep -F 'declared decision, awaiting pondorb' "$out" >/dev/null \
+    || fail "the worker-decision recheck did not name its evidence and pondorb: $(cat "$out")"
   grep -F 'answer the reported decision' "$out" >/dev/null \
     || fail "the worker-decision recheck lost its decision-specific action: $(cat "$out")"
 
@@ -695,7 +695,7 @@ blocked: need the API key for the staging account' 0 600)
     'blocked: need the API key for the staging account
 working: resumed without it' \
     'blocked: need the API key for the staging account
-resolved: firstmate supplied the key' \
+resolved: pondorb supplied the key' \
     'blocked [key=remote-reply-continuity-mate1]: the remote reply mirror stopped' \
     'blocked: need the API key for the staging account|handled'; do
     dir=$(wedge_threshold_fixture worker-blocker-ended "${case_log%|handled}" 2000 600)
@@ -946,8 +946,8 @@ test_wedge_threshold_validating_run_is_off_until_armed() {
   state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"; capture="$dir/pane.txt"
   [ ! -e "$dir/config/wedge-defer-validating" ] \
     || fail "the unarmed fixture armed the flag, so it proves nothing"
-  export FM_FAKE_CREW_STATE_LOG="$dir/crew-state.calls"
-  : > "$FM_FAKE_CREW_STATE_LOG"
+  export FM_FAKE_COVEN_STATE_LOG="$dir/coven-state.calls"
+  : > "$FM_FAKE_COVEN_STATE_LOG"
   n=1
   while [ "$n" -le 3 ]; do
     wedge_threshold_round "$state" "$fakebin" "$out" "$capture" "$window" "$verdict" exit \
@@ -957,8 +957,8 @@ test_wedge_threshold_validating_run_is_off_until_armed() {
       || fail "an unarmed home did not reach escalation $n: $(cat "$out")"
     n=$((n + 1))
   done
-  probes=$(wc -l < "$FM_FAKE_CREW_STATE_LOG" | tr -d ' ')
-  unset FM_FAKE_CREW_STATE_LOG
+  probes=$(wc -l < "$FM_FAKE_COVEN_STATE_LOG" | tr -d ' ')
+  unset FM_FAKE_COVEN_STATE_LOG
   grep -F 'demand-deep-inspection: same pane has wedge-escalated 3 times in a row' "$out" >/dev/null \
     || fail "an unarmed home lost the demand-deep-inspection wording: $(cat "$out")"
   [ "$probes" -eq 0 ] \
@@ -976,8 +976,8 @@ fi
 fm_test_run \
   test_wedge_threshold_defers_to_a_declared_wait_under_a_working_verdict \
   test_wedge_threshold_keeps_a_wait_past_a_default_key_answer \
-  test_wedge_threshold_recheck_names_the_captain_for_a_held_lane \
-  test_wedge_threshold_defers_to_a_backlog_captain_hold \
+  test_wedge_threshold_recheck_names_the_wizard_for_a_held_lane \
+  test_wedge_threshold_defers_to_a_backlog_wizard_hold \
   test_wedge_threshold_defers_to_a_parked_gate_awaiting_a_human \
   test_wedge_threshold_parked_gate_needs_an_unanswered_decision \
   test_wedge_threshold_parked_gate_is_off_until_armed \

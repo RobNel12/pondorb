@@ -69,7 +69,7 @@ pass "launch boundary clears the Claude family, keeps the rest, pins the ABACUS_
 [ "$(fm_control_harness_family abacusai)" = abacusai ] || fail 'family lost'
 fm_control_harness_supports_kind abacusai ship || fail 'ship refused'
 fm_control_harness_supports_kind abacusai scout || fail 'scout refused'
-! fm_control_harness_supports_kind abacusai secondmate || fail 'secondmate accepted'
+! fm_control_harness_supports_kind abacusai apprentice || fail 'apprentice accepted'
 pass "worker-only resolution and lifecycle capabilities"
 
 # --- captured screens -------------------------------------------------------------
@@ -286,7 +286,7 @@ jq -e . "$settings" >/dev/null || fail 'failed write replaced a valid settings f
 pass "private settings hooks, StopFailure close, screen-close trust, and stale-generation rejection"
 
 # The Herdr reporting clause is a no-op outside Herdr and reports through the
-# pane's own CLI inside it, always from firstmate's own source name.
+# pane's own CLI inside it, always from pondorb's own source name.
 fakeherdr="$TMP_ROOT/herdr-bin"
 mkdir -p "$fakeherdr"
 printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s"\n' "$TMP_ROOT/herdr.calls" > "$fakeherdr/herdr"
@@ -301,9 +301,9 @@ run_hook Stop
 run_hook SessionStart
 run_hook SessionEnd
 unset HERDR_ENV HERDR_PANE_ID HERDR_BIN_PATH
-assert_grep 'pane report-agent w9:p9 --source firstmate:abacusai --agent abacusai --state working' "$TMP_ROOT/herdr.calls" 'working report missing'
-assert_grep 'pane report-agent w9:p9 --source firstmate:abacusai --agent abacusai --state idle' "$TMP_ROOT/herdr.calls" 'idle report missing'
-assert_grep 'pane release-agent w9:p9 --source firstmate:abacusai --agent abacusai' "$TMP_ROOT/herdr.calls" 'release missing'
+assert_grep 'pane report-agent w9:p9 --source pondorb:abacusai --agent abacusai --state working' "$TMP_ROOT/herdr.calls" 'working report missing'
+assert_grep 'pane report-agent w9:p9 --source pondorb:abacusai --agent abacusai --state idle' "$TMP_ROOT/herdr.calls" 'idle report missing'
+assert_grep 'pane release-agent w9:p9 --source pondorb:abacusai --agent abacusai' "$TMP_ROOT/herdr.calls" 'release missing'
 [ "$(grep -c . "$TMP_ROOT/herdr.calls")" = 5 ] || fail 'wrong Herdr report count'
 [ "$(grep -c -- '--state working' "$TMP_ROOT/herdr.calls")" = 2 ] || fail 'a tool use did not report working'
 pass "Herdr self-registration reports through the pane CLI and is a no-op elsewhere"
@@ -381,7 +381,7 @@ assert_contains "$launch" "--add-dir '$home/data/ab-ok'" 'task data grant missin
 assert_contains "$launch" "--add-dir '$home/state/operational-inbox'" 'operational inbox grant missing'
 assert_contains "$launch" "--add-dir '$(cd "$ROOT" && pwd -P)/.agents/skills'" 'skills grant missing'
 assert_contains "$launch" "--model 'Example Model'" 'model lost'
-assert_contains "$launch" 'Firstmate operational input waiting: read' 'positional brief doorbell lost'
+assert_contains "$launch" 'Pondorb operational input waiting: read' 'positional brief doorbell lost'
 case "$launch" in *--effort*|*ABACUS_TRUST_WORKSPACE*|*'env -i'*) fail "launch carries a forbidden flag: $launch" ;; esac
 case "$out" in *'is not the verified'*) fail "the verified version warned: $out" ;; esac
 assert_grep 'effort=high' "$home/state/ab-ok.meta" 'effort not recorded'
@@ -417,7 +417,7 @@ fi
 # Unpinned, the doorbell follows the settings file directly, with no --model.
 launch=$(fm_test_launch_unframe "$(cat "$case_dir/ab-default.launch")")
 case "$launch" in
-  *"--settings '$home/state/ab-default.abacusai-settings.json' "*'Firstmate operational input waiting: read'*) ;;
+  *"--settings '$home/state/ab-default.abacusai-settings.json' "*'Pondorb operational input waiting: read'*) ;;
   *) fail "unpinned launch shape changed: $launch" ;;
 esac
 case "$launch" in *--model*) fail "an unpinned launch carried --model: $launch" ;; esac
@@ -465,7 +465,7 @@ if ! out=$(relaunch ab-ok 1 2>&1); then fail "abacusai relaunch failed: $out"; f
 gen_after=$(sed -n 's/^busy_gen=//p' "$home/state/ab-ok.meta")
 [ -n "$gen_after" ] && [ "$gen_after" != "$gen_before" ] || fail "relaunch did not arm a fresh generation ($gen_before -> $gen_after)"
 assert_grep 'abacusai_version=2.10.23' "$home/state/ab-ok.meta" 'relaunch lost the recorded version'
-assert_contains "$(fm_test_launch_unframe "$(cat "$case_dir/ab-ok.relaunch")")" 'Firstmate operational input waiting: read' 'relaunch lost the brief doorbell'
+assert_contains "$(fm_test_launch_unframe "$(cat "$case_dir/ab-ok.relaunch")")" 'Pondorb operational input waiting: read' 'relaunch lost the brief doorbell'
 [ "$(fm_busy_classify tmux fake:w abacusai ab-ok "$home/state")" = 'busy abacusai-hook' ] || fail 'relaunch readiness did not come from the new turn'
 if out=$(relaunch ab-ok 0 2>&1); then fail 'a relaunch whose brief never fired its hook was accepted'; fi
 assert_contains "$out" 'never submitted its positional brief' "wrong relaunch readiness refusal: $out"
@@ -492,9 +492,9 @@ assert_present "$case_dir/ab-trust.pane/killed" 'trust-parked worker left runnin
   || fail 'a key beyond the launch line reached the trust dialog'
 pass "the workspace-trust dialog fails the launch, is never answered, and closes the pane"
 
-if out=$(fm_test_run_spawn "$home" "$case_dir/wt-ab-ok" "$fakebin" ab-sm "$case_dir/project-ab-ok" --secondmate --harness abacusai 2>&1)
-then fail 'abacusai secondmate launch accepted'; fi
-assert_contains "$out" 'crewmate/scout adapter only' 'wrong secondmate refusal'
+if out=$(fm_test_run_spawn "$home" "$case_dir/wt-ab-ok" "$fakebin" ab-sm "$case_dir/project-ab-ok" --apprentice --harness abacusai 2>&1)
+then fail 'abacusai apprentice launch accepted'; fi
+assert_contains "$out" 'homunculus/scout adapter only' 'wrong apprentice refusal'
 for backend in zellij cmux; do
   fm_test_spawn_brief "$home" "ab-$backend"
   if out=$(FM_FAKE_LAUNCH_LOG="$case_dir/ab-$backend.launch" fm_test_run_spawn "$home" "$case_dir/wt-ab-ok" "$fakebin" "ab-$backend" "$case_dir/project-ab-ok" \
@@ -525,4 +525,4 @@ then fail 'abacusai launch accepted under config/launch-env-allowlist'; fi
 assert_contains "$out" 'abacusai cannot launch under config/launch-env-allowlist' "wrong env -i refusal: $out"
 assert_absent "$case_dir/ab-envi.launch" 'abacusai launched under env -i'
 rm -f "$home/config/launch-env-allowlist"
-pass "secondmate, non-tmux/herdr backends, and env -i launch homes are refused before launch"
+pass "apprentice, non-tmux/herdr backends, and env -i launch homes are refused before launch"

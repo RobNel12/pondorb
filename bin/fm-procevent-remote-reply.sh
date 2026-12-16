@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Remote-secondmate reply adapter for the generic process-event runner.
+# Remote-apprentice reply adapter for the generic process-event runner.
 #
 # Usage:
-#   fm-procevent-remote-reply.sh arm <secondmate-id>
-#   fm-procevent-remote-reply.sh handle <secondmate-id> <sequence> <result-file>
+#   fm-procevent-remote-reply.sh arm <apprentice-id>
+#   fm-procevent-remote-reply.sh handle <apprentice-id> <sequence> <result-file>
 #   fm-procevent-remote-reply.sh autohandle <source-id> <sequence> <result-file>
 #   fm-procevent-remote-reply.sh classify <result-file>
 #   fm-procevent-remote-reply.sh terminal <result-file>
 #   fm-procevent-remote-reply.sh self-announcing
-#   fm-procevent-remote-reply.sh source-id <secondmate-id>
+#   fm-procevent-remote-reply.sh source-id <apprentice-id>
 #   fm-procevent-remote-reply.sh relisten
-#   fm-procevent-remote-reply.sh retire <secondmate-id>
+#   fm-procevent-remote-reply.sh retire <apprentice-id>
 #
 # `arm` registers one blocking, non-destructive delta source for the remote
 # home's state/parent-replies.status log. The process-event runner owns blocking,
@@ -25,7 +25,7 @@
 # and the runner stops. The runner does not refresh the owner lease.
 #
 # `autohandle` is the runner's own entry into that same `handle`: it takes the
-# canonical source id instead of the secondmate id and is called by the runner
+# canonical source id instead of the apprentice id and is called by the runner
 # right after capture, so applying a reply never depends on a handler
 # remembering to run it. Ingesting a delta carries no judgement, so it belongs
 # in code.
@@ -34,18 +34,18 @@
 # runner: every byte autohandle applies lands in the parent's state/<id>.status
 # stream, whose ordinary signal-scan announcement is durable, so a fully
 # autohandled capture needs - and gets - no `check` wake of its own. One remote
-# note therefore produces exactly one firstmate wake, through the same signal
-# classification a local secondmate's own status append gets, and a replayed
+# note therefore produces exactly one pondorb wake, through the same signal
+# classification a local apprentice's own status append gets, and a replayed
 # capture whose source lines are already recorded adds no bytes and stays
 # completely quiet. Only a capture autohandle could NOT
 # fully apply is published as a `check` wake for the manual handler, and
 # running `handle` on that wake is idempotent.
 #
 # This channel is a status-stream MIRROR, not a correlated-reply channel. A local
-# secondmate appends its whole status stream straight into the parent's
+# apprentice appends its whole status stream straight into the parent's
 # state/<id>.status, and every parent consumer - the open-decision fold, wake
-# classification, crew-state reconciliation, and pending-reply resolution - reads
-# that one stream. A remote secondmate must present the same model, so ingest
+# classification, coven-state reconciliation, and pending-reply resolution - reads
+# that one stream. A remote apprentice must present the same model, so ingest
 # deduplicates content-bearing lines by normalized source identity, omits blank
 # separators, and leaves every semantic judgement to those same shared consumers.
 # Correlation is
@@ -91,8 +91,8 @@ DOCUMENT_LOCAL_FAILURE=2
 
 # shellcheck source=bin/fm-wake-lib.sh
 . "$SCRIPT_DIR/fm-wake-lib.sh"
-# shellcheck source=bin/fm-secondmate-registry-lib.sh
-. "$SCRIPT_DIR/fm-secondmate-registry-lib.sh"
+# shellcheck source=bin/fm-apprentice-registry-lib.sh
+. "$SCRIPT_DIR/fm-apprentice-registry-lib.sh"
 # shellcheck source=bin/fm-pending-reply-lib.sh
 . "$SCRIPT_DIR/fm-pending-reply-lib.sh"
 
@@ -126,7 +126,7 @@ sha256_file() {
 empty_hash() { sha256_file /dev/null; }
 
 validate_id() {
-  case "$1" in ''|*[!A-Za-z0-9._-]*) die "invalid secondmate id: $1" ;; esac
+  case "$1" in ''|*[!A-Za-z0-9._-]*) die "invalid apprentice id: $1" ;; esac
 }
 
 source_id() {
@@ -270,8 +270,8 @@ classify_result() {
 
 remote_route_exists() {
   local id=$1 remote
-  remote=$(secondmate_registry_field "$DATA/secondmates.md" "$id" remote 2>/dev/null || true)
-  [ "$remote" = 1 ] || die "secondmate $id is not a configured remote route"
+  remote=$(apprentice_registry_field "$DATA/apprentices.md" "$id" remote 2>/dev/null || true)
+  [ "$remote" = 1 ] || die "apprentice $id is not a configured remote route"
 }
 
 cmd_arm_locked() {
@@ -288,7 +288,7 @@ cmd_arm_locked() {
 cmd_arm() {
   local id=${1:-} lock
   validate_id "$id"
-  lock=$(secondmate_reply_lifecycle_lock_path "$STATE" "$id")
+  lock=$(apprentice_reply_lifecycle_lock_path "$STATE" "$id")
   (
     fm_lock_acquire_wait "$lock" || die "cannot lock remote reply lifecycle for $id"
     LIFECYCLE_LOCK=$lock
@@ -457,7 +457,7 @@ fetch_document() { # <id> <remote-relative> <result-var>
     FETCH_DOC_REASON='pointer is not a confined data/*.md path'
     return 1
   fi
-  base="$DATA/remote-secondmates/$id"
+  base="$DATA/remote-apprentices/$id"
   destination="$base/$rel"
   parent=$(dirname "$destination")
   mkdir -p "$parent" || return "$DOCUMENT_LOCAL_FAILURE"
@@ -482,14 +482,14 @@ fetch_document() { # <id> <remote-relative> <result-var>
   chmod 600 "$tmp" || { rm -f -- "$tmp"; FETCH_TMP=''; return "$DOCUMENT_LOCAL_FAILURE"; }
   mv -f -- "$tmp" "$destination" || { rm -f -- "$tmp"; FETCH_TMP=''; return "$DOCUMENT_LOCAL_FAILURE"; }
   FETCH_TMP=''
-  local_rel="data/remote-secondmates/$id/$rel"
+  local_rel="data/remote-apprentices/$id/$rel"
   printf -v "$result_var" '%s' "$local_rel"
 }
 
 # The one adaptation a machine boundary forces on the mirrored bytes: NUL and
 # every other C0 control except tab and newline, plus DEL, become '?'. Printable
 # ASCII and every high byte pass through untouched, so ordinary UTF-8 notes
-# mirror exactly as a local secondmate would have written them. Newlines remain
+# mirror exactly as a local apprentice would have written them. Newlines remain
 # framing rather than payload bytes, and blank separators are not carried into
 # the parent status stream.
 normalize_payload() { # <source> <destination>
@@ -752,7 +752,7 @@ cmd_autohandle() {
     *) die "not a remote reply source: $sid" ;;
   esac
   validate_id "$id"
-  [ "$(source_id "$id")" = "$sid" ] || die "source id does not identify one secondmate: $sid"
+  [ "$(source_id "$id")" = "$sid" ] || die "source id does not identify one apprentice: $sid"
   cmd_handle "$id" "$seq" "$result" || rc=$?
   [ "$rc" -eq 3 ] && rc=0
   return "$rc"
@@ -761,7 +761,7 @@ cmd_autohandle() {
 cmd_handle() {
   local id=${1:-} lock
   validate_id "$id"
-  lock=$(secondmate_reply_lifecycle_lock_path "$STATE" "$id")
+  lock=$(apprentice_reply_lifecycle_lock_path "$STATE" "$id")
   (
     fm_lock_acquire_wait "$lock" || die "cannot lock remote reply lifecycle for $id"
     LIFECYCLE_LOCK=$lock
@@ -841,7 +841,7 @@ cmd_retire_finalize_locked() {
 cmd_retire() {
   local id=${1:-} force=${2:-} lock
   validate_id "$id"
-  lock=$(secondmate_reply_lifecycle_lock_path "$STATE" "$id")
+  lock=$(apprentice_reply_lifecycle_lock_path "$STATE" "$id")
   (
     fm_lock_acquire_wait "$lock" || die "cannot lock remote reply lifecycle for $id"
     LIFECYCLE_LOCK=$lock
@@ -853,7 +853,7 @@ cmd_retire() {
 
 require_parent_lifecycle_lock() {
   local id=$1 lock owner pid
-  lock=$(secondmate_reply_lifecycle_lock_path "$STATE" "$id")
+  lock=$(apprentice_reply_lifecycle_lock_path "$STATE" "$id")
   if [ -L "$lock" ]; then
     owner=$(fm_lock_link_owner "$lock" 2>/dev/null || true)
     [ -n "$owner" ] || die "remote reply lifecycle lock ownership is invalid"

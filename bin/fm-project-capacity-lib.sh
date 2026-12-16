@@ -4,8 +4,8 @@
 #
 # A project can depend on a machine-local resource that only a few workers can
 # use at the same time: a heavy test suite, a local editor stack, a device.
-# Firstmate cannot see which part of a worker's life touches that resource, so
-# the captain declares how many workers the project admits on this machine, and
+# Pondorb cannot see which part of a worker's life touches that resource, so
+# the wizard declares how many workers the project admits on this machine, and
 # bin/fm-spawn.sh defers a fresh worker beyond that number instead of launching
 # it only to spend full-context turns retrying the resource. A deferred task
 # keeps its queued backlog item and is dispatched again when a place frees.
@@ -16,8 +16,8 @@
 # place, and of the admission verdict. docs/configuration.md "Project capacity"
 # is the operator reference, and bin/fm-spawn.sh owns where the check runs.
 #
-# Declaration: config/project-capacity in the local root Firstmate home (the home
-# bin/fm-wake-lib.sh's fm_firstmate_root_home resolves), so every home on this
+# Declaration: config/project-capacity in the local root Pondorb home (the home
+# bin/fm-wake-lib.sh's fm_pondorb_root_home resolves), so every home on this
 # machine reads the same number for the same machine's resources. One line per
 # project:
 #   <project-name> <capacity>
@@ -35,9 +35,9 @@
 # ship or scout spawn from this machine's homes rather than guessing which limit
 # was meant.
 #
-# Occupancy: a place is held by every task record, in any local Firstmate home on
-# this machine (fm_local_firstmate_state_dirs in bin/fm-wake-lib.sh), that
-#   - is not a secondmate, which is a persistent home rather than a worker,
+# Occupancy: a place is held by every task record, in any local Pondorb home on
+# this machine (fm_local_pondorb_state_dirs in bin/fm-wake-lib.sh), that
+#   - is not an apprentice, which is a persistent home rather than a worker,
 #   - names the same project identity, meaning its project resolves to the same
 #     shared project lock path (fm_treehouse_project_lock_path), which is keyed
 #     by the project's resolved origin, so workers in any clone of that origin
@@ -68,7 +68,7 @@
 # the count.
 #
 # Requires bin/fm-wake-lib.sh (root home, local homes, project lock path),
-# bin/fm-secondmate-registry-lib.sh (which the local-homes walk reads), and
+# bin/fm-apprentice-registry-lib.sh (which the local-homes walk reads), and
 # bin/fm-backend.sh (fm_meta_get) to be sourced first. No side effects on source.
 
 # Exit status of a spawn deferred because the project is at capacity: the
@@ -82,7 +82,7 @@ FM_PROJECT_CAPACITY_DEFER_EXIT=75
 # applies), otherwise the root home's config/.
 fm_project_capacity_config_dir() {  # <spawning-home> <spawning-config-dir>
   local home=$1 config=$2 root home_real
-  root=$(fm_firstmate_root_home "$home") || return 1
+  root=$(fm_pondorb_root_home "$home") || return 1
   home_real=$(CDPATH='' cd -- "$home" 2>/dev/null && pwd -P) || return 1
   if [ "$root" = "$home_real" ]; then
     printf '%s\n' "$config"
@@ -165,7 +165,7 @@ fm_project_capacity_lookup() {  # <config-dir> <project-name>
 # <project-lock> is fm_treehouse_project_lock_path for the project being
 # admitted, and <project-dir> is that project's own directory, which matches
 # without recomputing its identity. The local homes come from
-# fm_local_firstmate_state_dirs <first-state>. <own-id> is the task being
+# fm_local_pondorb_state_dirs <first-state>. <own-id> is the task being
 # admitted; its own record in <first-state> is the one this spawn replaces, so
 # it is not counted.
 # Sets FM_PROJECT_CAPACITY_OCCUPANTS to the count and
@@ -180,15 +180,15 @@ fm_project_capacity_occupants() {  # <project-lock> <project-dir> <first-state> 
   FM_PROJECT_CAPACITY_OCCUPANTS=0
   FM_PROJECT_CAPACITY_OCCUPANT_IDS=
   FM_PROJECT_CAPACITY_ERROR=
-  fm_local_firstmate_state_dirs "$first" || {
-    FM_PROJECT_CAPACITY_ERROR=$FM_LOCAL_FIRSTMATE_ERROR
+  fm_local_pondorb_state_dirs "$first" || {
+    FM_PROJECT_CAPACITY_ERROR=$FM_LOCAL_PONDORB_ERROR
     return 1
   }
   cache_dirs=("$own")
   cache_locks=("$want")
-  for state in "${FM_LOCAL_FIRSTMATE_STATES[@]}"; do
+  for state in "${FM_LOCAL_PONDORB_STATES[@]}"; do
     if [ -e "$state" ] && { [ ! -d "$state" ] || [ ! -r "$state" ] || [ ! -x "$state" ]; }; then
-      FM_PROJECT_CAPACITY_ERROR="local Firstmate state directory $state cannot be read"
+      FM_PROJECT_CAPACITY_ERROR="local Pondorb state directory $state cannot be read"
       return 1
     fi
     for meta in "$state"/*.meta; do
@@ -199,7 +199,7 @@ fm_project_capacity_occupants() {  # <project-lock> <project-dir> <first-state> 
         return 1
       }
       kind=$(fm_meta_get "$meta" kind)
-      [ "$kind" != secondmate ] || continue
+      [ "$kind" != apprentice ] || continue
       [ -z "$(fm_meta_get "$meta" pr)" ] || continue
       project=$(fm_meta_get "$meta" project)
       [ -n "$project" ] || continue

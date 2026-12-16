@@ -2,12 +2,12 @@
 # fm-supervisor-target-lib.sh - the single owner of supervisor-endpoint discovery.
 #
 # The away-mode daemon (bin/fm-supervise-daemon.sh) must know which pane (or,
-# on t3code, which T3 thread) runs firstmate itself, both to inject escalations
+# on t3code, which T3 thread) runs pondorb itself, both to inject escalations
 # into it and, for the daemon, to validate that target at startup. The script-owned away launcher
-# (bin/fm-afk-launch.sh) must resolve the SAME captain pane BEFORE it creates a
+# (bin/fm-afk-launch.sh) must resolve the SAME wizard pane BEFORE it creates a
 # separate, non-visible terminal for the daemon, so it can pass that pane in as
 # FM_SUPERVISOR_TARGET (otherwise the daemon, running in its own terminal, would
-# auto-discover its OWN pane and inject there instead of into the captain's).
+# auto-discover its OWN pane and inject there instead of into the wizard's).
 #
 # Because both callers need the identical resolution, it lives here once. The
 # function names and precedence are unchanged from when this logic lived inline
@@ -15,10 +15,10 @@
 # keep exercising the same names after the daemon sources this file.
 
 # Default supervisor endpoint target/backend when nothing is configured or detected.
-# "firstmate:0" is a tmux session:window name, so the bare fallback (nothing
+# "pondorb:0" is a tmux session:window name, so the bare fallback (nothing
 # configured, nothing detected) assumes tmux - matching the daemon's pre-herdr
 # behavior byte-for-byte when run outside both tmux and herdr.
-FM_SUPERVISOR_TARGET_DEFAULT="firstmate:0"
+FM_SUPERVISOR_TARGET_DEFAULT="pondorb:0"
 FM_SUPERVISOR_BACKEND_DEFAULT="tmux"
 
 # fm_supervisor_in_rex: this process runs directly inside a Rex block.
@@ -26,13 +26,13 @@ fm_supervisor_in_rex() {
   [ "${TERM_PROGRAM:-}" = rex ] && [ -n "${REX_BLOCK:-}" ]
 }
 
-# discover_supervisor_target: resolve the endpoint running firstmate. Priority:
+# discover_supervisor_target: resolve the endpoint running pondorb. Priority:
 #   1. FM_SUPERVISOR_TARGET env (explicit override) - uses the exact tmux target
 #      forms owned by bin/fm-backend.sh's fm_backend_target_exists header, a
 #      herdr "<session>:<pane-id>" target, or a T3 thread id (paired with
 #      discover_supervisor_backend to know which).
 #   2. $TMUX_PANE - tmux sets this in every pane's environment; inherited by a
-#      process launched from firstmate's own pane.
+#      process launched from pondorb's own pane.
 #   3. $HERDR_ENV=1 + $HERDR_PANE_ID - herdr injects both into every process it
 #      manages a pane for; compose the "<session>:<pane-id>" target from
 #      $HERDR_SESSION (defaulting to "default", mirroring bin/backends/herdr.sh's
@@ -115,7 +115,7 @@ discover_supervisor_t3code_thread() {
 #   4. TERM_PROGRAM=rex (with $REX_BLOCK present) - rex.
 #   4c. $HC_TERMINAL_ID (with $HC_TERMINAL_SOCKET present) - hc. The away
 #      daemon refuses hc today; resolving it here fails closed at the
-#      supported-backend check instead of steering tmux's firstmate:0.
+#      supported-backend check instead of steering tmux's pondorb:0.
 #   4d. A live T3 thread in this home - t3code (stderr quiet here; the target
 #      resolver reports an ambiguity once).
 #   5. FM_SUPERVISOR_BACKEND_DEFAULT (tmux) - matches the target fallback. Returns 1.

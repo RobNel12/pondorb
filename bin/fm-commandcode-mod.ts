@@ -1,15 +1,15 @@
-// fm-commandcode-mod.ts - Firstmate's Command Code worker mod: the semantic
+// fm-commandcode-mod.ts - Pondorb's Command Code worker mod: the semantic
 // busy-state writer for one task incarnation (bin/fm-busy-lib.sh owns the
 // contract; bin/fm-busy-event.sh is the only writer this mod calls).
 //
 // Loaded per process by bin/fm-spawn.sh with `--mod <this file>` and four
-// `--mod-option` values, so nothing is written into the captain's Command Code
+// `--mod-option` values, so nothing is written into the wizard's Command Code
 // settings or the project. Command Code's `--config` is not a per-process
 // switch: it persists the setting to ~/.commandcode/config.json, which is why
 // this wiring rides a session-scoped mod instead (verified, Command Code 1.74.1).
 //
 //   fmWriter  absolute path of bin/fm-busy-event.sh
-//   fmState   absolute state directory of the owning Firstmate home
+//   fmState   absolute state directory of the owning Pondorb home
 //   fmId      task id
 //   fmGen     busy generation armed for this incarnation
 //
@@ -31,7 +31,7 @@ const OPTIONS = ['fmWriter', 'fmState', 'fmId', 'fmGen'] as const;
 
 export default function (cmd: any): void {
 	for (const name of OPTIONS) {
-		cmd.addFlag(name, {type: 'string', default: '', description: `Firstmate busy-state ${name}`});
+		cmd.addFlag(name, {type: 'string', default: '', description: `Pondorb busy-state ${name}`});
 	}
 
 	const option = (name: (typeof OPTIONS)[number]): string => {

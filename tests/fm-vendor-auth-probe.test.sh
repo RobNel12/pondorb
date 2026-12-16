@@ -14,7 +14,7 @@
 #    influence it, and that both probe outcomes exit alike because neither is a
 #    verdict.
 #
-# 2. The captain-approved probe envelope must not depend on agent memory: fixed
+# 2. The wizard-approved probe envelope must not depend on agent memory: fixed
 #    argv, stdin closed, a hard positive bound, and raw vendor output never
 #    printed. The fake grok records every invocation's argv and anything it can
 #    read from stdin, so "argv is fixed to `models`", "no login or logout", and

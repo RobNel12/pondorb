@@ -3,7 +3,7 @@
 # the optional config/lane-capacity target and keyed limits, host-constraint
 # verdicts from faked probes, beat pressure files (fresh, late, stale, missing,
 # malformed, foreign, several), the --json document, --publish (opt-in, atomic,
-# throttled, boots, invalid config), --admit exit codes, captain presence and
+# throttled, boots, invalid config), --admit exit codes, wizard presence and
 # quota runway from fakes, graceful degradation, and a real-host smoke.
 set -u
 
@@ -14,8 +14,8 @@ BASE_PATH=${FM_TEST_BASE_PATH:-/usr/bin:/bin:/usr/sbin:/sbin}
 TMP_ROOT=$(fm_test_tmproot fm-capacity)
 CAPACITY="$ROOT/bin/fm-capacity.sh"
 
-# make_home <name> <ship-count> <secondmate-count>: a home with that many
-# ship metas and secondmate metas.
+# make_home <name> <ship-count> <apprentice-count>: a home with that many
+# ship metas and apprentice metas.
 make_home() {
   local home="$TMP_ROOT/$1" i
   mkdir -p "$home/state" "$home/config"
@@ -26,7 +26,7 @@ make_home() {
   done
   i=0
   while [ "$i" -lt "$3" ]; do
-    fm_write_secondmate_meta "$home/state/sm-$i.meta" "$home"
+    fm_write_apprentice_meta "$home/state/sm-$i.meta" "$home"
     i=$((i + 1))
   done
   printf '%s\n' "$home"
@@ -70,7 +70,7 @@ test_no_target_prints_counts_only() {
   out=$(run_capacity "$home" "$fakebin"); rc=$?
   expect_code 0 "$rc" "absent target"
   assert_contains "$(printf '%s\n' "$out" | head -1)" \
-    'capacity: free_lanes=unknown reason=no-target lanes=3 target=none secondmates=1 load1=0.50 cores=8 mem_free_pct=60 disk_free_mb=20480' \
+    'capacity: free_lanes=unknown reason=no-target lanes=3 target=none apprentices=1 load1=0.50 cores=8 mem_free_pct=60 disk_free_mb=20480' \
     "absent target must report counts without inventing one"
   pass "absent config/lane-capacity reports counts and no target"
 }
@@ -95,8 +95,8 @@ test_target_yields_open_lanes_and_full() {
   fakebin=$(make_probes "$TMP_ROOT/p-target" 0.50 60 8 20971520)
   printf '5\n' > "$home/config/lane-capacity"
   out=$(run_capacity "$home" "$fakebin")
-  assert_contains "$out" 'capacity: free_lanes=3 reason=ok lanes=2 target=5 secondmates=1 ' \
-    "secondmates must not consume lanes"
+  assert_contains "$out" 'capacity: free_lanes=3 reason=ok lanes=2 target=5 apprentices=1 ' \
+    "apprentices must not consume lanes"
   printf '2\n' > "$home/config/lane-capacity"
   out=$(run_capacity "$home" "$fakebin")
   assert_contains "$out" 'free_lanes=0 reason=full lanes=2 target=2' "target reached must be full"
@@ -130,7 +130,7 @@ test_unavailable_probes_degrade() {
   fakebin=$(make_probes "$TMP_ROOT/p-none" "" "" "" "")
   out=$(run_capacity "$home" "$fakebin"); rc=$?
   expect_code 0 "$rc" "unavailable probes"
-  assert_contains "$out" 'capacity: free_lanes=3 reason=ok lanes=1 target=4 secondmates=0 load1=unknown cores=unknown mem_free_pct=unknown disk_free_mb=unknown' \
+  assert_contains "$out" 'capacity: free_lanes=3 reason=ok lanes=1 target=4 apprentices=0 load1=unknown cores=unknown mem_free_pct=unknown disk_free_mb=unknown' \
     "unavailable probes must print unknown and not constrain"
   pass "unavailable probes print unknown and do not constrain"
 }
@@ -165,7 +165,7 @@ test_real_host_smoke() {
   out=$(FM_HOME="$home" "$CAPACITY" 2>&1); rc=$?
   expect_code 0 "$rc" "real host"
   case "$(printf '%s\n' "$out" | head -1)" in
-    'capacity: free_lanes=unknown reason=no-target lanes=0 target=none secondmates=0 load1='*' cores='*' mem_free_pct='*' disk_free_mb='*) : ;;
+    'capacity: free_lanes=unknown reason=no-target lanes=0 target=none apprentices=0 load1='*' cores='*' mem_free_pct='*' disk_free_mb='*) : ;;
     *) fail "real host line malformed: $out" ;;
   esac
   pass "real host probes produce a well-formed report"
@@ -209,8 +209,8 @@ min-avail-gb 2.5
 min-disk-gb 3
 pressure-file $home/beat-a.json
 pressure-file $home/beat-b.json
-reserve-flag $home/reserved.flag host reserved by the captain
-captain-idle 300
+reserve-flag $home/reserved.flag host reserved by the wizard
+wizard-idle 300
 max-load1 20
 CFG
   out=$(run_capacity "$home" "$fakebin"); rc=$?
@@ -248,7 +248,7 @@ test_fresh_beat_replaces_probes() {
   write_beat "$home/beat.json" ok 13.5 25.2 0.29 24.7 false
   printf '4\npressure-file %s\n' "$home/beat.json" > "$home/config/lane-capacity"
   out=$(run_capacity_jq "$home" "$fakebin")
-  assert_contains "$out" 'capacity: free_lanes=3 reason=ok lanes=1 target=4 secondmates=0 load1=9.00 cores=8 ' \
+  assert_contains "$out" 'capacity: free_lanes=3 reason=ok lanes=1 target=4 apprentices=0 load1=9.00 cores=8 ' \
     "a fresh ok beat must replace the raw load probe"
   assert_contains "$out" 'Pressure: ok from beat.' "the summary must name the beat basis"
   doc=$(capacity_doc "$home" "$fakebin")
@@ -377,7 +377,7 @@ min-avail-gb 5
 min-disk-gb 60
 max-load1 20
 pressure-file $home/beat.json
-reserve-flag $home/reserved.flag host reserved by the captain
+reserve-flag $home/reserved.flag host reserved by the wizard
 CFG
   : > "$home/reserved.flag"
   out=$(run_capacity_jq "$home" "$fakebin")
@@ -385,7 +385,7 @@ CFG
   out=$(run_capacity_jq "$home" "$fakebin" --admit); rc=$?
   expect_code 75 "$rc" "admit under limits"
   assert_contains "$out" 'deferred: lane capacity of this home' "a deferral must print one deferred line"
-  assert_contains "$out" 'memory: no room for a 1 GB lane: 5.5 GB available, 5 GB kept; disk: disk 50 GB free, under 60 GB; load: 24.7 over its max-load1 20; captain reserve: host reserved by the captain; on battery' \
+  assert_contains "$out" 'memory: no room for a 1 GB lane: 5.5 GB available, 5 GB kept; disk: disk 50 GB free, under 60 GB; load: 24.7 over its max-load1 20; wizard reserve: host reserved by the wizard; on battery' \
     "the deferral must give every reason in words"
   write_beat "$home/beat.json" ok 13.5 25.2 0.29 2.0 false "" 500
   rm -f "$home/reserved.flag"
@@ -411,7 +411,7 @@ test_fixed_cap_scenarios() {
   printf '14\nmin-avail-gb 4\nmin-disk-gb 20\nmax-load1 24\n' > "$home/config/lane-capacity"
   out=$(run_capacity "$home" "$fakebin"); rc=$?
   expect_code 0 "$rc" "a cap with room"
-  assert_equals 'capacity: free_lanes=11 reason=ok lanes=3 target=14 secondmates=0 load1=6.50 cores=18 mem_free_pct=41 disk_free_mb=204800' \
+  assert_equals 'capacity: free_lanes=11 reason=ok lanes=3 target=14 apprentices=0 load1=6.50 cores=18 mem_free_pct=41 disk_free_mb=204800' \
     "$(printf '%s\n' "$out" | head -1)" "a cap of 14 with room under its floors must open 11 lanes"
   assert_contains "$out" 'Lanes: 3 running of 14 target, 11 open.' "the summary must count the open lanes"
   assert_not_contains "$out" 'Constrained:' "a cap with room must print no hold line"
@@ -424,7 +424,7 @@ test_fixed_cap_scenarios() {
   printf '2\nmin-avail-gb 30\nmin-disk-gb 250\nmax-load1 6\n' > "$home/config/lane-capacity"
   out=$(run_capacity "$home" "$fakebin"); rc=$?
   expect_code 0 "$rc" "a full cap over its floors"
-  assert_equals 'capacity: free_lanes=0 reason=memory,disk,load lanes=3 target=2 secondmates=0 load1=6.50 cores=18 mem_free_pct=41 disk_free_mb=204800' \
+  assert_equals 'capacity: free_lanes=0 reason=memory,disk,load lanes=3 target=2 apprentices=0 load1=6.50 cores=18 mem_free_pct=41 disk_free_mb=204800' \
     "$(printf '%s\n' "$out" | head -1)" "a full cap of 2 with every floor breached must name the floors"
   assert_contains "$out" 'Constrained: memory,disk,load - hold new dispatch until it clears.' "the hold line must name every breached floor"
   out=$(run_capacity_jq "$home" "$fakebin" --admit); rc=$?
@@ -442,7 +442,7 @@ test_publish_document() {
   printf '%s\n' 34359738368 > "$fakebin/memsize"
   printf '%s\n' 1791484127 > "$fakebin/boottime"
   fm_write_meta "$home/state/ship-1.meta" "kind=ship" "mode=no-mistakes" "pr=https://github.com/o/r/pull/9"
-  printf 'lanes-a\n' > "$home/.fm-secondmate-home"
+  printf 'lanes-a\n' > "$home/.fm-apprentice-home"
   mkdir -p "$home/projects/alpha" "$home/projects/beta"
   touch "$home/state/.last-watcher-beat"
   run_capacity_jq "$home" "$fakebin" --publish >/dev/null; rc=$?
@@ -456,7 +456,7 @@ test_publish_document() {
     "$(printf '%s\n' "$doc" | jq -r '[.schema,.home,.lanes.count,.lanes.pr_ready,(.lanes.ids | join(",")),.cap.target,.cap.status,(.projects | join(",")),.pressure.basis,.pressure.avail_gb,.pressure.total_gb,.pressure.runq_per_core,.limits.min_avail_gb,.limits.max_load1,.quota] | map(tostring) | join("|")')" \
     "the published document must carry lanes, cap, projects, and probe pressure"
   assert_equals 'true|4|not-configured|not-configured|1791484127|[1791484127]|true' \
-    "$(printf '%s\n' "$doc" | jq -r '[.verdict.admit,.verdict.free_lanes,.reserve.flag,.captain,.boot_id,(.boots | tojson),(.watcher_beat_age_s < 60)] | map(tostring) | join("|")')" \
+    "$(printf '%s\n' "$doc" | jq -r '[.verdict.admit,.verdict.free_lanes,.reserve.flag,.wizard,.boot_id,(.boots | tojson),(.watcher_beat_age_s < 60)] | map(tostring) | join("|")')" \
     "the published document must carry the verdict, boots, and watcher age"
   mode=$(stat -c %a "$home/state/lane-capacity.json" 2>/dev/null || /usr/bin/stat -f %Lp "$home/state/lane-capacity.json")
   assert_equals 600 "$mode" "the published document must be private"
@@ -486,10 +486,10 @@ test_publish_document() {
   pass "publish is opt-in, private, throttled, records boots, and publishes an invalid config as invalid"
 }
 
-test_captain_and_quota() {
+test_wizard_and_quota() {
   local home fakebin doc
-  home=$(make_home captain 0 0)
-  fakebin=$(make_probes "$TMP_ROOT/p-captain" 0.50 60 8 20971520)
+  home=$(make_home wizard 0 0)
+  fakebin=$(make_probes "$TMP_ROOT/p-wizard" 0.50 60 8 20971520)
   cat > "$fakebin/ioreg" <<SH
 #!/usr/bin/env bash
 echo "    | |   \\"HIDIdleTime\\" = \$(cat "$fakebin/idle-ns")"
@@ -499,27 +499,27 @@ SH
 echo '{"providers":[{"provider":"claude","quotaSemantics":{"effectiveAvailability":[{"scope":"model:x","runway":{"status":"exhausted_now"}},{"scope":"all_models","runway":{"status":"projected_exhaustion"}}]}}]}'
 SH
   chmod +x "$fakebin/ioreg" "$fakebin/quota-axi"
-  printf '3\ncaptain-idle 300\nquota-provider claude\n' > "$home/config/lane-capacity"
+  printf '3\nwizard-idle 300\nquota-provider claude\n' > "$home/config/lane-capacity"
   printf '%s\n' 12000000000 > "$fakebin/idle-ns"
   doc=$(capacity_doc "$home" "$fakebin")
   assert_equals 'present|{"provider":"claude","runway":"projected_exhaustion"}' \
-    "$(printf '%s\n' "$doc" | jq -c -r '"\(.captain)|\(.quota | tojson)"')" "recent input must read present, quota its all-models runway"
+    "$(printf '%s\n' "$doc" | jq -c -r '"\(.wizard)|\(.quota | tojson)"')" "recent input must read present, quota its all-models runway"
   printf '%s\n' 900000000000 > "$fakebin/idle-ns"
   doc=$(capacity_doc "$home" "$fakebin")
-  assert_equals idle "$(printf '%s\n' "$doc" | jq -r .captain)" "old input must read idle"
+  assert_equals idle "$(printf '%s\n' "$doc" | jq -r .wizard)" "old input must read idle"
   printf 'version: 2\nwords: |\n  gone\n' > "$home/state/.afk-contract"
   doc=$(capacity_doc "$home" "$fakebin")
-  assert_equals away "$(printf '%s\n' "$doc" | jq -r .captain)" "an away record must read away"
-  printf '%s\n' "$doc" > "$TMP_ROOT/captain-doc.json"
-  assert_no_grep 900000 "$TMP_ROOT/captain-doc.json" "raw idle time must never be published"
-  assert_no_grep HIDIdleTime "$TMP_ROOT/captain-doc.json" "raw idle input must never be published"
+  assert_equals away "$(printf '%s\n' "$doc" | jq -r .wizard)" "an away record must read away"
+  printf '%s\n' "$doc" > "$TMP_ROOT/wizard-doc.json"
+  assert_no_grep 900000 "$TMP_ROOT/wizard-doc.json" "raw idle time must never be published"
+  assert_no_grep HIDIdleTime "$TMP_ROOT/wizard-doc.json" "raw idle input must never be published"
   printf '#!/usr/bin/env bash\nexit 1\n' > "$fakebin/quota-axi"
   rm -f "$home/state/.afk-contract"
   printf '#!/usr/bin/env bash\nexit 1\n' > "$fakebin/ioreg"
   doc=$(capacity_doc "$home" "$fakebin")
-  assert_equals 'unknown|unknown' "$(printf '%s\n' "$doc" | jq -r '"\(.captain)|\(.quota.runway)"')" \
+  assert_equals 'unknown|unknown' "$(printf '%s\n' "$doc" | jq -r '"\(.wizard)|\(.quota.runway)"')" \
     "unreadable presence and quota must read unknown"
-  pass "captain presence and quota runway publish derived words only, unknown when unreadable"
+  pass "wizard presence and quota runway publish derived words only, unknown when unreadable"
 }
 
 # start_watcher <home>: run the real watcher for that home in the background;
@@ -573,7 +573,7 @@ test_cap_only_memory_rule_unchanged
 test_limits_and_admit
 test_fixed_cap_scenarios
 test_publish_document
-test_captain_and_quota
+test_wizard_and_quota
 test_watcher_publishes_only_when_opted_in
 test_real_host_smoke
 

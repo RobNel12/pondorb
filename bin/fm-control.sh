@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# fm-control.sh - the CONTROL PLANE for a firstmate-owned agent: allowlisted
+# fm-control.sh - the CONTROL PLANE for a pondorb-owned agent: allowlisted
 # lifecycle verbs addressed to an exact task id.
 #
 # Usage: fm-control.sh <task-id> interrupt
@@ -12,7 +12,7 @@
 #
 # Why this exists, and how it differs from fm-send.sh. bin/fm-send.sh is the
 # DATA plane: conversational text for the agent to read, always routing-marked
-# for a kind=secondmate target so the reply returns through the status path.
+# for a kind=apprentice target so the reply returns through the status path.
 # That marking is right for a message and wrong for a lifecycle command - a
 # marked "/quit" arrives as ordinary chat the agent reasons ABOUT instead of
 # executing. This script is the control plane: semantic process control with a
@@ -82,8 +82,8 @@
 #              a tmux `missing` cannot be proven absent from a task record, so
 #              it refuses.
 #              An explicit `default` model or effort clears that
-#              axis for the replacement. With no explicit axis, a secondmate
-#              re-resolves its durable config/secondmate-harness pin (harness
+#              axis for the replacement. With no explicit axis, an apprentice
+#              re-resolves its durable config/apprentice-harness pin (harness
 #              plus its optional model and effort tokens) exactly as any other
 #              respawn does, while a ship or scout keeps the exact adapter
 #              already recorded for it.
@@ -97,7 +97,7 @@
 #              keeps the account its record names, and
 #              only an explicit --account <entry> moves it to another
 #              declared one, checked here the same way.
-#              A replacement omp secondmate likewise passes its per-secondmate
+#              A replacement omp apprentice likewise passes its per-apprentice
 #              omp profile pin (bin/fm-omp-profile-lib.sh) before the old agent
 #              stops.
 #              The same pre-stop refusal applies to this home's worker tool
@@ -109,7 +109,7 @@
 #              (fm_control_backend_relaunch_supported).
 #              --note is required for a ship or scout, whose replacement
 #              inherits the local copy but none of the conversation; a
-#              secondmate reconciles its own home's records at startup, so its
+#              apprentice reconciles its own home's records at startup, so its
 #              standing charter is never rewritten.
 #              Records a durable checkpoint and that note, exits the old agent,
 #              then delegates the launch to its single owner,
@@ -135,7 +135,7 @@
 # are all refused - a lifecycle command delivered to the wrong endpoint is far
 # worse than a loud refusal.
 #
-# A remotely placed secondmate is refused by name: its agent runs on another
+# A remotely placed apprentice is refused by name: its agent runs on another
 # host, so no postcondition this plane verifies could be read for it here.
 #
 # Fail-closed boundaries:
@@ -183,12 +183,12 @@ esac
 
 # shellcheck source=bin/fm-gate-refuse-lib.sh
 . "$SCRIPT_DIR/fm-gate-refuse-lib.sh"
-# Fail closed before any fleet mutation: a no-mistakes gate agent must never
-# drive a crewmate's lifecycle (see bin/fm-gate-refuse-lib.sh).
+# Fail closed before any tower mutation: a no-mistakes gate agent must never
+# drive a homunculus's lifecycle (see bin/fm-gate-refuse-lib.sh).
 fm_refuse_if_gate_agent
 
 if [ -z "${FM_HOME+x}" ] || [ -z "${FM_HOME:-}" ]; then
-  echo "error: FM_HOME is not set; fm-control refuses to resolve a task without an explicit firstmate home" >&2
+  echo "error: FM_HOME is not set; fm-control refuses to resolve a task without an explicit pondorb home" >&2
   exit 1
 fi
 [ -d "$FM_HOME" ] || {
@@ -391,7 +391,7 @@ if [ ! -f "$META" ]; then
   die "no task '$ID' in $STATE (fm-control resolves an exact task id only)"
 fi
 
-# A remotely placed secondmate records its endpoint on ANOTHER host, so every
+# A remotely placed apprentice records its endpoint on ANOTHER host, so every
 # postcondition this plane verifies - the agent-state classification, the busy
 # verdict, the endpoint's existence - would be read here for an endpoint that
 # does not live here. Endpoint validation already refuses such a record, since
@@ -401,7 +401,7 @@ fi
 # operator about a correctly configured remote route. Name the placement
 # instead, using the same `remote_host` signal bin/fm-send.sh routes on.
 if [ -n "$(fm_meta_get "$META" remote_host)" ]; then
-  die "task $ID is a remotely placed secondmate on $(fm_meta_get "$META" remote_host); its agent runs outside this home, so no lifecycle action here could verify that it interrupted, stopped, or came back. Drive its lifecycle on that host, and reconcile it through the secondmate recovery path rather than this plane"
+  die "task $ID is a remotely placed apprentice on $(fm_meta_get "$META" remote_host); its agent runs outside this home, so no lifecycle action here could verify that it interrupted, stopped, or came back. Drive its lifecycle on that host, and reconcile it through the apprentice recovery path rather than this plane"
 fi
 
 fm_backend_validate_task_endpoint "$META" "$ID" || exit 1
@@ -1153,28 +1153,28 @@ resolve_relaunch_profile() {
   CONFIG_HARNESS=
   CONFIG_MODEL=
   CONFIG_EFFORT=
-  if [ "$KIND" = secondmate ] && [ "$HARNESS_SET" = 0 ]; then
-    # A secondmate's harness, model, and effort are a durable configured pin
-    # that every respawn re-resolves (the secondmate-provisioning contract), so
+  if [ "$KIND" = apprentice ] && [ "$HARNESS_SET" = 0 ]; then
+    # An apprentice's harness, model, and effort are a durable configured pin
+    # that every respawn re-resolves (the apprentice-provisioning contract), so
     # a relaunch with no explicit harness picks up a newly configured one
     # instead of freezing whatever this incarnation happens to run. The mate id
-    # is passed so a per-mate override line is honored here too; a crewmate or
+    # is passed so a per-mate override line is honored here too; a homunculus or
     # scout deliberately does NOT resolve config here: their harness comes
-    # from firstmate's own dispatch-profile judgment at intake, and silently
+    # from pondorb's own dispatch-profile judgment at intake, and silently
     # re-resolving it would bypass that consultation.
-    if ! CONFIG_HARNESS=$("$SCRIPT_DIR/fm-harness.sh" secondmate "$ID"); then
-      die "the configured secondmate runtime pin for $ID cannot be read; fix config/secondmate-harness rather than relaunching onto an unresolved runtime"
+    if ! CONFIG_HARNESS=$("$SCRIPT_DIR/fm-harness.sh" apprentice "$ID"); then
+      die "the configured apprentice runtime pin for $ID cannot be read; fix config/apprentice-harness rather than relaunching onto an unresolved runtime"
     fi
-    if ! CONFIG_MODEL=$("$SCRIPT_DIR/fm-harness.sh" secondmate-model "$ID"); then
-      die "the configured secondmate model pin for $ID cannot be read; fix config/secondmate-harness rather than relaunching onto an unresolved model"
+    if ! CONFIG_MODEL=$("$SCRIPT_DIR/fm-harness.sh" apprentice-model "$ID"); then
+      die "the configured apprentice model pin for $ID cannot be read; fix config/apprentice-harness rather than relaunching onto an unresolved model"
     fi
-    if ! CONFIG_EFFORT=$("$SCRIPT_DIR/fm-harness.sh" secondmate-effort "$ID"); then
-      die "the configured secondmate effort pin for $ID cannot be read; fix config/secondmate-harness rather than relaunching onto an unresolved effort"
+    if ! CONFIG_EFFORT=$("$SCRIPT_DIR/fm-harness.sh" apprentice-effort "$ID"); then
+      die "the configured apprentice effort pin for $ID cannot be read; fix config/apprentice-harness rather than relaunching onto an unresolved effort"
     fi
     case "$CONFIG_EFFORT" in
       ''|low|medium|high|xhigh|max|ultra) ;;
       *)
-        echo "warning: config/secondmate-harness effort token '$CONFIG_EFFORT' is not one of low, medium, high, xhigh, max, ultra; ignoring" >&2
+        echo "warning: config/apprentice-harness effort token '$CONFIG_EFFORT' is not one of low, medium, high, xhigh, max, ultra; ignoring" >&2
         CONFIG_EFFORT=
         ;;
     esac
@@ -1185,7 +1185,7 @@ resolve_relaunch_profile() {
     TARGET_HARNESS=$NEW_HARNESS
   elif [ "$HARNESS_SET" = 0 ] && [ -n "$CONFIG_HARNESS" ]; then
     fm_control_harness_supported "$CONFIG_HARNESS" \
-      || die "the configured secondmate harness '$CONFIG_HARNESS' is not verified; fm-control refuses to relaunch onto an adapter with no verified control or launch mechanics"
+      || die "the configured apprentice harness '$CONFIG_HARNESS' is not verified; fm-control refuses to relaunch onto an adapter with no verified control or launch mechanics"
     TARGET_HARNESS=$CONFIG_HARNESS
   else
     TARGET_HARNESS=$PRIOR_HARNESS
@@ -1245,7 +1245,7 @@ resolve_relaunch_profile() {
   # the account the task records unless --account explicitly moves it.
   local account_model=$TARGET_MODEL account_mate=
   [ "$account_model" != default ] || account_model=
-  [ "$KIND" != secondmate ] || account_mate=$ID
+  [ "$KIND" != apprentice ] || account_mate=$ID
   TARGET_ACCOUNT=$(fm_worker_account_relaunch_request "$TARGET_HARNESS" "${FM_CONFIG_OVERRIDE:-$FM_HOME/config}" \
     "$PRIOR_HARNESS" "$(fm_meta_get "$META" account)" "$NEW_ACCOUNT" "$account_mate") || return 1
   fm_worker_account_select "$TARGET_HARNESS" "${FM_CONFIG_OVERRIDE:-$FM_HOME/config}" \
@@ -1266,10 +1266,10 @@ resolve_relaunch_profile() {
         | grep -qxF "$(fm_polytoken_hooks_file "$WT")" \
       || fm_polytoken_require_hooks_free "$WT" || return 1
   fi
-  # Likewise config/crew-exclude-tools: a malformed file, or a replacement
+  # Likewise config/coven-exclude-tools: a malformed file, or a replacement
   # runtime that cannot hide the listed tools, refuses here, before the old
-  # agent stops. Secondmate agents are not covered.
-  if [ "$KIND" != secondmate ]; then
+  # agent stops. Apprentice agents are not covered.
+  if [ "$KIND" != apprentice ]; then
     fm_exclude_tools_check "$TARGET_HARNESS" 0 "${FM_CONFIG_OVERRIDE:-$FM_HOME/config}" >/dev/null || return 1
   fi
 }
@@ -1312,19 +1312,19 @@ safe_checkpoint() {
     dirty=no
   fi
   CHECKPOINT_LINES+=("worktree_head=$head" "worktree_dirty=$dirty")
-  if [ "$KIND" = secondmate ]; then
-    # A secondmate's own crewmates outlive its relaunch: they run in their own
-    # endpoints, and the relaunched secondmate reconciles them from its home's
+  if [ "$KIND" = apprentice ]; then
+    # An apprentice's own homunculi outlive its relaunch: they run in their own
+    # endpoints, and the relaunched apprentice reconciles them from its home's
     # durable records at startup. The checkpoint proves those records are
     # readable BEFORE the agent stops, so a relaunch can never strand child
     # work behind an unreadable home.
-    marker=$(cat "$WT/.fm-secondmate-home" 2>/dev/null || true)
+    marker=$(cat "$WT/.fm-apprentice-home" 2>/dev/null || true)
     [ "$marker" = "$ID" ] \
-      || die "task $ID's home $WT is not marked as its own seeded secondmate home (marker: ${marker:-none}); refusing to relaunch"
+      || die "task $ID's home $WT is not marked as its own seeded apprentice home (marker: ${marker:-none}); refusing to relaunch"
     # Do not walk state/ with find(1): watcher scratch files can vanish
     # mid-scan and make find fail even when every child *.meta is readable.
     [ -d "$WT/state" ] && [ -r "$WT/state" ] && [ -x "$WT/state" ] \
-      || die "secondmate $ID's home has no readable state directory, so its child work cannot be accounted for; refusing to relaunch"
+      || die "apprentice $ID's home has no readable state directory, so its child work cannot be accounted for; refusing to relaunch"
     children=0
     for child_meta in "$WT/state"/*.meta; do
       if [ ! -e "$child_meta" ] && [ ! -L "$child_meta" ]; then
@@ -1332,7 +1332,7 @@ safe_checkpoint() {
       fi
       if [ ! -f "$child_meta" ] || [ -L "$child_meta" ] \
          || ! cat "$child_meta" >/dev/null 2>&1; then
-        die "secondmate $ID's child record $child_meta is not a readable regular file; refusing to relaunch"
+        die "apprentice $ID's child record $child_meta is not a readable regular file; refusing to relaunch"
       fi
       children=$((children + 1))
     done
@@ -1343,8 +1343,8 @@ safe_checkpoint() {
 # record_note: put the required progress note somewhere durable, and - for a
 # ship or scout, whose only record of the interrupted reasoning is the
 # conversation about to be discarded - into the instructions the replacement
-# actually reads. A secondmate's charter is a durable standing document and is
-# never rewritten: a secondmate reconciles its own home's records at startup,
+# actually reads. An apprentice's charter is a durable standing document and is
+# never rewritten: an apprentice reconciles its own home's records at startup,
 # so the note stays parent-side audit evidence.
 record_note() {
   local stamp inbox_q
@@ -1392,8 +1392,8 @@ do_relaunch() {
       [ "$NOTE_SET" = 1 ] && [ -n "$NOTE" ] \
         || die "relaunch of a $KIND task requires --note (or --note-file): the replacement worker inherits the local copy but none of the conversation, so it must be told what happened"
       ;;
-    secondmate)
-      # The charter in the secondmate's own home is its instruction source and
+    apprentice)
+      # The charter in the apprentice's own home is its instruction source and
       # stays untouched.
       RELAUNCH_BRIEF=
       ;;

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# fm-ask-freshness.sh - the freshness gate for a captain ask drawn from a
-# triage list: before a row of a report is put to the captain, prove that what
+# fm-ask-freshness.sh - the freshness gate for a wizard ask drawn from a
+# triage list: before a row of a report is put to the wizard, prove that what
 # the row says was checked recently enough to still be true.
 #
 # Usage: fm-ask-freshness.sh <report.md> [--column <name>] [--max-age <duration>]
@@ -309,7 +309,7 @@ if undated:
 
 if bad:
     sys.stderr.write(
-        "error: %d of %d rows are older than %s or have no readable %s; re-check these before putting them to the captain:\n"
+        "error: %d of %d rows are older than %s or have no readable %s; re-check these before putting them to the wizard:\n"
         % (len(bad), checked, max_age_text, column)
     )
     for entry in bad:

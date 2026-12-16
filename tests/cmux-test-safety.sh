@@ -4,7 +4,7 @@
 # created. Mirrors tests/herdr-test-safety.sh's/tests/zellij-test-safety.sh's
 # guard, adapted to cmux's shape: unlike herdr/zellij, cmux has no isolated,
 # throwaway SESSION a test can spin up and tear down on its own - there is
-# just "the app", the SAME real running instance the captain uses day to day.
+# just "the app", the SAME real running instance the wizard uses day to day.
 # So the safety rule here is not about avoiding the wrong session name; it is
 # about never closing a workspace this test did not itself create, and never
 # enumerating-and-closing.
@@ -15,7 +15,7 @@
 # false refusal (a leaked test workspace, cleaned up by hand later) is recoverable,
 # while the cost of a false negative (closing a workspace that is not the
 # test's own) is not - especially here, where that workspace could belong to
-# the captain's own live work.
+# the wizard's own live work.
 set -u
 
 # cmux_refuse_if_unsafe: 0 (SAFE to proceed) only if <workspace_id> is

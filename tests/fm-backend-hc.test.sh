@@ -87,7 +87,7 @@ hc_shell() {  # <script>
 # terminal_json <address> <state> <task-label> <home> <fg-name> <fg-argv0>
 write_terminal() {
   jq -n --arg a "$2" --arg s "$3" --arg t "$4" --arg h "$5" --arg n "$6" --arg v "$7" '
-    {address: $a, state: $s, labels: {"firstmate.task": $t, "firstmate.home": $h},
+    {address: $a, state: $s, labels: {"pondorb.task": $t, "pondorb.home": $h},
      cwd: "/start", foreground: (if $n == "" then null else {name: $n, argv: [$v], cwd: "/live", pid: 1} end)}' \
     > "$1/$2.json"
 }
@@ -131,7 +131,7 @@ test_create_task_is_independent_labeled_and_refuses_duplicates() {
   out=$(grep $'\x1frun\x1f' "$D/log")
   assert_not_contains "$out" --keep "default task terminals must not be kept"
   for want in HC_SESSION=fmtest --no-parent --outlive-parent --no-notify $'--cwd\x1f/proj' \
-    "firstmate.task=fm-a1" "firstmate.home=$tag" "herdr.space=fm-$tag" "herdr.tab=$tag-fm-a1"; do
+    "pondorb.task=fm-a1" "pondorb.home=$tag" "herdr.space=fm-$tag" "herdr.tab=$tag-fm-a1"; do
     assert_contains "$out" "$want" "hc run must carry $want"
   done
   printf '{"terminals":[{"address":"t9"}]}\n' > "$D/ls.json"
@@ -182,7 +182,7 @@ expected_run_line() {  # <hometag> [program...]
   shift
   printf 'HC_SESSION=fmtest HC_SOCKET='
   for a in run --bg --json --no-parent --outlive-parent --no-notify --cwd /proj \
-    --label firstmate.task=fm-a1 --label "firstmate.home=$tag" \
+    --label pondorb.task=fm-a1 --label "pondorb.home=$tag" \
     --label "herdr.space=fm-$tag" --label "herdr.tab=$tag-fm-a1" "$@"; do
     printf '\x1f%s' "$a"
   done

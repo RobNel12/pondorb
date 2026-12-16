@@ -1,29 +1,29 @@
 #!/usr/bin/env bash
-# Provision and route persistent secondmate homes.
+# Provision and route persistent apprentice homes.
 #
 # Usage:
 #   fm-home-seed.sh <id> <home|-> {<project>...|--no-projects}
-#       Provision <home> as an isolated firstmate home. If <home> is "-", acquire
-#       a fresh firstmate worktree via "treehouse get --lease", which durably
-#       leases the worktree under the secondmate <id> so the home survives with
+#       Provision <home> as an isolated pondorb home. If <home> is "-", acquire
+#       a fresh pondorb worktree via "treehouse get --lease", which durably
+#       leases the worktree under the apprentice <id> so the home survives with
 #       no live process and is never recycled until the lease is released with
 #       "treehouse return". Projects are cloned
-#       from the active home into the secondmate home's projects/ directory.
+#       from the active home into the apprentice home's projects/ directory.
 #       That project list is non-exclusive provisioning data. Pass --no-projects
 #       instead of a project list to seed a project-less home for a domain whose
-#       subject is the firstmate repo itself; it is mutually exclusive with a
+#       subject is the pondorb repo itself; it is mutually exclusive with a
 #       project list, and omitting both still fails loudly. A project-less seed
 #       refuses a home with project clones or project-registry entries, so it
 #       never converts populated homes in place. The charter brief
 #       is copied to data/charter.md, newly cloned no-mistakes projects are
-#       initialized, an ignored .fm-secondmate-parent binding is published before
-#       the .fm-secondmate-home identity marker, and data/secondmates.md is updated.
+#       initialized, an ignored .fm-apprentice-parent binding is published before
+#       the .fm-apprentice-home identity marker, and data/apprentices.md is updated.
 #       Seeding is transactional: on validation, clone, init, or registry failure,
 #       generated briefs, new homes, new project clones, and registry edits are
 #       rolled back. Treehouse-acquired homes are returned only when the rollback
 #       target is safe; a failed return warns because the lease may still be held.
-#       Set FM_SECONDMATE_CHARTER='<charter>' to seed from inline charter text
-#       when no filled charter brief exists. Set FM_SECONDMATE_SCOPE='<scope>'
+#       Set FM_APPRENTICE_CHARTER='<charter>' to seed from inline charter text
+#       when no filled charter brief exists. Set FM_APPRENTICE_SCOPE='<scope>'
 #       to override the registry routing scope. Otherwise the registry summary
 #       and scope are derived from the filled charter brief.
 #   fm-home-seed.sh validate
@@ -38,15 +38,15 @@ FM_HOME="${FM_HOME:-${FM_ROOT_OVERRIDE:-$FM_ROOT}}"
 DATA="${FM_DATA_OVERRIDE:-$FM_HOME/data}"
 PROJECTS="${FM_PROJECTS_OVERRIDE:-$FM_HOME/projects}"
 STATE="${FM_STATE_OVERRIDE:-$FM_HOME/state}"
-REG="$DATA/secondmates.md"
-SUB_HOME_MARKER=".fm-secondmate-home"
-SUB_HOME_PARENT_MARKER=".fm-secondmate-parent"
-# shellcheck source=bin/fm-secondmate-registry-lib.sh
-. "$SCRIPT_DIR/fm-secondmate-registry-lib.sh"
-# shellcheck source=bin/fm-secondmate-parent-lib.sh
-. "$SCRIPT_DIR/fm-secondmate-parent-lib.sh"
-# shellcheck source=bin/fm-secondmate-charter-lib.sh
-. "$SCRIPT_DIR/fm-secondmate-charter-lib.sh"
+REG="$DATA/apprentices.md"
+SUB_HOME_MARKER=".fm-apprentice-home"
+SUB_HOME_PARENT_MARKER=".fm-apprentice-parent"
+# shellcheck source=bin/fm-apprentice-registry-lib.sh
+. "$SCRIPT_DIR/fm-apprentice-registry-lib.sh"
+# shellcheck source=bin/fm-apprentice-parent-lib.sh
+. "$SCRIPT_DIR/fm-apprentice-parent-lib.sh"
+# shellcheck source=bin/fm-apprentice-charter-lib.sh
+. "$SCRIPT_DIR/fm-apprentice-charter-lib.sh"
 # shellcheck source=bin/fm-wake-lib.sh
 . "$SCRIPT_DIR/fm-wake-lib.sh"
 
@@ -59,7 +59,7 @@ validate_registry_home_text() {
   local home=$1
   case "$home" in
     *';'*|*')'*|*$'\n'*)
-      echo "error: secondmate home path contains registry delimiters: $home" >&2
+      echo "error: apprentice home path contains registry delimiters: $home" >&2
       return 1
       ;;
   esac
@@ -147,12 +147,12 @@ registry_home_conflict_for_assignment() {
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
       "- "*)
-        if ! secondmate_registry_parse_line "$line"; then
-          echo "error: malformed secondmate registry entry: $line" >&2
+        if ! apprentice_registry_parse_line "$line"; then
+          echo "error: malformed apprentice registry entry: $line" >&2
           return 1
         fi
-        registered_id=$SECONDMATE_REGISTRY_ID
-        registered_home=$SECONDMATE_REGISTRY_HOME
+        registered_id=$APPRENTICE_REGISTRY_ID
+        registered_home=$APPRENTICE_REGISTRY_HOME
         registered_key=$(resolved_path "$registered_home")
         if [ "$registered_key" = "$target" ]; then
           [ "$registered_id" = "$id" ] && continue
@@ -176,13 +176,13 @@ registry_id_conflict_for_assignment() {
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
       "- "*)
-        secondmate_registry_parse_line "$line" || {
-          echo "error: malformed secondmate registry entry: $line" >&2
+        apprentice_registry_parse_line "$line" || {
+          echo "error: malformed apprentice registry entry: $line" >&2
           return 1
         }
-        registered_id=$SECONDMATE_REGISTRY_ID
+        registered_id=$APPRENTICE_REGISTRY_ID
         [ "$registered_id" = "$id" ] || continue
-        registered_home=$SECONDMATE_REGISTRY_HOME
+        registered_home=$APPRENTICE_REGISTRY_HOME
         registered_key=$(resolved_path "$registered_home")
         [ "$registered_key" = "$target" ] && continue
         printf '%s\n' "$registered_key"
@@ -195,8 +195,8 @@ registry_id_conflict_for_assignment() {
 
 validate_registry() {
   [ -e "$REG" ] || [ -L "$REG" ] || return 0
-  secondmate_registry_validate_bindings "$REG" resolved_path || {
-    printf 'error: %s\n' "$SECONDMATE_REGISTRY_ERROR" >&2
+  apprentice_registry_validate_bindings "$REG" resolved_path || {
+    printf 'error: %s\n' "$APPRENTICE_REGISTRY_ERROR" >&2
     return 1
   }
 }
@@ -223,31 +223,31 @@ refuse_active_home_path() {
   abs_active_home=$(resolved_path "$FM_HOME")
   abs_root=$(resolved_path "$FM_ROOT")
   if [ "$abs_home" = "/" ]; then
-    echo "error: secondmate home cannot be the filesystem root: $home" >&2
+    echo "error: apprentice home cannot be the filesystem root: $home" >&2
     return 1
   fi
   if [ "$abs_home" = "$abs_active_home" ]; then
-    echo "error: secondmate home cannot be the active firstmate home: $home" >&2
+    echo "error: apprentice home cannot be the active pondorb home: $home" >&2
     return 1
   fi
   if [ "$abs_home" = "$abs_root" ]; then
-    echo "error: secondmate home cannot be the firstmate repo: $home" >&2
+    echo "error: apprentice home cannot be the pondorb repo: $home" >&2
     return 1
   fi
   if path_is_ancestor_of "$abs_active_home" "$abs_home"; then
-    echo "error: secondmate home cannot be inside the active firstmate home: $home" >&2
+    echo "error: apprentice home cannot be inside the active pondorb home: $home" >&2
     return 1
   fi
   if path_is_ancestor_of "$abs_root" "$abs_home"; then
-    echo "error: secondmate home cannot be inside the firstmate repo: $home" >&2
+    echo "error: apprentice home cannot be inside the pondorb repo: $home" >&2
     return 1
   fi
   if path_is_ancestor_of "$abs_home" "$abs_active_home"; then
-    echo "error: secondmate home cannot be an ancestor of the active firstmate home: $home" >&2
+    echo "error: apprentice home cannot be an ancestor of the active pondorb home: $home" >&2
     return 1
   fi
   if path_is_ancestor_of "$abs_home" "$abs_root"; then
-    echo "error: secondmate home cannot be an ancestor of the firstmate repo: $home" >&2
+    echo "error: apprentice home cannot be an ancestor of the pondorb repo: $home" >&2
     return 1
   fi
 }
@@ -256,7 +256,7 @@ validate_operational_dir() {
   local home=$1 name=$2 dir abs_home abs_dir abs_active_home abs_root
   dir="$home/$name"
   if [ -L "$dir" ] && [ ! -e "$dir" ]; then
-    echo "error: secondmate $name directory must resolve inside the secondmate home: $dir" >&2
+    echo "error: apprentice $name directory must resolve inside the apprentice home: $dir" >&2
     return 1
   fi
   abs_home=$(resolved_path "$home")
@@ -264,15 +264,15 @@ validate_operational_dir() {
   abs_active_home=$(resolved_path "$FM_HOME")
   abs_root=$(resolved_path "$FM_ROOT")
   if ! path_is_ancestor_of "$abs_home" "$abs_dir"; then
-    echo "error: secondmate $name directory must resolve inside the secondmate home: $dir" >&2
+    echo "error: apprentice $name directory must resolve inside the apprentice home: $dir" >&2
     return 1
   fi
   if [ "$abs_dir" = "$abs_active_home" ] || path_is_ancestor_of "$abs_active_home" "$abs_dir"; then
-    echo "error: secondmate $name directory cannot be inside the active firstmate home: $dir" >&2
+    echo "error: apprentice $name directory cannot be inside the active pondorb home: $dir" >&2
     return 1
   fi
   if [ "$abs_dir" = "$abs_root" ] || path_is_ancestor_of "$abs_root" "$abs_dir"; then
-    echo "error: secondmate $name directory cannot be inside the firstmate repo: $dir" >&2
+    echo "error: apprentice $name directory cannot be inside the pondorb repo: $dir" >&2
     return 1
   fi
 }
@@ -290,19 +290,19 @@ validate_seed_leaf_files() {
   for label in "data/projects.md" "data/charter.md" "$SUB_HOME_MARKER" "$SUB_HOME_PARENT_MARKER"; do
     path="$home/$label"
     if [ -L "$path" ]; then
-      echo "error: secondmate leaf file must not be a symlink: $path" >&2
+      echo "error: apprentice leaf file must not be a symlink: $path" >&2
       return 1
     fi
     [ -e "$path" ] || continue
     if [ ! -f "$path" ]; then
-      echo "error: secondmate leaf file must be a regular file: $path" >&2
+      echo "error: apprentice leaf file must be a regular file: $path" >&2
       return 1
     fi
     abs_path=$(resolved_path "$path")
     case "$abs_path" in
       "$abs_home"/*) ;;
       *)
-        echo "error: secondmate leaf file must resolve inside the secondmate home: $path" >&2
+        echo "error: apprentice leaf file must resolve inside the apprentice home: $path" >&2
         return 1
         ;;
     esac
@@ -313,13 +313,13 @@ validate_existing_parent_binding() {
   local home=$1 record recorded_parent requested_parent
   record="$home/$SUB_HOME_PARENT_MARKER"
   [ -f "$record" ] && [ ! -L "$record" ] || return 0
-  fm_secondmate_parent_record_parse "$record" || return 0
-  [ "$FM_SECONDMATE_PARENT_ROUTE" = local ] || return 0
+  fm_apprentice_parent_record_parse "$record" || return 0
+  [ "$FM_APPRENTICE_PARENT_ROUTE" = local ] || return 0
 
-  recorded_parent=$(resolved_path "$FM_SECONDMATE_PARENT_HOME")
+  recorded_parent=$(resolved_path "$FM_APPRENTICE_PARENT_HOME")
   requested_parent=$(resolved_path "$FM_HOME")
   [ "$recorded_parent" = "$requested_parent" ] && return 0
-  printf 'error: secondmate home is bound to parent %s, not requested parent %s\n' \
+  printf 'error: apprentice home is bound to parent %s, not requested parent %s\n' \
     "$recorded_parent" "$requested_parent" >&2
   return 1
 }
@@ -334,19 +334,19 @@ validate_project_destination() {
   abs_active_home=$(resolved_path "$FM_HOME")
   abs_root=$(resolved_path "$FM_ROOT")
   if ! path_is_ancestor_of "$abs_home" "$abs_projects"; then
-    echo "error: secondmate projects directory must resolve inside the secondmate home: $projects_dir" >&2
+    echo "error: apprentice projects directory must resolve inside the apprentice home: $projects_dir" >&2
     return 1
   fi
   if ! path_is_ancestor_of "$abs_projects" "$abs_dst"; then
-    echo "error: seeded project $project destination must resolve inside the secondmate projects directory: $dst" >&2
+    echo "error: seeded project $project destination must resolve inside the apprentice projects directory: $dst" >&2
     return 1
   fi
   if [ "$abs_dst" = "$abs_active_home" ] || path_is_ancestor_of "$abs_active_home" "$abs_dst"; then
-    echo "error: seeded project $project destination cannot be inside the active firstmate home: $dst" >&2
+    echo "error: seeded project $project destination cannot be inside the active pondorb home: $dst" >&2
     return 1
   fi
   if [ "$abs_dst" = "$abs_root" ] || path_is_ancestor_of "$abs_root" "$abs_dst"; then
-    echo "error: seeded project $project destination cannot be inside the firstmate repo: $dst" >&2
+    echo "error: seeded project $project destination cannot be inside the pondorb repo: $dst" >&2
     return 1
   fi
   printf '%s\n' "$abs_dst"
@@ -389,15 +389,15 @@ seeded_origin_url() {
 
 acquire_treehouse_home() {
   local id=$1 home
-  # Durably lease a firstmate worktree from the pool. The lease persists with no
+  # Durably lease a pondorb worktree from the pool. The lease persists with no
   # live process and is skipped by later get/prune, so the home survives restarts
   # until teardown or rollback returns it. treehouse prints only the worktree path
   # to stdout (banners go to stderr), so command substitution captures the path.
   home=$(cd "$FM_ROOT" && treehouse get --lease --lease-holder "$id") || {
-    echo "error: treehouse get --lease failed to lease a firstmate home" >&2
+    echo "error: treehouse get --lease failed to lease a pondorb home" >&2
     return 1
   }
-  [ -n "$home" ] || { echo "error: treehouse get --lease did not report a firstmate home" >&2; return 1; }
+  [ -n "$home" ] || { echo "error: treehouse get --lease did not report a pondorb home" >&2; return 1; }
   printf '%s\n' "$home"
 }
 
@@ -405,7 +405,7 @@ ensure_home() {
   local id=$1 requested=$2 home
   if [ "$requested" = "-" ]; then
     home=$(acquire_treehouse_home "$id")
-    verify_firstmate_home "$home"
+    verify_pondorb_home "$home"
     return
   fi
 
@@ -417,14 +417,14 @@ ensure_home() {
     mkdir -p "$(dirname "$home")"
     git clone --quiet "$FM_ROOT" "$home"
   fi
-  verify_firstmate_home "$home"
+  verify_pondorb_home "$home"
 }
 
-verify_firstmate_home() {
+verify_pondorb_home() {
   local home=$1
   refuse_active_home_path "$home" || return 1
-  [ -f "$home/AGENTS.md" ] || { echo "error: $home is not a firstmate home (missing AGENTS.md)" >&2; return 1; }
-  [ -d "$home/bin" ] || { echo "error: $home is not a firstmate home (missing bin/)" >&2; return 1; }
+  [ -f "$home/AGENTS.md" ] || { echo "error: $home is not a pondorb home (missing AGENTS.md)" >&2; return 1; }
+  [ -d "$home/bin" ] || { echo "error: $home is not a pondorb home (missing bin/)" >&2; return 1; }
   validate_operational_dirs "$home" || return 1
   printf '%s\n' "$(cd "$home" && pwd -P)"
 }
@@ -434,13 +434,13 @@ validate_home_assignment() {
   if [ -f "$home/$SUB_HOME_MARKER" ]; then
     marker_id=$(cat "$home/$SUB_HOME_MARKER" 2>/dev/null || true)
     if [ "$marker_id" != "$id" ]; then
-      echo "error: secondmate home $home is already marked for ${marker_id:-unknown}" >&2
+      echo "error: apprentice home $home is already marked for ${marker_id:-unknown}" >&2
       return 1
     fi
   fi
   id_conflict=$(registry_id_conflict_for_assignment "$id" "$home" || true)
   if [ -n "$id_conflict" ]; then
-    echo "error: secondmate id $id is already registered to home $id_conflict; retire it before assigning $home" >&2
+    echo "error: apprentice id $id is already registered to home $id_conflict; retire it before assigning $home" >&2
     return 1
   fi
   conflict=$(registry_home_conflict_for_assignment "$id" "$home" || true)
@@ -449,16 +449,16 @@ validate_home_assignment() {
 $conflict
 EOF
   if [ "$conflict_type" = exact ]; then
-    echo "error: secondmate home $home is already registered to $owner" >&2
+    echo "error: apprentice home $home is already registered to $owner" >&2
     return 1
   fi
-  echo "error: secondmate home $home overlaps registered secondmate home $registered_home for $owner" >&2
+  echo "error: apprentice home $home overlaps registered apprentice home $registered_home for $owner" >&2
   return 1
 }
 
 # Single reader of a project's registered posture for seeding. It prints the
 # parser's "<mode> <yolo>" line, and fails when bin/fm-project-mode.sh
-# refuses the registry entry, so a posture the fleet cannot resolve stops the
+# refuses the registry entry, so a posture the tower cannot resolve stops the
 # seed instead of arriving as an empty mode that passes every posture guard.
 registered_posture_line() {  # <project>
   local project=$1 line
@@ -480,7 +480,7 @@ clone_project() {
 $mode_line
 EOF
   if [ "$mode" = local-only ]; then
-    echo "error: project $project is local-only; secondmate routes support only no-mistakes and direct-PR projects" >&2
+    echo "error: project $project is local-only; apprentice routes support only no-mistakes and direct-PR projects" >&2
     return 1
   fi
   if [ -e "$dst" ]; then
@@ -508,7 +508,7 @@ validate_seed_project() {
 $mode_line
 EOF
   if [ "$mode" = local-only ]; then
-    echo "error: project $project is local-only; secondmate routes support only no-mistakes and direct-PR projects" >&2
+    echo "error: project $project is local-only; apprentice routes support only no-mistakes and direct-PR projects" >&2
     return 1
   fi
   url=$(git -C "$src" remote get-url origin 2>/dev/null || true)
@@ -564,27 +564,27 @@ seed_rollback_target() {
   abs_home=$(resolved_path "$FM_HOME")
   abs_root=$(resolved_path "$FM_ROOT")
   if [ "$abs_target" = "$abs_home" ]; then
-    echo "REFUSED: unsafe $label rollback target $target is the active firstmate home" >&2
+    echo "REFUSED: unsafe $label rollback target $target is the active pondorb home" >&2
     return 1
   fi
   if [ "$abs_target" = "$abs_root" ]; then
-    echo "REFUSED: unsafe $label rollback target $target is the firstmate repo" >&2
+    echo "REFUSED: unsafe $label rollback target $target is the pondorb repo" >&2
     return 1
   fi
   if path_is_ancestor_of "$abs_target" "$abs_home"; then
-    echo "REFUSED: unsafe $label rollback target $target is an ancestor of the active firstmate home" >&2
+    echo "REFUSED: unsafe $label rollback target $target is an ancestor of the active pondorb home" >&2
     return 1
   fi
   if path_is_ancestor_of "$abs_target" "$abs_root"; then
-    echo "REFUSED: unsafe $label rollback target $target is an ancestor of the firstmate repo" >&2
+    echo "REFUSED: unsafe $label rollback target $target is an ancestor of the pondorb repo" >&2
     return 1
   fi
   if path_is_ancestor_of "$abs_home" "$abs_target"; then
-    echo "REFUSED: unsafe $label rollback target $target is inside the active firstmate home" >&2
+    echo "REFUSED: unsafe $label rollback target $target is inside the active pondorb home" >&2
     return 1
   fi
   if path_is_ancestor_of "$abs_root" "$abs_target"; then
-    echo "REFUSED: unsafe $label rollback target $target is inside the firstmate repo" >&2
+    echo "REFUSED: unsafe $label rollback target $target is inside the pondorb repo" >&2
     return 1
   fi
   printf '%s\n' "$abs_target"
@@ -615,11 +615,11 @@ seed_project_rollback_target() {
   abs_home=$(resolved_path "$SEED_HOME")
   abs_projects=$(resolved_path "$SEED_HOME/projects")
   if ! path_is_ancestor_of "$abs_home" "$abs_projects"; then
-    echo "REFUSED: unsafe created project rollback target $target has projects directory outside the secondmate home" >&2
+    echo "REFUSED: unsafe created project rollback target $target has projects directory outside the apprentice home" >&2
     return 1
   fi
   if ! path_is_ancestor_of "$abs_projects" "$abs_target"; then
-    echo "REFUSED: unsafe created project rollback target $target is outside the secondmate projects directory" >&2
+    echo "REFUSED: unsafe created project rollback target $target is outside the apprentice projects directory" >&2
     return 1
   fi
   printf '%s\n' "$abs_target"
@@ -672,7 +672,7 @@ seed_rollback() {
   fi
 
   if [ -n "${SEED_BACKUP_DIR:-}" ]; then
-    restore_seed_file "$SEED_PARENT_REG_EXISTED" "$SEED_BACKUP_DIR/parent-secondmates.md" "$REG"
+    restore_seed_file "$SEED_PARENT_REG_EXISTED" "$SEED_BACKUP_DIR/parent-apprentices.md" "$REG"
     rm -rf -- "$SEED_BACKUP_DIR" 2>/dev/null || true
   fi
 }
@@ -814,7 +814,7 @@ refuse_populated_projectless_home() {
   fi
   [ "${#clones[@]}" -eq 0 ] && [ "${#registry_projects[@]}" -eq 0 ] && return 0
 
-  echo "error: cannot seed project-less secondmate home $home because it contains project data" >&2
+  echo "error: cannot seed project-less apprentice home $home because it contains project data" >&2
   if [ "${#clones[@]}" -gt 0 ]; then
     printf 'error: projects/ entries: %s\n' "$(join_projects "${clones[@]}")" >&2
   fi
@@ -832,8 +832,8 @@ refuse_projectful_projectless_charter() {
     && ! printf '%s\n' "$project_clones" | grep -Eq '^[[:space:]]*-[[:space:]]+'; then
     return 0
   fi
-  printf 'error: cannot seed project-less secondmate home because existing charter brief at %s conflicts with --no-projects\n' "$brief" >&2
-  printf 'error: re-scaffold it with fm-brief.sh %s --secondmate --no-projects or remove the stale brief before seeding\n' "$id" >&2
+  printf 'error: cannot seed project-less apprentice home because existing charter brief at %s conflicts with --no-projects\n' "$brief" >&2
+  printf 'error: re-scaffold it with fm-brief.sh %s --apprentice --no-projects or remove the stale brief before seeding\n' "$id" >&2
   return 1
 }
 
@@ -859,11 +859,11 @@ seed_home() {
   if [ "$no_projects" -eq 1 ]; then
     [ $# -eq 0 ] || { echo "error: --no-projects cannot be combined with a project list" >&2; return 1; }
   else
-    [ $# -gt 0 ] || { echo "error: secondmate needs at least one project, or --no-projects for a project-less home" >&2; return 1; }
+    [ $# -gt 0 ] || { echo "error: apprentice needs at least one project, or --no-projects for a project-less home" >&2; return 1; }
   fi
 
   mkdir -p "$STATE" || return 1
-  SEED_REGISTRY_LOCK=$(secondmate_registry_lock_path "$STATE")
+  SEED_REGISTRY_LOCK=$(apprentice_registry_lock_path "$STATE")
   fm_lock_acquire_wait "$SEED_REGISTRY_LOCK" || return 1
   SEED_REGISTRY_LOCK_HELD=1
   trap seed_exit_cleanup EXIT
@@ -892,14 +892,14 @@ seed_home() {
   SEED_MARKER_EXISTED=0
   if [ -f "$REG" ]; then
     SEED_PARENT_REG_EXISTED=1
-    cp "$REG" "$SEED_BACKUP_DIR/parent-secondmates.md"
+    cp "$REG" "$SEED_BACKUP_DIR/parent-apprentices.md"
   fi
 
   if [ "$requested_home" = "-" ]; then
     SEED_HOME_ACQUIRED=1
     home=$(acquire_treehouse_home "$id")
     SEED_HOME="$home"
-    home=$(verify_firstmate_home "$home")
+    home=$(verify_pondorb_home "$home")
   else
     requested_abs=$(abs_path_for_new "$requested_home")
     refuse_active_home_path "$requested_abs" || return 1
@@ -940,30 +940,30 @@ seed_home() {
   SEED_HOME_BACKED_UP=1
 
   if [ ! -f "$SEED_PARENT_BRIEF" ]; then
-    [ -n "${FM_SECONDMATE_CHARTER:-}" ] || {
-      echo "error: no filled secondmate charter brief at $SEED_PARENT_BRIEF; set FM_SECONDMATE_CHARTER or scaffold one and replace {TASK}" >&2
+    [ -n "${FM_APPRENTICE_CHARTER:-}" ] || {
+      echo "error: no filled apprentice charter brief at $SEED_PARENT_BRIEF; set FM_APPRENTICE_CHARTER or scaffold one and replace {TASK}" >&2
       return 1
     }
     [ -d "$DATA/$id" ] || SEED_PARENT_BRIEF_DIR_CREATED=1
     if [ "$no_projects" -eq 1 ]; then
-      "$FM_ROOT/bin/fm-brief.sh" "$id" --secondmate --no-projects
+      "$FM_ROOT/bin/fm-brief.sh" "$id" --apprentice --no-projects
     else
-      "$FM_ROOT/bin/fm-brief.sh" "$id" --secondmate "$@"
+      "$FM_ROOT/bin/fm-brief.sh" "$id" --apprentice "$@"
     fi
     SEED_PARENT_BRIEF_CREATED=1
   fi
   if grep -F '{TASK}' "$SEED_PARENT_BRIEF" >/dev/null 2>&1; then
-    echo "error: secondmate charter brief at $SEED_PARENT_BRIEF still contains {TASK}; fill it before seeding" >&2
+    echo "error: apprentice charter brief at $SEED_PARENT_BRIEF still contains {TASK}; fill it before seeding" >&2
     return 1
   fi
   charter_summary=$(registry_summary_for_brief "$SEED_PARENT_BRIEF")
   [ -n "$charter_summary" ] || {
-    echo "error: secondmate charter brief at $SEED_PARENT_BRIEF has an empty Charter section; fill it before seeding" >&2
+    echo "error: apprentice charter brief at $SEED_PARENT_BRIEF has an empty Charter section; fill it before seeding" >&2
     return 1
   }
   charter_scope=$(registry_scope_for_brief "$SEED_PARENT_BRIEF")
   [ -n "$charter_scope" ] || {
-    echo "error: secondmate charter brief at $SEED_PARENT_BRIEF has an empty Routing scope section; fill it before seeding" >&2
+    echo "error: apprentice charter brief at $SEED_PARENT_BRIEF has an empty Routing scope section; fill it before seeding" >&2
     return 1
   }
 
@@ -991,7 +991,7 @@ seed_home() {
   # can still resolve the real parent instead of silently treating its relay
   # as inactive.
   {
-    printf 'schema=fm-secondmate-parent.v1\n'
+    printf 'schema=fm-apprentice-parent.v1\n'
     printf 'route=local\n'
     printf 'parent_home=%s\n' "$(resolved_path "$FM_HOME")"
   } > "$home/$SUB_HOME_PARENT_MARKER.tmp.$$"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # fm-worker-account-lib.sh - the single owner of the opt-in per-home worker
-# and per-secondmate account pins: which runners can be pinned, how a pin file
+# and per-apprentice account pins: which runners can be pinned, how a pin file
 # is parsed and resolved, the launch-time sign-in check under it, and the
 # environment credentials a pinned Claude launch sheds.
 #
@@ -19,13 +19,13 @@
 # that is CLAUDE_CONFIG_DIR unset, because Claude reads $CLAUDE_CONFIG_DIR/
 # .claude.json and keys its macOS Keychain entry to any CLAUDE_CONFIG_DIR that
 # is set, even $HOME/.claude; for Pi it is $HOME/.pi/agent. Any other value is
-# one absolute path to an existing readable, searchable directory. Firstmate
+# one absolute path to an existing readable, searchable directory. Pondorb
 # never copies credentials or changes a global login.
 #
 # A Pi root can hold several provider identities, so config/pi-account names
 # the root on line 1 and the providers that home may spend on line 2,
 # separated by spaces. A pinned Pi launch must name its provider explicitly as
-# --model <provider>/<id>, and that provider must be declared; Firstmate never
+# --model <provider>/<id>, and that provider must be declared; Pondorb never
 # guesses a provider for an unqualified model. The canonical launch also
 # passes --provider <that provider>, because without it Pi may resolve a
 # provider-prefixed model under another authenticated provider. A raw Pi
@@ -63,16 +63,16 @@
 # optional final newline. `ordinary` unsets the variable, so the runner uses its
 # default root (~/.claude or ~/.codex). The list is opt-in in the same way:
 # absent, nothing here changes. Present, every ship or scout launch of that
-# runner names one declared entry with --account; Firstmate chooses it at
+# runner names one declared entry with --account; Pondorb chooses it at
 # intake (bin/fm-dispatch-resolve.sh names it on a clear result, and
 # bin/fm-<runner>-account-quota.sh prints each entry's measurement) and never
 # defaults to the first entry, another entry, or the ambient account. The named
 # entry passes the same root, raw-command, and sign-in refusals as a pin and is
 # recorded as account=, which a ship or scout relaunch reuses unless an
 # explicit --account moves it. config/claude-accounts replaces the home-wide
-# Claude pin, which must then be absent, and a local Claude secondmate's agent
-# never draws from it: it needs its own per-secondmate pin. Codex has no pin,
-# so a Codex secondmate's agent launches exactly as it would without the list.
+# Claude pin, which must then be absent, and a local Claude apprentice's agent
+# never draws from it: it needs its own per-apprentice pin. Codex has no pin,
+# so a Codex apprentice's agent launches exactly as it would without the list.
 # Codex's sign-in check is `codex login status`, which exits 0 only when the
 # selected CODEX_HOME holds a login and ignores environment credentials.
 
@@ -161,7 +161,7 @@ fm_worker_account_read() {
   ' -- "$1" "$2"
 }
 
-# fm_worker_account_config <harness> <config-dir> [<secondmate-id>]
+# fm_worker_account_config <harness> <config-dir> [<apprentice-id>]
 # Prints the directory containing the applicable pin. Only a missing per-mate
 # file falls back to the home pin; unreadable or malformed files still select
 # the override so the ordinary parser refuses them. Non-pinnable runners and
@@ -172,7 +172,7 @@ fm_worker_account_config() {
     printf '%s\n' "$config"
     return 0
   fi
-  candidate="$config/secondmate-accounts/$mate"
+  candidate="$config/apprentice-accounts/$mate"
   fm_worker_account_read "$harness" "$candidate/$file" >/dev/null
   rc=$?
   case "$rc" in
@@ -277,7 +277,7 @@ fm_worker_account_list() {
   esac
 }
 
-# fm_worker_account_relaunch_request <harness> <config-dir> <prior-harness> <recorded-account> <explicit-account> [<secondmate-id>]
+# fm_worker_account_relaunch_request <harness> <config-dir> <prior-harness> <recorded-account> <explicit-account> [<apprentice-id>]
 # Prints the declared account a relaunch asks fm_worker_account_select for:
 # the explicit one when given, otherwise the task's recorded account when the
 # home declares the runner's account list and a ship or scout stays on that
@@ -390,7 +390,7 @@ fm_worker_account_request_valid() {
   esac
 }
 
-# fm_worker_account_select <harness> <config-dir> <model> <executable> [<raw-command>] [<secondmate-id>] [<account>]
+# fm_worker_account_select <harness> <config-dir> <model> <executable> [<raw-command>] [<apprentice-id>] [<account>]
 # The whole launch-time decision. Prints nothing for an unpinned runner, so
 # the caller keeps today's launch unchanged. For a pinned one, or a ship or
 # scout launching on a declared account list entry named by <account>, prints
@@ -413,13 +413,13 @@ fm_worker_account_select() {
   fi
   if [ -n "$account" ] && [ -n "$mate" ]; then
     if [ -n "$pin_file" ]; then
-      echo "error: --account applies to ships and scouts; secondmate $mate launches on its own config/secondmate-accounts/$mate/$pin_file pin" >&2
+      echo "error: --account applies to ships and scouts; apprentice $mate launches on its own config/apprentice-accounts/$mate/$pin_file pin" >&2
     else
-      echo "error: --account applies to ships and scouts; secondmate $mate launches as it would without config/$list_file" >&2
+      echo "error: --account applies to ships and scouts; apprentice $mate launches as it would without config/$list_file" >&2
     fi
     return 1
   fi
-  # A secondmate without a pin file (Codex) never reads the ship list.
+  # An apprentice without a pin file (Codex) never reads the ship list.
   [ -n "$mate" ] && [ -z "$pin_file" ] && return 0
   listed=$(fm_worker_account_list "$harness" "$config") || return 1
   if [ -z "$listed" ] && [ -n "$account" ]; then
@@ -434,7 +434,7 @@ fm_worker_account_select() {
     setting=config/$list_file
     if [ -z "$account" ]; then
       count=$(printf '%s\n' "$listed" | wc -l | tr -d ' ')
-      echo "error: $setting declares $count $label accounts, so a $label ship or scout launch must name one with --account; bin/fm-$harness-account-quota.sh measures each, and Firstmate never picks a default" >&2
+      echo "error: $setting declares $count $label accounts, so a $label ship or scout launch must name one with --account; bin/fm-$harness-account-quota.sh measures each, and Pondorb never picks a default" >&2
       return 1
     fi
     declared=
@@ -464,13 +464,13 @@ fm_worker_account_select() {
     setting="config/$pin_file"
     [ "$selected_config" = "$config" ] || setting="$selected_config/$pin_file"
     if [ -n "$listed" ] && [ "$selected_config" = "$config" ]; then
-      echo "error: config/$list_file chooses accounts for ships and scouts only; secondmate $mate needs its own pin in config/secondmate-accounts/$mate/$pin_file" >&2
+      echo "error: config/$list_file chooses accounts for ships and scouts only; apprentice $mate needs its own pin in config/apprentice-accounts/$mate/$pin_file" >&2
       return 1
     fi
     selection=$(fm_worker_account_resolve "$harness" "$selected_config" "$setting") || return 1
     if [ -z "$selection" ]; then
       [ "$selected_config" = "$config" ] && return 0
-      echo "error: secondmate account pin disappeared during selection: $setting" >&2
+      echo "error: apprentice account pin disappeared during selection: $setting" >&2
       return 1
     fi
     declared=${selection%%$'\t'*}
@@ -501,7 +501,7 @@ fm_worker_account_select() {
       return 1
     fi
     provider=$(fm_worker_account_pi_provider "$model") || {
-      echo "error: $setting pins Pi workers to providers ($providers), so a Pi launch needs --model <provider>/<id> naming one of them; '${model:-none}' names no provider, and Firstmate does not guess one" >&2
+      echo "error: $setting pins Pi workers to providers ($providers), so a Pi launch needs --model <provider>/<id> naming one of them; '${model:-none}' names no provider, and Pondorb does not guess one" >&2
       return 1
     }
     case " $providers " in

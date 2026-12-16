@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
-import { encodeFirstmateOperationalInput } from "./lib/fm-operational-input.js";
+import { encodePondorbOperationalInput } from "./lib/fm-operational-input.js";
 import { contextDirectory, createTurnEndLatch, promptSession, setupEventSubscription } from "./lib/fm-opencode2.js";
 
 // Supervision host: a home opted in with config/supervision-host
@@ -15,7 +15,7 @@ import { contextDirectory, createTurnEndLatch, promptSession, setupEventSubscrip
 // line as soon as it is verified, so readiness and the handling handoff work
 // as they do for the arm, with a longer readiness budget for the host's own
 // startup. On a home that does not run the host nothing below changes.
-const COORDINATOR_KEY = "__firstmateOpenCodeWatchArm";
+const COORDINATOR_KEY = "__pondorbOpenCodeWatchArm";
 // 35s on Windows so the budget stays above arm's MSYS confirm default (30s in
 // bin/fm-watch-arm.sh): a slow but successful Git Bash cold start must not be
 // SIGTERMed mid-confirmation. Conditioned on win32 so other platforms keep 12s.
@@ -110,8 +110,8 @@ function effectivePaths(root) {
 async function isPrimaryRoot(root, home) {
   if (!root) return false;
   if (!existsSync(`${root}/AGENTS.md`) || !existsSync(`${root}/bin`)) return false;
-  if (existsSync(`${root}/.fm-secondmate-home`)) return false;
-  if (home && home !== root && existsSync(`${home}/.fm-secondmate-home`)) return false;
+  if (existsSync(`${root}/.fm-apprentice-home`)) return false;
+  if (home && home !== root && existsSync(`${home}/.fm-apprentice-home`)) return false;
   const gitDir = await runProcess("git", ["-C", root, "rev-parse", "--git-dir"]);
   const commonDir = await runProcess("git", ["-C", root, "rev-parse", "--git-common-dir"]);
   if (gitDir.code !== 0 || commonDir.code !== 0) return false;
@@ -199,7 +199,7 @@ function hostWakeMessage(paths, combined) {
   });
   if (lines.length === 0) return "";
   if (awayRecordPresent(paths)) {
-    lines.push("This wake comes from automatic supervision under the away-posture record, not from the captain: it is not a return, so handle it under the away posture.");
+    lines.push("This wake comes from automatic supervision under the away-posture record, not from the wizard: it is not a return, so handle it under the away posture.");
   }
   return lines.join("\n");
 }
@@ -266,7 +266,7 @@ function observeArmOutput(hostMode, stdout, stderr, settleReadiness) {
 }
 
 async function sendPrompt(paths, client, sessionID, text) {
-  const encoded = await encodeFirstmateOperationalInput(paths.root, "watcher", text);
+  const encoded = await encodePondorbOperationalInput(paths.root, "watcher", text);
   await promptSession(client?.__ctx, client?.session ? client : null, sessionID, encoded);
 }
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Promote a scout task to a ship task in place: the crewmate keeps its window,
+# Promote a scout task to a ship task in place: the homunculus keeps its window,
 # worktree, and loaded context; only the contract changes. Flips kind= to ship in
 # state/<task-id>.meta so fm-teardown.sh applies the full ship-task teardown protection
-# again. Promotion also writes the crewmate's ship instructions to
+# again. Promotion also writes the homunculus's ship instructions to
 # data/<task-id>/ship-instructions.md, appends that same superseding contract to
 # data/<task-id>/brief.md for future relaunches, and prints the fm-send.sh command
 # that delivers it to the current worker. Those instructions carry the
@@ -12,22 +12,22 @@
 # mode-specific Definition of done, so a promoted worker receives exactly the same
 # delivery contract as a briefed one, including the no-mistakes mode's ask-user
 # escalation rule and --yes ban. The instructions also carry `# Task` with
-# `## Captain's intent` preserved from the scout brief and promotion's ship-time
-# instructions under `## Firstmate spec`; the scout-time spec remains context but
+# `## Wizard's intent` preserved from the scout brief and promotion's ship-time
+# instructions under `## Pondorb spec`; the scout-time spec remains context but
 # is not relabeled as the ship spec. Promotion refuses leftover `{TASK}` /
-# `{FIRSTMATE_SPEC}` placeholders and a `## Captain's intent` line opening with
-# a Captain label or address (bin/fm-dod-lib.sh). A pre-subsection scout
-# brief contributes only Task lines explicitly marked as captain words to intent,
-# read outside fenced blocks and indented examples so a quoted `Captain:` sample
+# `{PONDORB_SPEC}` placeholders and a `## Wizard's intent` line opening with
+# a Wizard label or address (bin/fm-dod-lib.sh). A pre-subsection scout
+# brief contributes only Task lines explicitly marked as wizard words to intent,
+# read outside fenced blocks and indented examples so a quoted `Wizard:` sample
 # never passes the provenance gate as the ask (bin/fm-dod-lib.sh).
 # A scout records no delivery posture, so promotion is where this task's delivery
 # contract is decided: --mode, --yolo, and the ship branch resolved from
-# --branch-prefix are written into the meta alongside the kind= flip. Firstmate resolves all three at promotion time, having just
+# --branch-prefix are written into the meta alongside the kind= flip. Pondorb resolves all three at promotion time, having just
 # read the scout's report (AGENTS.md section 7); data/projects.md holds the
-# captain's standing posture as context, and this script never looks that posture
+# wizard's standing posture as context, and this script never looks that posture
 # up. The registry IS read for one thing only: the project's forge binding, which
 # is a project fact rather than a per-task decision, so promotion takes it from
-# there instead of asking firstmate to remember it.
+# there instead of asking pondorb to remember it.
 # no-mistakes-prod-only is a registry policy rather than a task mode and is refused.
 # A scout spawned on a named base records base_branch= in its meta; promotion
 # keeps that base as the ship's starting point and landing target (the pull
@@ -50,8 +50,8 @@
 # fm_pr_text_valid owns where it is accepted); the ship's Definition of done then
 # carries it.
 # Usage: fm-promote.sh <task-id> --mode <no-mistakes|direct-PR|local-only> --yolo <on|off> [--branch-prefix <prefix>] [--upstream-consent <host>/<owner>/<repo>] [--closes <issue>]
-# --upstream-consent records the captain's one-off approval for this task to
-# publish to firstmate's own upstream repository; promotion applies the same
+# --upstream-consent records the wizard's one-off approval for this task to
+# publish to pondorb's own upstream repository; promotion applies the same
 # self-repository publication gate as bin/fm-spawn.sh (bin/fm-role-lib.sh), so
 # a promoted scout cannot gain authority a fresh ship spawn would be refused.
 # --closes names the one issue the promoted ship fixes, explicitly and never
@@ -81,10 +81,10 @@ CONFIG="${FM_CONFIG_OVERRIDE:-$FM_HOME/config}"
 . "$SCRIPT_DIR/fm-backlog-transition-lib.sh"
 # shellcheck source=bin/fm-public-followup-lib.sh
 . "$SCRIPT_DIR/fm-public-followup-lib.sh"
-# shellcheck source=bin/fm-secondmate-parent-lib.sh
-. "$SCRIPT_DIR/fm-secondmate-parent-lib.sh"
-# shellcheck source=bin/fm-secondmate-registry-lib.sh
-. "$SCRIPT_DIR/fm-secondmate-registry-lib.sh"
+# shellcheck source=bin/fm-apprentice-parent-lib.sh
+. "$SCRIPT_DIR/fm-apprentice-parent-lib.sh"
+# shellcheck source=bin/fm-apprentice-registry-lib.sh
+. "$SCRIPT_DIR/fm-apprentice-registry-lib.sh"
 
 MODE=
 YOLO=
@@ -163,7 +163,7 @@ if [ "$UPSTREAM_CONSENT_SET" -eq 1 ]; then
 fi
 # A posture this forge cannot carry is refused once the registry binding has been
 # read. Merge authority on a Gerrit forge is refused rather than quietly dropped,
-# on the captain's decision of 2026-09-15 (bin/fm-project-mode.sh's header carries
+# on the wizard's decision of 2026-09-15 (bin/fm-project-mode.sh's header carries
 # it). The call right below the definition is kept deliberately as a guard on the
 # mode and yolo posture; it cannot refuse on the forge, which stays none until the
 # registry supplies it after the lock, so the post-registry call is the one that
@@ -171,7 +171,7 @@ fi
 refuse_impossible_forge_posture() {
   fm_forge_valid_for_mode "$FORGE" "$MODE" fm-promote.sh || return 1
   if [ "$FORGE" = gerrit ] && [ "$YOLO" = on ]; then
-    echo "error: --yolo on is refused for forge=gerrit: a Code-Review+2 is a positive attributed claim that a named human approved and firstmate must not manufacture one (captain's decision 2026-09-15); promote with --yolo off and take any landing on a current explicit captain instruction naming that concrete change" >&2
+    echo "error: --yolo on is refused for forge=gerrit: a Code-Review+2 is a positive attributed claim that a named human approved and pondorb must not manufacture one (wizard's decision 2026-09-15); promote with --yolo off and take any landing on a current explicit wizard instruction naming that concrete change" >&2
     return 1
   fi
   # A scout launches without the per-task push guard a forge=external ship
@@ -238,8 +238,8 @@ fi
 grep -qx 'kind=scout' "$META" || { echo "error: task $ID is not a scout task (kind=scout not in meta)" >&2; exit 1; }
 
 # Unlike the mode and yolo above, the forge is not a per-task decision: it is the
-# captain's project binding, so promotion takes it from the registry rather than
-# from a flag firstmate must remember.
+# wizard's project binding, so promotion takes it from the registry rather than
+# from a flag pondorb must remember.
 PROMOTE_PROJECT=$(sed -n 's/^project=//p' "$META" | head -n 1)
 if [ -n "$PROMOTE_PROJECT" ]; then
   PROMOTE_PROJECT_NAME=$(basename "$PROMOTE_PROJECT")
@@ -271,7 +271,7 @@ if [ "$MODE" != local-only ] && [ -n "$PROMOTE_PROJECT" ]; then
   0 | 2) ;;
   *)
     echo "error: promotion refused for $ID: $FM_ROLE_PUB_DENIAL" >&2
-    echo "error: to let this home publish to ${FM_ROLE_PUB_TARGET:-that repository}, write 'maintainer ${FM_ROLE_PUB_TARGET:-<host>/<owner>/<repo>}' into $CONFIG/firstmate-role (docs/configuration.md \"Firstmate role\"), or pass --upstream-consent ${FM_ROLE_PUB_TARGET:-<host>/<owner>/<repo>} for this one task with the captain's explicit approval" >&2
+    echo "error: to let this home publish to ${FM_ROLE_PUB_TARGET:-that repository}, write 'maintainer ${FM_ROLE_PUB_TARGET:-<host>/<owner>/<repo>}' into $CONFIG/pondorb-role (docs/configuration.md \"Pondorb role\"), or pass --upstream-consent ${FM_ROLE_PUB_TARGET:-<host>/<owner>/<repo>} for this one task with the wizard's explicit approval" >&2
     exit 1
     ;;
   esac
@@ -298,25 +298,25 @@ PROMOTE_CONSENT_WORDS=
 
 SCOUT_BRIEF="$DATA/$ID/brief.md"
 if fm_brief_task_placeholders_present "$SCOUT_BRIEF"; then
-  echo "error: $SCOUT_BRIEF still contains {TASK} or {FIRSTMATE_SPEC}; preserve the original ask in ## Captain's intent and fill the scout-time ## Firstmate spec; promotion generates a separate ship-time spec" >&2
+  echo "error: $SCOUT_BRIEF still contains {TASK} or {PONDORB_SPEC}; preserve the original ask in ## Wizard's intent and fill the scout-time ## Pondorb spec; promotion generates a separate ship-time spec" >&2
   exit 1
 fi
 if ! fm_brief_task_content_valid "$SCOUT_BRIEF"; then
-  echo "error: $SCOUT_BRIEF must contain nonempty ## Captain's intent and ## Firstmate spec subsections (or a nonempty legacy # Task body) before promotion" >&2
+  echo "error: $SCOUT_BRIEF must contain nonempty ## Wizard's intent and ## Pondorb spec subsections (or a nonempty legacy # Task body) before promotion" >&2
   exit 1
 fi
 if ADDRESS_LINE=$(fm_brief_intent_address_line "$SCOUT_BRIEF"); then
-  echo "error: $SCOUT_BRIEF ## Captain's intent has an operator-address line: $ADDRESS_LINE; write the captain's actual words without a Captain label or address before promotion, since the heading already records provenance" >&2
+  echo "error: $SCOUT_BRIEF ## Wizard's intent has an operator-address line: $ADDRESS_LINE; write the wizard's actual words without a Wizard label or address before promotion, since the heading already records provenance" >&2
   exit 1
 fi
-if fm_brief_task_heading_present "$SCOUT_BRIEF" "## Captain's intent"; then
-  INTENT_BODY=$(fm_brief_task_heading_body "$SCOUT_BRIEF" "## Captain's intent")
+if fm_brief_task_heading_present "$SCOUT_BRIEF" "## Wizard's intent"; then
+  INTENT_BODY=$(fm_brief_task_heading_body "$SCOUT_BRIEF" "## Wizard's intent")
 else
   TASK_BODY=$(fm_brief_heading_body "$SCOUT_BRIEF" "# Task")
-  INTENT_BODY=$(fm_brief_marked_captain_words "$TASK_BODY")
+  INTENT_BODY=$(fm_brief_marked_wizard_words "$TASK_BODY")
 fi
 if [ -z "$(printf '%s' "$INTENT_BODY" | tr -d '[:space:]')" ]; then
-  echo "error: $SCOUT_BRIEF has no provenance-marked Captain's intent; add the captain's actual words before promotion" >&2
+  echo "error: $SCOUT_BRIEF has no provenance-marked Wizard's intent; add the wizard's actual words before promotion" >&2
   exit 1
 fi
 
@@ -332,12 +332,12 @@ if [ "$MODE" = no-mistakes ]; then
 fi
 IFS= read -r -d '' PROMOTION_SHIP_SPEC <<EOF || true
 If these promotion steps were already completed before a relaunch, preserve the existing \`$BRANCH_Q\` branch and continue from its current state; do not repeat them destructively.
-1. **Verify isolation before anything else.** Run \`pwd -P\` and \`git rev-parse --show-toplevel\`; both must resolve to the disposable task worktree you were launched in, such as a treehouse pool path or an Orca-managed worktree, not the primary checkout firstmate operates from. If either does not resolve to the worktree you were launched in, stop and escalate to firstmate.
+1. **Verify isolation before anything else.** Run \`pwd -P\` and \`git rev-parse --show-toplevel\`; both must resolve to the disposable task worktree you were launched in, such as a treehouse pool path or an Orca-managed worktree, not the primary checkout pondorb operates from. If either does not resolve to the worktree you were launched in, stop and escalate to pondorb.
 2. Inventory this worktree's scratch state with \`git status\` and \`git log\` before changing anything.
 3. Return to a clean $PROMOTE_BASE_WORDS, then create your branch: \`git checkout -b $BRANCH_Q --\`.
 4. Carry over only the intended fix changes. Leave scratch commits, debug edits, and experiment files behind.
 5. If you reproduced a bug, turn that reproduction into a regression test.
-6. Treat the scout-time Firstmate spec and any unmarked legacy \`# Task\` text as investigation context, not captain intent or current ship-time instructions.
+6. Treat the scout-time Pondorb spec and any unmarked legacy \`# Task\` text as investigation context, not wizard intent or current ship-time instructions.
 7. Everything else in your original instructions carries over unchanged: the status protocol; the instruction inbox and its acknowledgement; the escalation rules, including ask-user; and every safety rule, except where the current delivery contract below explicitly replaces scout-only delivery rules.
 EOF
 promote_delivery_contract() {
@@ -371,12 +371,12 @@ TMP="$DATA/$ID/.ship-instructions.md.${BASHPID:-$$}"
 Your scout task has been promoted to a ship task, mode=$MODE. Your window, worktree, and context stay as they are; only the contract below changes.
 
 # Task
-## Captain's intent
+## Wizard's intent
 EOF
   printf '%s\n' "$INTENT_BODY"
   cat <<EOF
 
-## Firstmate spec
+## Pondorb spec
 $PROMOTION_SHIP_SPEC
 
 EOF
@@ -393,7 +393,7 @@ BRIEF_REPLACEMENT="$DATA/$ID/.brief.md.promote.${BASHPID:-$$}"
 {
   cat "$SCOUT_BRIEF"
   printf '\n\n'
-  printf '# Current ship Firstmate spec\n%s\n\n' "$PROMOTION_SHIP_SPEC"
+  printf '# Current ship Pondorb spec\n%s\n\n' "$PROMOTION_SHIP_SPEC"
   promote_delivery_contract
 } > "$BRIEF_REPLACEMENT" || {
   echo "error: could not render the promoted brief for mode=$MODE" >&2
@@ -468,31 +468,31 @@ promote_resolve_primary_home() {
   [ "$parent" != "$child" ] || return 1
   parent_meta="$parent/state/$mate_id.meta"
   [ -f "$parent_meta" ] && [ ! -L "$parent_meta" ] || return 1
-  [ "$(fmx_meta_get "$parent_meta" kind)" = secondmate ] || return 1
+  [ "$(fmx_meta_get "$parent_meta" kind)" = apprentice ] || return 1
   meta_home=$(fmx_meta_get "$parent_meta" home)
   meta_home=$(CDPATH='' cd -- "$meta_home" 2>/dev/null && pwd -P) || return 1
   [ "$meta_home" = "$child" ] || return 1
-  registry="$parent/data/secondmates.md"
-  secondmate_registry_validate_bindings "$registry" secondmate_registry_path_key \
+  registry="$parent/data/apprentices.md"
+  apprentice_registry_validate_bindings "$registry" apprentice_registry_path_key \
     "$mate_id" "$child" || return 1
   printf '%s\n' "$parent"
 }
 
 promote_warn_parent_unresolved() {
-  echo "warning: could not resolve the consent-holding parent home for secondmate $1; promotion succeeded, but any open public loop must be inspected and rechained from the parent." >&2
+  echo "warning: could not resolve the consent-holding parent home for apprentice $1; promotion succeeded, but any open public loop must be inspected and rechained from the parent." >&2
 }
 
-if [ -f "$FM_HOME/.fm-secondmate-home" ]; then
-  PROMOTE_MATE_ID=$(sed -n '1p' "$FM_HOME/.fm-secondmate-home" 2>/dev/null || true)
+if [ -f "$FM_HOME/.fm-apprentice-home" ]; then
+  PROMOTE_MATE_ID=$(sed -n '1p' "$FM_HOME/.fm-apprentice-home" 2>/dev/null || true)
   PROMOTE_PARENT_RECORD=absent
   PROMOTE_PARENT_ROUTE=
   PROMOTE_DURABLE_PARENT=
-  if [ -e "$FM_HOME/.fm-secondmate-parent" ] || [ -L "$FM_HOME/.fm-secondmate-parent" ]; then
+  if [ -e "$FM_HOME/.fm-apprentice-parent" ] || [ -L "$FM_HOME/.fm-apprentice-parent" ]; then
     PROMOTE_PARENT_RECORD=invalid
-    if fm_secondmate_parent_record_parse "$FM_HOME/.fm-secondmate-parent"; then
+    if fm_apprentice_parent_record_parse "$FM_HOME/.fm-apprentice-parent"; then
       PROMOTE_PARENT_RECORD=valid
-      PROMOTE_PARENT_ROUTE=$FM_SECONDMATE_PARENT_ROUTE
-      PROMOTE_DURABLE_PARENT=$FM_SECONDMATE_PARENT_HOME
+      PROMOTE_PARENT_ROUTE=$FM_APPRENTICE_PARENT_ROUTE
+      PROMOTE_DURABLE_PARENT=$FM_APPRENTICE_PARENT_HOME
     fi
   fi
   if [ "$PROMOTE_PARENT_RECORD" = invalid ]; then

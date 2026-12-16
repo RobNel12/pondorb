@@ -369,7 +369,7 @@ SH
 write_task_meta() {
   local dir=$1 id=${2:-task-a}
   fm_write_meta "$dir/home/state/$id.meta" \
-    "window=firstmate:fm-$id" \
+    "window=pondorb:fm-$id" \
     "endpoint_task_id=$id" \
     "worktree=$dir/wt" \
     "project=$dir/project" \
@@ -795,39 +795,39 @@ test_draft_pull_request_is_not_armed() {
   pass "arming refuses a draft pull request, naming it, and arms a ready or unreadable one"
 }
 
-# A secondmate is a persistent worker, not a delivery lane: it never owns a
+# An apprentice is a persistent worker, not a delivery lane: it never owns a
 # pull request of its own. A URL relayed onto its status channel belongs to a
 # task in the mate's own home, which arms its own watch, so arming one here is
 # refused before anything is recorded - a poll on the mate would otherwise mark
 # the merge notified and queue the mate itself for teardown as landed work.
-test_secondmate_record_refuses_a_pr_watch() {
+test_apprentice_record_refuses_a_pr_watch() {
   local dir rc
-  dir=$(make_case secondmate-refuses-watch)
+  dir=$(make_case apprentice-refuses-watch)
   fm_write_meta "$dir/home/state/domain.meta" \
     'window=session:fm-domain' \
-    "worktree=$dir/secondmate-home" \
+    "worktree=$dir/apprentice-home" \
     "project=$dir/project" \
-    'kind=secondmate' \
-    'mode=secondmate' \
+    'kind=apprentice' \
+    'mode=apprentice' \
     'backend=tmux' \
-    "home=$dir/secondmate-home"
-  mkdir -p "$dir/secondmate-home"
+    "home=$dir/apprentice-home"
+  mkdir -p "$dir/apprentice-home"
   cp "$dir/home/state/domain.meta" "$dir/meta.before"
   set +e
   run_check_entry "$dir" domain https://github.com/o/r/pull/9 \
     > "$dir/stdout" 2> "$dir/stderr"; rc=$?
   set -e
-  [ "$rc" -ne 0 ] || fail "a merge watch was armed on a secondmate record"
-  grep -qi 'secondmate' "$dir/stderr" || fail "the refusal did not name the record's kind"
+  [ "$rc" -ne 0 ] || fail "a merge watch was armed on an apprentice record"
+  grep -qi 'apprentice' "$dir/stderr" || fail "the refusal did not name the record's kind"
   grep -qF 'https://github.com/o/r/pull/9' "$dir/stderr" \
     || fail "the refusal did not name the pull request it refused"
   cmp -s "$dir/meta.before" "$dir/home/state/domain.meta" \
-    || fail "the refusal changed secondmate metadata"
-  [ ! -e "$dir/home/state/domain.check.sh" ] || fail "the refusal armed a poll on a secondmate"
-  [ ! -e "$dir/home/state/domain.pr-poll" ] || fail "the refusal wrote a poll sidecar on a secondmate"
+    || fail "the refusal changed apprentice metadata"
+  [ ! -e "$dir/home/state/domain.check.sh" ] || fail "the refusal armed a poll on an apprentice"
+  [ ! -e "$dir/home/state/domain.pr-poll" ] || fail "the refusal wrote a poll sidecar on an apprentice"
   [ ! -s "$dir/gh.log" ] || fail "the refusal reached the forge"
   [ ! -s "$dir/guard.log" ] || fail "the refusal reached the guard"
-  pass "fm-pr-check refuses to record a PR or arm a merge watch on a secondmate record"
+  pass "fm-pr-check refuses to record a PR or arm a merge watch on an apprentice record"
 }
 
 # With no forge-reported head (gh cannot supply one), the named head is the
@@ -854,7 +854,7 @@ test_direct_pr_unpushed_commit_refuses_registration() {
   local dir pushed later
   dir=$(make_case direct-pr-unpushed)
   fm_write_meta "$dir/home/state/task-a.meta" \
-    "window=firstmate:fm-task-a" "endpoint_task_id=task-a" "worktree=$dir/wt" \
+    "window=pondorb:fm-task-a" "endpoint_task_id=task-a" "worktree=$dir/wt" \
     "project=$dir/project" "kind=ship" "mode=direct-PR"
   pushed=$(git -C "$dir/wt" rev-parse HEAD)
   git -C "$dir/wt" commit -q --allow-empty -m 'fix only in the copy'
@@ -919,7 +919,7 @@ test_scan_records_a_pr_reported_in_a_done_line() {
     'done [at=2]: PR https://github.com/o/r/pull/7 checks green' > "$state/task-a.status"
   write_task_meta "$dir" task-prose
   printf '%s\n' 'done [at=2]: opened https://github.com/o/r/pull/8' > "$state/task-prose.status"
-  fm_write_meta "$state/task-scout.meta" 'window=firstmate:fm-task-scout' 'endpoint_task_id=task-scout' \
+  fm_write_meta "$state/task-scout.meta" 'window=pondorb:fm-task-scout' 'endpoint_task_id=task-scout' \
     "worktree=$dir/wt" "project=$dir/project" 'kind=scout'
   printf '%s\n' 'done [at=2]: PR https://github.com/o/r/pull/10 reviewed' > "$state/task-scout.status"
   write_poll_meta "$state" task-held https://github.com/o/r/pull/11
@@ -1115,7 +1115,7 @@ test_scan_does_not_overwrite_a_pr_recorded_meanwhile() {
   pass "the scan keeps a PR the supervisor recorded during its registration"
 }
 
-# Only the newest crew-declared line counts, and only in a ready-report shape:
+# Only the newest coven-declared line counts, and only in a ready-report shape:
 # prose around the URL, a line that says the PR is not ready, and any later
 # working, failed, or PR-less done line each leave nothing to register.
 test_scan_ignores_non_canonical_done_lines() {
@@ -1146,8 +1146,8 @@ test_scan_ignores_non_canonical_done_lines() {
   pass "the scan registers nothing from a non-canonical or superseded done line"
 }
 
-# A resolved or captain-held line is supervisor bookkeeping rather than
-# the crew changing state, so it never withdraws a ready line. Each forge's
+# A resolved or wizard-held line is supervisor bookkeeping rather than
+# the coven changing state, so it never withdraws a ready line. Each forge's
 # ready shape registers.
 test_scan_reads_the_ready_line_past_supervisor_annotations() {
   local dir state
@@ -1158,7 +1158,7 @@ test_scan_reads_the_ready_line_past_supervisor_annotations() {
     'needs-decision [at=1] [key=k1]: which base?' \
     'done [at=2]: PR https://github.com/o/r/pull/7 checks green' \
     'resolved [at=3] [key=k1]: main' \
-    'captain-held [at=5]: review on Monday' > "$state/task-a.status"
+    'wizard-held [at=5]: review on Monday' > "$state/task-a.status"
   write_task_meta "$dir" task-bare
   printf '%s\n' 'done [at=2]: PR https://github.com/o/r/pull/8' > "$state/task-bare.status"
   write_task_meta "$dir" task-gitlab
@@ -1649,7 +1649,7 @@ test_valid_recording_and_merge_derivation() {
   grep -qxF "pr merge 37 --repo my-org/repo_name.with-dots --match-head-commit $expected --merge" "$dir/gh.log" \
     || fail "merge wrapper did not preserve repository derivation, live head, and method"
   # A merge this home performed leaves its own durable outcome, so the poll's
-  # confirmation is no longer the first the captain hears of it. Acknowledge that
+  # confirmation is no longer the first the wizard hears of it. Acknowledge that
   # record before the watcher cycle below, which is what still retires the poll.
   assert_grep 'https://github.com/my-org/repo_name.with-dots/pull/37' "$dir/home/state/.wake-queue" \
     "a merge this home performed left no durable outcome"
@@ -1702,7 +1702,7 @@ SH
     dir=$(make_case "legacy-teardown-${id:0:12}")
     # This record also exercises the PR merge entrypoint below.
     fm_write_meta "$dir/home/state/$id.meta" \
-      "window=firstmate:fm-$id" \
+      "window=pondorb:fm-$id" \
       "endpoint_task_id=$id" \
       "worktree=$dir/wt" \
       "project=$dir/project" \
@@ -3117,7 +3117,7 @@ test_teardown_removes_poll_artifacts() {
   dir=$(make_case teardown-cleanup)
   fakebin="$dir/fakebin"
   fm_write_meta "$dir/home/state/task-a.meta" \
-    'window=firstmate:fm-task-a' \
+    'window=pondorb:fm-task-a' \
     'endpoint_task_id=task-a' \
     "worktree=$dir/missing-worktree" \
     "project=$dir/project" \
@@ -3151,7 +3151,7 @@ SH
   dir=$(make_case teardown-retirement-receipt)
   fakebin="$dir/fakebin"
   fm_write_meta "$dir/home/state/task-a.meta" \
-    'window=firstmate:fm-task-a' \
+    'window=pondorb:fm-task-a' \
     'endpoint_task_id=task-a' \
     "worktree=$dir/missing-worktree" \
     "project=$dir/project" \
@@ -3180,7 +3180,7 @@ SH
     dir=$(make_case "teardown-final-directory-${artifact//./-}")
     fakebin="$dir/fakebin"
     fm_write_meta "$dir/home/state/task-a.meta" \
-      'window=firstmate:fm-task-a' \
+      'window=pondorb:fm-task-a' \
       'endpoint_task_id=task-a' \
       "worktree=$dir/missing-worktree" \
       "project=$dir/project" \
@@ -3220,7 +3220,7 @@ SH
   for artifact in pr-poll-degraded pr-poll-train; do
     dir=$(make_case "teardown-symlink-marker-$artifact")
     fm_write_meta "$dir/home/state/task-a.meta" \
-      'window=firstmate:fm-task-a' 'endpoint_task_id=task-a' \
+      'window=pondorb:fm-task-a' 'endpoint_task_id=task-a' \
       "worktree=$dir/missing-worktree" "project=$dir/project" 'kind=ship' 'mode=local-only'
     printf 'marker target\n' > "$dir/target"
     ln -s "$dir/target" "$dir/home/state/task-a.$artifact"
@@ -3270,7 +3270,7 @@ gerrit.example
 group/apps/console
 4201" ] || fail "published Gerrit sidecar bytes were not exact"
 
-  # Only an exact MERGED status wakes firstmate. Every other reading, including
+  # Only an exact MERGED status wakes pondorb. Every other reading, including
   # an abandoned change, a lowercase spelling, and a changed format, stays
   # silent rather than reporting a merge.
   for value in NEW ABANDONED merged Merged MERGED_LATER '' not-a-status; do
@@ -3426,7 +3426,7 @@ test_gerrit_arming_records_no_patch_set_revision() {
   [ "$rc" -ne 0 ] || fail "the merge path accepted a Gerrit change"
   case "$out" in
     *"does not submit a Gerrit change"*) ;;
-    *) fail "the Gerrit merge refusal did not say firstmate does not submit" ;;
+    *) fail "the Gerrit merge refusal did not say pondorb does not submit" ;;
   esac
   [ ! -e "$state/task-rev.merge-authority" ] || fail "a refused Gerrit merge recorded merge authority"
 
@@ -3637,7 +3637,7 @@ test_gerrit_nm_ready_gate_requires_recovered_custody() {
   squash=$(git -C "$dir/wt" commit-tree "$(git -C "$dir/wt" rev-parse 'HEAD^{tree}')" -p "$base" -m squashed)
   [ "$stamped" != "$fixed" ] || fail "the fixture's stamped head did not diverge from the pipeline head"
 
-  # The done gate itself, as crew-state and the secondmate ledger call it.
+  # The done gate itself, as coven-state and the apprentice ledger call it.
   set +e
   out=$(FM_TEST_GERRIT_REVISION=$squash FM_TEST_NM_PIPELINE_HEAD=$fixed \
     FM_TEST_GERRIT_AXI_LOG="$dir/gerrit-axi.log" PATH="$dir/fakebin:$BASE_PATH" \
@@ -3829,7 +3829,7 @@ gitlab.example
 group/subgroup/project
 7" ] || fail "published GitLab sidecar bytes were not exact"
 
-  # Only an exact merged state wakes firstmate. Every other reading, including
+  # Only an exact merged state wakes pondorb. Every other reading, including
   # an unreadable merge request and a changed output format, stays silent.
   for value in opened closed locked '' not-a-state MERGED merged-but-not; do
     out=$(FM_TEST_GLAB_STATE="$value" run_poll "$dir")
@@ -4288,16 +4288,16 @@ test_merged_poll_reregistration_after_notification_is_absorbed() {
   pass "a repeat identical merged poll for an already-notified task is absorbed, never queued as a main-blocking row"
 }
 
-# The captain merging a PR himself on the forge is the same outcome as a merge
+# The wizard merging a PR himself on the forge is the same outcome as a merge
 # this home performed: bin/fm-merge-outcome-lib.sh carries both to the parent on
-# the one reply channel, so no second watch path exists for the captain's case.
+# the one reply channel, so no second watch path exists for the wizard's case.
 # The poll's own durable row still lands here, because the mate that owns the
 # task still has to act on it.
-seed_secondmate_home() {  # <dir> [<route>]
+seed_apprentice_home() {  # <dir> [<route>]
   local dir=$1 route=${2:-remote}
-  printf '%s\n' mate-x > "$dir/home/.fm-secondmate-home"
-  printf 'schema=fm-secondmate-parent.v1\nroute=%s\n' "$route" \
-    > "$dir/home/.fm-secondmate-parent"
+  printf '%s\n' mate-x > "$dir/home/.fm-apprentice-home"
+  printf 'schema=fm-apprentice-parent.v1\nroute=%s\n' "$route" \
+    > "$dir/home/.fm-apprentice-parent"
 }
 
 test_merged_poll_retries_a_failed_upward_report() {
@@ -4306,7 +4306,7 @@ test_merged_poll_retries_a_failed_upward_report() {
   dir=$(make_case merged-poll-upward-retry)
   state="$dir/home/state"
   replies="$state/parent-replies.status"
-  printf '%s\n' mate-x > "$dir/home/.fm-secondmate-home"
+  printf '%s\n' mate-x > "$dir/home/.fm-apprentice-home"
   write_poll_meta "$state" task-a "$url"
   seed_canonical_poll "$dir" task-a "$url"
   add_stop_custom_check "$dir"
@@ -4324,8 +4324,8 @@ test_merged_poll_retries_a_failed_upward_report() {
   [ ! -e "$replies" ] \
     || fail "merged-poll-upward-retry: failed report wrote a parent reply"
 
-  printf 'schema=fm-secondmate-parent.v1\nroute=remote\n' \
-    > "$dir/home/.fm-secondmate-parent"
+  printf 'schema=fm-apprentice-parent.v1\nroute=remote\n' \
+    > "$dir/home/.fm-apprentice-parent"
   rm -f "$state/.last-check"
   set +e
   FM_TEST_GH_STATE=MERGED run_watcher_bounded "$dir/home" "$dir/fakebin" \
@@ -4399,7 +4399,7 @@ test_self_merged_lane_is_still_cleaned_up_by_the_poll() {
   FM_HOME="$dir/home" "$ROOT/bin/fm-park.sh" tick >"$dir/tick.out" 2>&1 \
     || fail "self-merge-cleanup: the reporting tick failed: $(cat "$dir/tick.out")"
   assert_grep "cleaned up task-a: PR $url merged" "$dir/tick.out" \
-    "self-merge-cleanup: the cleanup outcome did not reach the captain"
+    "self-merge-cleanup: the cleanup outcome did not reach the wizard"
   pass "a lane merged through bin/fm-pr-merge.sh is still cleaned up when its poll sees the merge"
 }
 
@@ -4464,7 +4464,7 @@ test_self_merge_and_poll_publish_one_outcome() {
   dir=$(make_case merge-outcome-committed)
   state="$dir/home/state"
   replies="$state/parent-replies.status"
-  seed_secondmate_home "$dir"
+  seed_apprentice_home "$dir"
   write_task_meta "$dir" task-a
   run_check_entry "$dir" task-a "$url" >/dev/null 2>"$dir/seed.err" \
     || fail "merge-outcome-committed: could not arm merge poll"
@@ -4537,13 +4537,13 @@ SH
   pass "staged self-merge and poll interleavings are never silent"
 }
 
-test_merged_poll_reports_upward_from_a_secondmate_home_once() {
+test_merged_poll_reports_upward_from_a_apprentice_home_once() {
   local dir state rc replies url
   url=https://github.com/o/r/pull/1
   dir=$(make_case merged-poll-upward)
   state="$dir/home/state"
   replies="$state/parent-replies.status"
-  seed_secondmate_home "$dir"
+  seed_apprentice_home "$dir"
   write_poll_meta "$state" task-a "$url"
   seed_canonical_poll "$dir" task-a "$url"
   add_stop_custom_check "$dir"
@@ -4574,7 +4574,7 @@ test_merged_poll_reports_upward_from_a_secondmate_home_once() {
   [ "$rc" -eq 0 ] || fail "merged-poll-upward: second watcher cycle failed: $(cat "$dir/watch-2.err")"
   [ "$(grep -c -F "$url" "$replies")" -eq 1 ] \
     || fail "merged-poll-upward: an absorbed duplicate detection reported the merge again"
-  pass "a merge detected by the poll is reported upward from a secondmate home exactly once"
+  pass "a merge detected by the poll is reported upward from an apprentice home exactly once"
 }
 
 test_different_merged_pr_for_same_task_is_not_absorbed() {
@@ -4620,32 +4620,32 @@ test_different_merged_pr_for_same_task_is_not_absorbed() {
   pass "a different merged PR for the same task gets its own first notification"
 }
 
-# A secondmate is a persistent worker, never landed work: a merge poll armed
+# An apprentice is a persistent worker, never landed work: a merge poll armed
 # on its record (bin/fm-pr-check.sh refuses new ones) is residue carrying a
 # relayed child's pr=. When that residue reads merged the watcher retires the
 # poll silently - no merge outcome, no notified marker, no wake that could put
 # the mate itself up for teardown - and leaves every lifecycle artifact whole.
-test_persistent_secondmate_retirement_is_poll_only() {
+test_persistent_apprentice_retirement_is_poll_only() {
   local dir state meta_before status_before registry_before endpoint_before rc
-  dir=$(make_case merged-retirement-secondmate)
+  dir=$(make_case merged-retirement-apprentice)
   state="$dir/home/state"
   fm_write_meta "$state/domain.meta" \
     'window=session:fm-domain' \
-    "worktree=$dir/secondmate-home" \
+    "worktree=$dir/apprentice-home" \
     "project=$dir/project" \
-    'kind=secondmate' \
-    'mode=secondmate' \
+    'kind=apprentice' \
+    'mode=apprentice' \
     'backend=tmux' \
-    "home=$dir/secondmate-home" \
+    "home=$dir/apprentice-home" \
     'pr=https://github.com/o/r/pull/2' \
     'pr_head=0123456789abcdef0123456789abcdef01234567'
-  mkdir -p "$dir/secondmate-home"
+  mkdir -p "$dir/apprentice-home"
   printf 'working: persistent endpoint remains healthy\n' > "$state/domain.status"
-  printf -- '- domain | scope: test | home: %s\n' "$dir/secondmate-home" > "$dir/home/data/secondmates.md"
+  printf -- '- domain | scope: test | home: %s\n' "$dir/apprentice-home" > "$dir/home/data/apprentices.md"
   printf 'endpoint-alive\n' > "$dir/endpoint-sentinel"
   meta_before=$(shasum -a 256 "$state/domain.meta")
   status_before=$(shasum -a 256 "$state/domain.status")
-  registry_before=$(shasum -a 256 "$dir/home/data/secondmates.md")
+  registry_before=$(shasum -a 256 "$dir/home/data/apprentices.md")
   endpoint_before=$(shasum -a 256 "$dir/endpoint-sentinel")
   seed_canonical_poll "$dir" domain https://github.com/o/r/pull/2
   add_stop_custom_check "$dir"
@@ -4654,24 +4654,24 @@ test_persistent_secondmate_retirement_is_poll_only() {
   FM_TEST_GH_STATE=MERGED run_watcher_bounded "$dir/home" "$dir/fakebin" > "$dir/watch.out" 2> "$dir/watch.err"
   rc=$?
   set -e
-  [ "$rc" -eq 0 ] || fail "persistent secondmate merged watcher failed: $(cat "$dir/watch.err")"
+  [ "$rc" -eq 0 ] || fail "persistent apprentice merged watcher failed: $(cat "$dir/watch.err")"
   case "$(cat "$dir/watch.out")" in
     check:*z-stop.check.sh:*stop-cycle) ;;
-    *) fail "a secondmate's merged poll woke the watcher instead of retiring silently: $(cat "$dir/watch.out")" ;;
+    *) fail "an apprentice's merged poll woke the watcher instead of retiring silently: $(cat "$dir/watch.out")" ;;
   esac
   assert_poll_absent "$state" domain
   [ ! -e "$state/domain.pr-poll-merge-notified" ] \
-    || fail "a secondmate's retired poll recorded a merge notification"
+    || fail "an apprentice's retired poll recorded a merge notification"
   ! grep -F 'merged-domain-' "$state/.wake-queue" >/dev/null 2>&1 \
-    || fail "a secondmate's merged poll queued a landed-work wake"
+    || fail "an apprentice's merged poll queued a landed-work wake"
   ! grep -F 'domain.check.sh' "$state/.wake-queue" >/dev/null 2>&1 \
-    || fail "a secondmate's merged poll queued a check wake"
-  [ "$(shasum -a 256 "$state/domain.meta")" = "$meta_before" ] || fail "retirement changed secondmate metadata"
-  [ "$(shasum -a 256 "$state/domain.status")" = "$status_before" ] || fail "retirement changed secondmate status"
-  [ "$(shasum -a 256 "$dir/home/data/secondmates.md")" = "$registry_before" ] || fail "retirement changed secondmate registry"
-  [ "$(shasum -a 256 "$dir/endpoint-sentinel")" = "$endpoint_before" ] || fail "retirement changed secondmate endpoint evidence"
-  [ -d "$dir/secondmate-home" ] || fail "retirement removed the persistent secondmate home"
-  pass "a merged poll on a persistent secondmate retires silently: no outcome, marker, or wake, and every lifecycle artifact preserved"
+    || fail "an apprentice's merged poll queued a check wake"
+  [ "$(shasum -a 256 "$state/domain.meta")" = "$meta_before" ] || fail "retirement changed apprentice metadata"
+  [ "$(shasum -a 256 "$state/domain.status")" = "$status_before" ] || fail "retirement changed apprentice status"
+  [ "$(shasum -a 256 "$dir/home/data/apprentices.md")" = "$registry_before" ] || fail "retirement changed apprentice registry"
+  [ "$(shasum -a 256 "$dir/endpoint-sentinel")" = "$endpoint_before" ] || fail "retirement changed apprentice endpoint evidence"
+  [ -d "$dir/apprentice-home" ] || fail "retirement removed the persistent apprentice home"
+  pass "a merged poll on a persistent apprentice retires silently: no outcome, marker, or wake, and every lifecycle artifact preserved"
 }
 
 test_retirement_crash_recovery() {
@@ -5033,7 +5033,7 @@ merged_ledger_row() {  # <state> <task-id>
     'index($5, prefix) == 1 { print $5 }' "$1/.wake-queue"
 }
 
-# Arming also registers the contributions observer, whose poll runs a full fleet
+# Arming also registers the contributions observer, whose poll runs a full tower
 # snapshot on every watcher check cycle. No case here exercises it (its own
 # suite does), so a case retires it before a bounded merged-poll run instead of
 # charging that work to the run's hang guard. Only ever call this while no
@@ -5097,7 +5097,7 @@ test_merged_poll_row_carries_the_merge_authority() {
       || fail "$posture: published merge left its authority record behind"
   done
 
-  pass "queued merges retain their away authority after captain return"
+  pass "queued merges retain their away authority after wizard return"
 }
 
 test_merged_poll_row_names_no_authority_when_no_record_grants_one() {
@@ -5187,7 +5187,7 @@ test_teardown_cannot_race_authority_consumption() {
   dir=$(make_case merge-authority-teardown-race)
   state="$dir/home/state"
   fm_write_meta "$state/task-a.meta" \
-    'window=firstmate:fm-task-a' \
+    'window=pondorb:fm-task-a' \
     'endpoint_task_id=task-a' \
     "worktree=$dir/wt" \
     "project=$dir/project" \
@@ -5242,7 +5242,7 @@ test_authority_retirement_preserves_replacement() {
     || fail "replacement: could not arm the original poll"
   queue_merge "$dir" "$url_a"
   # The replacement runs inside the watcher, whose environment names the real
-  # firstmate root, so restore the fixture root every other arming here uses.
+  # pondorb root, so restore the fixture root every other arming here uses.
   # The watcher holds the task control lock here, so the re-arm re-records the
   # way a lock holder does rather than waiting on its parent.
   cat > "$dir/replace-authority.sh" <<SH
@@ -5735,9 +5735,9 @@ test_authority_persistence_refuses_rebound_metadata
 test_authority_persists_before_control_unlock
 test_teardown_cannot_race_authority_consumption
 test_authority_retirement_preserves_replacement
-test_merged_poll_reports_upward_from_a_secondmate_home_once
+test_merged_poll_reports_upward_from_a_apprentice_home_once
 test_different_merged_pr_for_same_task_is_not_absorbed
-test_persistent_secondmate_retirement_is_poll_only
+test_persistent_apprentice_retirement_is_poll_only
 test_retirement_crash_recovery
 test_external_merge_transition_retires_only_terminal_poll
 test_retirement_refuses_replacement_and_nonterminal_results
@@ -5745,7 +5745,7 @@ test_retirement_queue_failure_and_receipt_tampering
 test_gitlab_merged_poll_retires
 test_invalid_entrypoints_have_zero_side_effects
 test_draft_pull_request_is_not_armed
-test_secondmate_record_refuses_a_pr_watch
+test_apprentice_record_refuses_a_pr_watch
 test_unpushed_named_head_refuses_registration
 test_direct_pr_unpushed_commit_refuses_registration
 test_merge_rerecord_refreshes_before_refusing

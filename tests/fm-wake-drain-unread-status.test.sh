@@ -41,14 +41,14 @@ test_incident_note_answer_buried_under_routine_note_surfaces_both() {
   status="$state/task1.status"
   prime_cursor "$state" "$status"
 
-  printf 'note: captain said use REST not RPC\n' >> "$status"
+  printf 'note: wizard said use REST not RPC\n' >> "$status"
   printf 'note: re-read acknowledgement\n' >> "$status"
 
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$out" || fail "drain failed on the incident shape"
 
   grep -F 'UNREAD STATUS' "$out" >/dev/null \
     || fail "the incident shape produced no UNREAD STATUS section: $(cat "$out")"
-  grep -F 'task1 note: captain said use REST not RPC' "$out" >/dev/null \
+  grep -F 'task1 note: wizard said use REST not RPC' "$out" >/dev/null \
     || fail "the buried answer note was not surfaced: $(cat "$out")"
   grep -F 'task1 note: re-read acknowledgement' "$out" >/dev/null \
     || fail "the newest routine note was dropped while surfacing the answer: $(cat "$out")"
@@ -63,14 +63,14 @@ test_already_presented_notes_are_not_replayed() {
   status="$state/task2.status"
   prime_cursor "$state" "$status"
 
-  printf 'note: captain said use REST not RPC\n' >> "$status"
+  printf 'note: wizard said use REST not RPC\n' >> "$status"
   printf 'note: re-read acknowledgement\n' >> "$status"
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$out" || fail "first drain of unread notes failed"
-  grep -F 'captain said use REST not RPC' "$out" >/dev/null \
+  grep -F 'wizard said use REST not RPC' "$out" >/dev/null \
     || fail "setup error: first drain did not surface the answer note"
 
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$out" || fail "second drain after presentation failed"
-  if grep -F 'captain said use REST not RPC' "$out" >/dev/null; then
+  if grep -F 'wizard said use REST not RPC' "$out" >/dev/null; then
     fail "an already-presented answer note was replayed as new: $(cat "$out")"
   fi
   if grep -F 're-read acknowledgement' "$out" >/dev/null; then
@@ -114,7 +114,7 @@ test_signal_annotation_surfaces_every_unread_note_not_only_the_newest() {
   status="$state/task4.status"
   prime_cursor "$state" "$status"
 
-  printf 'note: captain said use REST not RPC\n' >> "$status"
+  printf 'note: wizard said use REST not RPC\n' >> "$status"
   printf 'note: re-read acknowledgement\n' >> "$status"
   append_wake "$state" signal task4.status "signal: task4.status" \
     || fail "queueing the incident-shape status signal failed"
@@ -122,7 +122,7 @@ test_signal_annotation_surfaces_every_unread_note_not_only_the_newest() {
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$out" 2> "$err" \
     || fail "signal drain failed on the incident shape"
 
-  grep -F 'unread wake-EVENT since last drain, not current state: task4.status: note: captain said use REST not RPC' "$out" >/dev/null \
+  grep -F 'unread wake-EVENT since last drain, not current state: task4.status: note: wizard said use REST not RPC' "$out" >/dev/null \
     || fail "the signal annotation dropped the buried answer note: $(cat "$out")"
   grep -F 'latest wake-EVENT observed at drain, not current state: task4.status: note: re-read acknowledgement' "$out" >/dev/null \
     || fail "the signal annotation dropped the newest routine note: $(cat "$out")"
@@ -431,7 +431,7 @@ test_routine_working_and_covered_done_stay_silent_on_the_empty_queue() {
   perl -e 'utime($ARGV[0], $ARGV[0], $ARGV[1]) or exit 1' "$old" "$state/task8.status" \
     || fail "could not age the covered done fixture"
   FM_STATE_OVERRIDE="$state" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task8 --verdict captain --summary 'shipped clean was handled' >/dev/null \
+    --task task8 --verdict wizard --summary 'shipped clean was handled' >/dev/null \
     || fail "could not record the newer branch outcome fixture"
 
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$out" || fail "drain failed with routine working and covered done lines"

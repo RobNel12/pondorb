@@ -3,7 +3,7 @@
 #
 # Bootstrap prints one block or line per actionable problem, optional verbose
 # BOOTSTRAP_INFO fact, or completed bootstrap no-action fact and is silent when
-# all is well. firstmate consumes the exact 'MISSING: <tool> (install: ...)',
+# all is well. pondorb consumes the exact 'MISSING: <tool> (install: ...)',
 # 'OUTDATED: <tool> (installed: ...; requires ...; upgrade: ...)',
 # 'PRESENTATION_UNAVAILABLE: lavish-axi ...', and 'BOOTSTRAP_INFO: ...' lines, so
 # those contracts are pinned verbatim. An absent tool reports MISSING while a
@@ -16,7 +16,7 @@
 # local backend config opts out of tasks-axi backlog mutations, which
 # no-mistakes version is on PATH, which gh-axi version is on PATH, and which
 # lavish-axi version is on PATH.
-# Dedicated fleet-sync cases pin the computed bootstrap timeout, explicit
+# Dedicated tower-sync cases pin the computed bootstrap timeout, explicit
 # override, blank-env defaulting, partial-output relay, and pre-launch timeout
 # scan.
 # Dedicated network-phase cases pin FM_BOOTSTRAP_NETWORK as a true partition of
@@ -166,18 +166,18 @@ SH
   chmod +x "$fakebin/jq"
 }
 
-make_fake_fleet_sync_root() {
+make_fake_tower_sync_root() {
   local dir=$1 fake_root
   fake_root="$dir/fake-root"
   mkdir -p "$fake_root/bin"
-  cat > "$fake_root/bin/fm-fleet-sync.sh" <<'SH'
+  cat > "$fake_root/bin/fm-tower-sync.sh" <<'SH'
 #!/usr/bin/env bash
-[ -z "${FM_FAKE_FLEET_SYNC_STARTED_MARKER:-}" ] || : > "$FM_FAKE_FLEET_SYNC_STARTED_MARKER"
+[ -z "${FM_FAKE_TOWER_SYNC_STARTED_MARKER:-}" ] || : > "$FM_FAKE_TOWER_SYNC_STARTED_MARKER"
 printf '%s\n' 'alpha: synced'
 printf '%s\n' 'beta: skipped: no origin remote'
 exec perl -e 'sleep 300'
 SH
-  chmod +x "$fake_root/bin/fm-fleet-sync.sh"
+  chmod +x "$fake_root/bin/fm-tower-sync.sh"
   printf '%s\n' "$fake_root"
 }
 
@@ -217,21 +217,21 @@ run_bootstrap_timeout_case() {
       local inc=${1:-1}
       SECONDS=$((SECONDS + inc))
       # Advance fake time quickly, but yield on every tick so the background
-      # fleet-sync process can deterministically write its partial output before
+      # tower-sync process can deterministically write its partial output before
       # the simulated timeout kills it, even on a busy full-suite runner.
       command sleep 0.01
     }
     # shellcheck disable=SC2317,SC2329 # Exported and invoked by the bootstrap subprocess.
     git() {
       local tries
-      if [ "${FM_FAKE_GIT_WAIT_FOR_FLEET_START:-}" = 1 ] && [ -n "${FM_FAKE_FLEET_SYNC_STARTED_MARKER:-}" ]; then
+      if [ "${FM_FAKE_GIT_WAIT_FOR_TOWER_START:-}" = 1 ] && [ -n "${FM_FAKE_TOWER_SYNC_STARTED_MARKER:-}" ]; then
         tries=0
-        while [ "$tries" -lt 5 ] && [ ! -e "$FM_FAKE_FLEET_SYNC_STARTED_MARKER" ]; do
+        while [ "$tries" -lt 5 ] && [ ! -e "$FM_FAKE_TOWER_SYNC_STARTED_MARKER" ]; do
           command sleep 0.01
           tries=$((tries + 1))
         done
       fi
-      if [ -n "${FM_FAKE_GIT_SYNC_STARTED_RECORD:-}" ] && [ -n "${FM_FAKE_FLEET_SYNC_STARTED_MARKER:-}" ] && [ -e "$FM_FAKE_FLEET_SYNC_STARTED_MARKER" ]; then
+      if [ -n "${FM_FAKE_GIT_SYNC_STARTED_RECORD:-}" ] && [ -n "${FM_FAKE_TOWER_SYNC_STARTED_MARKER:-}" ] && [ -e "$FM_FAKE_TOWER_SYNC_STARTED_MARKER" ]; then
         printf '%s\n' "$*" >> "$FM_FAKE_GIT_SYNC_STARTED_RECORD"
       fi
       command git "$@"
@@ -240,16 +240,16 @@ run_bootstrap_timeout_case() {
     export -f git
     if [ "$override" = __unset__ ]; then
       PATH="$fakebin:$BASE_PATH" FM_HOME="$home" FM_ROOT_OVERRIDE="$fake_root" \
-        FM_FAKE_FLEET_SYNC_STARTED_MARKER="$started_marker" \
+        FM_FAKE_TOWER_SYNC_STARTED_MARKER="$started_marker" \
         FM_FAKE_GIT_SYNC_STARTED_RECORD="$git_record" \
-        FM_FAKE_GIT_WAIT_FOR_FLEET_START="$wait_for_marker" \
+        FM_FAKE_GIT_WAIT_FOR_TOWER_START="$wait_for_marker" \
         FM_FAKE_TREEHOUSE_LEASE_HELP=1 "$ROOT/bin/fm-bootstrap.sh" 2>/dev/null
     else
       PATH="$fakebin:$BASE_PATH" FM_HOME="$home" FM_ROOT_OVERRIDE="$fake_root" \
-        FM_FLEET_SYNC_BOOTSTRAP_TIMEOUT="$override" \
-        FM_FAKE_FLEET_SYNC_STARTED_MARKER="$started_marker" \
+        FM_TOWER_SYNC_BOOTSTRAP_TIMEOUT="$override" \
+        FM_FAKE_TOWER_SYNC_STARTED_MARKER="$started_marker" \
         FM_FAKE_GIT_SYNC_STARTED_RECORD="$git_record" \
-        FM_FAKE_GIT_WAIT_FOR_FLEET_START="$wait_for_marker" \
+        FM_FAKE_GIT_WAIT_FOR_TOWER_START="$wait_for_marker" \
         FM_FAKE_TREEHOUSE_LEASE_HELP=1 "$ROOT/bin/fm-bootstrap.sh" 2>/dev/null
     fi
   )
@@ -257,8 +257,8 @@ run_bootstrap_timeout_case() {
 
 assert_timeout_report() {
   local out=$1 expected_timeout=$2 timing timeout elapsed
-  timing=$(printf '%s\n' "$out" | sed -n 's/^FLEET_SYNC: fleet: skipped: bootstrap refresh timed out (timeout=\([0-9][0-9]*\)s elapsed=\([0-9][0-9]*\)s)$/\1 \2/p')
-  [ -n "$timing" ] || fail "missing fleet-sync timeout report"
+  timing=$(printf '%s\n' "$out" | sed -n 's/^TOWER_SYNC: tower: skipped: bootstrap refresh timed out (timeout=\([0-9][0-9]*\)s elapsed=\([0-9][0-9]*\)s)$/\1 \2/p')
+  [ -n "$timing" ] || fail "missing tower-sync timeout report"
   timeout=${timing%% *}
   elapsed=${timing#* }
   [ "$timeout" -eq "$expected_timeout" ] || fail "expected timeout=${expected_timeout}s, got timeout=${timeout}s"
@@ -1083,92 +1083,92 @@ test_treehouse_lease_check_follows_resolved_backend() {
   pass "bootstrap: the treehouse lease check follows the resolved backend's worktree provider"
 }
 
-test_fleet_sync_timeout_scales_with_origin_backed_project_count() {
+test_tower_sync_timeout_scales_with_origin_backed_project_count() {
   local case_dir home fakebin fake_root out
-  case_dir="$TMP_ROOT/fleet-timeout-scaled"
+  case_dir="$TMP_ROOT/tower-timeout-scaled"
   home="$case_dir/home"
   mkdir -p "$home/config"
   printf '%s\n' manual > "$home/config/backlog-backend"
   add_origin_backed_projects "$home" 18
   add_no_origin_projects "$home" 3
   fakebin=$(make_fake_toolchain "$case_dir")
-  fake_root=$(make_fake_fleet_sync_root "$case_dir")
+  fake_root=$(make_fake_tower_sync_root "$case_dir")
 
   out=$(run_bootstrap_timeout_case "$home" "$fake_root" "$fakebin")
 
-  assert_contains "$out" $'FLEET_SYNC: alpha: synced\nFLEET_SYNC: beta: skipped: no origin remote' "bootstrap timeout should relay partial fleet-sync output first"
+  assert_contains "$out" $'TOWER_SYNC: alpha: synced\nTOWER_SYNC: beta: skipped: no origin remote' "bootstrap timeout should relay partial tower-sync output first"
   assert_timeout_report "$out" 59
-  pass "bootstrap computes a fleet-size-aware default timeout and preserves partial fleet-sync output"
+  pass "bootstrap computes a tower-size-aware default timeout and preserves partial tower-sync output"
 }
 
-test_fleet_sync_timeout_floor_preserves_small_fleets() {
+test_tower_sync_timeout_floor_preserves_small_towers() {
   local case_dir home fakebin fake_root out
-  case_dir="$TMP_ROOT/fleet-timeout-small"
+  case_dir="$TMP_ROOT/tower-timeout-small"
   home="$case_dir/home"
   mkdir -p "$home/config"
   printf '%s\n' manual > "$home/config/backlog-backend"
   add_origin_backed_projects "$home" 2
   fakebin=$(make_fake_toolchain "$case_dir")
-  fake_root=$(make_fake_fleet_sync_root "$case_dir")
+  fake_root=$(make_fake_tower_sync_root "$case_dir")
 
   out=$(run_bootstrap_timeout_case "$home" "$fake_root" "$fakebin")
 
   assert_timeout_report "$out" 20
-  pass "bootstrap keeps the quick 20s default for small fleets"
+  pass "bootstrap keeps the quick 20s default for small towers"
 }
 
-test_fleet_sync_timeout_explicit_override_wins() {
+test_tower_sync_timeout_explicit_override_wins() {
   local case_dir home fakebin fake_root out
-  case_dir="$TMP_ROOT/fleet-timeout-override"
+  case_dir="$TMP_ROOT/tower-timeout-override"
   home="$case_dir/home"
   mkdir -p "$home/config"
   printf '%s\n' manual > "$home/config/backlog-backend"
   add_origin_backed_projects "$home" 18
   fakebin=$(make_fake_toolchain "$case_dir")
-  fake_root=$(make_fake_fleet_sync_root "$case_dir")
+  fake_root=$(make_fake_tower_sync_root "$case_dir")
 
   out=$(run_bootstrap_timeout_case "$home" "$fake_root" "$fakebin" 7)
 
   assert_timeout_report "$out" 7
   assert_not_contains "$out" "timeout=59s" "explicit override should not be replaced by the computed timeout"
-  pass "bootstrap preserves FM_FLEET_SYNC_BOOTSTRAP_TIMEOUT as an explicit override"
+  pass "bootstrap preserves FM_TOWER_SYNC_BOOTSTRAP_TIMEOUT as an explicit override"
 }
 
-test_fleet_sync_timeout_empty_override_uses_default() {
+test_tower_sync_timeout_empty_override_uses_default() {
   local case_dir home fakebin fake_root out
-  case_dir="$TMP_ROOT/fleet-timeout-empty-override"
+  case_dir="$TMP_ROOT/tower-timeout-empty-override"
   home="$case_dir/home"
   mkdir -p "$home/config"
   printf '%s\n' manual > "$home/config/backlog-backend"
   add_origin_backed_projects "$home" 18
   fakebin=$(make_fake_toolchain "$case_dir")
-  fake_root=$(make_fake_fleet_sync_root "$case_dir")
+  fake_root=$(make_fake_tower_sync_root "$case_dir")
 
   out=$(run_bootstrap_timeout_case "$home" "$fake_root" "$fakebin" "")
 
   assert_timeout_report "$out" 59
-  assert_not_contains "$out" "timeout=20s" "blank timeout env should not force the legacy floor on a large fleet"
+  assert_not_contains "$out" "timeout=20s" "blank timeout env should not force the legacy floor on a large tower"
   pass "bootstrap treats a blank timeout override as unset"
 }
 
-test_fleet_sync_timeout_is_computed_before_launch() {
+test_tower_sync_timeout_is_computed_before_launch() {
   local case_dir home fakebin fake_root out started_marker git_record
-  case_dir="$TMP_ROOT/fleet-timeout-launch-order"
+  case_dir="$TMP_ROOT/tower-timeout-launch-order"
   home="$case_dir/home"
-  started_marker="$case_dir/fleet-started"
+  started_marker="$case_dir/tower-started"
   git_record="$case_dir/git-after-start"
   mkdir -p "$home/config"
   printf '%s\n' manual > "$home/config/backlog-backend"
   add_origin_backed_projects "$home" 3
   fakebin=$(make_fake_toolchain "$case_dir")
-  fake_root=$(make_fake_fleet_sync_root "$case_dir")
+  fake_root=$(make_fake_tower_sync_root "$case_dir")
 
   out=$(run_bootstrap_timeout_case "$home" "$fake_root" "$fakebin" __unset__ "$started_marker" "$git_record" 1)
 
-  [ ! -s "$git_record" ] || fail "fleet sync launched before timeout scan finished: $(tr '\n' ';' < "$git_record")"
-  assert_contains "$out" $'FLEET_SYNC: alpha: synced\nFLEET_SYNC: beta: skipped: no origin remote' "launch-order case should relay partial fleet-sync output before reporting its timeout"
+  [ ! -s "$git_record" ] || fail "tower sync launched before timeout scan finished: $(tr '\n' ';' < "$git_record")"
+  assert_contains "$out" $'TOWER_SYNC: alpha: synced\nTOWER_SYNC: beta: skipped: no origin remote' "launch-order case should relay partial tower-sync output before reporting its timeout"
   assert_timeout_report "$out" 20
-  pass "bootstrap computes the timeout before launching fleet sync"
+  pass "bootstrap computes the timeout before launching tower sync"
 }
 
 make_routine_bootstrap_fixture() {
@@ -1178,14 +1178,14 @@ make_routine_bootstrap_fixture() {
   sm="$case_dir/sm"
   fm_git_identity
   mkdir -p "$home/config" "$home/state"
-  printf '%s\n' codex > "$home/config/crew-harness"
+  printf '%s\n' codex > "$home/config/coven-harness"
   printf '%s\n' '{"rules":[{"when":"normal work","use":{"harness":"codex"}}],"default":{"harness":"claude","effort":"low"}}' \
-    > "$home/config/crew-dispatch.json"
+    > "$home/config/coven-dispatch.json"
   git init -q -b main "$root"
   {
-    printf '%s\n' '.fm-secondmate-home'
-    printf '%s\n' 'config/crew-harness'
-    printf '%s\n' 'config/crew-dispatch.json'
+    printf '%s\n' '.fm-apprentice-home'
+    printf '%s\n' 'config/coven-harness'
+    printf '%s\n' 'config/coven-dispatch.json'
     printf '%s\n' 'config/startup-memory-budget'
   } > "$root/.gitignore"
   printf '%s\n' 'instructions' > "$root/AGENTS.md"
@@ -1196,10 +1196,10 @@ make_routine_bootstrap_fixture() {
   git -C "$root" commit -qm initial
   c1=$(git -C "$root" rev-parse HEAD)
   git -C "$root" worktree add -q --detach "$sm" "$c1"
-  printf '%s\n' sm > "$sm/.fm-secondmate-home"
+  printf '%s\n' sm > "$sm/.fm-apprentice-home"
   {
-    printf 'window=firstmate:fm-sm\n'
-    printf 'kind=secondmate\n'
+    printf 'window=pondorb:fm-sm\n'
+    printf 'kind=apprentice\n'
     printf 'harness=codex\n'
     printf 'home=%s\n' "$sm"
   } > "$home/state/sm.meta"
@@ -1305,28 +1305,28 @@ test_network_sweeps_recheck_lock_ownership() {
   printf '222222\n' > "$case_dir/home/state/.lock"
   fakebin=$(make_fake_toolchain "$case_dir")
   fake_root="$case_dir/root"
-  marker="$case_dir/fleet-sync.started"
+  marker="$case_dir/tower-sync.started"
   mkdir -p "$fake_root/bin"
-  cat > "$fake_root/bin/fm-fleet-sync.sh" <<'SH'
+  cat > "$fake_root/bin/fm-tower-sync.sh" <<'SH'
 #!/usr/bin/env bash
-: > "${FM_FAKE_FLEET_SYNC_STARTED_MARKER:?}"
+: > "${FM_FAKE_TOWER_SYNC_STARTED_MARKER:?}"
 SH
-  chmod +x "$fake_root/bin/fm-fleet-sync.sh"
+  chmod +x "$fake_root/bin/fm-tower-sync.sh"
 
   out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$case_dir/home" FM_ROOT_OVERRIDE="$fake_root" \
     FM_FAKE_TREEHOUSE_LEASE_HELP=1 FM_BOOTSTRAP_NETWORK=only \
-    FM_BOOTSTRAP_NETWORK_LOCK_PID=111111 FM_FAKE_FLEET_SYNC_STARTED_MARKER="$marker" \
+    FM_BOOTSTRAP_NETWORK_LOCK_PID=111111 FM_FAKE_TOWER_SYNC_STARTED_MARKER="$marker" \
     "$ROOT/bin/fm-bootstrap.sh")
   assert_absent "$marker" "a stale worker refreshed project clones after lock handoff"
-  assert_contains "$out" "changed before dead-secondmate relaunch" \
+  assert_contains "$out" "changed before dead-apprentice relaunch" \
     "the stale worker did not report the refused liveness sweep"
-  assert_contains "$out" "changed before secondmate convergence" \
+  assert_contains "$out" "changed before apprentice convergence" \
     "the stale worker did not report the refused convergence sweep"
   assert_contains "$out" "changed before pending handoff delivery" \
     "the stale worker did not report the refused handoff sweep"
   assert_contains "$out" "changed before project clone refresh" \
     "the stale worker did not report the refused clone refresh"
-  pass "bootstrap: every deferred mutating sweep rechecks fleet-lock ownership"
+  pass "bootstrap: every deferred mutating sweep rechecks tower-lock ownership"
 }
 
 # The verdict costs three subprocesses, so a caller that already has it can hand
@@ -1356,12 +1356,12 @@ test_network_phases_record_per_step_elapsed_times() {
   printf '%s\n' manual > "$case_dir/home/config/backlog-backend"
   printf '%s\n' $$ > "$case_dir/home/state/.lock"
   fakebin=$(make_fake_toolchain "$case_dir")
-  # A real clone with a real origin, so fm-fleet-sync.sh genuinely iterates it.
+  # A real clone with a real origin, so fm-tower-sync.sh genuinely iterates it.
   fm_git_init_commit "$case_dir/home/projects/alpha"
   fm_git_add_origin "$case_dir/home/projects/alpha" "$case_dir/alpha-origin"
-  # A secondmate the liveness sweep must account for. Whatever verdict it reaches
+  # An apprentice the liveness sweep must account for. Whatever verdict it reaches
   # is owned elsewhere; what matters here is that the step is measured.
-  fm_write_secondmate_meta "$case_dir/home/state/mate-a.meta" "$case_dir/home"
+  fm_write_apprentice_meta "$case_dir/home/state/mate-a.meta" "$case_dir/home"
 
   log="$case_dir/timings.tsv"
   PATH="$fakebin:$BASE_PATH" FM_HOME="$case_dir/home" FM_ROOT_OVERRIDE="$ROOT" \
@@ -1371,12 +1371,12 @@ test_network_phases_record_per_step_elapsed_times() {
 
   assert_present "$log" "the network phase recorded no elapsed times at all"
   assert_timing_record "$log" phase gh-auth '' "the GitHub auth probe was not timed"
-  assert_timing_record "$log" phase secondmate-liveness '' "the dead-secondmate relaunch sweep was not timed"
-  assert_timing_record "$log" phase secondmate-sync '' "the secondmate convergence sweep was not timed"
+  assert_timing_record "$log" phase apprentice-liveness '' "the dead-apprentice relaunch sweep was not timed"
+  assert_timing_record "$log" phase apprentice-sync '' "the apprentice convergence sweep was not timed"
   assert_timing_record "$log" phase handoff-delivery '' "the pending handoff sweep was not timed"
-  assert_timing_record "$log" phase fleet-sync '' "the project clone refresh was not timed"
-  assert_timing_record "$log" secondmate liveness mate-a \
-    "the liveness sweep was not attributed to the individual secondmate it checked"
+  assert_timing_record "$log" phase tower-sync '' "the project clone refresh was not timed"
+  assert_timing_record "$log" apprentice liveness mate-a \
+    "the liveness sweep was not attributed to the individual apprentice it checked"
   assert_timing_record "$log" clone sync alpha \
     "the clone refresh was not attributed to the individual clone it refreshed"
 
@@ -1394,7 +1394,7 @@ test_network_phases_record_per_step_elapsed_times() {
     FM_BOOTSTRAP_NETWORK_LOCK_PID=$$ \
     "$ROOT/bin/fm-bootstrap.sh" >/dev/null 2>&1
   assert_absent "$log" "a run that never asked for timings recorded them anyway"
-  pass "bootstrap: each deferred network phase, secondmate, and clone records its own elapsed time"
+  pass "bootstrap: each deferred network phase, apprentice, and clone records its own elapsed time"
 }
 
 test_tasks_axi_verdict_handoff_is_consumed_once() {
@@ -1512,12 +1512,12 @@ SH
   pass "bootstrap: the tasks-axi compatibility verdict and reason travel exactly one process hop"
 }
 
-test_crew_dispatch_active_rules_are_verbose_bootstrap_info() {
+test_coven_dispatch_active_rules_are_verbose_bootstrap_info() {
   local case_dir fakebin out expect
   case_dir="$TMP_ROOT/dispatch-active"
   mkdir -p "$case_dir/home/config"
   printf '%s\n' manual > "$case_dir/home/config/backlog-backend"
-  printf '%s\n' '{"rules":[{"when":"fresh news","use":{"harness":"grok"},"why":"current context"},{"when":"big feature","use":[{"harness":"claude","model":"claude-sonnet-5","effort":"high"},{"harness":"codex","model":"gpt-5.5","effort":"high"}]},{"when":"legacy feature","use":[{"harness":"claude"},{"harness":"codex"}],"select":"quota-balanced"}],"default":[{"harness":"pi","model":"anthropic/claude-sonnet-5","effort":"high"},{"harness":"grok","model":"grok-4.5","effort":"high"}]}' > "$case_dir/home/config/crew-dispatch.json"
+  printf '%s\n' '{"rules":[{"when":"fresh news","use":{"harness":"grok"},"why":"current context"},{"when":"big feature","use":[{"harness":"claude","model":"claude-sonnet-5","effort":"high"},{"harness":"codex","model":"gpt-5.5","effort":"high"}]},{"when":"legacy feature","use":[{"harness":"claude"},{"harness":"codex"}],"select":"quota-balanced"}],"default":[{"harness":"pi","model":"anthropic/claude-sonnet-5","effort":"high"},{"harness":"grok","model":"grok-4.5","effort":"high"}]}' > "$case_dir/home/config/coven-dispatch.json"
   fakebin=$(make_fake_toolchain "$case_dir")
   add_real_jq "$fakebin"
 
@@ -1528,9 +1528,9 @@ test_crew_dispatch_active_rules_are_verbose_bootstrap_info() {
   out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$case_dir/home" FM_ROOT_OVERRIDE="$case_dir/home" \
     FM_BOOTSTRAP_VERBOSE_FACTS=1 FM_FAKE_TREEHOUSE_LEASE_HELP=1 "$ROOT/bin/fm-bootstrap.sh")
 
-  expect=$'BOOTSTRAP_INFO: crew dispatch active config/crew-dispatch.json\nBOOTSTRAP_INFO: crew dispatch rule: fresh news -> grok\nBOOTSTRAP_INFO: crew dispatch rule: big feature -> quota-balanced[claude/claude-sonnet-5/high, codex/gpt-5.5/high]\nBOOTSTRAP_INFO: crew dispatch rule: legacy feature -> quota-balanced[claude, codex]\nBOOTSTRAP_INFO: crew dispatch default: quota-balanced[pi/anthropic/claude-sonnet-5/high, grok/grok-4.5/high]'
+  expect=$'BOOTSTRAP_INFO: coven dispatch active config/coven-dispatch.json\nBOOTSTRAP_INFO: coven dispatch rule: fresh news -> grok\nBOOTSTRAP_INFO: coven dispatch rule: big feature -> quota-balanced[claude/claude-sonnet-5/high, codex/gpt-5.5/high]\nBOOTSTRAP_INFO: coven dispatch rule: legacy feature -> quota-balanced[claude, codex]\nBOOTSTRAP_INFO: coven dispatch default: quota-balanced[pi/anthropic/claude-sonnet-5/high, grok/grok-4.5/high]'
   [ "$out" = "$expect" ] || fail "active dispatch verbose info block mismatch"$'\n'"expected: $expect"$'\n'"actual:   $out"
-  pass "bootstrap surfaces active crew-dispatch rules only as verbose BOOTSTRAP_INFO"
+  pass "bootstrap surfaces active coven-dispatch rules only as verbose BOOTSTRAP_INFO"
 }
 
 # config/pr-health-monitor is the only thing that arms the PR health monitor.
@@ -1566,14 +1566,14 @@ test_preferred_provider_validation() {
   add_real_jq "$fakebin"
   for key in '' test-key; do
     for value in null false 42 '[]' '{}' '""' '"Codex"' '"codex\\n"' '" codex"'; do
-      printf '{"preferred_provider":%s}\n' "$value" > "$case_dir/home/config/crew-dispatch.json"
+      printf '{"preferred_provider":%s}\n' "$value" > "$case_dir/home/config/coven-dispatch.json"
       out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$case_dir/home" FM_ROOT_OVERRIDE="$case_dir/home" \
         TYPESAFE_API_KEY="$key" FM_FAKE_TREEHOUSE_LEASE_HELP=1 "$ROOT/bin/fm-bootstrap.sh")
-      assert_contains "$out" 'CREW_DISPATCH: invalid config/crew-dispatch.json - preferred_provider must be a lowercase provider ID (for example codex)' \
+      assert_contains "$out" 'COVEN_DISPATCH: invalid config/coven-dispatch.json - preferred_provider must be a lowercase provider ID (for example codex)' \
         "invalid preference $value is diagnosed with or without resolver opt-in"
     done
     for value in codex claude future-provider; do
-      printf '{"preferred_provider":"%s"}\n' "$value" > "$case_dir/home/config/crew-dispatch.json"
+      printf '{"preferred_provider":"%s"}\n' "$value" > "$case_dir/home/config/coven-dispatch.json"
       out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$case_dir/home" FM_ROOT_OVERRIDE="$case_dir/home" \
         TYPESAFE_API_KEY="$key" FM_FAKE_TREEHOUSE_LEASE_HELP=1 "$ROOT/bin/fm-bootstrap.sh")
       assert_equals '' "$out" 'valid preferred provider IDs remain silent'
@@ -1582,7 +1582,7 @@ test_preferred_provider_validation() {
   pass 'bootstrap validates preferred_provider with and without resolver opt-in'
 }
 
-test_crew_dispatch_validation() {
+test_coven_dispatch_validation() {
   local label body expect mode case_dir fakebin out child_env n cred declaration
   n=0
   while IFS='^' read -r label body mode expect; do
@@ -1591,7 +1591,7 @@ test_crew_dispatch_validation() {
     case_dir="$TMP_ROOT/dispatch-$n"
     mkdir -p "$case_dir/home/config"
     printf '%s\n' manual > "$case_dir/home/config/backlog-backend"
-    printf '%s\n' "$body" > "$case_dir/home/config/crew-dispatch.json"
+    printf '%s\n' "$body" > "$case_dir/home/config/coven-dispatch.json"
     fakebin=$(make_fake_toolchain "$case_dir")
     add_real_jq "$fakebin"
     out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$case_dir/home" FM_ROOT_OVERRIDE="$case_dir/home" \
@@ -1605,68 +1605,68 @@ test_crew_dispatch_validation() {
         printf '%s\n' "$out" | grep -Fx "$expect" >/dev/null || fail "$label: missing '$expect' (got: $out)" ;;
     esac
   done <<'ROWS'
-malformed dispatch config is flagged^{"rules":[^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - malformed JSON
-unverified dispatch harness is flagged^{"rules":[{"when":"anything","use":{"harness":"spaceship"}}],"default":{"harness":"codex"}}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - unverified harness: spaceship
+malformed dispatch config is flagged^{"rules":[^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - malformed JSON
+unverified dispatch harness is flagged^{"rules":[{"when":"anything","use":{"harness":"spaceship"}}],"default":{"harness":"codex"}}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - unverified harness: spaceship
 codex Luna max effort is accepted^{"rules":[{"when":"big feature","use":{"harness":"codex","model":"gpt-5.6-luna","effort":"max"}}]}^empty^
-codex unsupported model max effort is flagged^{"rules":[{"when":"big feature","use":{"harness":"codex","model":"gpt-5","effort":"max"}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - invalid effort: codex:max
-unsupported grok max effort is flagged^{"rules":[{"when":"deep current work","use":{"harness":"grok","model":"grok-4","effort":"max"}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - invalid effort: grok:max
-unsupported grok xhigh effort is flagged^{"rules":[{"when":"deep current work","use":{"harness":"grok","model":"grok-4","effort":"xhigh"}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - invalid effort: grok:xhigh
+codex unsupported model max effort is flagged^{"rules":[{"when":"big feature","use":{"harness":"codex","model":"gpt-5","effort":"max"}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - invalid effort: codex:max
+unsupported grok max effort is flagged^{"rules":[{"when":"deep current work","use":{"harness":"grok","model":"grok-4","effort":"max"}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - invalid effort: grok:max
+unsupported grok xhigh effort is flagged^{"rules":[{"when":"deep current work","use":{"harness":"grok","model":"grok-4","effort":"xhigh"}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - invalid effort: grok:xhigh
 native pi ultra is accepted^{"rules":[],"default":{"harness":"pi","model":"codex-native/gpt-6-astra","effort":"ultra","provider":"codex"}}^empty^
 native signed pi ultra is accepted^{"rules":[{"when":"native reasoning","use":{"harness":"pi-signed","model":"codex-native/gpt-6-astra","effort":"ultra","provider":"codex"}}]}^empty^
-ordinary pi ultra is refused^{"default":{"harness":"pi","model":"openai-codex/gpt-6-astra","effort":"ultra","provider":"codex"}}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - invalid effort: pi:ultra
-missing native model ultra is refused^{"default":{"harness":"pi","effort":"ultra","provider":"codex"}}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - invalid effort: pi:ultra
-empty native model ultra is refused^{"default":{"harness":"pi","model":"codex-native/","effort":"ultra","provider":"codex"}}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - invalid effort: pi:ultra
-codex harness ultra is refused^{"default":{"harness":"codex","model":"codex-native/gpt-6-astra","effort":"ultra"}}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - invalid effort: codex:ultra
+ordinary pi ultra is refused^{"default":{"harness":"pi","model":"openai-codex/gpt-6-astra","effort":"ultra","provider":"codex"}}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - invalid effort: pi:ultra
+missing native model ultra is refused^{"default":{"harness":"pi","effort":"ultra","provider":"codex"}}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - invalid effort: pi:ultra
+empty native model ultra is refused^{"default":{"harness":"pi","model":"codex-native/","effort":"ultra","provider":"codex"}}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - invalid effort: pi:ultra
+codex harness ultra is refused^{"default":{"harness":"codex","model":"codex-native/gpt-6-astra","effort":"ultra"}}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - invalid effort: codex:ultra
 pi max effort is accepted^{"rules":[{"when":"deep coding","use":{"harness":"pi","model":"openai-codex/gpt-5.6-sol","effort":"max","provider":"codex"}}]}^empty^
 pi-signed max effort is accepted^{"rules":[{"when":"signed coding","use":{"harness":"pi-signed","model":"openai-codex/gpt-5.6-sol","effort":"max","provider":"codex"}}]}^empty^
 muse shared efforts are accepted^{"rules":[{"when":"muse low","use":{"harness":"muse","effort":"low"}},{"when":"muse medium","use":{"harness":"muse","effort":"medium"}},{"when":"muse high","use":{"harness":"muse","effort":"high"}},{"when":"muse xhigh","use":{"harness":"muse","effort":"xhigh"}},{"when":"muse max","use":{"harness":"muse","effort":"max"}}]}^empty^
-unsupported muse ultra effort is flagged^{"rules":[{"when":"muse ultra","use":{"harness":"muse","effort":"ultra"}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - invalid effort: muse:ultra
+unsupported muse ultra effort is flagged^{"rules":[{"when":"muse ultra","use":{"harness":"muse","effort":"ultra"}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - invalid effort: muse:ultra
 agy model profile is accepted^{"rules":[{"when":"agy work","use":{"harness":"agy","model":"gemini-3.8-flash-high"}}]}^empty^
 gemini profile with explicit provider is accepted^{"rules":[{"when":"gemini work","use":{"harness":"gemini","model":"gemini-3.8-flash-high","provider":"google"}}]}^empty^
 agy low medium high efforts are accepted^{"rules":[{"when":"agy low","use":{"harness":"agy","effort":"low"}},{"when":"agy medium","use":{"harness":"agy","effort":"medium"}},{"when":"agy high","use":{"harness":"agy","effort":"high"}}]}^empty^
-unsupported agy xhigh effort is flagged^{"rules":[{"when":"agy xhigh","use":{"harness":"agy","effort":"xhigh"}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - invalid effort: agy:xhigh
-unsupported agy max effort is flagged^{"rules":[{"when":"agy max","use":{"harness":"agy","effort":"max"}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - invalid effort: agy:max
+unsupported agy xhigh effort is flagged^{"rules":[{"when":"agy xhigh","use":{"harness":"agy","effort":"xhigh"}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - invalid effort: agy:xhigh
+unsupported agy max effort is flagged^{"rules":[{"when":"agy max","use":{"harness":"agy","effort":"max"}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - invalid effort: agy:max
 kiro shared efforts are accepted^{"rules":[{"when":"kiro low","use":{"harness":"kiro","effort":"low"}},{"when":"kiro medium","use":{"harness":"kiro","effort":"medium"}},{"when":"kiro high","use":{"harness":"kiro","effort":"high"}},{"when":"kiro xhigh","use":{"harness":"kiro","effort":"xhigh"}},{"when":"kiro max","use":{"harness":"kiro","effort":"max"}}]}^empty^
-unsupported kiro ultra effort is flagged^{"rules":[{"when":"kiro ultra","use":{"harness":"kiro","effort":"ultra"}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - invalid effort: kiro:ultra
-unsupported opencode effort is flagged^{"rules":[{"when":"opencode work","use":{"harness":"opencode","model":"anthropic/claude-sonnet-4-5","effort":"high","provider":"claude"}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - invalid effort: opencode:high
+unsupported kiro ultra effort is flagged^{"rules":[{"when":"kiro ultra","use":{"harness":"kiro","effort":"ultra"}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - invalid effort: kiro:ultra
+unsupported opencode effort is flagged^{"rules":[{"when":"opencode work","use":{"harness":"opencode","model":"anthropic/claude-sonnet-4-5","effort":"high","provider":"claude"}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - invalid effort: opencode:high
 kimi model profile is accepted^{"rules":[{"when":"kimi work","use":{"harness":"kimi","model":"kimi-code/k3"}}]}^empty^
-unsupported kimi effort is flagged^{"rules":[{"when":"kimi work","use":{"harness":"kimi","model":"kimi-code/k3","effort":"high"}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - invalid effort: kimi:high
+unsupported kimi effort is flagged^{"rules":[{"when":"kimi work","use":{"harness":"kimi","model":"kimi-code/k3","effort":"high"}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - invalid effort: kimi:high
 cursor model profile is accepted^{"rules":[{"when":"cursor work","use":{"harness":"cursor","model":"cursor-grok-4.5-high"}}]}^empty^
-unsupported cursor effort is flagged^{"rules":[{"when":"cursor work","use":{"harness":"cursor","model":"cursor-grok-4.5-high","effort":"high"}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - invalid effort: cursor:high
+unsupported cursor effort is flagged^{"rules":[{"when":"cursor work","use":{"harness":"cursor","model":"cursor-grok-4.5-high","effort":"high"}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - invalid effort: cursor:high
 array use with quota-balanced is accepted^{"rules":[{"when":"big feature","use":[{"harness":"claude","model":"claude-sonnet-5","effort":"high"},{"harness":"codex","model":"gpt-5.5","effort":"high"}],"select":"quota-balanced"}]}^empty^
 top-level shared_quota true is accepted^{"shared_quota":true,"rules":[{"when":"big feature","use":{"harness":"claude"}}]}^empty^
 top-level shared_quota false is accepted^{"shared_quota":false,"rules":[{"when":"big feature","use":{"harness":"claude"}}]}^empty^
-non-boolean shared_quota is flagged^{"shared_quota":"yes","rules":[{"when":"big feature","use":{"harness":"claude"}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - shared_quota must be true or false when present
+non-boolean shared_quota is flagged^{"shared_quota":"yes","rules":[{"when":"big feature","use":{"harness":"claude"}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - shared_quota must be true or false when present
 array use without select is accepted^{"rules":[{"when":"big feature","use":[{"harness":"claude"},{"harness":"codex"}]}]}^empty^
 one-element array use is accepted^{"rules":[{"when":"focused feature","use":[{"harness":"claude"}]}]}^empty^
 default array is accepted^{"default":[{"harness":"pi","model":"anthropic/claude-sonnet-5"},{"harness":"grok"}]}^empty^
 provider-less multi-provider profile remains accepted without opt-in^{"rules":[{"when":"cross-provider work","use":{"harness":"opencode","model":"anthropic/claude-sonnet-4-5"}}],"default":{"harness":"pi","model":"anthropic/claude-sonnet-5"}}^empty^
 one-element default array is accepted^{"default":[{"harness":"codex"}]}^empty^
-empty array use is flagged^{"rules":[{"when":"big feature","use":[]}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - each rule needs at least one use profile
-array profile without harness is flagged^{"rules":[{"when":"big feature","use":[{"model":"gpt-5.5"}]}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - each use profile needs harness
-array profile with malformed model is flagged^{"rules":[{"when":"big feature","use":[{"harness":"codex","model":5}]}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - use profile model and effort must be non-empty strings, and provider must match ^[a-z0-9]+(-[a-z0-9]+)*\z when present
-resolve fields are accepted^{"rules":[{"when":"hard design","approval":"captain","floor":{"scope":"model:fable","min_percent":20,"provider":"claude"},"use":[{"harness":"pi","model":"openai-codex/gpt-5.6-sol","provider":"codex"},{"harness":"codex","model":"gpt-5.6-sol","floor":{"scope":"all_models","min_percent":50}}]}],"default":[{"harness":"pi","model":"kimi-code/k3","provider":"kimi","floor":{"scope":"all_models","min_percent":10}}]}^empty^
+empty array use is flagged^{"rules":[{"when":"big feature","use":[]}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - each rule needs at least one use profile
+array profile without harness is flagged^{"rules":[{"when":"big feature","use":[{"model":"gpt-5.5"}]}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - each use profile needs harness
+array profile with malformed model is flagged^{"rules":[{"when":"big feature","use":[{"harness":"codex","model":5}]}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - use profile model and effort must be non-empty strings, and provider must match ^[a-z0-9]+(-[a-z0-9]+)*\z when present
+resolve fields are accepted^{"rules":[{"when":"hard design","approval":"wizard","floor":{"scope":"model:fable","min_percent":20,"provider":"claude"},"use":[{"harness":"pi","model":"openai-codex/gpt-5.6-sol","provider":"codex"},{"harness":"codex","model":"gpt-5.6-sol","floor":{"scope":"all_models","min_percent":50}}]}],"default":[{"harness":"pi","model":"kimi-code/k3","provider":"kimi","floor":{"scope":"all_models","min_percent":10}}]}^empty^
 rule min_confidence is accepted^{"rules":[{"when":"hard design","min_confidence":0.9,"use":{"harness":"claude"}}]}^empty^
-rule min_confidence out of range is flagged^{"rules":[{"when":"hard design","min_confidence":1.2,"use":{"harness":"claude"}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - min_confidence must be a number from 0 through 1 when present
-non-captain approval is flagged^{"rules":[{"when":"hard design","approval":"firstmate","use":{"harness":"claude"}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - approval must be "captain" when present
-rule floor without provider is flagged^{"rules":[{"when":"hard design","floor":{"scope":"model:fable","min_percent":20},"use":{"harness":"claude"}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - rule floor needs scope, min_percent 0..100, and provider matching ^[a-z0-9]+(-[a-z0-9]+)*\z
-rule floor uppercase provider is flagged^{"rules":[{"when":"hard design","floor":{"scope":"model:fable","min_percent":20,"provider":"CLAUDE"},"use":{"harness":"claude"}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - rule floor needs scope, min_percent 0..100, and provider matching ^[a-z0-9]+(-[a-z0-9]+)*\z
-rule floor out of range is flagged^{"rules":[{"when":"hard design","floor":{"scope":"model:fable","min_percent":120,"provider":"claude"},"use":{"harness":"claude"}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - rule floor needs scope, min_percent 0..100, and provider matching ^[a-z0-9]+(-[a-z0-9]+)*\z
-empty profile provider is flagged^{"rules":[{"when":"images","use":[{"harness":"pi","model":"openai-codex/gpt-5.6-sol","provider":""}]}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - use profile model and effort must be non-empty strings, and provider must match ^[a-z0-9]+(-[a-z0-9]+)*\z when present
-whitespace profile provider is flagged^{"rules":[{"when":"images","use":[{"harness":"pi","model":"openai-codex/gpt-5.6-sol","provider":" claude"}]}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - use profile model and effort must be non-empty strings, and provider must match ^[a-z0-9]+(-[a-z0-9]+)*\z when present
-newline profile provider is flagged^{"rules":[{"when":"images","use":[{"harness":"pi","model":"openai-codex/gpt-5.6-sol","provider":"claude\n"}]}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - use profile model and effort must be non-empty strings, and provider must match ^[a-z0-9]+(-[a-z0-9]+)*\z when present
-profile floor without scope is flagged^{"rules":[{"when":"images","use":[{"harness":"codex","floor":{"min_percent":50}}]}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - use profile floor needs scope and min_percent 0..100
-profile floor provider override is flagged^{"rules":[{"when":"images","use":{"harness":"codex","floor":{"scope":"all_models","min_percent":50,"provider":"claude"}}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - use profile floor needs scope and min_percent 0..100
-profile quota_scope empty is flagged^{"rules":[{"when":"images","use":{"harness":"agy","quota_scope":""}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - use profile quota_scope must be a non-empty string when present
-default profile quota_scope non-string is flagged^{"default":{"harness":"agy","quota_scope":3}}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - default profile quota_scope must be a non-empty string when present
-unknown select is flagged^{"rules":[{"when":"big feature","use":[{"harness":"claude"},{"harness":"codex"}],"select":"mystery"}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - unknown select: mystery
-array profile codex max without Luna model is flagged^{"rules":[{"when":"big feature","use":[{"harness":"codex","effort":"max"}]}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - invalid effort: codex:max
-empty default array is flagged^{"default":[]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - default needs at least one profile
-non-object default array entry is flagged^{"default":["codex"]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - each default profile must be an object
-default array profile without harness is flagged^{"default":[{"model":"gpt-5.5"}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - each default profile needs harness
-default array malformed effort is flagged^{"default":[{"harness":"codex","effort":3}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - default profile model and effort must be non-empty strings, and provider must match ^[a-z0-9]+(-[a-z0-9]+)*\z when present
-default profile floor without min_percent is flagged^{"default":[{"harness":"codex","floor":{"scope":"all_models"}}]}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - default profile floor needs scope and min_percent 0..100
-default profile floor provider override is flagged^{"default":{"harness":"codex","floor":{"scope":"all_models","min_percent":50,"provider":"claude"}}}^exact^CREW_DISPATCH: invalid config/crew-dispatch.json - default profile floor needs scope and min_percent 0..100
+rule min_confidence out of range is flagged^{"rules":[{"when":"hard design","min_confidence":1.2,"use":{"harness":"claude"}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - min_confidence must be a number from 0 through 1 when present
+non-wizard approval is flagged^{"rules":[{"when":"hard design","approval":"pondorb","use":{"harness":"claude"}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - approval must be "wizard" when present
+rule floor without provider is flagged^{"rules":[{"when":"hard design","floor":{"scope":"model:fable","min_percent":20},"use":{"harness":"claude"}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - rule floor needs scope, min_percent 0..100, and provider matching ^[a-z0-9]+(-[a-z0-9]+)*\z
+rule floor uppercase provider is flagged^{"rules":[{"when":"hard design","floor":{"scope":"model:fable","min_percent":20,"provider":"CLAUDE"},"use":{"harness":"claude"}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - rule floor needs scope, min_percent 0..100, and provider matching ^[a-z0-9]+(-[a-z0-9]+)*\z
+rule floor out of range is flagged^{"rules":[{"when":"hard design","floor":{"scope":"model:fable","min_percent":120,"provider":"claude"},"use":{"harness":"claude"}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - rule floor needs scope, min_percent 0..100, and provider matching ^[a-z0-9]+(-[a-z0-9]+)*\z
+empty profile provider is flagged^{"rules":[{"when":"images","use":[{"harness":"pi","model":"openai-codex/gpt-5.6-sol","provider":""}]}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - use profile model and effort must be non-empty strings, and provider must match ^[a-z0-9]+(-[a-z0-9]+)*\z when present
+whitespace profile provider is flagged^{"rules":[{"when":"images","use":[{"harness":"pi","model":"openai-codex/gpt-5.6-sol","provider":" claude"}]}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - use profile model and effort must be non-empty strings, and provider must match ^[a-z0-9]+(-[a-z0-9]+)*\z when present
+newline profile provider is flagged^{"rules":[{"when":"images","use":[{"harness":"pi","model":"openai-codex/gpt-5.6-sol","provider":"claude\n"}]}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - use profile model and effort must be non-empty strings, and provider must match ^[a-z0-9]+(-[a-z0-9]+)*\z when present
+profile floor without scope is flagged^{"rules":[{"when":"images","use":[{"harness":"codex","floor":{"min_percent":50}}]}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - use profile floor needs scope and min_percent 0..100
+profile floor provider override is flagged^{"rules":[{"when":"images","use":{"harness":"codex","floor":{"scope":"all_models","min_percent":50,"provider":"claude"}}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - use profile floor needs scope and min_percent 0..100
+profile quota_scope empty is flagged^{"rules":[{"when":"images","use":{"harness":"agy","quota_scope":""}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - use profile quota_scope must be a non-empty string when present
+default profile quota_scope non-string is flagged^{"default":{"harness":"agy","quota_scope":3}}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - default profile quota_scope must be a non-empty string when present
+unknown select is flagged^{"rules":[{"when":"big feature","use":[{"harness":"claude"},{"harness":"codex"}],"select":"mystery"}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - unknown select: mystery
+array profile codex max without Luna model is flagged^{"rules":[{"when":"big feature","use":[{"harness":"codex","effort":"max"}]}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - invalid effort: codex:max
+empty default array is flagged^{"default":[]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - default needs at least one profile
+non-object default array entry is flagged^{"default":["codex"]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - each default profile must be an object
+default array profile without harness is flagged^{"default":[{"model":"gpt-5.5"}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - each default profile needs harness
+default array malformed effort is flagged^{"default":[{"harness":"codex","effort":3}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - default profile model and effort must be non-empty strings, and provider must match ^[a-z0-9]+(-[a-z0-9]+)*\z when present
+default profile floor without min_percent is flagged^{"default":[{"harness":"codex","floor":{"scope":"all_models"}}]}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - default profile floor needs scope and min_percent 0..100
+default profile floor provider override is flagged^{"default":{"harness":"codex","floor":{"scope":"all_models","min_percent":50,"provider":"claude"}}}^exact^COVEN_DISPATCH: invalid config/coven-dispatch.json - default profile floor needs scope and min_percent 0..100
 ROWS
 
   case_dir="$TMP_ROOT/dispatch-opt-in-gate"
@@ -1675,50 +1675,50 @@ ROWS
   fakebin=$(make_fake_toolchain "$case_dir")
   add_real_jq "$fakebin"
 
-  printf '%s\n' '{"rules":[{"when":"legacy malformed model","use":{"harness":"codex","model":5}}]}' > "$case_dir/home/config/crew-dispatch.json"
+  printf '%s\n' '{"rules":[{"when":"legacy malformed model","use":{"harness":"codex","model":5}}]}' > "$case_dir/home/config/coven-dispatch.json"
   out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$case_dir/home" FM_ROOT_OVERRIDE="$case_dir/home" \
     FM_FAKE_TREEHOUSE_LEASE_HELP=1 "$ROOT/bin/fm-bootstrap.sh")
-  [ "$out" = 'CREW_DISPATCH: invalid config/crew-dispatch.json - use profile model and effort must be non-empty strings when present' ] \
+  [ "$out" = 'COVEN_DISPATCH: invalid config/coven-dispatch.json - use profile model and effort must be non-empty strings when present' ] \
     || fail "no-key use-profile diagnostic changed from main, got: $out"
 
-  printf '%s\n' '{"default":{"harness":"codex","effort":3}}' > "$case_dir/home/config/crew-dispatch.json"
+  printf '%s\n' '{"default":{"harness":"codex","effort":3}}' > "$case_dir/home/config/coven-dispatch.json"
   out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$case_dir/home" FM_ROOT_OVERRIDE="$case_dir/home" \
     FM_FAKE_TREEHOUSE_LEASE_HELP=1 "$ROOT/bin/fm-bootstrap.sh")
-  [ "$out" = 'CREW_DISPATCH: invalid config/crew-dispatch.json - default profile model and effort must be non-empty strings when present' ] \
+  [ "$out" = 'COVEN_DISPATCH: invalid config/coven-dispatch.json - default profile model and effort must be non-empty strings when present' ] \
     || fail "no-key default-profile diagnostic changed from main, got: $out"
 
-  printf '%s\n' '{"rules":[{"when":"legacy metadata","approval":"firstmate","floor":{"scope":"all_models","min_percent":200,"provider":"CLAUDE"},"use":{"harness":"claude","provider":"Anthropic","floor":{"scope":"all_models"}}}]}' > "$case_dir/home/config/crew-dispatch.json"
+  printf '%s\n' '{"rules":[{"when":"legacy metadata","approval":"pondorb","floor":{"scope":"all_models","min_percent":200,"provider":"CLAUDE"},"use":{"harness":"claude","provider":"Anthropic","floor":{"scope":"all_models"}}}]}' > "$case_dir/home/config/coven-dispatch.json"
   out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$case_dir/home" FM_ROOT_OVERRIDE="$case_dir/home" \
     FM_FAKE_TREEHOUSE_LEASE_HELP=1 "$ROOT/bin/fm-bootstrap.sh")
   [ -z "$out" ] || fail "resolver-only fields must be ignored without the typed key, got: $out"
   printf '%s\n' 'TYPESAFE_API_KEY=test-key' > "$case_dir/home/.env"
   out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$case_dir/home" FM_ROOT_OVERRIDE="$case_dir/home" \
     FM_FAKE_TREEHOUSE_LEASE_HELP=1 "$ROOT/bin/fm-bootstrap.sh")
-  [ "$out" = 'CREW_DISPATCH: invalid config/crew-dispatch.json - use profile model and effort must be non-empty strings, and provider must match ^[a-z0-9]+(-[a-z0-9]+)*\z when present' ] \
+  [ "$out" = 'COVEN_DISPATCH: invalid config/coven-dispatch.json - use profile model and effort must be non-empty strings, and provider must match ^[a-z0-9]+(-[a-z0-9]+)*\z when present' ] \
     || fail "typed .env key must activate resolver-field validation, got: $out"
 
   rm -f "$case_dir/home/.env"
-  printf '%s\n' '{"default":{"harness":"devin","model":"swe-2-medium"}}' > "$case_dir/home/config/crew-dispatch.json"
+  printf '%s\n' '{"default":{"harness":"devin","model":"swe-2-medium"}}' > "$case_dir/home/config/coven-dispatch.json"
   out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$case_dir/home" FM_ROOT_OVERRIDE="$case_dir/home" \
     FM_FAKE_TREEHOUSE_LEASE_HELP=1 "$ROOT/bin/fm-bootstrap.sh")
   [ -z "$out" ] || fail "no-key bootstrap must accept the verified devin worker adapter, got: $out"
-  printf '%s\n' '{"default":{"harness":"cortex","model":"claude-sonnet-5-5"}}' > "$case_dir/home/config/crew-dispatch.json"
+  printf '%s\n' '{"default":{"harness":"cortex","model":"claude-sonnet-5-5"}}' > "$case_dir/home/config/coven-dispatch.json"
   out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$case_dir/home" FM_ROOT_OVERRIDE="$case_dir/home" \
     FM_FAKE_TREEHOUSE_LEASE_HELP=1 "$ROOT/bin/fm-bootstrap.sh")
   [ -z "$out" ] || fail "no-key bootstrap must accept the verified cortex worker adapter, got: $out"
-  printf '%s\n' '{"rules":[{"when":"small clear task","use":{"harness":"commandcode","model":"deepseek/deepseek-v4.1-flash","effort":"low"}}]}' > "$case_dir/home/config/crew-dispatch.json"
+  printf '%s\n' '{"rules":[{"when":"small clear task","use":{"harness":"commandcode","model":"deepseek/deepseek-v4.1-flash","effort":"low"}}]}' > "$case_dir/home/config/coven-dispatch.json"
   out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$case_dir/home" FM_ROOT_OVERRIDE="$case_dir/home" \
     FM_FAKE_TREEHOUSE_LEASE_HELP=1 "$ROOT/bin/fm-bootstrap.sh")
   [ -z "$out" ] || fail "no-key bootstrap must accept the verified commandcode worker adapter, got: $out"
-  printf '%s\n' '{"rules":[{"when":"gemini work","use":{"harness":"gemini","model":"gemini-3.8-flash-high","provider":"google"}}]}' > "$case_dir/home/config/crew-dispatch.json"
+  printf '%s\n' '{"rules":[{"when":"gemini work","use":{"harness":"gemini","model":"gemini-3.8-flash-high","provider":"google"}}]}' > "$case_dir/home/config/coven-dispatch.json"
   out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$case_dir/home" FM_ROOT_OVERRIDE="$case_dir/home" \
     FM_FAKE_TREEHOUSE_LEASE_HELP=1 "$ROOT/bin/fm-bootstrap.sh")
-  [ "$out" = 'CREW_DISPATCH: invalid config/crew-dispatch.json - unverified harness: gemini' ] \
+  [ "$out" = 'COVEN_DISPATCH: invalid config/coven-dispatch.json - unverified harness: gemini' ] \
     || fail "no-key bootstrap must preserve its former verified-harness baseline, got: $out"
   printf '%s\n' 'TYPESAFE_API_KEY=test-key' > "$case_dir/home/.env"
   out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$case_dir/home" FM_ROOT_OVERRIDE="$case_dir/home" \
     FM_FAKE_TREEHOUSE_LEASE_HELP=1 "$ROOT/bin/fm-bootstrap.sh")
-  [ -z "$out" ] || fail "typed resolution should add verified Gemini crewmate routing, got: $out"
+  [ -z "$out" ] || fail "typed resolution should add verified Gemini homunculus routing, got: $out"
 
   rm -f "$case_dir/home/.env"
   cat > "$fakebin/security" <<'SH'
@@ -1732,20 +1732,20 @@ SH
   printf '%s\n' '{"typesafe":{"source":"macos-keychain","service":"typesafe-api-key"}}' > "$cred"
   out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$case_dir/home" FM_ROOT_OVERRIDE="$case_dir/home" \
     FM_TEST_SECURITY_LOG="$case_dir/security.log" FM_FAKE_TREEHOUSE_LEASE_HELP=1 "$ROOT/bin/fm-bootstrap.sh")
-  [ -z "$out" ] || fail "a declared typesafe source should add verified Gemini crewmate routing, got: $out"
-  printf '%s\n' '{"rules":[{"when":"hard design","approval":"Captain","use":{"harness":"claude"}}]}' > "$case_dir/home/config/crew-dispatch.json"
+  [ -z "$out" ] || fail "a declared typesafe source should add verified Gemini homunculus routing, got: $out"
+  printf '%s\n' '{"rules":[{"when":"hard design","approval":"Wizard","use":{"harness":"claude"}}]}' > "$case_dir/home/config/coven-dispatch.json"
   out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$case_dir/home" FM_ROOT_OVERRIDE="$case_dir/home" \
     FM_TEST_SECURITY_LOG="$case_dir/security.log" FM_FAKE_TREEHOUSE_LEASE_HELP=1 "$ROOT/bin/fm-bootstrap.sh")
-  [ "$out" = 'CREW_DISPATCH: invalid config/crew-dispatch.json - approval must be "captain" when present' ] \
+  [ "$out" = 'COVEN_DISPATCH: invalid config/coven-dispatch.json - approval must be "wizard" when present' ] \
     || fail "a declared typesafe source must activate resolver-field validation, got: $out"
-  printf '%s\n' '{"rules":[{"when":"gemini work","use":{"harness":"gemini","model":"gemini-3.8-flash-high","provider":"google"}}]}' > "$case_dir/home/config/crew-dispatch.json"
+  printf '%s\n' '{"rules":[{"when":"gemini work","use":{"harness":"gemini","model":"gemini-3.8-flash-high","provider":"google"}}]}' > "$case_dir/home/config/coven-dispatch.json"
   for declaration in \
     '{"openrouter":{"source":"macos-keychain","service":"openrouter-api-key"}}' \
     '{"typesafe":{"source":"macos-keychain","service":"typesafe-api-key","key":"inline"}}'; do
     printf '%s\n' "$declaration" > "$cred"
     out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$case_dir/home" FM_ROOT_OVERRIDE="$case_dir/home" \
       FM_TEST_SECURITY_LOG="$case_dir/security.log" FM_FAKE_TREEHOUSE_LEASE_HELP=1 "$ROOT/bin/fm-bootstrap.sh")
-    [ "$out" = 'CREW_DISPATCH: invalid config/crew-dispatch.json - unverified harness: gemini' ] \
+    [ "$out" = 'COVEN_DISPATCH: invalid config/coven-dispatch.json - unverified harness: gemini' ] \
       || fail "a declaration that is not a valid typesafe source must keep the verified-harness baseline ($declaration), got: $out"
   done
   [ ! -s "$case_dir/security.log" ] || fail "bootstrap must never run the credential tool, got: $(cat "$case_dir/security.log")"
@@ -1840,7 +1840,7 @@ JSON
 {"worktrees":[{"path":"$fractional_repo","created_at":"2026-07-30T23:29:43.458891-06:00"}]}
 JSON
   cat > "$root/leased/treehouse-state.json" <<JSON
-{"worktrees":[{"path":"$leased_repo","created_at":"2020-01-01T00:00:00Z","leased":true,"lease_id":"lease-1","lease_holder":"secondmate-home","leased_at":"2026-10-01T00:00:00Z"}]}
+{"worktrees":[{"path":"$leased_repo","created_at":"2020-01-01T00:00:00Z","leased":true,"lease_id":"lease-1","lease_holder":"apprentice-home","leased_at":"2026-10-01T00:00:00Z"}]}
 JSON
   mkdir -p "$home/config"
   : > "$home/config/treehouse-pool-report"
@@ -1872,16 +1872,16 @@ JSON
   pass "bootstrap reports pool orphans, duplicate clones, old unowned slots, and test pools"
 }
 
-test_treehouse_pool_report_skips_secondmate_duplicate_clone() {
+test_treehouse_pool_report_skips_apprentice_duplicate_clone() {
   local case_dir home root fakebin clone_default clone_mate origin out
-  case_dir="$TMP_ROOT/pool-report-secondmate-dup"
+  case_dir="$TMP_ROOT/pool-report-apprentice-dup"
   home="$case_dir/home"
   root="$case_dir/pools"
   clone_default="$home/projects/default-clone"
   clone_mate="$case_dir/mate-clone"
   origin="$case_dir/origin.git"
   mkdir -p "$home/config" "$home/projects" \
-    "$root/default-pool" "$root/fm-secondmate/mate-id/.treehouse/mate-pool"
+    "$root/default-pool" "$root/fm-apprentice/mate-id/.treehouse/mate-pool"
   fakebin=$(make_fake_toolchain "$case_dir")
   git init -q "$clone_default"
   git -C "$clone_default" -c user.email=pool-test@example.invalid -c user.name=pool-test \
@@ -1893,7 +1893,7 @@ test_treehouse_pool_report_skips_secondmate_duplicate_clone() {
   cat > "$root/default-pool/treehouse-state.json" <<JSON
 {"worktrees":[{"path":"$clone_default","created_at":"2020-01-01T00:00:00Z"}]}
 JSON
-  cat > "$root/fm-secondmate/mate-id/.treehouse/mate-pool/treehouse-state.json" <<JSON
+  cat > "$root/fm-apprentice/mate-id/.treehouse/mate-pool/treehouse-state.json" <<JSON
 {"worktrees":[{"path":"$clone_mate","created_at":"2020-01-01T00:00:00Z"}]}
 JSON
   : > "$home/config/treehouse-pool-report"
@@ -1901,8 +1901,8 @@ JSON
     FM_HOME="$home" FM_ROOT_OVERRIDE="$ROOT" FM_BOOTSTRAP_DETECT_ONLY=1 FM_BOOTSTRAP_NETWORK=skip \
     FM_FAKE_TREEHOUSE_LEASE_HELP=1 "$ROOT/bin/fm-bootstrap.sh")
   assert_not_contains "$out" "duplicate-clone" \
-    "a secondmate pool sharing the default pool's origin was reported as a duplicate clone"
-  pass "bootstrap does not report a secondmate pool as a duplicate of the default pool"
+    "an apprentice pool sharing the default pool's origin was reported as a duplicate clone"
+  pass "bootstrap does not report an apprentice pool as a duplicate of the default pool"
 }
 
 test_treehouse_pool_report_needs_its_flag() {
@@ -1999,7 +1999,7 @@ test_record_hygiene_absent_flag_is_inert
 test_record_hygiene_watcher_absent_flag_is_inert
 test_bootstrap_reporting
 test_treehouse_pool_report_is_read_only_and_classifies_pools
-test_treehouse_pool_report_skips_secondmate_duplicate_clone
+test_treehouse_pool_report_skips_apprentice_duplicate_clone
 test_treehouse_pool_report_needs_its_flag
 test_absent_tool_cases_hide_a_real_install_in_the_base_path
 test_no_mistakes_min_version
@@ -2017,18 +2017,18 @@ test_cmux_bundled_cli_satisfies_dependency
 test_unknown_backend_reports_invalid_configuration
 test_json_backends_require_jq_not_tmux
 test_treehouse_lease_check_follows_resolved_backend
-test_fleet_sync_timeout_scales_with_origin_backed_project_count
-test_fleet_sync_timeout_floor_preserves_small_fleets
-test_fleet_sync_timeout_explicit_override_wins
-test_fleet_sync_timeout_empty_override_uses_default
-test_fleet_sync_timeout_is_computed_before_launch
+test_tower_sync_timeout_scales_with_origin_backed_project_count
+test_tower_sync_timeout_floor_preserves_small_towers
+test_tower_sync_timeout_explicit_override_wins
+test_tower_sync_timeout_empty_override_uses_default
+test_tower_sync_timeout_is_computed_before_launch
 test_routine_bootstrap_confirmations_are_silent
 test_routine_bootstrap_contract_runs_under_system_bash
 test_network_phase_partitions_the_run
 test_network_sweeps_recheck_lock_ownership
 test_network_phases_record_per_step_elapsed_times
 test_tasks_axi_verdict_handoff_is_consumed_once
-test_crew_dispatch_active_rules_are_verbose_bootstrap_info
+test_coven_dispatch_active_rules_are_verbose_bootstrap_info
 test_pr_health_monitor_arms_only_with_its_flag
 test_preferred_provider_validation
-test_crew_dispatch_validation
+test_coven_dispatch_validation

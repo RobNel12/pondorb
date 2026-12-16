@@ -14,7 +14,7 @@
 # Default container shape (D4, decided empirically - see
 # herdr-verification-p2.md "Task container shape", refined by
 # docs/herdr-backend.md "Default task container shape"): ONE herdr workspace PER
-# FIRSTMATE HOME (the primary, and each secondmate, gets its own), ONE herdr TAB
+# PONDORB HOME (the primary, and each apprentice, gets its own), ONE herdr TAB
 # per task inside its home's workspace. The default-on presentation projection
 # creates a disposable workspace for a clean fresh task instead unless the home
 # opts out. That
@@ -61,18 +61,18 @@
 # this adapter also gates them again before spawning.
 
 # FM_HOME fallback: every real caller (fm-spawn.sh, fm-peek.sh, fm-send.sh,
-# fm-teardown.sh, fm-watch.sh, fm-crew-state.sh) already sets FM_HOME as a
+# fm-teardown.sh, fm-watch.sh, fm-coven-state.sh) already sets FM_HOME as a
 # global before sourcing fm-backend.sh (which sources this file), so this
 # never overrides a real invocation. It exists only so this file's own unit
 # tests, which source it directly without that preamble, resolve to a sane
-# default (the firstmate repo root - never a secondmate home, so
-# fm_backend_herdr_workspace_label falls through to "firstmate" exactly like
+# default (the pondorb repo root - never an apprentice home, so
+# fm_backend_herdr_workspace_label falls through to "pondorb" exactly like
 # pre-P3 behavior when a test does not care about home-specific labeling).
 FM_BACKEND_HERDR_ROOT="$(d=${BASH_SOURCE[0]%/*}; [ "$d" != "${BASH_SOURCE[0]}" ] || d=.; cd "${d:-/}/../.." && pwd)"
 FM_ROOT="${FM_ROOT_OVERRIDE:-${FM_ROOT:-$FM_BACKEND_HERDR_ROOT}}"
 FM_HOME="${FM_HOME:-${FM_ROOT_OVERRIDE:-$FM_ROOT}}"
 
-# Shared composer-content classifier (empty|pending|unknown, and the fleet-wide
+# Shared composer-content classifier (empty|pending|unknown, and the tower-wide
 # dead-shell-vs-agent-composer rule). Owned by bin/fm-composer-lib.sh, reused by
 # every backend so the decision cannot drift.
 # shellcheck source=bin/fm-composer-lib.sh
@@ -108,7 +108,7 @@ FM_BACKEND_HERDR_MIN_EVENTS_PROTOCOL=16
 # verifying the exact method and parameter schema.
 FM_BACKEND_HERDR_MIN_WORKSPACE_MOVE_PROTOCOL=16
 # The version floor for DEFAULT-ON presentation projection. Projection turns
-# every crewmate teardown into a workspace-emptying removal, and the focus-safe
+# every homunculus teardown into a workspace-emptying removal, and the focus-safe
 # removal plan can only avoid Herdr's focus-stealing explicit close while the
 # doomed pane holds a provably lone idle childless shell; a persistent child of
 # that shell (gitstatusd, a zsh-async worker, direnv) makes the plan fall back
@@ -126,16 +126,16 @@ FM_BACKEND_HERDR_MIN_PRESENTATION_PROTOCOL=19
 FM_BACKEND_HERDR_MIN_PRESENTATION_VERSION=0.8.0
 # One-warning-per-release dedupe marker prefix, under the state dir. The
 # projection decision is remade on every spawn, so an undeduplicated
-# below-floor warning would repeat on every crewmate; the key is the detected
+# below-floor warning would repeat on every homunculus; the key is the detected
 # release, so an upgrade or a downgrade is announced again.
 FM_BACKEND_HERDR_PRESENTATION_FLOOR_MARKER_PREFIX=".herdr-presentation-floor-"
 # Per-pane escalation dedupe marker prefix, under the state dir
 # (bin/fm-transition-lib.sh owns the dedupe contract).
 FM_BACKEND_HERDR_ESCALATED_PREFIX=".herdr-escalated-"
-# .fm-secondmate-home is written by bin/fm-home-seed.sh (AGENTS.md section 6)
-# at a seeded secondmate home's root, containing exactly that secondmate's id.
-# The primary firstmate home never carries this marker.
-FM_BACKEND_HERDR_SECONDMATE_MARKER=".fm-secondmate-home"
+# .fm-apprentice-home is written by bin/fm-home-seed.sh (AGENTS.md section 6)
+# at a seeded apprentice home's root, containing exactly that apprentice's id.
+# The primary pondorb home never carries this marker.
+FM_BACKEND_HERDR_APPRENTICE_MARKER=".fm-apprentice-home"
 # The presentation projection is intentionally separate from the authoritative
 # task endpoint record.
 # A per-task journal lives under state/ as <id>.herdr-presentation.
@@ -155,7 +155,7 @@ FM_BACKEND_HERDR_PRESENTATION_CONFIG="herdr-presentation-spaces"
 # (a deliberate opt-in, honored even below the version floor), or "default"
 # (this home configured nothing, so the floor decides).
 # Values are read with the whole-file whitespace-stripped convention the other
-# scalar config items already use (config/backlog-backend, config/crew-harness),
+# scalar config items already use (config/backlog-backend, config/coven-harness),
 # plus case folding. An empty file is the historical presence-based opt-in form
 # and still means an explicit "on", so no home that deliberately enabled the
 # projection can lose it. An unrecognized value warns and falls back to the
@@ -341,21 +341,21 @@ fm_backend_herdr_presentation_enabled() {  # <config-dir> [<state-dir>]
   fm_backend_herdr_presentation_default_supported "$state_dir"
 }
 
-# fm_backend_herdr_workspace_label: the per-firstmate-HOME herdr workspace
+# fm_backend_herdr_workspace_label: the per-pondorb-HOME herdr workspace
 # label (docs/herdr-backend.md "Default task container shape"). The PRIMARY home (no
-# secondmate marker) resolves to the constant "firstmate", byte-identical to
-# every pre-existing task's recorded label - no forced migration. A SECONDMATE
-# home resolves to "2ndmate-<secondmate-id>", so its tasks land in their own
+# apprentice marker) resolves to the constant "pondorb", byte-identical to
+# every pre-existing task's recorded label - no forced migration. A APPRENTICE
+# home resolves to "2ndmate-<apprentice-id>", so its tasks land in their own
 # workspace, obviously distinguishable from the primary's (and from every
-# other secondmate's) in herdr's spaces sidebar. Read fresh from FM_HOME on
+# other apprentice's) in herdr's spaces sidebar. Read fresh from FM_HOME on
 # every call rather than cached at source time: FM_HOME is the home's own
 # durable identity, not env plumbing threaded through a call chain, so the
 # label is automatically stable across every respawn/recovery for the life of
-# that home. fm-spawn.sh briefly shadows FM_HOME to a secondmate's own home
-# when the PRIMARY spawns that secondmate (its own process's FM_HOME still
+# that home. fm-spawn.sh briefly shadows FM_HOME to an apprentice's own home
+# when the PRIMARY spawns that apprentice (its own process's FM_HOME still
 # names the primary at that point) - see fm-spawn.sh's herdr case arm.
 fm_backend_herdr_workspace_label() {
-  local marker="$FM_HOME/$FM_BACKEND_HERDR_SECONDMATE_MARKER" id
+  local marker="$FM_HOME/$FM_BACKEND_HERDR_APPRENTICE_MARKER" id
   if [ -f "$marker" ]; then
     id=$(tr -d '[:space:]' < "$marker" 2>/dev/null)
     if [ -n "$id" ]; then
@@ -363,7 +363,7 @@ fm_backend_herdr_workspace_label() {
       return 0
     fi
   fi
-  printf 'firstmate'
+  printf 'pondorb'
 }
 
 # fm_backend_herdr_cli: run `herdr <args...>` scoped to <session>, setting
@@ -420,7 +420,7 @@ fm_backend_herdr_cli() {  # <session> <herdr-subcommand-and-args...>
 # `herdr` on PATH, or the client already selected for that exact session. A
 # host can carry more than one herdr client (a self-updated copy in
 # ~/.local/bin next to a package-managed one), and the two PATH orders
-# Firstmate runs under (an interactive login shell, and the fixed remote-job
+# Pondorb runs under (an interactive login shell, and the fixed remote-job
 # PATH that puts ~/.local/bin first - bin/fm-remote-job-lib.sh) can then resolve
 # DIFFERENT binaries. A client older than the running server is answered with
 # error code protocol_mismatch on operational commands (verified: herdr 0.8.2,
@@ -546,7 +546,7 @@ fm_backend_herdr_version_check() {
 
 # fm_backend_herdr_session: resolve which named herdr session this normal
 # spawn/op uses. HERDR_SESSION mirrors tmux's $TMUX ambient-selection for
-# adapter workspace/tab/pane operations: an operator (or firstmate's own
+# adapter workspace/tab/pane operations: an operator (or pondorb's own
 # isolated test harness) sets it explicitly; absent means herdr's own
 # "default" session. Do not use HERDR_SESSION alone for destructive test
 # cleanup; tests/herdr-test-safety.sh documents and guards that path.
@@ -758,13 +758,13 @@ fm_backend_herdr_projection_journal_replace_endpoint() {  # <journal> <task-id> 
 
 # fm_backend_herdr_projection_concise_task_label: strip redundant owner
 # prefixes from a task id used only in the presentation workspace label.
-# Removes firstmate/, 2ndmate-<id>/, and a presentation-level fm- owner
+# Removes pondorb/, 2ndmate-<id>/, and a presentation-level fm- owner
 # prefix when present. The ordinary task tab remains fm-<id> and is not
 # built by this helper.
 fm_backend_herdr_projection_concise_task_label() {  # <task-id>
   local task=$1
   case "$task" in
-    firstmate/*) task=${task#firstmate/} ;;
+    pondorb/*) task=${task#pondorb/} ;;
     2ndmate-*/*) task=${task#*/} ;;
   esac
   case "$task" in
@@ -782,9 +782,9 @@ fm_backend_herdr_projection_workspace_label() {  # <task-id> <projection-id>
 }
 
 # fm_backend_herdr_presentation_session_lock_path: one account-private lock
-# path per live named Herdr session/socket, shared across every Firstmate home
+# path per live named Herdr session/socket, shared across every Pondorb home
 # of this OS account that uses that session.
-# The path is never under any one home's state/ and secondmates never write the
+# The path is never under any one home's state/ and apprentices never write the
 # primary home. Returns non-zero when the named session's socket cannot be
 # resolved unambiguously.
 # The namespace directory is suffixed with this account's uid, so another OS
@@ -800,7 +800,7 @@ fm_backend_herdr_presentation_lock_namespace() {
   case "$uid" in
     ''|*[!0-9]*) return 1 ;;
   esac
-  printf '/tmp/firstmate-herdr-presentation-%s' "$uid"
+  printf '/tmp/pondorb-herdr-presentation-%s' "$uid"
 }
 
 fm_backend_herdr_presentation_lock_namespace_mode() {
@@ -1012,7 +1012,7 @@ fm_backend_herdr_projection_target_tab_mutation_allowed() {  # <session> <tab-id
     return 0
   fi
   if [ "$foreground_rc" -eq 0 ]; then
-    echo "warning: herdr presentation cleanup target is the captain's active tab; refusing a close that cannot preserve focus" >&2
+    echo "warning: herdr presentation cleanup target is the wizard's active tab; refusing a close that cannot preserve focus" >&2
   else
     echo "warning: herdr presentation cleanup could not verify whether a foreground client is viewing the target tab; refusing a focus-unsafe mutation" >&2
   fi
@@ -1020,7 +1020,7 @@ fm_backend_herdr_projection_target_tab_mutation_allowed() {  # <session> <tab-id
 }
 
 # fm_backend_herdr_projection_close_pane_focus_preserving: close one exact
-# response-derived projection pane without leaving the captain focused
+# response-derived projection pane without leaving the wizard focused
 # anywhere else.
 # If the target belongs to the active tab AND a live foreground client is
 # attached, exact tab preservation is impossible, so cleanup refuses instead
@@ -1153,7 +1153,7 @@ fm_backend_herdr_projection_close_pane_focus_preserving() {  # <session> <pane-i
 #   focused workspace's right neighbor otherwise (upstream issue #1621, fixed
 #   by PR #1912, commit a979916).
 # Both fixes first shipped in Herdr 0.8.0 (protocol 19), verified 2026-08-05.
-# Firstmate therefore removes a doomed non-focused workspace by ending its
+# Pondorb therefore removes a doomed non-focused workspace by ending its
 # verified lone idle shell (the pane-death path), repositioning it behind the
 # focused workspace first when needed. Moving it to the end preserves every
 # other workspace's relative order, so no presentation ordering change
@@ -1486,7 +1486,7 @@ fm_backend_herdr_pane_idle_shell_sample() {  # <session> <pane-id>
 # returned by THIS projected create immediately after its owning parent's
 # contiguous child block and before the next parent.
 #
-# <parent-label> is the owning FM_HOME label (firstmate or 2ndmate-<id>).
+# <parent-label> is the owning FM_HOME label (pondorb or 2ndmate-<id>).
 # Optional <parent-workspace-id> is that parent's EXACT id, which the caller
 # already resolved from the launching agent's own herdr identity. When given it
 # anchors the owning parent by id, so two workspaces sharing the home label no
@@ -1494,7 +1494,7 @@ fm_backend_herdr_pane_idle_shell_sample() {  # <session> <pane-id>
 # label exactly as before. With a unique label the two select the same
 # workspace, so ordering behavior is unchanged in the ordinary case.
 # New-format └ ... · p:<token> children and, for compatibility only, already
-# adjacent old-format firstmate/... or 2ndmate-<id>/... projections may extend
+# adjacent old-format pondorb/... or 2ndmate-<id>/... projections may extend
 # the block read-only; they are never renamed or moved.
 #
 # Optional <group-order-key> is the opt-in project-group key that
@@ -1533,13 +1533,13 @@ fm_backend_herdr_projection_order_best_effort() {  # <session> <created-workspac
       end;
     def is_top_level_parent:
       (.label | type) == "string"
-      and ((.label == "firstmate") or (.label | test("^2ndmate-[^/]+$")));
+      and ((.label == "pondorb") or (.label | test("^2ndmate-[^/]+$")));
     def is_new_child:
       (.label | type) == "string"
       and (.label | test("^└ .+ · p:[A-Za-z0-9_-]{22}$"));
     def is_legacy_child:
       (.label | type) == "string"
-      and (.label | test("^(firstmate|2ndmate-[^/]+)/.+ · p:[A-Za-z0-9_-]{22}$"));
+      and (.label | test("^(pondorb|2ndmate-[^/]+)/.+ · p:[A-Za-z0-9_-]{22}$"));
     def is_legacy_child_for($owner):
       is_legacy_child and (.label | startswith($owner + "/"));
     def is_child_for($owner):
@@ -1695,18 +1695,18 @@ fm_backend_herdr_projection_order_best_effort() {  # <session> <created-workspac
 
 # External server ownership (issue #7320). A service manager such as a systemd
 # user unit can own a session's server, and then only it may start one: a
-# Firstmate-started server races the owner during a unit restart or a
+# Pondorb-started server races the owner during a unit restart or a
 # `server live-handoff`, while `status` briefly reports not running, and splits
 # panes across two servers. The owner declares itself with marker files in the
 # session directory, the directory holding the `.server.socket` that
 # `status --json` reports whether or not the server is running
 # (docs/verification/runtime-backends.md "Session directory"), shared by every
-# Firstmate home on that session:
-#   firstmate-server-owner      persistent; first line names the owner
-#   firstmate-server-replacing  present only while the owner replaces the server
+# Pondorb home on that session:
+#   pondorb-server-owner      persistent; first line names the owner
+#   pondorb-server-replacing  present only while the owner replaces the server
 # docs/herdr-backend.md "Externally managed servers" owns the operator contract.
-FM_BACKEND_HERDR_SERVER_OWNER_MARKER=firstmate-server-owner
-FM_BACKEND_HERDR_SERVER_REPLACING_MARKER=firstmate-server-replacing
+FM_BACKEND_HERDR_SERVER_OWNER_MARKER=pondorb-server-owner
+FM_BACKEND_HERDR_SERVER_REPLACING_MARKER=pondorb-server-replacing
 
 # fm_backend_herdr_server_owner_name: the owner named by <owner-marker>'s first
 # line, or a generic name when it names none.
@@ -1759,7 +1759,7 @@ fm_backend_herdr_session_leader() {  # <command...>
 # non-starting fm_backend_herdr_server_running_state read up to 60 times, 0.5s
 # apart, until the replacement marker is gone and the server reports running,
 # and fails naming the replacement or the owner otherwise. A replacement marker that
-# clears with no owner marker hands back to the Firstmate-owned start below.
+# clears with no owner marker hands back to the Pondorb-owned start below.
 fm_backend_herdr_server_ensure() {  # <session>
   local session=$1 status running socket out i dir owner_marker replacing_marker owner polls=60
   status=$(fm_backend_herdr_cli "$session" status --json 2>/dev/null)
@@ -1776,10 +1776,10 @@ fm_backend_herdr_server_ensure() {  # <session>
     while [ -e "$owner_marker" ] || [ -e "$replacing_marker" ]; do
       if [ "$i" -ge "$polls" ]; then
         if [ -e "$replacing_marker" ]; then
-          echo "error: herdr server for session '$session' is being replaced ($replacing_marker) and the replacement did not finish after $polls checks; Firstmate will not start or use a server while that marker exists" >&2
+          echo "error: herdr server for session '$session' is being replaced ($replacing_marker) and the replacement did not finish after $polls checks; Pondorb will not start or use a server while that marker exists" >&2
         else
           owner=$(fm_backend_herdr_server_owner_name "$owner_marker")
-          echo "error: herdr server for session '$session' is managed by $owner ($owner_marker) and did not report running after $polls checks; Firstmate will not start it - start or repair it through $owner" >&2
+          echo "error: herdr server for session '$session' is managed by $owner ($owner_marker) and did not report running after $polls checks; Pondorb will not start it - start or repair it through $owner" >&2
         fi
         return 1
       fi
@@ -1810,7 +1810,7 @@ fm_backend_herdr_server_ensure() {  # <session>
 #
 # Single owner of the home-label workspace query. Herdr enforces no workspace
 # label uniqueness at all (docs/herdr-backend.md "Label collisions"), so this
-# can legitimately return MORE THAN ONE id: a captain-owned workspace can
+# can legitimately return MORE THAN ONE id: a wizard-owned workspace can
 # collide by label, a cwd-basename-derived label can coincide, and concurrent
 # first spawns can mint two same-labeled home workspaces. Callers decide what a
 # duplicate means for them - fm_backend_herdr_workspace_ensure refuses to guess
@@ -1823,7 +1823,7 @@ fm_backend_herdr_workspace_find_all() {  # <session>
   # NOTE: the jq variable is $want, NOT $label - `label` is a jq reserved
   # keyword (label/break), so declaring a jq variable named "label" is a
   # compile error that `2>/dev/null` would silently swallow, making this find
-  # ALWAYS return empty and every spawn mint a fresh "firstmate" workspace
+  # ALWAYS return empty and every spawn mint a fresh "pondorb" workspace
   # (the workspace leak).
   printf '%s' "$list" | jq -r --arg want "$label" \
     '.result.workspaces[]? | select(.label == $want) | .workspace_id' 2>/dev/null
@@ -1845,12 +1845,12 @@ fm_backend_herdr_workspace_find() {  # <session>
 #
 # Herdr 0.7.5 injects HERDR_ENV=1, HERDR_PANE_ID, HERDR_SESSION,
 # HERDR_SOCKET_PATH, HERDR_TAB_ID, and HERDR_WORKSPACE_ID into every process it
-# manages a pane for (docs/verification/runtime-backends.md), and a firstmate
-# or secondmate agent's own tool calls inherit them. Older injection shapes are
+# manages a pane for (docs/verification/runtime-backends.md), and a pondorb
+# or apprentice agent's own tool calls inherit them. Older injection shapes are
 # unverified and cannot establish launcher ancestry without both pane and
 # socket identity. Workspace LABELS are mutable and herdr enforces no
-# uniqueness on them, so a label search cannot tell one `firstmate` workspace
-# from another, and herdr's globally focused workspace is whatever the captain
+# uniqueness on them, so a label search cannot tell one `pondorb` workspace
+# from another, and herdr's globally focused workspace is whatever the wizard
 # happens to be looking at, not the launcher's.
 #
 # The injected HERDR_TAB_ID/HERDR_WORKSPACE_ID are deliberately NOT read as the
@@ -1986,12 +1986,12 @@ fm_backend_herdr_launcher_identity() {  # <session>
 # tab, labeled "1" - run against whatever workspace fm_backend_herdr_workspace_find
 # had just resolved. Herdr enforces no label uniqueness (docs/herdr-backend.md
 # "Label collisions") and derives an unlabeled workspace's DISPLAYED label from
-# its pane cwd's basename, so a captain launching herdr directly inside a
-# directory named "firstmate" produces a workspace that looks byte-identical,
-# by label alone, to firstmate's own auto-created container - one tab, label
-# "1". workspace_find adopted that pre-existing (captain-owned, LIVE) workspace
+# its pane cwd's basename, so a wizard launching herdr directly inside a
+# directory named "pondorb" produces a workspace that looks byte-identical,
+# by label alone, to pondorb's own auto-created container - one tab, label
+# "1". workspace_find adopted that pre-existing (wizard-owned, LIVE) workspace
 # by the label match, the heuristic matched too, and the very next spawn
-# closed the captain's own live pane 27ms after creating its task tab. The
+# closed the wizard's own live pane 27ms after creating its task tab. The
 # fix is structural, not another heuristic: only a workspace THIS SAME
 # fm_backend_herdr_workspace_ensure call just created carries a non-empty
 # seeded_tab_id at all (see FM_BACKEND_HERDR_WS_SEEDED_TAB_ID below); an
@@ -2078,14 +2078,14 @@ fm_backend_herdr_workspace_prune_seeded_default_tab() {  # <session> <workspace_
 # depth and because it is a no-op in the already-safe case.
 #
 # <launcher-relationship> (3rd arg, default "launcher-home") says whether the
-# container being ensured belongs to the SAME firstmate home as the process
+# container being ensured belongs to the SAME pondorb home as the process
 # calling this:
-#   launcher-home - a crewmate or scout for the caller's own home. When the
+#   launcher-home - a homunculus or scout for the caller's own home. When the
 #                   caller is itself running in a herdr pane, the worker MUST
 #                   land in that exact workspace
 #                   (fm_backend_herdr_launcher_identity), never in whichever
 #                   same-labeled workspace happens to sort first.
-#   other-home    - a --secondmate launch, which stands up a DIFFERENT home's
+#   other-home    - a --apprentice launch, which stands up a DIFFERENT home's
 #                   own per-home workspace by design. The launcher's workspace
 #                   is deliberately not inherited here.
 # With no herdr ancestry at all there is no launcher workspace to inherit, so
@@ -2116,7 +2116,7 @@ fm_backend_herdr_workspace_ensure() {  # <session> <cwd> [<launcher-relationship
   matches=$(fm_backend_herdr_workspace_find_all "$session")
   count=$(printf '%s' "$matches" | grep -c '[^[:space:]]' || true)
   if [ "$count" -gt 1 ]; then
-    echo "error: ${count} herdr workspaces in session '$session' are labeled '$label' (${matches//$'\n'/ }) and this spawn has no herdr parent pane to identify which one is its own; rename or close the extras, or run firstmate inside the workspace its workers belong in" >&2
+    echo "error: ${count} herdr workspaces in session '$session' are labeled '$label' (${matches//$'\n'/ }) and this spawn has no herdr parent pane to identify which one is its own; rename or close the extras, or run pondorb inside the workspace its workers belong in" >&2
     return 3
   fi
   wsid=${matches%%$'\n'*}
@@ -2129,7 +2129,7 @@ fm_backend_herdr_workspace_ensure() {  # <session> <cwd> [<launcher-relationship
   wsid=$(printf '%s' "$out" | jq -r '.result.workspace.workspace_id // empty' 2>/dev/null)
   [ -n "$wsid" ] || return 1
   FM_BACKEND_HERDR_WS_ID=$wsid
-  # Herdr seeds a new workspace with one auto-created default tab firstmate
+  # Herdr seeds a new workspace with one auto-created default tab pondorb
   # never uses. It is NOT pruned here: at this instant it is the workspace's
   # ONLY tab, and closing a workspace's last tab deletes the workspace itself
   # (verified against the real herdr binary) - pruning here would destroy the
@@ -2229,7 +2229,7 @@ fm_backend_herdr_explicit_close_pane_confirmed() {  # <session> <pane_id>
 #   shell      - every foreground process is a recognized shell AND no
 #                descendant of the pane shell is a verified harness: positive
 #                proof the pane is shell-only. The descendant walk is what makes
-#                this safe for the crew shape, where a nested `treehouse get`
+#                this safe for the coven shape, where a nested `treehouse get`
 #                shell sits under the pane's top shell.
 #   other      - the foreground group holds something that is neither: a tool
 #                the agent is running in its own process group, a pager, a
@@ -2277,7 +2277,7 @@ fm_backend_herdr_pane_process_state_sample() {  # <session> <pane_id>
   # One jq pass validates the response and emits NUL-separated fields: `ok`,
   # the shell pid, then pid, name, argv0 and args for each foreground process.
   # The watcher classifies every busy pane on every poll, so a jq process per
-  # field per process made one fleet scan outrun the watcher heartbeat grace.
+  # field per process made one tower scan outrun the watcher heartbeat grace.
   # NUL keeps args with spaces, tabs or newlines intact. A field that is
   # missing or malformed reads as empty, and an invalid response emits nothing.
   {
@@ -2417,7 +2417,7 @@ fm_backend_herdr_pane_owns_session() {  # <session> <pane_id> <pid>
 #                 proves the pane is shell-only: the registered agent's process
 #                 has exited and Herdr kept its registration (issue #4115;
 #                 Herdr does not release a Pi registration on TUI shutdown when
-#                 a nested shell sits under the pane's top shell, the crew
+#                 a nested shell sits under the pane's top shell, the coven
 #                 shape). This is the explicit agent-free reason: the pane is
 #                 recoverable, and the record it carries is not evidence of a
 #                 running agent. No registered status outranks the process
@@ -2475,7 +2475,7 @@ fm_backend_herdr_pane_agent_state() {  # <session> <pane_id>
 # with its integration installed that authority is the lifecycle hooks, so
 # Herdr also skips screen detection for the pane (docs/herdr-backend.md
 # "Agent status authority and relaunch"). The registration survives its agent
-# process in the crew shape (a nested worktree shell under the pane's top
+# process in the coven shape (a nested worktree shell under the pane's top
 # shell), and Herdr then applies only reports carrying the session identity it
 # bound: an agent started fresh in that pane reports a new session and its
 # state reports are ignored, leaving the pane frozen at its pre-relaunch value
@@ -2638,9 +2638,9 @@ fm_backend_herdr_agent_alive() {  # <target>
 # panes) across a server restart, including a reboot, and a restored fm-<id>
 # task tab comes back a HUSK - a dead pane, or (today, and unconditionally
 # once a future `resume_agents_on_restore = false` config ships) a plain
-# agent-less shell sitting in the saved cwd, never the crewmate that used to
-# be there. Before this fix, every fleet respawn after such a restart needed
-# the operator to manually close each husk pane first before firstmate could
+# agent-less shell sitting in the saved cwd, never the homunculus that used to
+# be there. Before this fix, every tower respawn after such a restart needed
+# the operator to manually close each husk pane first before pondorb could
 # spawn into it again. fm_backend_herdr_tab_is_husk classifies the existing
 # tab's pane conservatively (dead or no-agent only; anything live or
 # ambiguous refuses exactly as before) and, when it is a confirmed husk,
@@ -2913,7 +2913,7 @@ fm_backend_herdr_projection_live_binding_matches() {  # <session> <token> <works
         and (.label | test("^└ .+ · p:[A-Za-z0-9_-]{22}$"));
       def is_legacy_child_for($owner):
         (.label | type) == "string"
-        and (.label | test("^(firstmate|2ndmate-[^/]+)/.+ · p:[A-Za-z0-9_-]{22}$"))
+        and (.label | test("^(pondorb|2ndmate-[^/]+)/.+ · p:[A-Za-z0-9_-]{22}$"))
         and (.label | startswith($owner + "/"));
       (.result.workspaces // null) as $spaces
       | select(($spaces | type) == "array")
@@ -3280,8 +3280,8 @@ fm_backend_herdr_send_literal() {  # <target> <text>
   return "$rc"
 }
 
-# fm_backend_herdr_normalize_key: map firstmate's key vocabulary (Enter,
-# Escape, C-c, as used by fm-send.sh --key and stuck-crewmate-recovery) onto
+# fm_backend_herdr_normalize_key: map pondorb's key vocabulary (Enter,
+# Escape, C-c, as used by fm-send.sh --key and stuck-homunculus-recovery) onto
 # herdr's `pane send-keys` names. Verified empirically: enter, escape/esc, and
 # both ctrl+c/C-c all work (case-insensitive on herdr's side, but normalize
 # explicitly rather than relying on that).
@@ -3602,7 +3602,7 @@ fm_backend_herdr_composer_content() {  # <target>
 # composer that was empty before the send, shows <text>.
 # Literal equality ignores whitespace, the same comparison zellij uses, so a
 # wrapped payload still matches. It also ignores U+2063, the invisible mark
-# that starts operational inputs and separates the from-firstmate label:
+# that starts operational inputs and separates the from-pondorb label:
 # Claude's composer read-back on Herdr never shows it (verified live), and it
 # carries no instruction text of its own. A composer that holds only
 # `[Pasted text #N]` or `[Pasted text #N +M lines]` placeholders (the
@@ -4020,14 +4020,14 @@ EOF
 }
 
 # fm_backend_herdr_list_live: recovery/orphan discovery. Lists every tab whose
-# label looks like a firstmate task window (fm-<id>) in <session>'s, THIS
+# label looks like a pondorb task window (fm-<id>) in <session>'s, THIS
 # HOME'S OWN workspace (fm_backend_herdr_workspace_label - never another
 # home's), by LABEL - never by trusting a stored pane id, since ids are not
 # guaranteed stable across every server lifecycle (see herdr-verification-p2.md
-# "ID stability"). A caller running as a given home (e.g. a secondmate
+# "ID stability"). A caller running as a given home (e.g. an apprentice
 # recovering its own in-flight work) naturally scopes to that home's own
 # workspace because FM_HOME already names it - no glue needed, unlike the
-# primary-spawns-a-secondmate path in fm-spawn.sh. Read-only: a session/
+# primary-spawns-a-apprentice path in fm-spawn.sh. Read-only: a session/
 # workspace that does not exist yet simply lists nothing. One
 # "<session>:<pane_id>\t<label>" line per live task tab.
 fm_backend_herdr_list_live() {  # <session>
@@ -4050,7 +4050,7 @@ fm_backend_herdr_list_live() {  # <session>
 # fm_backend_herdr_wait_transition is the watcher's bounded wait primitive for
 # herdr homes: instead of a blind sleep, it blocks on herdr's native event
 # stream and returns the instant a subscribed pane transitions to `blocked`, so
-# a crew waiting on the human wakes its supervisor sub-second instead of after
+# a coven waiting on the human wakes its supervisor sub-second instead of after
 # the ~240s stale-pane wedge timer. Everything not `blocked` is streamed too
 # (the policy, not the subscription, makes `blocked` the sole immediate action)
 # so `working` edges clear the per-pane dedupe marker. Polling stays the

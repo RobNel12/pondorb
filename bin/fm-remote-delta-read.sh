@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Blocking, non-destructive delta read for a remote secondmate append-only log.
+# Blocking, non-destructive delta read for a remote apprentice append-only log.
 #
 # Usage:
 #   fm-remote-delta-read.sh <relative-log> <offset> <prefix-sha256> [wait-seconds]

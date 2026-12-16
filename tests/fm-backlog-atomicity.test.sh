@@ -18,7 +18,7 @@
 #               scripts and any drift a home was already carrying.
 #
 # The invariant is single-host: a home's backlog and its records live together,
-# so a persistent secondmate keeps its own books through its own copies of these
+# so a persistent apprentice keeps its own books through its own copies of these
 # scripts. A parent's view of a mate lagging is a freshness question and is
 # deliberately not asserted here.
 set -u
@@ -67,7 +67,7 @@ make_home() {  # <name> [task-id...]
   fakebin=$(fm_fakebin "$case_dir")
   mkdir -p "$home/state" "$home/config" "$home/data" "$home/projects"
   touch "$home/state/.last-watcher-beat"
-  printf '%s\n' claude > "$home/config/crew-harness"
+  printf '%s\n' claude > "$home/config/coven-harness"
   printf '%s\n' '# Backlog' '' '## In flight' '' '## Queued' '' '## Done' \
     > "$home/data/backlog.md"
   # Pin the adapter per case: without it fm_tasks_axi_backend would fall through
@@ -83,10 +83,10 @@ EOF
     mkdir -p "$home/data/$id"
     cat > "$home/data/$id/brief.md" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise backlog dispatch for $id.
 
-## Firstmate spec
+## Pondorb spec
 Verify the atomic backlog transition.
 
 # Definition of done
@@ -99,7 +99,7 @@ EOF
 window_file="$(dirname "$0")/.spawn-window"
 case "$*" in *"#{pane_current_path}"*) printf '%s\n' "${FM_FAKE_PANE_PATH:-}"; exit 0 ;; esac
 case "${1:-}" in
-  display-message) printf 'firstmate\n'; exit 0 ;;
+  display-message) printf 'pondorb\n'; exit 0 ;;
   list-windows) [ ! -s "$window_file" ] || cat "$window_file"; exit 0 ;;
   new-window)
     name=
@@ -473,7 +473,7 @@ break_launch_delivery() {  # <case-dir>
 #!/usr/bin/env bash
 case "$*" in *"#{pane_current_path}"*) printf '%s\n' "${FM_FAKE_PANE_PATH:-}"; exit 0 ;; esac
 case "${1:-}" in
-  display-message) printf 'firstmate\n'; exit 0 ;;
+  display-message) printf 'pondorb\n'; exit 0 ;;
   send-keys) exit 1 ;;
 esac
 exit 0
@@ -525,7 +525,7 @@ case "\$*" in
   *"#{cursor_y}"*) printf '1\\n'; exit 0 ;;
 esac
 case "\${1:-}" in
-  display-message) printf 'firstmate\\n'; exit 0 ;;
+  display-message) printf 'pondorb\\n'; exit 0 ;;
   capture-pane)
     if [ ! -f "$case_dir/kimi-interrupted" ]; then
       : > "$case_dir/kimi-interrupted"
@@ -608,7 +608,7 @@ write_task_meta() {  # <case-dir> <id> <kind> <mode> [extra-line...]
   local case_dir=$1 id=$2 kind=$3 mode=$4
   shift 4
   fm_write_meta "$(home_of "$case_dir")/state/$id.meta" \
-    "window=firstmate:fm-$id" \
+    "window=pondorb:fm-$id" \
     "endpoint_task_id=$id" \
     "worktree=$case_dir/absent-worktree" \
     "project=$case_dir/absent-project" \
@@ -759,7 +759,7 @@ test_backlog_callers_refuse_unreadable_backend_config() (
   pass "backlog readers and mutations refuse unresolved backends without touching either backlog"
 )
 
-test_captain_hold_preserves_relocated_backlog_on_backend_error() {
+test_wizard_hold_preserves_relocated_backlog_on_backend_error() {
   local case_dir home data config_state id out rc show
   id='backend-hold-row'
   for config_state in dangling absent readable; do
@@ -781,24 +781,24 @@ test_captain_hold_preserves_relocated_backlog_on_backend_error() {
     esac
     rc=0
     out=$(env -u TASKS_AXI_BACKEND HOME="$case_dir/user-home" FM_HOME="$home" \
-      FM_DATA_OVERRIDE="$data" "$ROOT/bin/fm-captain-hold.sh" hold "$id" \
-      --title "Hold regression" --reason "Captain must choose" 2>&1) || rc=$?
+      FM_DATA_OVERRIDE="$data" "$ROOT/bin/fm-wizard-hold.sh" hold "$id" \
+      --title "Hold regression" --reason "Wizard must choose" 2>&1) || rc=$?
     if [ "$config_state" = dangling ]; then
-      [ "$rc" -ne 0 ] || fail "captain hold accepted an unresolved backend and changed the wrong backlog"
+      [ "$rc" -ne 0 ] || fail "wizard hold accepted an unresolved backend and changed the wrong backlog"
       assert_contains "$out" "tasks-axi backend configuration cannot be read at $home/.tasks.toml" \
-        "captain hold did not report its configuration error"
+        "wizard hold did not report its configuration error"
       cmp -s "$case_dir/configured-before" "$data/backlog.md" \
-        || fail "refused captain hold changed the configured backlog"
+        || fail "refused wizard hold changed the configured backlog"
     else
-      [ "$rc" -eq 0 ] || fail "captain hold rejected $config_state configuration: $out"
+      [ "$rc" -eq 0 ] || fail "wizard hold rejected $config_state configuration: $out"
       show=$(TASKS_AXI_BACKEND=markdown tasks-axi show "$id" --file "$data/backlog.md") \
         || fail "the configured hold row disappeared"
-      assert_contains "$show" "held: yes" "captain hold did not update the configured backlog"
+      assert_contains "$show" "held: yes" "wizard hold did not update the configured backlog"
     fi
     cmp -s "$case_dir/default-before" "$home/data/backlog.md" \
-      || fail "captain hold changed the default backlog with $config_state configuration"
+      || fail "wizard hold changed the default backlog with $config_state configuration"
   done
-  pass "captain hold refuses backend errors and preserves relocated addressing for valid configuration"
+  pass "wizard hold refuses backend errors and preserves relocated addressing for valid configuration"
 }
 
 test_dispatch_moves_the_item_in_flight_in_the_same_run() {
@@ -942,7 +942,7 @@ case "\$*" in
   *treehouse\\ get*) : > "$case_dir/local-copy-requested" ;;
   *"#{pane_current_path}"*) printf '%s\n' "\${FM_FAKE_PANE_PATH:-}"; exit 0 ;;
 esac
-case "\${1:-}" in display-message) printf 'firstmate\n'; exit 0 ;; esac
+case "\${1:-}" in display-message) printf 'pondorb\n'; exit 0 ;; esac
 exit 0
 SH
   chmod +x "$case_dir/fakebin/tmux"
@@ -977,7 +977,7 @@ case "\$*" in
   *treehouse\\ get*) : > "$case_dir/local-copy-requested" ;;
   *"#{pane_current_path}"*) printf '%s\n' "\${FM_FAKE_PANE_PATH:-}"; exit 0 ;;
 esac
-case "\${1:-}" in display-message) printf 'firstmate\n'; exit 0 ;; esac
+case "\${1:-}" in display-message) printf 'pondorb\n'; exit 0 ;; esac
 exit 0
 SH
   chmod +x "$case_dir/fakebin/tmux"
@@ -1012,7 +1012,7 @@ case "\$*" in
   *treehouse\\ get*) : > "$case_dir/local-copy-requested" ;;
   *"#{pane_current_path}"*) printf '%s\n' "\${FM_FAKE_PANE_PATH:-}"; exit 0 ;;
 esac
-case "\${1:-}" in display-message) printf 'firstmate\n'; exit 0 ;; esac
+case "\${1:-}" in display-message) printf 'pondorb\n'; exit 0 ;; esac
 exit 0
 SH
   chmod +x "$case_dir/fakebin/tmux"
@@ -1047,7 +1047,7 @@ case "\$*" in
   *treehouse\\ get*) : > "$case_dir/local-copy-requested" ;;
   *"#{pane_current_path}"*) printf '%s\n' "\${FM_FAKE_PANE_PATH:-}"; exit 0 ;;
 esac
-case "\${1:-}" in display-message) printf 'firstmate\n'; exit 0 ;; esac
+case "\${1:-}" in display-message) printf 'pondorb\n'; exit 0 ;; esac
 exit 0
 SH
   chmod +x "$case_dir/fakebin/tmux"
@@ -1391,14 +1391,14 @@ case "$1" in
     while [ "$#" -gt 1 ]; do
       case "$1 $2" in
         '--cwd '*) cwd=$2; shift ;;
-        '--label firstmate.task='*) task=${2#*=}; shift ;;
-        '--label firstmate.home='*) home=${2#*=}; shift ;;
+        '--label pondorb.task='*) task=${2#*=}; shift ;;
+        '--label pondorb.home='*) home=${2#*=}; shift ;;
       esac
       shift
     done
     jq -n --arg cwd "$cwd" --arg task "$task" --arg home "$home" '
       {address:"t1", state:"live", cwd:$cwd,
-       labels:{"firstmate.task":$task, "firstmate.home":$home}}' > "$dir/terminal.json"
+       labels:{"pondorb.task":$task, "pondorb.home":$home}}' > "$dir/terminal.json"
     echo '{"address":"t1"}'
     ;;
   get) [ -f "$dir/terminal.json" ] || exit 3; cat "$dir/terminal.json" ;;
@@ -1708,13 +1708,13 @@ test_completion_closes_a_scout_with_its_report() {
   start_item "$case_dir" "$id"
   write_task_meta "$case_dir" "$id" scout '' "spawn_gen=spawn-close-scout"
   # A scout's deliverable is its report, and teardown also enforces the shared
-  # captain-call completion gate; satisfy both the way a real scout does.
+  # wizard-call completion gate; satisfy both the way a real scout does.
   mkdir -p "$(home_of "$case_dir")/data/$id"
   printf 'findings\n' > "$(home_of "$case_dir")/data/$id/report.md"
   FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$(home_of "$case_dir")" \
     PATH="$case_dir/fakebin:$PATH" \
-    "$ROOT/bin/fm-captain-hold.sh" complete "$id" --none >/dev/null \
-    || fail "could not record the scout's completed captain-call inventory"
+    "$ROOT/bin/fm-wizard-hold.sh" complete "$id" --none >/dev/null \
+    || fail "could not record the scout's completed wizard-call inventory"
 
   out=$(run_teardown "$case_dir" "$id") || fail "teardown failed: $out"
   [ "$(row_state "$case_dir" "$id")" = "done" ] \
@@ -1809,8 +1809,8 @@ test_completion_records_a_relative_report_for_relocated_data() {
   printf 'findings\n' > "$relocated/$id/report.md"
   FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$(home_of "$case_dir")" \
     FM_DATA_OVERRIDE="$relocated////" PATH="$case_dir/fakebin:$PATH" \
-    "$ROOT/bin/fm-captain-hold.sh" complete "$id" --none >/dev/null \
-    || fail "could not record the relocated scout's captain-call inventory"
+    "$ROOT/bin/fm-wizard-hold.sh" complete "$id" --none >/dev/null \
+    || fail "could not record the relocated scout's wizard-call inventory"
 
   out=$(FM_DATA_OVERRIDE="$relocated////" run_teardown "$case_dir" "$id") \
     || fail "relocated scout teardown failed: $out"
@@ -1825,9 +1825,9 @@ test_space_containing_scout_report_marker_replays() {
   local case_dir id data backlog marker out rc=0
   id=atomic-space-report-replay-b7
   case_dir=$(make_home space-report-replay)
-  data="$case_dir/crew space/data"
-  mkdir -p "$case_dir/crew space"
-  pin_markdown_backend "$case_dir/crew space"
+  data="$case_dir/coven space/data"
+  mkdir -p "$case_dir/coven space"
+  pin_markdown_backend "$case_dir/coven space"
   mv "$(home_of "$case_dir")/data" "$data"
   backlog="$data/backlog.md"
   tasks-axi add "$id" "item for $id" --kind scout --file "$backlog" >/dev/null
@@ -1837,8 +1837,8 @@ test_space_containing_scout_report_marker_replays() {
   printf 'findings\n' > "$data/$id/report.md"
   FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$(home_of "$case_dir")" \
     FM_DATA_OVERRIDE="$data" PATH="$case_dir/fakebin:$PATH" \
-    "$ROOT/bin/fm-captain-hold.sh" complete "$id" --none >/dev/null \
-    || fail "could not record the space-path scout's captain-call inventory"
+    "$ROOT/bin/fm-wizard-hold.sh" complete "$id" --none >/dev/null \
+    || fail "could not record the space-path scout's wizard-call inventory"
   break_verb "$case_dir" "done"
   marker="$(home_of "$case_dir")/state/$id.backlog-close"
 
@@ -1896,7 +1896,7 @@ test_control_character_data_path_is_refused_before_cleanup() {
   local case_dir id data backlog marker out rc=0
   id=atomic-control-data-refusal-b7
   case_dir=$(make_home control-data-refusal "$id")
-  data="$case_dir/crew"$'\t'"data"
+  data="$case_dir/coven"$'\t'"data"
   mv "$(home_of "$case_dir")/data" "$data"
   backlog="$data/backlog.md"
   tasks-axi add "$id" "item for $id" --kind ship --file "$backlog" >/dev/null
@@ -2815,7 +2815,7 @@ test_bootstrap_stops_when_data_disappears_before_reconciliation() {
 }
 
 test_bootstrap_addressing_exemptions_remain_nonfatal() {
-  local manual_case no_backlog_case secondmate_case secondmate_id out
+  local manual_case no_backlog_case apprentice_case apprentice_id out
   manual_case=$(make_home bootstrap-manual-exempt)
   printf '%s\n' manual > "$(home_of "$manual_case")/config/backlog-backend"
   mv "$(home_of "$manual_case")/data" "$manual_case/manual-data"
@@ -2827,19 +2827,19 @@ test_bootstrap_addressing_exemptions_remain_nonfatal() {
   out=$(run_bootstrap "$no_backlog_case") \
     || fail "no-backlog bootstrap exemption became fatal: $out"
 
-  secondmate_id=atomic-bootstrap-secondmate-exempt-b11
-  secondmate_case=$(make_home bootstrap-secondmate-exempt)
-  write_task_meta "$secondmate_case" "$secondmate_id" secondmate '' \
-    "spawn_gen=spawn-secondmate-exempt"
-  mv "$(home_of "$secondmate_case")/data" "$secondmate_case/secondmate-data"
-  out=$(run_bootstrap "$secondmate_case") \
-    || fail "secondmate bootstrap exemption became fatal: $out"
-  assert_present "$(home_of "$secondmate_case")/state/$secondmate_id.meta" \
-    "secondmate bootstrap exemption removed the persistent agent record"
-  pass "bootstrap preserves secondmate, manual, and absent-backlog exemptions"
+  apprentice_id=atomic-bootstrap-apprentice-exempt-b11
+  apprentice_case=$(make_home bootstrap-apprentice-exempt)
+  write_task_meta "$apprentice_case" "$apprentice_id" apprentice '' \
+    "spawn_gen=spawn-apprentice-exempt"
+  mv "$(home_of "$apprentice_case")/data" "$apprentice_case/apprentice-data"
+  out=$(run_bootstrap "$apprentice_case") \
+    || fail "apprentice bootstrap exemption became fatal: $out"
+  assert_present "$(home_of "$apprentice_case")/state/$apprentice_id.meta" \
+    "apprentice bootstrap exemption removed the persistent agent record"
+  pass "bootstrap preserves apprentice, manual, and absent-backlog exemptions"
 }
 
-test_recovery_leaves_a_captain_held_item_alone() {
+test_recovery_leaves_a_wizard_held_item_alone() {
   local case_dir id out
   id=atomic-heal-b11
   case_dir=$(make_home heal-held)
@@ -2850,11 +2850,11 @@ test_recovery_leaves_a_captain_held_item_alone() {
 
   out=$(run_bootstrap "$case_dir")
   [ "$(row_state "$case_dir" "$id")" = queued ] \
-    || fail "session start moved a captain-held item to $(row_state "$case_dir" "$id"): $out"
-  pass "session start leaves a captain-held item where the captain put it"
+    || fail "session start moved a wizard-held item to $(row_state "$case_dir" "$id"): $out"
+  pass "session start leaves a wizard-held item where the wizard put it"
 }
 
-# --- backend selection and secondmate scope ---------------------------------
+# --- backend selection and apprentice scope ---------------------------------
 
 test_no_backlog_teardown_refuses_a_symlinked_task_record_at_entry() {
   local case_dir home id target target_dir foreign_worktree out rc=0
@@ -2868,7 +2868,7 @@ test_no_backlog_teardown_refuses_a_symlinked_task_record_at_entry() {
   target="$target_dir/$id.meta"
   mkdir -p "$target_dir"
   fm_write_meta "$target" \
-    "window=firstmate:fm-$id" "endpoint_task_id=$id" \
+    "window=pondorb:fm-$id" "endpoint_task_id=$id" \
     "worktree=$foreign_worktree" "project=$case_dir/foreign-project" \
     "harness=claude" "kind=ship" "mode=local-only" "yolo=off"
   ln -s "$target" "$home/state/$id.meta"
@@ -2898,7 +2898,7 @@ test_teardown_rechecks_record_parent_after_lock_acquisition() {
   foreign_worktree="$case_dir/foreign-worktree"
   mkdir -p "$foreign_state" "$foreign_worktree"
   fm_write_meta "$foreign_state/$id.meta" \
-    "window=firstmate:fm-$id" "endpoint_task_id=$id" \
+    "window=pondorb:fm-$id" "endpoint_task_id=$id" \
     "worktree=$foreign_worktree" "project=$case_dir/foreign-project" \
     "harness=claude" "kind=ship" "mode=local-only" "yolo=off"
   track_teardown_resource_actions "$case_dir"
@@ -2939,7 +2939,7 @@ test_teardown_refuses_a_symlinked_state_directory_at_entry() {
   external_state="$case_dir/external-state"
   mv "$home/state" "$external_state"
   fm_write_meta "$external_state/$id.meta" \
-    "window=firstmate:fm-$id" "endpoint_task_id=$id" \
+    "window=pondorb:fm-$id" "endpoint_task_id=$id" \
     "worktree=$case_dir/foreign-worktree" "project=$case_dir/foreign-project" \
     "harness=claude" "kind=ship" "mode=local-only" "yolo=off"
   ln -s "$external_state" "$home/state"
@@ -3077,7 +3077,7 @@ test_configured_adapter_refuses_a_data_directory_outside_the_home() {
 test_dispatch_and_completion_are_structural() {
   local case_dir home id meta out pr
   id=fm-structural-b15
-  pr=https://github.com/example/firstmate/pull/15
+  pr=https://github.com/example/pondorb/pull/15
   case_dir=$(make_home structural "$id")
   home=$(home_of "$case_dir")
   add_item "$case_dir" "$id"
@@ -3168,14 +3168,14 @@ test_manual_backend_home_dispatches_and_completes_without_touching_the_backlog()
   pass "a manual-backlog home dispatches and completes without a hard failure"
 }
 
-test_a_secondmate_home_keeps_its_own_books() {
+test_a_apprentice_home_keeps_its_own_books() {
   local case_dir id out
   id=atomic-mate-b13
   case_dir=$(make_home mate-own-books "$id")
-  # The mate's home is a firstmate home in its own right; the invariant is
+  # The mate's home is a pondorb home in its own right; the invariant is
   # single-host, so its own dispatch and completion keep its own two records
   # paired with no parent involved.
-  printf '%s\n' mate-h1 > "$(home_of "$case_dir")/.fm-secondmate-home"
+  printf '%s\n' mate-h1 > "$(home_of "$case_dir")/.fm-apprentice-home"
   add_item "$case_dir" "$id"
 
   out=$(run_ship_spawn "$case_dir" "$id") || fail "mate-home spawn failed: $out"
@@ -3187,34 +3187,34 @@ test_a_secondmate_home_keeps_its_own_books() {
   out=$(run_teardown "$case_dir" "$id") || fail "mate-home teardown failed: $out"
   [ "$(row_state "$case_dir" "$id")" = "done" ] \
     || fail "a mate's own completion left its item at $(row_state "$case_dir" "$id")"
-  pass "a secondmate home keeps its own books paired through dispatch and completion"
+  pass "an apprentice home keeps its own books paired through dispatch and completion"
 }
 
-test_a_persistent_secondmate_is_never_a_backlog_item() {
+test_a_persistent_apprentice_is_never_a_backlog_item() {
   local case_dir id out mate
   id=atomic-mate-b14
   case_dir=$(make_home mate-not-an-item)
   mate="$case_dir/mate-home"
   mkdir -p "$mate/bin" "$mate/data"
-  printf '# Firstmate\n' > "$mate/AGENTS.md"
-  printf '%s\n' "$id" > "$mate/.fm-secondmate-home"
+  printf '# Pondorb\n' > "$mate/AGENTS.md"
+  printf '%s\n' "$id" > "$mate/.fm-apprentice-home"
   printf 'charter for %s\n' "$id" > "$mate/data/charter.md"
   printf '%s\n' 'projects/' 'state/' 'data/' 'config/' '.no-mistakes/' > "$mate/.gitignore"
   git -C "$mate" init -q -b main
 
   # No backlog item exists for the mate, and none should be required: agents are
   # not work items. The dispatch must succeed anyway.
-  out=$(run_spawn "$case_dir" "$id" "$mate" --secondmate) \
-    || fail "secondmate spawn failed: $out"
-  assert_contains "$out" "spawned $id" "secondmate spawn did not report success"
-  assert_present "$(home_of "$case_dir")/state/$id.meta" "secondmate spawn published no record"
-  pass "dispatching a persistent secondmate needs no backlog item"
+  out=$(run_spawn "$case_dir" "$id" "$mate" --apprentice) \
+    || fail "apprentice spawn failed: $out"
+  assert_contains "$out" "spawned $id" "apprentice spawn did not report success"
+  assert_present "$(home_of "$case_dir")/state/$id.meta" "apprentice spawn published no record"
+  pass "dispatching a persistent apprentice needs no backlog item"
 }
 
 test_backend_resolution_preserves_config_errors
 test_backend_resolution_preserves_precedence_and_defaults
 test_backlog_callers_refuse_unreadable_backend_config
-test_captain_hold_preserves_relocated_backlog_on_backend_error
+test_wizard_hold_preserves_relocated_backlog_on_backend_error
 test_dispatch_moves_the_item_in_flight_in_the_same_run
 test_dispatch_omits_the_file_for_a_beads_show
 test_a_leftover_markdown_symlink_does_not_brick_a_beads_home
@@ -3299,7 +3299,7 @@ test_same_home_state_override_remains_supported
 test_bootstrap_refuses_a_symlinked_state_directory_before_reconciliation
 test_bootstrap_stops_when_data_disappears_before_reconciliation
 test_bootstrap_addressing_exemptions_remain_nonfatal
-test_recovery_leaves_a_captain_held_item_alone
+test_recovery_leaves_a_wizard_held_item_alone
 test_no_backlog_teardown_refuses_a_symlinked_task_record_at_entry
 test_teardown_rechecks_record_parent_after_lock_acquisition
 test_teardown_refuses_a_symlinked_state_directory_at_entry
@@ -3312,5 +3312,5 @@ test_dispatch_and_completion_are_structural
 test_refused_teardown_leaves_the_item_live
 test_environment_selected_adapter_is_not_forced_to_markdown
 test_manual_backend_home_dispatches_and_completes_without_touching_the_backlog
-test_a_secondmate_home_keeps_its_own_books
-test_a_persistent_secondmate_is_never_a_backlog_item
+test_a_apprentice_home_keeps_its_own_books
+test_a_persistent_apprentice_is_never_a_backlog_item

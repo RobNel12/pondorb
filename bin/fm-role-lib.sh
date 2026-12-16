@@ -1,28 +1,28 @@
 #!/usr/bin/env bash
-# fm-role-lib.sh - the Firstmate home role and self-repository publication consent.
+# fm-role-lib.sh - the Pondorb home role and self-repository publication consent.
 #
-# Every Firstmate home runs as a user/operator by default: it may consume
-# firstmate, change its gitignored operational state, and repair the installation
-# locally, but nothing it does publishes to the firstmate repository's upstream.
+# Every Pondorb home runs as a user/operator by default: it may consume
+# pondorb, change its gitignored operational state, and repair the installation
+# locally, but nothing it does publishes to the pondorb repository's upstream.
 # Upstream publication - a pushed branch, pull request, issue, comment, or fork -
 # requires an explicit, home-local grant: the maintainer opt-in written by the
-# operator into config/firstmate-role, or a bounded per-task consent recorded at
+# operator into config/pondorb-role, or a bounded per-task consent recorded at
 # dispatch. Role is never inferred from gh identity, permissions, remotes,
-# environment, or CI. docs/configuration.md "Firstmate role" owns the
+# environment, or CI. docs/configuration.md "Pondorb role" owns the
 # operator-facing schema; this library owns parsing, repository-identity
 # normalization, self-repository detection, and the fail-closed gate the dispatch
 # surfaces share. Everything here resolves from files and local git plumbing
 # only; nothing calls gh or the network.
 #
-# Role file: one directive line in config/firstmate-role (blank lines and
+# Role file: one directive line in config/pondorb-role (blank lines and
 # full-line # comments ignored), either
 #   user                                 - the default; may be omitted
-#   maintainer <host>/<owner>/<repo>     - this home develops firstmate for the
+#   maintainer <host>/<owner>/<repo>     - this home develops pondorb for the
 #                                          named upstream
 # A scope names the publication target repository (where a PR lands), not a push
-# destination. In a secondmate home (marked by .fm-secondmate-home) a role file
+# destination. In an apprentice home (marked by .fm-apprentice-home) a role file
 # authorizes nothing on its own: it is trusted only when the existing
-# config-inheritance receipt config/.fm-inherit-firstmate-role.generation proves
+# config-inheritance receipt config/.fm-inherit-pondorb-role.generation proves
 # the exact bytes the parent last published there, so a stale or unproven grant
 # is dead on arrival. The parent publishes its resolved role
 # (fm_role_inherit_payload), never its raw file, so a child never gains through
@@ -49,7 +49,7 @@
 #   fm_role_scope_norm <scope>           - canonical comparison form
 #   fm_role_remote_identity <url> [<dir>]- host/owner/repo or path:<abs> or empty
 #   fm_role_publication_target <git-dir> - identity a default publication reaches
-#   fm_role_self_repo <project> <root>   - 0 firstmate lineage, 1 not, 2 unknown
+#   fm_role_self_repo <project> <root>   - 0 pondorb lineage, 1 not, 2 unknown
 #   fm_role_parse_file <file>            - sets FM_ROLE/FM_ROLE_SCOPE/FM_ROLE_DIAG
 #   fm_role_resolve <home> <config-dir>  - effective role; adds FM_ROLE_SOURCE
 #   fm_role_inherit_payload <home> <config-dir> <out-file>
@@ -64,13 +64,13 @@
 
 # fm_role_file <config-dir>
 fm_role_file() {
-  printf '%s/firstmate-role\n' "${1%/}"
+  printf '%s/pondorb-role\n' "${1%/}"
 }
 
 # fm_role_inherit_receipt <config-dir> - receipt written by the inheritance
 # machinery (remote receiver, or the local route's own bookkeeping).
 fm_role_inherit_receipt() {
-  printf '%s/.fm-inherit-firstmate-role.generation\n' "${1%/}"
+  printf '%s/.fm-inherit-pondorb-role.generation\n' "${1%/}"
 }
 
 # fm_role_scope_valid <scope> - 0 when <scope> is <host>/<owner>/<repo>
@@ -254,7 +254,7 @@ fm_role_shallow() {
 }
 
 # fm_role_self_repo <project-dir> <code-root> - rc 0 when the task's project
-# shares firstmate's lineage: a shared git common dir (the code root itself or
+# shares pondorb's lineage: a shared git common dir (the code root itself or
 # a linked worktree of it), or a project holding a root commit of the code
 # root's history. rc 1 when the project is not a git repository or provably
 # shares no root. rc 2 when lineage cannot be determined: the code root has no
@@ -428,7 +428,7 @@ fm_role_inherit_check() {
 # fm_role_resolve <home> <config-dir> - resolve the effective role. Sets
 # FM_ROLE, FM_ROLE_SCOPE, FM_ROLE_SOURCE (absent|local|inherited), FM_ROLE_DIAG.
 # Always returns 0: every failure resolves to user with the narrow reason in
-# FM_ROLE_DIAG. A secondmate home (its .fm-secondmate-home marker) requires the
+# FM_ROLE_DIAG. An apprentice home (its .fm-apprentice-home marker) requires the
 # inheritance receipt for any grant; a file it cannot prove is dead on arrival.
 fm_role_resolve() {
   local home=$1 config=$2 role_file receipt cmd
@@ -438,7 +438,7 @@ fm_role_resolve() {
   FM_ROLE_SOURCE=absent
   FM_ROLE_DIAG=
   role_file=$(fm_role_file "$config")
-  if [ -f "$home/.fm-secondmate-home" ] && [ ! -L "$home/.fm-secondmate-home" ]; then
+  if [ -f "$home/.fm-apprentice-home" ] && [ ! -L "$home/.fm-apprentice-home" ]; then
     receipt=$(fm_role_inherit_receipt "$config")
     if [ -e "$receipt" ] || [ -L "$receipt" ]; then
       if ! fm_role_inherit_check "$role_file" "$receipt"; then
@@ -459,7 +459,7 @@ fm_role_resolve() {
       return 0
     fi
     if [ -e "$role_file" ] || [ -L "$role_file" ]; then
-      FM_ROLE_DIAG="unverified inherited grant: a role file exists with no propagation receipt, and a secondmate gains the role only through propagation"
+      FM_ROLE_DIAG="unverified inherited grant: a role file exists with no propagation receipt, and an apprentice gains the role only through propagation"
       return 0
     fi
     return 0
@@ -478,7 +478,7 @@ fm_role_resolve() {
 }
 
 # fm_role_inherit_payload <home> <config-dir> <out-file> - stage the role this
-# home publishes to its secondmates: the resolved maintainer directive, or no
+# home publishes to its apprentices: the resolved maintainer directive, or no
 # file at all when the home resolves to user for any reason (absent, user,
 # malformed, symlinked, or unproven), so propagation carries revocation rather
 # than raw bytes this home's own resolver rejects. Runs in a subshell so the
@@ -492,9 +492,9 @@ fm_role_inherit_payload() (
 
 # fm_role_gate_self_publish <home> <config-dir> <project-dir> <code-root> [consent]
 # Evaluate whether this home may run a publication contract for a task on
-# firstmate's own repository. rc 0 authorized (FM_ROLE_PUB_AUTHORITY names the
+# pondorb's own repository. rc 0 authorized (FM_ROLE_PUB_AUTHORITY names the
 # source: maintainer scope or task consent); rc 1 refused (FM_ROLE_PUB_DENIAL
-# names the narrow reason); rc 2 the task is not on this firstmate repository
+# names the narrow reason); rc 2 the task is not on this pondorb repository
 # and the boundary does not apply. FM_ROLE_PUB_TARGET is the normalized
 # publication target when determinable.
 fm_role_gate_self_publish() {
@@ -511,7 +511,7 @@ fm_role_gate_self_publish() {
   FM_ROLE_PUB_TARGET=$(fm_role_publication_target "$proj")
   if [ "$lineage" -eq 2 ]; then
     # shellcheck disable=SC2034 # Output global, read by the sourcing caller.
-    FM_ROLE_PUB_DENIAL="cannot determine whether $proj shares firstmate's history (the code root $root has no readable history, or a shallow clone shares no root commit); fetch full history (git fetch --unshallow) before dispatching publishing work"
+    FM_ROLE_PUB_DENIAL="cannot determine whether $proj shares pondorb's history (the code root $root has no readable history, or a shallow clone shares no root commit); fetch full history (git fetch --unshallow) before dispatching publishing work"
     return 1
   fi
   fm_role_resolve "$home" "$config"
@@ -525,7 +525,7 @@ fm_role_gate_self_publish() {
   fi
   if [ -z "$FM_ROLE_PUB_TARGET" ]; then
     # shellcheck disable=SC2034 # Output global, read by the sourcing caller.
-    FM_ROLE_PUB_DENIAL="this task targets firstmate's own repository but no publication target can be determined (no upstream, github, or origin remote on $proj)"
+    FM_ROLE_PUB_DENIAL="this task targets pondorb's own repository but no publication target can be determined (no upstream, github, or origin remote on $proj)"
     return 1
   fi
   if [ -n "$consent" ] && [ "$consent" = "$FM_ROLE_PUB_TARGET" ]; then
@@ -539,6 +539,6 @@ fm_role_gate_self_publish() {
     return 0
   fi
   # shellcheck disable=SC2034 # Output global, read by the sourcing caller.
-  FM_ROLE_PUB_DENIAL="this home runs as firstmate user/operator and holds no publication authority for $FM_ROLE_PUB_TARGET"
+  FM_ROLE_PUB_DENIAL="this home runs as pondorb user/operator and holds no publication authority for $FM_ROLE_PUB_TARGET"
   return 1
 }

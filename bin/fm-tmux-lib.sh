@@ -2,7 +2,7 @@
 # shellcheck source=bin/fm-hermes-process-lib.sh
 . "${BASH_SOURCE[0]%/*}/fm-hermes-process-lib.sh"
 
-# fm-tmux-lib.sh — shared tmux pane primitives for firstmate.
+# fm-tmux-lib.sh — shared tmux pane primitives for pondorb.
 #
 # ONE tmux source for delivery-busy detection, composer capture primitives,
 # and verified submit.
@@ -55,7 +55,7 @@ _FM_TMUX_LIB_DIR=${BASH_SOURCE[0]%/*}
 unset _FM_TMUX_LIB_DIR
 
 
-# fm_tmux_strip_ghost: thin adapter over the shared, fleet-wide ghost extractor
+# fm_tmux_strip_ghost: thin adapter over the shared, tower-wide ghost extractor
 # fm_composer_strip_ghost (bin/fm-composer-lib.sh). It drops de-emphasised
 # ghost/placeholder runs - dim/faint (SGR 2, claude's/codex's/cursor's ghost) AND a
 # dark/muted truecolor foreground (grok's placeholder) - from one captured,

@@ -26,7 +26,7 @@
 # ship or scout Herdr task recorded in this home, without contacting Herdr.
 # sync reads each recorded session's workspace and pane lists once, reports
 # only the tokens whose live value differs from the planned value through
-# `herdr pane|workspace report-metadata --source firstmate`, and sets the
+# `herdr pane|workspace report-metadata --source pondorb`, and sets the
 # agents view through bin/backends/herdr-agent-view.py whenever it reported a
 # pane token, so a Herdr restart that dropped every token and the view is
 # repaired by the next sync. Workspace tokens are reported only for a task's
@@ -60,7 +60,7 @@ STATE="${FM_STATE_OVERRIDE:-$FM_HOME/state}"
 CONFIG="${FM_CONFIG_OVERRIDE:-$FM_HOME/config}"
 
 FM_HERDR_GROUPS_CONFIG="herdr-project-groups"
-FM_HERDR_GROUPS_SOURCE="firstmate"
+FM_HERDR_GROUPS_SOURCE="pondorb"
 # agent.view.set, workspace.report_metadata, and pane.report_metadata with
 # token readback in workspace and pane lists are verified on protocol 22
 # (Herdr 0.9.5, wire schema from Herdr 0.9.3); no earlier protocol is verified.
@@ -205,8 +205,8 @@ load_status_libs() {
 }
 
 # resolve_state <task> <kind>: sets STATE_LABEL and STATE_RANK from the task's
-# status log through the shared classifier: an open decision or a captain-held
-# transfer waits on the captain, blocked or failed is a problem, done is done,
+# status log through the shared classifier: an open decision or a wizard-held
+# transfer waits on the wizard, blocked or failed is a problem, done is done,
 # and everything else is running.
 resolve_state() {
   local line verb
@@ -216,8 +216,8 @@ resolve_state() {
   line=$(status_current_line "$STATE/$1.status" "$2" 2>/dev/null) || line=
   verb=$(status_line_verb "$line" 2>/dev/null) || verb=
   case "$verb" in
-    needs-decision|"${FM_CLASSIFY_CAPTAIN_HELD_VERB:-$FM_CLASSIFY_CAPTAIN_HELD_VERB_DEFAULT}")
-      STATE_LABEL=needs-captain; STATE_RANK=1 ;;
+    needs-decision|"${FM_CLASSIFY_WIZARD_HELD_VERB:-$FM_CLASSIFY_WIZARD_HELD_VERB_DEFAULT}")
+      STATE_LABEL=needs-wizard; STATE_RANK=1 ;;
     blocked|failed) STATE_LABEL=problem; STATE_RANK=2 ;;
     done) STATE_LABEL="done"; STATE_RANK=4 ;;
   esac
@@ -461,7 +461,7 @@ clear_task_tokens() {
 sidebar_rows() {
   cat <<'EOF'
 
-# Firstmate project groups (docs/herdr-backend.md "Project groups").
+# Pondorb project groups (docs/herdr-backend.md "Project groups").
 [ui.sidebar.spaces]
 rows = [
   ["state_icon", "workspace"],

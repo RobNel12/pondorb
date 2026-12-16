@@ -19,8 +19,8 @@
 #      ancestor: it beats an inherited CLAUDECODE under omp and is inert when it
 #      leaks into a worker whose ancestry holds no omp.
 #   3. Every omp launch clears foreign markers, carries the tracked posture
-#      overlay, --auto-approve, --cwd, and (for a crewmate) one -e pointing at
-#      state/<id>.omp-ext.ts; a secondmate launch names that same busy -e and
+#      overlay, --auto-approve, --cwd, and (for a homunculus) one -e pointing at
+#      state/<id>.omp-ext.ts; an apprentice launch names that same busy -e and
 #      nothing else, leaving its primary extensions to auto-discovery.
 #   4. A <provider>/<id> model is validated only when `omp models --json` lists
 #      that provider; an unlisted provider passes through with a notice.
@@ -307,17 +307,17 @@ test_spawn_model_validation_scoped_to_listed_providers() {
   pass "fm-spawn: omp model validation is scoped to providers the listing can prove"
 }
 
-test_secondmate_launch_relies_on_discovery() {
-  # A seeded secondmate home, launched for real through fm-spawn on omp: the
+test_apprentice_launch_relies_on_discovery() {
+  # A seeded apprentice home, launched for real through fm-spawn on omp: the
   # launch must carry the posture overlay and pin --cwd to the home. Its only
   # -e is the state-resident busy extension: omp auto-discovers the home's
   # tracked .omp/extensions, and a file named both ways loads twice.
   local world home fakebin launchlog out status launch
-  world="$TMP_ROOT/secondmate"
+  world="$TMP_ROOT/apprentice"
   home="$world/sm"
   mkdir -p "$world/home/state" "$world/home/data" "$world/home/config" "$home/bin" "$home/data"
-  printf '# Firstmate\n' > "$home/AGENTS.md"
-  printf 'sm\n' > "$home/.fm-secondmate-home"
+  printf '# Pondorb\n' > "$home/AGENTS.md"
+  printf 'sm\n' > "$home/.fm-apprentice-home"
   printf 'charter\n' > "$home/data/charter.md"
   printf '%s\n' 'projects/' 'state/' 'data/' 'config/' '.no-mistakes/' > "$home/.gitignore"
   git -C "$home" init -q -b main
@@ -332,36 +332,36 @@ test_secondmate_launch_relies_on_discovery() {
     FM_STATE_OVERRIDE="$world/home/state" FM_DATA_OVERRIDE="$world/home/data" \
     FM_PROJECTS_OVERRIDE="$world/home/projects" FM_CONFIG_OVERRIDE="$world/home/config" \
     FM_SPAWN_NO_GUARD=1 FM_FAKE_LAUNCH_LOG="$launchlog" \
-    "$ROOT/bin/fm-spawn.sh" sm "$home" omp --secondmate 2>&1)
+    "$ROOT/bin/fm-spawn.sh" sm "$home" omp --apprentice 2>&1)
   status=$?
-  expect_code 0 "$status" "omp secondmate spawn should succeed: $out"
-  assert_grep "harness=omp" "$world/home/state/sm.meta" "secondmate meta missing harness=omp"
+  expect_code 0 "$status" "omp apprentice spawn should succeed: $out"
+  assert_grep "harness=omp" "$world/home/state/sm.meta" "apprentice meta missing harness=omp"
   launch=$(cat "$launchlog")
   [ "$(printf '%s\n' "$launch" | grep -o ' -e ' | wc -l | tr -d ' ')" = 1 ] \
-    || fail "an omp secondmate launch must name exactly one -e: omp auto-discovers .omp/extensions and a file named both ways loads twice: $launch"
-  assert_contains "$launch" "-e '$world/home/state/sm.omp-ext.ts'" "an omp secondmate launch must load the parent-home busy extension: $launch"
-  assert_contains "$launch" "--config '$ROOT/.omp/fm-worker-overlay.yml' --auto-approve --cwd '$home'" "secondmate launch lost the posture overlay or the pinned home directory: $launch"
-  assert_contains "$launch" "FM_OMP_HARNESS=omp OMP_SKIP_SETUP=1 '$fakebin/omp'" "secondmate launch lost the omp marker or executable"
-  assert_contains "$launch" "FM_SUPERVISION_MODEL=extension" "an omp secondmate must run the extension supervision model"
-  assert_present "$world/home/state/sm.omp-ext.ts" "a secondmate must receive the per-task busy extension"
-  pass "fm-spawn: a real omp secondmate launch loads only the busy -e and auto-discovers its primary extensions"
+    || fail "an omp apprentice launch must name exactly one -e: omp auto-discovers .omp/extensions and a file named both ways loads twice: $launch"
+  assert_contains "$launch" "-e '$world/home/state/sm.omp-ext.ts'" "an omp apprentice launch must load the parent-home busy extension: $launch"
+  assert_contains "$launch" "--config '$ROOT/.omp/fm-worker-overlay.yml' --auto-approve --cwd '$home'" "apprentice launch lost the posture overlay or the pinned home directory: $launch"
+  assert_contains "$launch" "FM_OMP_HARNESS=omp OMP_SKIP_SETUP=1 '$fakebin/omp'" "apprentice launch lost the omp marker or executable"
+  assert_contains "$launch" "FM_SUPERVISION_MODEL=extension" "an omp apprentice must run the extension supervision model"
+  assert_present "$world/home/state/sm.omp-ext.ts" "an apprentice must receive the per-task busy extension"
+  pass "fm-spawn: a real omp apprentice launch loads only the busy -e and auto-discovers its primary extensions"
 }
 
-test_secondmate_config_pinned_model_is_validated() {
-  # The same seeded secondmate home, but the harness and model come from the
-  # primary's config/secondmate-harness rather than the command line: the
+test_apprentice_config_pinned_model_is_validated() {
+  # The same seeded apprentice home, but the harness and model come from the
+  # primary's config/apprentice-harness rather than the command line: the
   # durable pin lands on MODEL after the harness case arm, so an unlisted id
   # under a listed provider must still be refused before endpoint creation.
   local world home fakebin launchlog out status
-  world="$TMP_ROOT/secondmate-config-model"
+  world="$TMP_ROOT/apprentice-config-model"
   home="$world/sm"
   mkdir -p "$world/home/state" "$world/home/data" "$world/home/config" "$home/bin" "$home/data"
-  printf '# Firstmate\n' > "$home/AGENTS.md"
-  printf 'sm\n' > "$home/.fm-secondmate-home"
+  printf '# Pondorb\n' > "$home/AGENTS.md"
+  printf 'sm\n' > "$home/.fm-apprentice-home"
   printf 'charter\n' > "$home/data/charter.md"
   printf '%s\n' 'projects/' 'state/' 'data/' 'config/' '.no-mistakes/' > "$home/.gitignore"
   git -C "$home" init -q -b main
-  printf 'omp openai-codex/gpt-nope\n' > "$world/home/config/secondmate-harness"
+  printf 'omp openai-codex/gpt-nope\n' > "$world/home/config/apprentice-harness"
   fakebin=$(make_spawn_fakebin "$world/fake" claude)
   make_fake_omp "$fakebin"
   launchlog="$world/launch.log"
@@ -371,22 +371,22 @@ test_secondmate_config_pinned_model_is_validated() {
     FM_STATE_OVERRIDE="$world/home/state" FM_DATA_OVERRIDE="$world/home/data" \
     FM_PROJECTS_OVERRIDE="$world/home/projects" FM_CONFIG_OVERRIDE="$world/home/config" \
     FM_SPAWN_NO_GUARD=1 FM_FAKE_LAUNCH_LOG="$launchlog" \
-    "$ROOT/bin/fm-spawn.sh" sm "$home" --secondmate 2>&1)
+    "$ROOT/bin/fm-spawn.sh" sm "$home" --apprentice 2>&1)
   status=$?
-  expect_code 1 "$status" "a config-pinned unlisted omp model must refuse the secondmate spawn: $out"
+  expect_code 1 "$status" "a config-pinned unlisted omp model must refuse the apprentice spawn: $out"
   assert_contains "$out" "omp model 'openai-codex/gpt-nope' is not listed by 'omp models --json' although provider 'openai-codex' is" \
     "the refusal did not name the config-pinned model under its listed provider: $out"
-  assert_absent "$world/home/state/sm.meta" "a refused secondmate spawn must publish no sm.meta"
-  [ ! -s "$launchlog" ] || fail "a refused secondmate spawn must record no launch: $(cat "$launchlog")"
-  pass "fm-spawn: the config/secondmate-harness model pin is validated against the omp catalog before launch"
+  assert_absent "$world/home/state/sm.meta" "a refused apprentice spawn must publish no sm.meta"
+  [ ! -s "$launchlog" ] || fail "a refused apprentice spawn must record no launch: $(cat "$launchlog")"
+  pass "fm-spawn: the config/apprentice-harness model pin is validated against the omp catalog before launch"
 }
 
-make_omp_secondmate_world() {  # <name> -> echoes <world>; seeded home at <world>/sm, fakebin at <world>/fake/fakebin
+make_omp_apprentice_world() {  # <name> -> echoes <world>; seeded home at <world>/sm, fakebin at <world>/fake/fakebin
   local world=$TMP_ROOT/$1 home fakebin
   home="$world/sm"
   mkdir -p "$world/home/state" "$world/home/data" "$world/home/config" "$home/bin" "$home/data"
-  printf '# Firstmate\n' > "$home/AGENTS.md"
-  printf 'sm\n' > "$home/.fm-secondmate-home"
+  printf '# Pondorb\n' > "$home/AGENTS.md"
+  printf 'sm\n' > "$home/.fm-apprentice-home"
   printf 'charter\n' > "$home/data/charter.md"
   printf '%s\n' 'projects/' 'state/' 'data/' 'config/' '.no-mistakes/' > "$home/.gitignore"
   git -C "$home" init -q -b main
@@ -396,7 +396,7 @@ make_omp_secondmate_world() {  # <name> -> echoes <world>; seeded home at <world
   printf '%s\n' "$world"
 }
 
-run_omp_secondmate_spawn() {  # <world> <spawn-args...>
+run_omp_apprentice_spawn() {  # <world> <spawn-args...>
   local world=$1
   shift
   # FM_BACKEND=tmux pins the fake tmux, as in the discovery case above.
@@ -408,66 +408,66 @@ run_omp_secondmate_spawn() {  # <world> <spawn-args...>
     "$ROOT/bin/fm-spawn.sh" sm "$world/sm" "$@" 2>&1
 }
 
-test_secondmate_omp_profile_pin() {
-  # A pinned local omp secondmate launches under its own omp profile: the flag
+test_apprentice_omp_profile_pin() {
+  # A pinned local omp apprentice launches under its own omp profile: the flag
   # follows the executable, the catalog check reads that profile (the model
   # below is listed only there), and the record and spawned line carry it.
   local world fakebin out status launch
-  world=$(make_omp_secondmate_world secondmate-omp-profile)
+  world=$(make_omp_apprentice_world apprentice-omp-profile)
   fakebin="$world/fake/fakebin"
-  mkdir -p "$world/home/config/secondmate-accounts/sm"
-  printf 'speak4\n' > "$world/home/config/secondmate-accounts/sm/omp-profile"
-  out=$(run_omp_secondmate_spawn "$world" omp --secondmate --model openai-codex/gpt-6-speak4)
+  mkdir -p "$world/home/config/apprentice-accounts/sm"
+  printf 'speak4\n' > "$world/home/config/apprentice-accounts/sm/omp-profile"
+  out=$(run_omp_apprentice_spawn "$world" omp --apprentice --model openai-codex/gpt-6-speak4)
   status=$?
-  expect_code 0 "$status" "a pinned omp secondmate spawn should succeed under its profile's catalog: $out"
+  expect_code 0 "$status" "a pinned omp apprentice spawn should succeed under its profile's catalog: $out"
   launch=$(cat "$world/launch.log")
   assert_contains "$launch" "OMP_SKIP_SETUP=1 '$fakebin/omp' --profile 'speak4' --config '$ROOT/.omp/fm-worker-overlay.yml' --auto-approve --cwd '$world/sm'" \
-    "a pinned omp secondmate launch must carry --profile right after the executable: $launch"
+    "a pinned omp apprentice launch must carry --profile right after the executable: $launch"
   [ "$(printf '%s\n' "$launch" | grep -o -- '--profile' | wc -l | tr -d ' ')" = 1 ] \
-    || fail "a pinned omp secondmate launch must name --profile exactly once: $launch"
+    || fail "a pinned omp apprentice launch must name --profile exactly once: $launch"
   assert_grep 'omp_profile=speak4' "$world/home/state/sm.meta" "the task record must carry the omp profile pin"
   assert_contains "$out" " omp_profile=speak4" "the spawned line must report the omp profile pin: $out"
-  pass "fm-spawn: a pinned local omp secondmate launches with --profile and validates its model under that profile"
+  pass "fm-spawn: a pinned local omp apprentice launches with --profile and validates its model under that profile"
 }
 
-test_secondmate_omp_profile_absent_or_foreign_adds_nothing() {
+test_apprentice_omp_profile_absent_or_foreign_adds_nothing() {
   # No pin for this mate - none at all, then only another mate's - adds no flag
   # and no record field, and the default catalog stays the one consulted.
   local world out status launch variant
   for variant in absent foreign; do
-    world=$(make_omp_secondmate_world "secondmate-omp-profile-$variant")
+    world=$(make_omp_apprentice_world "apprentice-omp-profile-$variant")
     if [ "$variant" = foreign ]; then
-      mkdir -p "$world/home/config/secondmate-accounts/other"
-      printf 'speak4\n' > "$world/home/config/secondmate-accounts/other/omp-profile"
+      mkdir -p "$world/home/config/apprentice-accounts/other"
+      printf 'speak4\n' > "$world/home/config/apprentice-accounts/other/omp-profile"
     fi
-    out=$(run_omp_secondmate_spawn "$world" omp --secondmate)
+    out=$(run_omp_apprentice_spawn "$world" omp --apprentice)
     status=$?
-    expect_code 0 "$status" "an unpinned ($variant) omp secondmate spawn should succeed: $out"
+    expect_code 0 "$status" "an unpinned ($variant) omp apprentice spawn should succeed: $out"
     launch=$(cat "$world/launch.log")
     [ -n "$launch" ] || fail "the $variant case recorded no launch, so its absence assertions would be vacuous"
-    assert_not_contains "$launch" "--profile" "an unpinned ($variant) omp secondmate launch must carry no --profile: $launch"
+    assert_not_contains "$launch" "--profile" "an unpinned ($variant) omp apprentice launch must carry no --profile: $launch"
     assert_contains "$launch" "OMP_SKIP_SETUP=1 '$world/fake/fakebin/omp' --config" "an unpinned ($variant) launch must keep the executable directly before --config: $launch"
     if grep -q '^omp_profile=' "$world/home/state/sm.meta"; then
-      fail "an unpinned ($variant) omp secondmate must record no omp_profile: $(cat "$world/home/state/sm.meta")"
+      fail "an unpinned ($variant) omp apprentice must record no omp_profile: $(cat "$world/home/state/sm.meta")"
     fi
     assert_not_contains "$out" "omp_profile=" "an unpinned ($variant) spawned line must report no omp profile: $out"
   done
-  pass "fm-spawn: an absent pin, or only another secondmate's pin, leaves the omp launch unchanged"
+  pass "fm-spawn: an absent pin, or only another apprentice's pin, leaves the omp launch unchanged"
 }
 
-test_secondmate_omp_profile_malformed_refuses() {
+test_apprentice_omp_profile_malformed_refuses() {
   # A malformed pin, including a name omp rejects as a Windows reserved device
   # name, refuses before any record or launch, naming the file.
   local world out status pin n=0
   for pin in 'Speak4; rm -rf /' aux nul.x com7; do
     n=$((n + 1))
-    world=$(make_omp_secondmate_world "secondmate-omp-profile-bad-$n")
-    mkdir -p "$world/home/config/secondmate-accounts/sm"
-    printf '%s\n' "$pin" > "$world/home/config/secondmate-accounts/sm/omp-profile"
-    out=$(run_omp_secondmate_spawn "$world" omp --secondmate)
+    world=$(make_omp_apprentice_world "apprentice-omp-profile-bad-$n")
+    mkdir -p "$world/home/config/apprentice-accounts/sm"
+    printf '%s\n' "$pin" > "$world/home/config/apprentice-accounts/sm/omp-profile"
+    out=$(run_omp_apprentice_spawn "$world" omp --apprentice)
     status=$?
     expect_code 1 "$status" "a malformed omp profile pin ($pin) must refuse the spawn: $out"
-    assert_contains "$out" "$world/home/config/secondmate-accounts/sm/omp-profile must hold one omp profile name" \
+    assert_contains "$out" "$world/home/config/apprentice-accounts/sm/omp-profile must hold one omp profile name" \
       "the refusal must name the malformed pin file ($pin): $out"
     assert_absent "$world/home/state/sm.meta" "a refused spawn ($pin) must publish no sm.meta"
     [ ! -s "$world/launch.log" ] || fail "a refused spawn ($pin) must record no launch: $(cat "$world/launch.log")"
@@ -683,8 +683,8 @@ if (handlers.has("agent_settled")) throw new Error("omp guard must not listen fo
 const ctx = { sessionManager: { getSessionId: () => "s1" } };
 handlers.get("session_start")({ type: "session_start" }, ctx);
 const first = await handlers.get("before_agent_start")({ type: "before_agent_start", prompt: "hi" }, ctx);
-if (!first?.message?.content?.includes("FIRSTMATE_OP: v1 session-start: OMP DIGEST source=startup")) throw new Error(`first start did not deliver a startup digest: ${JSON.stringify(first)}`);
-if (first.message.display !== false || first.message.customType !== "firstmate-sessionstart-nudge") throw new Error("digest message lost its persistent shape");
+if (!first?.message?.content?.includes("PONDORB_OP: v1 session-start: OMP DIGEST source=startup")) throw new Error(`first start did not deliver a startup digest: ${JSON.stringify(first)}`);
+if (first.message.display !== false || first.message.customType !== "pondorb-sessionstart-nudge") throw new Error("digest message lost its persistent shape");
 // A later in-process session_start is a replacement and maps to clear.
 handlers.get("session_start")({ type: "session_start" }, ctx);
 const second = await handlers.get("before_agent_start")({ type: "before_agent_start", prompt: "hi" }, ctx);
@@ -695,7 +695,7 @@ const blocked = await handlers.get("tool_call")({ type: "tool_call", toolName: "
 if (blocked.block !== true || !blocked.reason.includes("seatbelt")) throw new Error(`backgrounded arm was not blocked: ${JSON.stringify(blocked)}`);
 const r1 = await handlers.get("session_stop")({ type: "session_stop", stop_hook_active: false }, {});
 if (r1?.continue !== true) throw new Error(`guard exit 2 did not compel a continuation: ${JSON.stringify(r1)}`);
-if (!r1.additionalContext.startsWith("⁣FIRSTMATE_OP: v1 turn-end-guard: ")) throw new Error(`continuation context is not typed operational input: ${r1.additionalContext}`);
+if (!r1.additionalContext.startsWith("⁣PONDORB_OP: v1 turn-end-guard: ")) throw new Error(`continuation context is not typed operational input: ${r1.additionalContext}`);
 if (!r1.additionalContext.includes("TURN WOULD END BLIND") || !r1.additionalContext.includes("repair with fm_watch_arm_omp")) throw new Error("continuation dropped the guard text");
 const r2 = await handlers.get("session_stop")({ type: "session_stop", stop_hook_active: true }, {});
 if (r2 !== undefined) throw new Error(`the flagged second stop must stand down, got ${JSON.stringify(r2)}`);
@@ -756,7 +756,7 @@ const again = await tool.execute();
 if (!/^watcher: unchanged - omp extension already owns an arm child/.test(again.content[0].text)) throw new Error(`redundant arm was not an ownership no-op: ${again.content[0].text}`);
 await new Promise((r) => setTimeout(r, 2500));
 if (sent.length !== 1) throw new Error(`expected one follow-up wake, saw ${sent.length}: ${JSON.stringify(sent)}`);
-if (!sent[0].m.startsWith("⁣FIRSTMATE_OP: v1 watcher: FIRSTMATE WATCHER WAKE: signal: omp-e2e done")) throw new Error(`unexpected wake text: ${sent[0].m}`);
+if (!sent[0].m.startsWith("⁣PONDORB_OP: v1 watcher: PONDORB WATCHER WAKE: signal: omp-e2e done")) throw new Error(`unexpected wake text: ${sent[0].m}`);
 if (sent[0].o?.deliverAs !== "followUp") throw new Error("wake must be delivered as a follow-up");
 // The wake is consumed when omp starts the next run with that exact prompt.
 await handlers.get("before_agent_start")({ type: "before_agent_start", prompt: sent[0].m }, {});
@@ -781,7 +781,7 @@ test_watch_extension_runs_the_supervision_host() {  # [away|quiet]
   mkdir -p "$home/state" "$home/config"
   : > "$home/config/supervision-host"
   if [ "$kind" = quiet ]; then
-    # Quiet mode's record is a present captain (bin/fm-afk-contract.sh AWAY OR
+    # Quiet mode's record is a present wizard (bin/fm-afk-contract.sh AWAY OR
     # QUIET): the extension asks the record owner, so the same handback carries
     # no away note.
     for f in fm-afk-contract.sh fm-classify-lib.sh fm-timeout-lib.sh; do cp "$ROOT/bin/$f" "$repo/bin/$f"; done
@@ -806,7 +806,7 @@ printf 'host=%s args=%s primary=%s predecessor=%s\n' "$$" "$*" "${FM_SUPERVISION
 if [ "$(grep -c '^host=' "$FM_ARM_LOG")" -eq 1 ]; then
   printf 'watcher: started pid=%s (beacon fresh)\n' "$$"
   sleep 1
-  printf 'signal: omp-host done\nsupervision-host: the away session could not take this wake: fixture; this wake is yours\nsupervision-host: outcome 1 for demo [captain]: fixture\n'
+  printf 'signal: omp-host done\nsupervision-host: the away session could not take this wake: fixture; this wake is yours\nsupervision-host: outcome 1 for demo [wizard]: fixture\n'
   exit 0
 fi
 printf 'watcher: started pid=%s (beacon fresh) recovery-generation=gen-2\n' "$$"
@@ -842,11 +842,11 @@ if (sent.length !== 1) throw new Error(`expected one follow-up wake, saw ${sent.
 for (const needle of [
   "signal: omp-host done",
   "supervision-host: the away session could not take this wake: fixture; this wake is yours",
-  "supervision-host: outcome 1 for demo [captain]: fixture",
+  "supervision-host: outcome 1 for demo [wizard]: fixture",
 ]) {
   if (!sent[0].m.includes(needle)) throw new Error(`the follow-up lacks '${needle}': ${sent[0].m}`);
 }
-const awayNote = sent[0].m.includes("not from the captain: it is not a return");
+const awayNote = sent[0].m.includes("not from the wizard: it is not a return");
 if (process.env.RECORD_KIND === "quiet" ? awayNote : !awayNote) {
   throw new Error(`the away note must appear exactly under an away record (${process.env.RECORD_KIND}): ${sent[0].m}`);
 }
@@ -936,7 +936,7 @@ printf 'host=%s\n' "$$" >> "${FM_ARM_LOG:?}"
 printf 'watcher: started pid=%s (beacon fresh) recovery-generation=gen-%s\n' "$$" "$$"
 if [ "$(grep -c '^host=' "$FM_ARM_LOG")" -eq 1 ]; then
   sleep 1
-  printf 'supervision-host: outcome 1 for demo [captain]: fixture boundary\n'
+  printf 'supervision-host: outcome 1 for demo [wizard]: fixture boundary\n'
   exit 0
 fi
 sleep 30
@@ -960,7 +960,7 @@ mod.default(pi);
 await tool.execute();
 for (let i = 0; i < 60 && sent.length < 1; i += 1) await new Promise((r) => setTimeout(r, 100));
 if (sent.length !== 1) throw new Error(`expected one boundary follow-up, saw ${sent.length}: ${JSON.stringify(sent)}`);
-const boundary = "supervision-host: outcome 1 for demo [captain]: fixture boundary";
+const boundary = "supervision-host: outcome 1 for demo [wizard]: fixture boundary";
 if (!sent[0].m.includes(boundary)) throw new Error(`the follow-up lacks the boundary line: ${sent[0].m}`);
 // The session is replaced before omp consumes the boundary follow-up.
 await handlers.get("session_shutdown")({}, {});
@@ -1014,7 +1014,7 @@ case "$(grep -c '^host=' "$FM_ARM_LOG")" in
   2)
     printf '%s\nsignal: omp-host second\n' "$started"
     sleep 1
-    printf 'supervision-host: outcome 2 for demo [captain]: fixture split\n'
+    printf 'supervision-host: outcome 2 for demo [wizard]: fixture split\n'
     exit 0
     ;;
 esac
@@ -1040,7 +1040,7 @@ await tool.execute();
 for (let i = 0; i < 80 && sent.length < 2; i += 1) await new Promise((r) => setTimeout(r, 100));
 const second = sent.filter((item) => item.m.includes("signal: omp-host second"));
 if (second.length !== 1) throw new Error(`expected one follow-up for the split close, saw ${second.length}: ${JSON.stringify(sent)}`);
-if (!second[0].m.includes("supervision-host: outcome 2 for demo [captain]: fixture split")) {
+if (!second[0].m.includes("supervision-host: outcome 2 for demo [wizard]: fixture split")) {
   throw new Error(`the split close was delivered without its outcome line: ${second[0].m}`);
 }
 await handlers.get("session_shutdown")({}, {});
@@ -1142,11 +1142,11 @@ test_bun_package_omp_identity_unit_shapes
 test_bun_package_omp_is_identified_and_owns_the_lock
 test_spawn_launch_line_and_worker_wiring
 test_spawn_model_validation_scoped_to_listed_providers
-test_secondmate_launch_relies_on_discovery
-test_secondmate_config_pinned_model_is_validated
-test_secondmate_omp_profile_pin
-test_secondmate_omp_profile_absent_or_foreign_adds_nothing
-test_secondmate_omp_profile_malformed_refuses
+test_apprentice_launch_relies_on_discovery
+test_apprentice_config_pinned_model_is_validated
+test_apprentice_omp_profile_pin
+test_apprentice_omp_profile_absent_or_foreign_adds_nothing
+test_apprentice_omp_profile_malformed_refuses
 test_busy_extension_lifecycle
 test_control_composer_and_model_tables
 test_ownership_proof_is_omp_keyed

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Token-free installed Claude Code guard for config/crew-exclude-tools.
+# Token-free installed Claude Code guard for config/coven-exclude-tools.
 #
 # The hermetic suites pin the launch flag fm-spawn emits; only the real binary can
 # prove that flag removes a tool's schema from the model request, which is the whole

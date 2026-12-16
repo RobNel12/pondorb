@@ -9,7 +9,7 @@
 # commands; and the cooperative guard consumes no forced continuation while the
 # hook's launch is healthy.
 # The project and FM_HOME are isolated; Claude keeps using its existing managed
-# authentication. No live fleet home, worktree, or session is touched.
+# authentication. No live tower home, worktree, or session is touched.
 # shellcheck disable=SC2016 # the model, not this test shell, reads the prompt text
 set -u
 

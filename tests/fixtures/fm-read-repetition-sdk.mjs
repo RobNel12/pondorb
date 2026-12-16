@@ -119,7 +119,7 @@ try {
       results.push({ mode, requests, executions, notices: notices.length });
       if (mode === "ssh") {
         const stoppedRequests = requests;
-        await session.prompt("\u2063FIRSTMATE_OP: v1 watcher: synthetic wake", { source: "rpc" });
+        await session.prompt("\u2063PONDORB_OP: v1 watcher: synthetic wake", { source: "rpc" });
         await session.sendCustomMessage({ customType: "synthetic-operational-trigger", content: "Test trigger", display: false }, { triggerTurn: true });
         assert.equal(requests, stoppedRequests, "operational input cannot restart inference");
         session.dispose();

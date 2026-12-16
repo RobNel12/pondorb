@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# fm-record-export.sh - export a fixed, versioned set of private fleet records.
+# fm-record-export.sh - export a fixed, versioned set of private tower records.
 #
 # Usage:
 #   fm-record-export.sh sync

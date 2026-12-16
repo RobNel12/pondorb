@@ -3,7 +3,7 @@
 #
 # Every backlog item that should be progressing - In flight, or Queued and
 # dispatchable now - must at every moment carry exactly one typed reason it is
-# not progressing. An item with none is an orphan, and firstmate must act on it.
+# not progressing. An item with none is an orphan, and pondorb must act on it.
 # This command is the single owner of that predicate: the watcher's heartbeat
 # (bin/fm-watch.sh) turns each orphan into a `check: progress-orphan` wake in a
 # home with the opt-in config/progress-sweep flag.
@@ -12,14 +12,14 @@
 #   - this home's backlog rows, through bin/fm-tasks-axi.sh `list` and `ready`
 #     (state, kind, repo, blocked, held, hold_kind - never a title or body);
 #   - state/<id>.meta (kind, yolo, remote_host, the recorded endpoint);
-#   - the current-state verb from bin/fm-crew-state.sh (FM_CREW_STATE_BIN
+#   - the current-state verb from bin/fm-coven-state.sh (FM_COVEN_STATE_BIN
 #     overrides it, as for bin/fm-classify-lib.sh);
 #   - the status-log folds bin/fm-classify-lib.sh owns (the declared-wait line
 #     and the folded current declaration, where a still-open needs-decision or
 #     blocked outranks any later unrelated event);
 #   - the backend's agent-state probe (fm_backend_agent_state), since a pane
 #     that still exists can hold a worker that exited to its shell;
-#   - captain holds, which are backlog holds of kind captain;
+#   - wizard holds, which are backlog holds of kind wizard;
 #   - the project-capacity declaration (bin/fm-project-capacity-lib.sh), the
 #     away-posture spend cap (bin/fm-afk-contract.sh), and, only when
 #     config/lane-capacity exists, the lane count and host headroom from
@@ -31,16 +31,16 @@
 #
 # Typed reasons an In-flight row is progressing, checked in this order:
 #   blocked-by      an open blocked-by edge on an open item
-#   hold-<kind>     an active backlog hold (hold-captain for a captain hold;
+#   hold-<kind>     an active backlog hold (hold-captain for a wizard hold;
 #                   plain hold for a dated hold with no kind)
 #   paused          the status log's current declared paused: wait
-#   captain-held    the status log's verified captain-held transfer
+#   wizard-held    the status log's verified wizard-held transfer
 #   grace           under FM_PROGRESS_GRACE_SECS (default 600) since the newest
 #                   of the status log, the task record, or a steering-inbox
 #                   message - so a just-answered worker has time to restart
-#   working         bin/fm-crew-state.sh reports the worker working from a
+#   working         bin/fm-coven-state.sh reports the worker working from a
 #                   run step or the pane (never from the status log alone)
-#   paused          bin/fm-crew-state.sh reports a paused run step or pane
+#   paused          bin/fm-coven-state.sh reports a paused run step or pane
 #   endpoint-unreadable
 #                   the backend cannot answer the recorded endpoint's read
 #                   (such as a failed tmux window inventory), so the next
@@ -53,15 +53,15 @@
 #                   (worker-dead-after-done when its current declaration is
 #                   done: finished work nobody has landed); also a pane that
 #                   remains while the backend reports its agent dead or missing
-#   ready-to-land   the finished work is within firstmate's merge authority
+#   ready-to-land   the finished work is within pondorb's merge authority
 #                   (the task record says yolo=on)
 #   finished-needs-landing-call
-#                   finished work whose landing needs the captain's word
+#                   finished work whose landing needs the wizard's word
 #   terminal-<verb> the worker is idle on a done, blocked, needs-decision, or
 #                   failed declaration that nobody answered within the grace
 #                   window (an open keyed question or blocker counts even after
 #                   a later unrelated event)
-#   stopped-<verb>  bin/fm-crew-state.sh reports the worker parked, blocked,
+#   stopped-<verb>  bin/fm-coven-state.sh reports the worker parked, blocked,
 #                   or failed
 # A Queued row that `tasks-axi ready` lists (unblocked, unheld, no active date
 # gate) is progressing only while capacity is genuinely full:
@@ -73,11 +73,11 @@
 # otherwise it is the orphan queued-ready. A capacity read that fails or
 # cannot be determined never counts as full.
 #
-# Rows owned by secondmate homes are out of scope: only this home's backlog is
-# read, and a row or task record of kind secondmate, or a task record naming a
+# Rows owned by apprentice homes are out of scope: only this home's backlog is
+# read, and a row or task record of kind apprentice, or a task record naming a
 # remote_host, is skipped. A teardown or merge refusal is never an orphan to
 # clear by force; the wake text says so, and the clearing action for
-# it is a captain hold.
+# it is a wizard hold.
 #
 # Home resolution: FM_STATE_OVERRIDE, else $FM_HOME/state. The data and config
 # directories are FM_DATA_OVERRIDE and FM_CONFIG_OVERRIDE, else the state
@@ -122,8 +122,8 @@ done
 . "$SCRIPT_DIR/fm-backend.sh"
 # shellcheck source=bin/fm-classify-lib.sh
 . "$SCRIPT_DIR/fm-classify-lib.sh"
-# shellcheck source=bin/fm-secondmate-registry-lib.sh
-. "$SCRIPT_DIR/fm-secondmate-registry-lib.sh"
+# shellcheck source=bin/fm-apprentice-registry-lib.sh
+. "$SCRIPT_DIR/fm-apprentice-registry-lib.sh"
 # shellcheck source=bin/fm-project-capacity-lib.sh
 . "$SCRIPT_DIR/fm-project-capacity-lib.sh"
 # shellcheck source=bin/fm-tasks-axi-lib.sh
@@ -146,14 +146,14 @@ newest_anchor_age() {  # <id>
   printf '%s\n' "$best"
 }
 
-# The current-state verb from bin/fm-crew-state.sh, or unknown. Only the
+# The current-state verb from bin/fm-coven-state.sh, or unknown. Only the
 # leading `state: <verb> · source: <source>` tokens are read; the detail prose
 # never is. working and paused count only from a live source (run-step or
 # pane): a status-log working or paused is the last event, not the current
 # state.
-crew_state_verb() {  # <id>
+coven_state_verb() {  # <id>
   local line verb src
-  line=$(FM_STATE_OVERRIDE="$STATE" FM_CREW_STATE_NO_FORGE=1 "${FM_CREW_STATE_BIN:-$SCRIPT_DIR/fm-crew-state.sh}" "$1" 2>/dev/null) || true
+  line=$(FM_STATE_OVERRIDE="$STATE" FM_COVEN_STATE_NO_FORGE=1 "${FM_COVEN_STATE_BIN:-$SCRIPT_DIR/fm-coven-state.sh}" "$1" 2>/dev/null) || true
   case "$line" in state:\ *) ;; *) printf 'unknown\n'; return ;; esac
   verb=${line#state: }; verb=${verb%% *}
   src=${line#* · source: }; src=${src%% *}
@@ -228,10 +228,10 @@ fi
 # --- In flight ----------------------------------------------------------------
 while IFS=$'\t' read -r id kind _repo blocked held hold_kind; do
   [ -n "$id" ] || continue
-  [ "$kind" != secondmate ] || continue
+  [ "$kind" != apprentice ] || continue
   meta="$STATE/$id.meta"
   if [ -f "$meta" ]; then
-    [ "$(fm_meta_get "$meta" kind)" != secondmate ] || continue
+    [ "$(fm_meta_get "$meta" kind)" != apprentice ] || continue
     [ -z "$(fm_meta_get "$meta" remote_host)" ] || continue
   fi
   if [ "$blocked" = yes ]; then emit progressing "$id" blocked-by; continue; fi
@@ -240,11 +240,11 @@ while IFS=$'\t' read -r id kind _repo blocked held hold_kind; do
     continue
   fi
   wait_line=$(status_declared_wait_line "$STATE/$id.status")
-  if status_is_captain_held "$wait_line"; then emit progressing "$id" captain-held; continue; fi
+  if status_is_wizard_held "$wait_line"; then emit progressing "$id" wizard-held; continue; fi
   if status_is_paused "$wait_line"; then emit progressing "$id" paused; continue; fi
   if [ "$(newest_anchor_age "$id")" -lt "$GRACE" ]; then emit progressing "$id" grace; continue; fi
   if [ ! -f "$meta" ]; then emit orphan "$id" no-task-record; continue; fi
-  verb=$(crew_state_verb "$id")
+  verb=$(coven_state_verb "$id")
   case "$verb" in
     working) emit progressing "$id" working; continue ;;
     paused) emit progressing "$id" paused; continue ;;
@@ -312,7 +312,7 @@ fi
 
 # 0 when <repo>'s declared machine capacity is reached. An undeclared,
 # unreadable, or unmatched declaration is not "full": an unreadable one refuses
-# every spawn, which firstmate must hear about rather than have masked here.
+# every spawn, which pondorb must hear about rather than have masked here.
 project_full() {  # <repo>
   local repo=$1 cfg dir lock
   [ -n "$repo" ] && [ "$repo" != - ] || return 1
@@ -329,7 +329,7 @@ project_full() {  # <repo>
 
 while IFS=$'\t' read -r id kind repo _title; do
   [ -n "$id" ] || continue
-  [ "$kind" != secondmate ] || continue
+  [ "$kind" != apprentice ] || continue
   if [ "$away_full" -eq 1 ]; then emit progressing "$id" away-capacity-full; continue; fi
   if [ "$lane_full" -eq 1 ]; then emit progressing "$id" lane-capacity-full; continue; fi
   if project_full "$repo"; then emit progressing "$id" project-capacity-full; continue; fi

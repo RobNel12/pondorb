@@ -122,16 +122,16 @@ zellij_expected_root_hash() {  # <root>
 
 zellij_expected_home_label() {  # [home] [root]
   local home=${1:-$ROOT} root=${2:-$ROOT} marker id prefix
-  marker="$home/.fm-secondmate-home"
+  marker="$home/.fm-apprentice-home"
   if [ -f "$marker" ]; then
     id=$(tr -d '[:space:]' < "$marker" 2>/dev/null)
     if [ -n "$id" ]; then
       prefix="2ndmate-$id"
     else
-      prefix="firstmate"
+      prefix="pondorb"
     fi
   else
-    prefix="firstmate"
+    prefix="pondorb"
   fi
   printf '%s-%s' "$prefix" "$(zellij_expected_root_hash "$root")"
 }
@@ -194,11 +194,11 @@ test_version_check_refuses_missing_zellij() {
 
 # --- session name resolution --------------------------------------------------
 
-test_session_defaults_to_firstmate() {
+test_session_defaults_to_pondorb() {
   local out
   out=$( bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_session' "$ROOT" )
-  [ "$out" = firstmate ] || fail "default session should be 'firstmate', got '$out'"
-  pass "fm_backend_zellij_session: defaults to 'firstmate' when FM_ZELLIJ_SESSION is unset"
+  [ "$out" = pondorb ] || fail "default session should be 'pondorb', got '$out'"
+  pass "fm_backend_zellij_session: defaults to 'pondorb' when FM_ZELLIJ_SESSION is unset"
 }
 
 test_session_honors_override() {
@@ -212,8 +212,8 @@ test_session_honors_override() {
 
 test_parse_target() {
   ( . "$ROOT/bin/backends/zellij.sh"
-    fm_backend_zellij_parse_target "firstmate:5" || exit 1
-    [ "$FM_BACKEND_ZELLIJ_SESSION" = firstmate ] || { echo "session mismatch: $FM_BACKEND_ZELLIJ_SESSION" >&2; exit 1; }
+    fm_backend_zellij_parse_target "pondorb:5" || exit 1
+    [ "$FM_BACKEND_ZELLIJ_SESSION" = pondorb ] || { echo "session mismatch: $FM_BACKEND_ZELLIJ_SESSION" >&2; exit 1; }
     [ "$FM_BACKEND_ZELLIJ_PANE" = "5" ] || { echo "pane mismatch: $FM_BACKEND_ZELLIJ_PANE" >&2; exit 1; }
   ) || fail "fm_backend_zellij_parse_target did not split session:pane correctly"
   pass "fm_backend_zellij_parse_target: splits '<session>:<pane_id>' on the first colon"
@@ -226,7 +226,7 @@ test_normalize_key() {
     [ "$(fm_backend_zellij_normalize_key Esc)" = Esc ] || { echo "Esc failed" >&2; exit 1; }
     [ "$(fm_backend_zellij_normalize_key C-c)" = "Ctrl c" ] || { echo "C-c failed" >&2; exit 1; }
     [ "$(fm_backend_zellij_normalize_key ctrl+c)" = "Ctrl c" ] || { echo "ctrl+c failed" >&2; exit 1; }
-  ) || fail "fm_backend_zellij_normalize_key did not map firstmate's key vocabulary to zellij's verified names"
+  ) || fail "fm_backend_zellij_normalize_key did not map pondorb's key vocabulary to zellij's verified names"
   pass "fm_backend_zellij_normalize_key: Enter/Escape/C-c map to zellij's verified Enter/Esc/'Ctrl c'"
 }
 
@@ -238,17 +238,17 @@ test_scoped_title_uses_primary_home_label() {
   expected=$(zellij_expected_scoped_title fm-task1 "$dir")
   out=$( FM_HOME="$dir" bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_scoped_title fm-task1' "$ROOT" )
   [ "$out" = "$expected" ] || fail "primary scoped title should be $expected, got '$out'"
-  pass "fm_backend_zellij_scoped_title: scopes a primary task title with firstmate plus root hash"
+  pass "fm_backend_zellij_scoped_title: scopes a primary task title with pondorb plus root hash"
 }
 
-test_scoped_title_uses_secondmate_home_label() {
+test_scoped_title_uses_apprentice_home_label() {
   local dir out expected
-  dir="$TMP_ROOT/scoped-title-secondmate"; mkdir -p "$dir"
-  printf 'sm-one\n' > "$dir/.fm-secondmate-home"
+  dir="$TMP_ROOT/scoped-title-apprentice"; mkdir -p "$dir"
+  printf 'sm-one\n' > "$dir/.fm-apprentice-home"
   expected=$(zellij_expected_scoped_title fm-task1 "$dir")
   out=$( FM_HOME="$dir" bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_scoped_title fm-task1' "$ROOT" )
-  [ "$out" = "$expected" ] || fail "secondmate scoped title should be $expected, got '$out'"
-  pass "fm_backend_zellij_scoped_title: scopes a secondmate task title with the home marker plus root hash"
+  [ "$out" = "$expected" ] || fail "apprentice scoped title should be $expected, got '$out'"
+  pass "fm_backend_zellij_scoped_title: scopes an apprentice task title with the home marker plus root hash"
 }
 
 test_scoped_title_changes_with_root_path() {
@@ -275,8 +275,8 @@ test_expected_label_accepts_unambiguous_untagged_legacy_tab() {
   zellij_tab_response "$dir" 2 3 fm-legacy
   fb=$(make_zellij_fakebin "$dir")
   PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_key firstmate:7 Escape fm-legacy' "$ROOT"
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_key pondorb:7 Escape fm-legacy' "$ROOT"
   expect_code 0 $? "send_key should still reach a task tab spawned before home-scoping shipped, when its untagged title is unambiguous"
   assert_contains "$(cat "$dir/log")" $'\x1f''send-keys'$'\x1f''--pane-id'$'\x1f''7'$'\x1f''Esc' \
     "send_key did not send after accepting the unambiguous legacy label"
@@ -295,8 +295,8 @@ test_expected_label_refuses_ambiguous_untagged_tab() {
   zellij_multi_tab_response "$dir" 2 3 fm-shared 9 fm-shared
   fb=$(make_zellij_fakebin "$dir")
   PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_key firstmate:7 Escape fm-shared' "$ROOT"
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_key pondorb:7 Escape fm-shared' "$ROOT"
   status=$?
   [ "$status" -ne 0 ] || fail "send_key should refuse an ambiguous untagged legacy label shared by 2+ live tabs"
   assert_not_contains "$(cat "$dir/log")" $'\x1f''send-keys' \
@@ -312,7 +312,7 @@ test_list_live_scopes_to_own_home_tag() {
   foreign_title=$(zellij_expected_scoped_title fm-task2 "$ROOT" "$other_root")
   # 1: list-tabs --json -> our own home-scoped tab, a DIFFERENT installation's
   # home-scoped tab (same prefix shape, different FM_ROOT hash), and an
-  # unrelated non-firstmate tab.
+  # unrelated non-pondorb tab.
   zellij_multi_tab_response "$dir" 1 \
     3 "$own_title" \
     4 "$foreign_title" \
@@ -321,9 +321,9 @@ test_list_live_scopes_to_own_home_tag() {
   zellij_pane_response "$dir" 2 7 3
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_list_live firstmate' "$ROOT" )
-  [ "$out" = $'firstmate:7\tfm-task1' ] \
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_list_live pondorb' "$ROOT" )
+  [ "$out" = $'pondorb:7\tfm-task1' ] \
     || fail "list_live should list only this home's own tagged tab with its plain fm-<id> label, got '$out'"
   pass "fm_backend_zellij_list_live: scopes to this home's own tag - excludes a different installation's tagged tab and unrelated tabs"
 }
@@ -338,9 +338,9 @@ test_resolve_bare_selector_prefers_scoped_title() {
   zellij_pane_response "$dir" 2 12 6
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
     bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_resolve_bare_selector fm-resolve1' "$ROOT" )
-  [ "$out" = "firstmate:12" ] || fail "resolve_bare_selector should resolve the home-scoped tagged tab, got '$out'"
+  [ "$out" = "pondorb:12" ] || fail "resolve_bare_selector should resolve the home-scoped tagged tab, got '$out'"
   pass "fm_backend_zellij_resolve_bare_selector: matches the home-scoped tagged title first"
 }
 
@@ -352,7 +352,7 @@ test_resolve_bare_selector_refuses_ambiguous_untagged() {
   zellij_multi_tab_response "$dir" 2 3 fm-resolve2 9 fm-resolve2
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
     bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_resolve_bare_selector fm-resolve2' "$ROOT" 2>&1 )
   status=$?
   [ "$status" -ne 0 ] || fail "resolve_bare_selector should refuse an ambiguous untagged label shared by 2+ live tabs"
@@ -399,8 +399,8 @@ test_session_exists_true_when_listed() {
   dir="$TMP_ROOT/exists-true"; mkdir -p "$dir/responses"
   fb=$(make_zellij_fakebin "$dir")
   PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST=$'firstmate\nother-session' \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_session_exists firstmate' "$ROOT"
+    FM_ZELLIJ_SESSION_LIST=$'pondorb\nother-session' \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_session_exists pondorb' "$ROOT"
   expect_code 0 $? "session_exists should report true when the session is in the list"
   pass "fm_backend_zellij_session_exists: true when the session name is listed"
 }
@@ -411,7 +411,7 @@ test_session_exists_false_when_absent() {
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
     FM_ZELLIJ_SESSION_LIST=$'other-session' \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_session_exists firstmate' "$ROOT" 2>&1 )
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_session_exists pondorb' "$ROOT" 2>&1 )
   status=$?
   [ "$status" -ne 0 ] || fail "session_exists should report false when the session is absent"
   pass "fm_backend_zellij_session_exists: false when the session name is not listed"
@@ -422,8 +422,8 @@ test_server_ensure_skips_attach_when_already_exists() {
   dir="$TMP_ROOT/server-reuse"; mkdir -p "$dir/responses"
   fb=$(make_zellij_fakebin "$dir")
   PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_server_ensure firstmate' "$ROOT"
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_server_ensure pondorb' "$ROOT"
   expect_code 0 $? "server_ensure should succeed immediately when the session already exists"
   assert_not_contains "$(cat "$dir/log")" $'\x1f''attach' "server_ensure should not call attach when the session already exists"
   pass "fm_backend_zellij_server_ensure: reuses an existing session without calling attach"
@@ -439,7 +439,7 @@ test_dispatch_routes_zellij_backend() {
 test_dispatch_busy_state_unknown_for_zellij() {
   # shellcheck source=/dev/null
   . "$ROOT/bin/fm-backend.sh"
-  [ "$(fm_backend_busy_state zellij 'firstmate:5')" = unknown ] \
+  [ "$(fm_backend_busy_state zellij 'pondorb:5')" = unknown ] \
     || fail "fm_backend_busy_state should report unknown for zellij (no native agent-state primitive; D5: watcher falls back to regex, same as tmux)"
   pass "fm_backend_busy_state: zellij (no native primitive) always reports unknown, same as tmux"
 }
@@ -454,8 +454,8 @@ test_create_task_refuses_duplicate_label() {
   printf '[{"tab_id":2,"name":"%s","active":false}]\n' "$title" > "$dir/responses/1.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_create_task firstmate fm-dup1 /tmp/proj' "$ROOT" 2>&1 )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_create_task pondorb fm-dup1 /tmp/proj' "$ROOT" 2>&1 )
   status=$?
   [ "$status" -ne 0 ] || fail "create_task should refuse an existing tab name (zellij itself does not enforce uniqueness)"
   assert_contains "$out" "already exists" "create_task did not report the duplicate name"
@@ -475,8 +475,8 @@ test_create_task_creates_and_parses_ids() {
   printf '[{"id":7,"tab_id":3,"is_plugin":false}]\n' > "$dir/responses/3.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_create_task firstmate fm-newtask /tmp/proj' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_create_task pondorb fm-newtask /tmp/proj' "$ROOT" )
   [ "$out" = "3 7" ] || fail "create_task should echo '<tab_id> <pane_id>', got '$out'"
   assert_contains "$(cat "$dir/log")" $'\x1f''new-tab'$'\x1f''--cwd'$'\x1f''/tmp/proj'$'\x1f''--name'$'\x1f'"$title" \
     "create_task did not call new-tab with the right cwd/home-scoped name"
@@ -495,8 +495,8 @@ test_create_task_restores_previously_active_tab() {
   # 4: go-to-tab-by-id 0 (the restore call) - silent on success
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_create_task firstmate fm-focustest /tmp/proj' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_create_task pondorb fm-focustest /tmp/proj' "$ROOT" )
   [ "$out" = "4 9" ] || fail "create_task should still echo '<tab_id> <pane_id>', got '$out'"
   assert_contains "$(cat "$dir/log")" $'\x1f''go-to-tab-by-id'$'\x1f''0' \
     "create_task did not restore focus to the previously-active tab (verified real-zellij focus-steal mitigation)"
@@ -512,8 +512,8 @@ test_create_task_no_restore_when_new_tab_was_already_active() {
   printf '[{"id":11,"tab_id":5,"is_plugin":false}]\n' > "$dir/responses/3.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_create_task firstmate fm-noclient /tmp/proj' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_create_task pondorb fm-noclient /tmp/proj' "$ROOT" )
   [ "$out" = "5 11" ] || fail "create_task should still echo '<tab_id> <pane_id>', got '$out'"
   assert_not_contains "$(cat "$dir/log")" $'\x1f''go-to-tab-by-id' \
     "create_task should not call go-to-tab-by-id when there was no previously-active tab (no attached client)"
@@ -529,8 +529,8 @@ test_capture_small_reads_use_viewport_and_trim() {
   printf 'line one\nline two\nline three\nline four\n' > "$dir/responses/2.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_capture firstmate:7 2' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_capture pondorb:7 2' "$ROOT" )
   [ "$out" = $'line three\nline four' ] || fail "capture should trim to the last N lines locally, got '$out'"
   zellij_assert_call_order "$dir/log" $'\x1f''list-panes'$'\x1f''--json' $'\x1f''dump-screen' \
     "capture did not verify the pane before dump-screen"
@@ -548,8 +548,8 @@ test_capture_large_reads_use_full_scrollback_and_trim() {
   printf 'line one\nline two\nline three\nline four\n' > "$dir/responses/2.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_capture firstmate:7 80' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_capture pondorb:7 80' "$ROOT" )
   [ "$out" = $'line one\nline two\nline three\nline four' ] || fail "large capture should keep available output when fewer than N lines exist, got '$out'"
   zellij_assert_call_order "$dir/log" $'\x1f''list-panes'$'\x1f''--json' $'\x1f''dump-screen' \
     "large capture did not verify the pane before dump-screen"
@@ -564,8 +564,8 @@ test_capture_fails_when_pane_absent() {
   printf '[]\n' > "$dir/responses/1.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_capture firstmate:7 5' "$ROOT" 2>&1 )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_capture pondorb:7 5' "$ROOT" 2>&1 )
   status=$?
   [ "$status" -ne 0 ] || fail "capture should fail when the session exists but the pane does not"
   assert_not_contains "$(cat "$dir/log")" $'\x1f''dump-screen' \
@@ -579,7 +579,7 @@ test_capture_fails_when_session_absent() {
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
     FM_ZELLIJ_SESSION_LIST="" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_capture firstmate:7 5' "$ROOT" 2>&1 )
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_capture pondorb:7 5' "$ROOT" 2>&1 )
   status=$?
   [ "$status" -ne 0 ] || fail "capture should fail when the session does not exist (never trust the CLI's unconditional exit 0)"
   pass "fm_backend_zellij_capture: fails when the target session is not listed as active (session_exists pre-check)"
@@ -591,8 +591,8 @@ test_send_key_normalizes_and_targets_pane() {
   zellij_pane_response "$dir" 1 7 3
   fb=$(make_zellij_fakebin "$dir")
   PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_key firstmate:7 Escape' "$ROOT"
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_key pondorb:7 Escape' "$ROOT"
   expect_code 0 $? "send_key should succeed"
   zellij_assert_call_order "$dir/log" $'\x1f''list-panes'$'\x1f''--json' $'\x1f''send-keys' \
     "send_key did not verify the pane before send-keys"
@@ -606,8 +606,8 @@ test_send_literal_uses_paste_separator_for_option_shaped_text() {
   zellij_pane_response "$dir" 1 7 3
   fb=$(make_zellij_fakebin "$dir")
   PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_literal firstmate:7 "--help"' "$ROOT"
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_literal pondorb:7 "--help"' "$ROOT"
   expect_code 0 $? "send_literal should succeed"
   zellij_assert_call_order "$dir/log" $'\x1f''list-panes'$'\x1f''--json' $'\x1f''paste' \
     "send_literal did not verify the pane before paste"
@@ -626,8 +626,8 @@ test_send_text_line_clears_partial_input_when_enter_fails() {
   fb=$(make_zellij_fakebin "$dir")
 
   PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" bash -c \
-    '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_line "firstmate:7" "export TRACEPARENT=carrier"' "$ROOT"
+    FM_ZELLIJ_SESSION_LIST="pondorb" bash -c \
+    '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_line "pondorb:7" "export TRACEPARENT=carrier"' "$ROOT"
   status=$?
   [ "$status" -ne 0 ] || fail "send_text_line should report a failed Enter"
   log=$(cat "$dir/log")
@@ -649,8 +649,8 @@ test_send_text_line_reports_unsafe_input_when_cleanup_fails() {
   fb=$(make_zellij_fakebin "$dir")
 
   PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" bash -c \
-    '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_line "firstmate:7" "export TRACEPARENT=carrier"' "$ROOT"
+    FM_ZELLIJ_SESSION_LIST="pondorb" bash -c \
+    '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_line "pondorb:7" "export TRACEPARENT=carrier"' "$ROOT"
   status=$?
   expect_code 2 "$status" "send_text_line should distinguish uncleared input"
   zellij_assert_call_order "$dir/log" $'\x1f''Enter' $'\x1f''Ctrl c' \
@@ -665,8 +665,8 @@ test_expected_label_allows_matching_task_tab() {
   zellij_tab_response "$dir" 2 3 fm-label
   fb=$(make_zellij_fakebin "$dir")
   PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_key firstmate:7 Escape fm-label' "$ROOT"
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_key pondorb:7 Escape fm-label' "$ROOT"
   expect_code 0 $? "send_key should succeed when the pane belongs to the expected fm-id tab"
   zellij_assert_call_order "$dir/log" $'\x1f''list-panes'$'\x1f''--json' $'\x1f''list-tabs'$'\x1f''--json' \
     "expected-label readiness did not resolve the pane's owning tab before label verification"
@@ -682,8 +682,8 @@ test_expected_label_rejects_reused_pane_id() {
   zellij_tab_response "$dir" 2 3 not-the-task
   fb=$(make_zellij_fakebin "$dir")
   PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_key firstmate:7 Escape fm-label' "$ROOT"
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_key pondorb:7 Escape fm-label' "$ROOT"
   status=$?
   [ "$status" -ne 0 ] || fail "send_key should reject a pane whose tab name does not match the expected fm-id label"
   zellij_assert_call_order "$dir/log" $'\x1f''list-panes'$'\x1f''--json' $'\x1f''list-tabs'$'\x1f''--json' \
@@ -715,8 +715,8 @@ test_current_path_probes_with_marker_and_ignores_prompt_paths() {
     > "$dir/responses/7.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_current_path firstmate:7' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_current_path pondorb:7' "$ROOT" )
   [ "$out" = "/home/fixture/.treehouse/fake-worktree" ] || fail "current_path should read only the marked cwd line, got '$out'"
   zellij_assert_call_order "$dir/log" $'\x1f''list-panes'$'\x1f''--json' $'\x1f''paste' \
     "current_path did not verify the pane before the cwd probe paste"
@@ -741,8 +741,8 @@ test_current_path_ignores_tilde_prefixed_banner_lines() {
     > "$dir/responses/7.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_current_path firstmate:7' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_current_path pondorb:7' "$ROOT" )
   [ "$out" = "/home/fixture/.treehouse/real-worktree" ] || fail "current_path should skip the ~-prefixed banner line and read the marked cwd output, got '$out'"
   pass "fm_backend_zellij_current_path: never picks up a ~-prefixed banner line as the answer"
 }
@@ -754,8 +754,8 @@ test_kill_resolves_tab_and_closes_by_id() {
   printf '[{"id":7,"tab_id":3,"is_plugin":false}]\n' > "$dir/responses/2.out"
   fb=$(make_zellij_fakebin "$dir")
   PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_kill firstmate:7' "$ROOT"
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_kill pondorb:7' "$ROOT"
   expect_code 0 $? "kill should succeed (best-effort)"
   zellij_assert_call_order "$dir/log" $'\x1f''list-panes'$'\x1f''--json' $'\x1f''close-tab-by-id' \
     "kill did not verify the pane before close-tab-by-id"
@@ -770,8 +770,8 @@ test_kill_falls_back_to_close_pane_when_tab_lookup_empty() {
   printf '[]\n' > "$dir/responses/1.out"
   fb=$(make_zellij_fakebin "$dir")
   PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_kill firstmate:7' "$ROOT"
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_kill pondorb:7' "$ROOT"
   expect_code 0 $? "kill must stay best-effort even when the tab lookup comes up empty"
   zellij_assert_call_order "$dir/log" $'\x1f''list-panes'$'\x1f''--json' $'\x1f''close-pane' \
     "kill did not verify the pane before close-pane fallback"
@@ -787,8 +787,8 @@ test_kill_closes_recorded_tab_when_pane_already_gone() {
   printf '[{"tab_id":3,"name":"fm-zghost"}]\n' > "$dir/responses/2.out"
   fb=$(make_zellij_fakebin "$dir")
   PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_kill firstmate:7 3 fm-zghost' "$ROOT"
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_kill pondorb:7 3 fm-zghost' "$ROOT"
   expect_code 0 $? "kill must stay best-effort even when only the recorded tab id is usable"
   zellij_assert_call_order "$dir/log" $'\x1f''list-panes'$'\x1f''--json' $'\x1f''list-tabs'$'\x1f''--json' \
     "kill did not verify the recorded tab id by label before closing it"
@@ -808,8 +808,8 @@ test_kill_skips_recorded_tab_when_label_mismatches() {
   printf '[{"tab_id":3,"name":"not-the-task"}]\n' > "$dir/responses/2.out"
   fb=$(make_zellij_fakebin "$dir")
   PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_kill firstmate:7 3 fm-zghost' "$ROOT"
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_kill pondorb:7 3 fm-zghost' "$ROOT"
   expect_code 0 $? "kill must stay best-effort when the recorded tab id no longer belongs to the task"
   zellij_assert_call_order "$dir/log" $'\x1f''list-panes'$'\x1f''--json' $'\x1f''list-tabs'$'\x1f''--json' \
     "kill did not verify the recorded tab id by label"
@@ -826,7 +826,7 @@ test_kill_is_noop_when_session_absent() {
   fb=$(make_zellij_fakebin "$dir")
   PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
     FM_ZELLIJ_SESSION_LIST="" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_kill firstmate:7' "$ROOT"
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_kill pondorb:7' "$ROOT"
   expect_code 0 $? "kill must stay best-effort (never fail) even when the session is already gone"
   pass "fm_backend_zellij_kill: never fails when the target session no longer exists"
 }
@@ -837,10 +837,10 @@ test_teardown_passes_recorded_tab_id_to_zellij_kill() {
   mkdir -p "$state" "$data/zghost" "$config" "$project" "$dir/responses"
   printf 'report\n' > "$data/zghost/report.md"
   fm_write_meta "$state/zghost.meta" \
-    "window=firstmate:7" \
+    "window=pondorb:7" \
     "endpoint_task_id=zghost" \
     "backend=zellij" \
-    "zellij_session=firstmate" \
+    "zellij_session=pondorb" \
     "zellij_tab_id=3" \
     "zellij_pane_id=7" \
     "worktree=$dir/missing-worktree" \
@@ -852,7 +852,7 @@ test_teardown_passes_recorded_tab_id_to_zellij_kill() {
   printf '[{"tab_id":3,"name":"fm-zghost"}]\n' > "$dir/responses/2.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_STATE_OVERRIDE="$state" FM_DATA_OVERRIDE="$data" FM_CONFIG_OVERRIDE="$config" \
-    FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" FM_ZELLIJ_SESSION_LIST="firstmate" \
+    FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" FM_ZELLIJ_SESSION_LIST="pondorb" \
     "$ROOT/bin/fm-teardown.sh" zghost 2>&1 )
   status=$?
   expect_code 0 "$status" "fm-teardown should succeed for a zellij scout whose worktree is already gone: $out"
@@ -865,28 +865,28 @@ test_teardown_passes_recorded_tab_id_to_zellij_kill() {
   pass "fm-teardown.sh: passes recorded zellij_tab_id with the expected task label"
 }
 
-test_forced_secondmate_teardown_kills_zellij_children_with_child_home_tag() {
+test_forced_apprentice_teardown_kills_zellij_children_with_child_home_tag() {
   local dir state data config home project fb out status child_title
-  dir="$TMP_ROOT/teardown-zellij-secondmate-child"; state="$dir/state"; data="$dir/data"; config="$dir/config"; home="$dir/secondmate-home"; project="$dir/project"
+  dir="$TMP_ROOT/teardown-zellij-apprentice-child"; state="$dir/state"; data="$dir/data"; config="$dir/config"; home="$dir/apprentice-home"; project="$dir/project"
   mkdir -p "$state" "$data" "$config" "$home/state" "$home/data" "$home/config" "$home/projects" "$project" "$dir/responses"
-  printf 'smz\n' > "$home/.fm-secondmate-home"
+  printf 'smz\n' > "$home/.fm-apprentice-home"
   fm_write_meta "$state/smz.meta" \
-    "window=firstmate:99" \
+    "window=pondorb:99" \
     "endpoint_task_id=smz" \
     "backend=zellij" \
-    "zellij_session=firstmate" \
+    "zellij_session=pondorb" \
     "zellij_tab_id=99" \
     "zellij_pane_id=99" \
     "worktree=$home" \
     "project=$home" \
-    "kind=secondmate" \
-    "mode=secondmate" \
+    "kind=apprentice" \
+    "mode=apprentice" \
     "home=$home"
   fm_write_meta "$home/state/childz.meta" \
-    "window=firstmate:7" \
+    "window=pondorb:7" \
     "endpoint_task_id=childz" \
     "backend=zellij" \
-    "zellij_session=firstmate" \
+    "zellij_session=pondorb" \
     "zellij_tab_id=4" \
     "zellij_pane_id=7" \
     "worktree=$dir/missing-child-worktree" \
@@ -899,19 +899,19 @@ test_forced_secondmate_teardown_kills_zellij_children_with_child_home_tag() {
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_STATE_OVERRIDE="$state" FM_DATA_OVERRIDE="$data" FM_CONFIG_OVERRIDE="$config" \
     FM_ROOT_OVERRIDE="$ROOT" \
-    FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" FM_ZELLIJ_SESSION_LIST="firstmate" \
+    FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" FM_ZELLIJ_SESSION_LIST="pondorb" \
     "$ROOT/bin/fm-teardown.sh" smz --force 2>&1 )
   status=$?
-  expect_code 0 "$status" "fm-teardown should force-retire a secondmate with a zellij child: $out"
+  expect_code 0 "$status" "fm-teardown should force-retire an apprentice with a zellij child: $out"
   assert_contains "$(cat "$dir/log")" $'\x1f''close-tab-by-id'$'\x1f''4' \
-    "forced secondmate teardown did not close a child zellij tab scoped to the child home"
+    "forced apprentice teardown did not close a child zellij tab scoped to the child home"
   pass "fm-teardown.sh: force cleanup kills zellij children using the child home tag"
 }
 
 # --- send_text_submit: classifier-based verify-and-retry ---------------------
 #
 # The old content-diff strategy ("pane changed after Enter = submitted") was
-# the fleet's only FALSE-POSITIVE delivery confirmation and is deleted; these
+# the tower's only FALSE-POSITIVE delivery confirmation and is deleted; these
 # tests pin its replacement: the shared composer classifier read through
 # `dump-screen --ansi` (styled=1), where only a positively classified empty
 # composer confirms delivery.
@@ -925,14 +925,14 @@ test_send_text_submit_detects_landed_send() {
   printf '%s' $'❯ ' > "$dir/responses/2.out"
   zellij_pane_response "$dir" 3 7 3
   zellij_pane_response "$dir" 5 7 3
-  printf '%s' $'❯ hello captain' > "$dir/responses/6.out"
+  printf '%s' $'❯ hello wizard' > "$dir/responses/6.out"
   zellij_pane_response "$dir" 7 7 3
   zellij_pane_response "$dir" 9 7 3
-  printf '%s' $'hello captain\n❯ ' > "$dir/responses/10.out"
+  printf '%s' $'hello wizard\n❯ ' > "$dir/responses/10.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit firstmate:7 "hello captain" 3 0.01 0.01' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit pondorb:7 "hello wizard" 3 0.01 0.01' "$ROOT" )
   [ "$out" = empty ] || fail "send_text_submit should report empty once the composer positively classifies empty, got '$out'"
   zellij_assert_call_order "$dir/log" $'\x1f''list-panes'$'\x1f''--json' $'\x1f''paste' \
     "send_text_submit did not verify the pane before paste"
@@ -940,7 +940,7 @@ test_send_text_submit_detects_landed_send() {
     "send_text_submit did not verify the pane before capture"
   assert_contains "$(cat "$dir/log")" $'\x1f''dump-screen'$'\x1f''--pane-id'$'\x1f''7'$'\x1f''--ansi' \
     "send_text_submit did not read the composer through the styled dump"
-  assert_contains "$(cat "$dir/log")" $'\x1f''paste'$'\x1f''--pane-id'$'\x1f''7'$'\x1f''--'$'\x1f''hello captain' "send_text_submit did not type the literal text first"
+  assert_contains "$(cat "$dir/log")" $'\x1f''paste'$'\x1f''--pane-id'$'\x1f''7'$'\x1f''--'$'\x1f''hello wizard' "send_text_submit did not type the literal text first"
   pass "fm_backend_zellij_send_text_submit: reports 'empty' once the composer classifies empty (submitted)"
 }
 
@@ -951,17 +951,17 @@ test_send_text_submit_detects_swallowed_enter() {
   printf '%s' $'❯ ' > "$dir/responses/2.out"
   zellij_pane_response "$dir" 3 7 3
   zellij_pane_response "$dir" 5 7 3
-  printf '%s' $'❯ hello captain' > "$dir/responses/6.out"
+  printf '%s' $'❯ hello wizard' > "$dir/responses/6.out"
   zellij_pane_response "$dir" 7 7 3
   zellij_pane_response "$dir" 9 7 3
-  printf '%s' $'❯ hello captain' > "$dir/responses/10.out"
+  printf '%s' $'❯ hello wizard' > "$dir/responses/10.out"
   zellij_pane_response "$dir" 11 7 3
   zellij_pane_response "$dir" 13 7 3
-  printf '%s' $'❯ hello captain' > "$dir/responses/14.out"
+  printf '%s' $'❯ hello wizard' > "$dir/responses/14.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit firstmate:7 "hello captain" 2 0.01 0.01' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit pondorb:7 "hello wizard" 2 0.01 0.01' "$ROOT" )
   [ "$out" = pending ] || fail "send_text_submit should report pending once retries are exhausted with the text still in the composer, got '$out'"
   zellij_assert_call_order "$dir/log" $'\x1f''list-panes'$'\x1f''--json' $'\x1f''send-keys' \
     "send_text_submit did not verify the pane before send-keys"
@@ -974,24 +974,24 @@ test_send_text_submit_unrelated_change_is_not_delivery() {
   # unrelated to submission - a clock, a spinner, streaming output - must NOT
   # read as delivered while the typed text still sits in the composer. The
   # deleted content-diff heuristic reported `empty` here and let fm-send close
-  # --resolve-key decision records for a message the crew never received.
+  # --resolve-key decision records for a message the coven never received.
   local dir fb out
   dir="$TMP_ROOT/submit-false-positive"; mkdir -p "$dir/responses"
   zellij_pane_response "$dir" 1 7 3
   printf '%s' $'clock 11:59:59\n❯ ' > "$dir/responses/2.out"
   zellij_pane_response "$dir" 3 7 3
   zellij_pane_response "$dir" 5 7 3
-  printf '%s' $'clock 12:00:00\n❯ hello captain' > "$dir/responses/6.out"
+  printf '%s' $'clock 12:00:00\n❯ hello wizard' > "$dir/responses/6.out"
   zellij_pane_response "$dir" 7 7 3
   zellij_pane_response "$dir" 9 7 3
-  printf '%s' $'clock 12:00:01\n❯ hello captain' > "$dir/responses/10.out"
+  printf '%s' $'clock 12:00:01\n❯ hello wizard' > "$dir/responses/10.out"
   zellij_pane_response "$dir" 11 7 3
   zellij_pane_response "$dir" 13 7 3
-  printf '%s' $'clock 12:00:02\n❯ hello captain' > "$dir/responses/14.out"
+  printf '%s' $'clock 12:00:02\n❯ hello wizard' > "$dir/responses/14.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit firstmate:7 "hello captain" 2 0.01 0.01' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit pondorb:7 "hello wizard" 2 0.01 0.01' "$ROOT" )
   [ "$out" != empty ] || fail "an unrelated pane change must never read as delivered (the content-diff false positive)"
   [ "$out" = pending ] || fail "the still-typed composer should classify pending, got '$out'"
   pass "fm_backend_zellij_send_text_submit: an unrelated pane change is not a delivery confirmation (false-positive regression)"
@@ -1007,8 +1007,8 @@ test_send_text_submit_rejects_unobserved_paste() {
   printf '%s' $'transcript line\n❯ ' > "$dir/responses/6.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit firstmate:7 "hello captain" 2 0.01 0.01' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit pondorb:7 "hello wizard" 2 0.01 0.01' "$ROOT" )
   [ "$out" = send-failed ] || fail "an unobserved paste should report send-failed, got '$out'"
   assert_not_contains "$(cat "$dir/log")" $'\x1f''send-keys' \
     "send_text_submit should not send Enter when the pasted text was not observed"
@@ -1019,14 +1019,14 @@ test_send_text_submit_rejects_transcript_echo_with_unrelated_draft() {
   local dir fb out
   dir="$TMP_ROOT/submit-transcript-echo"; mkdir -p "$dir/responses"
   zellij_pane_response "$dir" 1 7 3
-  printf '%s' $'hello captain\n❯ unrelated draft' > "$dir/responses/2.out"
+  printf '%s' $'hello wizard\n❯ unrelated draft' > "$dir/responses/2.out"
   zellij_pane_response "$dir" 3 7 3
   zellij_pane_response "$dir" 5 7 3
-  printf '%s' $'hello captain\n❯ unrelated draft' > "$dir/responses/6.out"
+  printf '%s' $'hello wizard\n❯ unrelated draft' > "$dir/responses/6.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit firstmate:7 "hello captain" 2 0.01 0.01' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit pondorb:7 "hello wizard" 2 0.01 0.01' "$ROOT" )
   [ "$out" = send-failed ] || fail "a transcript echo outside an unrelated draft should report send-failed, got '$out'"
   assert_not_contains "$(cat "$dir/log")" $'\x1f''send-keys' \
     "send_text_submit should not send Enter when only a transcript echo matches the intended text"
@@ -1037,14 +1037,14 @@ test_send_text_submit_rejects_existing_intended_text_after_noop_paste() {
   local dir fb out
   dir="$TMP_ROOT/submit-existing-text-noop"; mkdir -p "$dir/responses"
   zellij_pane_response "$dir" 1 7 3
-  printf '%s' $'❯ hello captain' > "$dir/responses/2.out"
+  printf '%s' $'❯ hello wizard' > "$dir/responses/2.out"
   zellij_pane_response "$dir" 3 7 3
   zellij_pane_response "$dir" 5 7 3
-  printf '%s' $'❯ hello captain' > "$dir/responses/6.out"
+  printf '%s' $'❯ hello wizard' > "$dir/responses/6.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit firstmate:7 "hello captain" 2 0.01 0.01' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit pondorb:7 "hello wizard" 2 0.01 0.01' "$ROOT" )
   [ "$out" = send-failed ] || fail "pre-existing intended text after a no-op paste should report send-failed, got '$out'"
   assert_not_contains "$(cat "$dir/log")" $'\x1f''send-keys' \
     "send_text_submit should not send Enter without an observed composer delta"
@@ -1061,8 +1061,8 @@ test_send_text_submit_rejects_furniture_match_after_noop_paste() {
   printf '%s' $'┃ unrelated draft\n┃ Build · GPT-5.5 Fast OpenAI · high' > "$dir/responses/6.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit firstmate:7 "high" 2 0.01 0.01' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit pondorb:7 "high" 2 0.01 0.01' "$ROOT" )
   [ "$out" = send-failed ] || fail "footer furniture matching a short steer should report send-failed, got '$out'"
   assert_not_contains "$(cat "$dir/log")" $'\x1f''send-keys' \
     "send_text_submit should not send Enter when only furniture matches the steer"
@@ -1076,14 +1076,14 @@ test_send_text_submit_accepts_wrapped_boxed_text() {
   printf '%s' $'╭────────────────────╮\n│ > Type a message...│\n╰────────────────────╯' > "$dir/responses/2.out"
   zellij_pane_response "$dir" 3 7 3
   zellij_pane_response "$dir" 5 7 3
-  printf '%s' $'╭────────────────────╮\n│ > hello            │\n│ captain            │\n╰────────────────────╯' > "$dir/responses/6.out"
+  printf '%s' $'╭────────────────────╮\n│ > hello            │\n│ wizard            │\n╰────────────────────╯' > "$dir/responses/6.out"
   zellij_pane_response "$dir" 7 7 3
   zellij_pane_response "$dir" 9 7 3
   printf '%s' $'╭────────────────────╮\n│ ❯                  │\n╰────────────────────╯' > "$dir/responses/10.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit firstmate:7 "hello captain" 2 0.01 0.01' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit pondorb:7 "hello wizard" 2 0.01 0.01' "$ROOT" )
   [ "$out" = empty ] || fail "wrapped text replacing a shell-prompt placeholder should be observed and submitted, got '$out'"
   assert_contains "$(cat "$dir/log")" $'\x1f''send-keys' \
     "send_text_submit should send Enter after observing wrapped boxed text"
@@ -1104,8 +1104,8 @@ test_send_text_submit_accepts_wrapped_bare_text() {
   printf '%s' $'this deliberately long steer wraps across a bare continuation row\n❯ ' > "$dir/responses/10.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit firstmate:7 "$1" 2 0.01 0.01' "$ROOT" "$text" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit pondorb:7 "$1" 2 0.01 0.01' "$ROOT" "$text" )
   [ "$out" = empty ] || fail "wrapped text in a bare composer should be observed and submitted, got '$out'"
   assert_contains "$(cat "$dir/log")" $'\x1f''send-keys' \
     "send_text_submit should send Enter after observing wrapped bare text"
@@ -1115,19 +1115,19 @@ test_send_text_submit_accepts_wrapped_bare_text() {
 test_send_text_submit_preserves_agent_glyph_within_wrapped_content() {
   local dir fb out text
   dir="$TMP_ROOT/submit-wrapped-agent-glyph"; mkdir -p "$dir/responses"
-  text='hello ❯ captain'
+  text='hello ❯ wizard'
   zellij_pane_response "$dir" 1 7 3
   printf '%s' $'❯ ' > "$dir/responses/2.out"
   zellij_pane_response "$dir" 3 7 3
   zellij_pane_response "$dir" 5 7 3
-  printf '%s' $'❯ hello ❯\ncaptain' > "$dir/responses/6.out"
+  printf '%s' $'❯ hello ❯\nwizard' > "$dir/responses/6.out"
   zellij_pane_response "$dir" 7 7 3
   zellij_pane_response "$dir" 9 7 3
-  printf '%s' $'hello ❯ captain\n❯ ' > "$dir/responses/10.out"
+  printf '%s' $'hello ❯ wizard\n❯ ' > "$dir/responses/10.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit firstmate:7 "$1" 2 0.01 0.01' "$ROOT" "$text" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit pondorb:7 "$1" 2 0.01 0.01' "$ROOT" "$text" )
   [ "$out" = empty ] || fail "an agent glyph within wrapped content should remain user content, got '$out'"
   assert_contains "$(cat "$dir/log")" $'\x1f''send-keys' \
     "send_text_submit should send Enter after preserving a mid-row agent glyph"
@@ -1141,8 +1141,8 @@ test_send_text_submit_rejects_stale_composer_above_live_shell() {
   printf '%s' $'❯\n$ ' > "$dir/responses/2.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit firstmate:7 "claude" 2 0.01 0.01' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit pondorb:7 "claude" 2 0.01 0.01' "$ROOT" )
   [ "$out" = send-failed ] || fail "a stale composer above a live shell should report send-failed, got '$out'"
   assert_not_contains "$(cat "$dir/log")" $'\x1f''paste' \
     "send_text_submit must not paste into a live shell below a stale composer"
@@ -1157,8 +1157,8 @@ test_composer_state_reads_styled_dump() {
   printf 'transcript line\n\033[m\342\235\257\302\240' > "$dir/responses/2.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_composer_state firstmate:7' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_composer_state pondorb:7' "$ROOT" )
   [ "$out" = empty ] || fail "the real claude-in-zellij ANSI dump should classify empty, got '$out'"
   assert_contains "$(cat "$dir/log")" $'\x1f''dump-screen'$'\x1f''--pane-id'$'\x1f''7'$'\x1f''--ansi' \
     "composer_state did not request the styled dump"
@@ -1177,8 +1177,8 @@ test_composer_state_dead_pane_is_unknown() {
   : > "$dir/responses/4.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_composer_state firstmate:7' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_composer_state pondorb:7' "$ROOT" )
   [ "$out" = unknown ] || fail "a dead pane's empty dumps must classify unknown, got '$out'"
   pass "fm_backend_zellij_composer_state: a dead pane (empty dumps) reads unknown, never a confirmation"
 }
@@ -1189,7 +1189,7 @@ test_send_text_submit_send_failed_when_session_absent() {
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
     FM_ZELLIJ_SESSION_LIST="" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit firstmate:7 "x" 2 0.01 0.01' "$ROOT" )
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit pondorb:7 "x" 2 0.01 0.01' "$ROOT" )
   [ "$out" = send-failed ] || fail "send_text_submit should report send-failed when the session does not exist, got '$out'"
   pass "fm_backend_zellij_send_text_submit: reports 'send-failed' when the target session is not active"
 }
@@ -1200,8 +1200,8 @@ test_send_text_submit_send_failed_when_pane_absent() {
   printf '[]\n' > "$dir/responses/1.out"
   fb=$(make_zellij_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" \
-    FM_ZELLIJ_SESSION_LIST="firstmate" \
-    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit firstmate:7 "x" 2 0.01 0.01' "$ROOT" )
+    FM_ZELLIJ_SESSION_LIST="pondorb" \
+    bash -c '. "$0/bin/backends/zellij.sh"; fm_backend_zellij_send_text_submit pondorb:7 "x" 2 0.01 0.01' "$ROOT" )
   [ "$out" = send-failed ] || fail "send_text_submit should report send-failed when the pane does not exist, got '$out'"
   assert_not_contains "$(cat "$dir/log")" $'\x1f''paste' \
     "send_text_submit should not paste text after pane readiness fails"
@@ -1214,7 +1214,7 @@ test_scripts_route_explicit_target_through_meta_backend() {
   local dir state fb neutral out
   dir="$TMP_ROOT/script-explicit-target"; state="$dir/state"; mkdir -p "$state" "$dir/responses"
   neutral="$dir/neutral-root"; mkdir -p "$neutral"
-  fm_write_meta "$state/zellij-stale.meta" "window=firstmate:7" "backend=zellij"
+  fm_write_meta "$state/zellij-stale.meta" "window=pondorb:7" "backend=zellij"
   touch "$state/.last-watcher-beat"
   zellij_pane_response "$dir" 1 7 3
   printf 'captured zellij pane\n' > "$dir/responses/2.out"
@@ -1229,8 +1229,8 @@ SH
   chmod +x "$fb/tmux"
 
   out=$( PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$neutral" FM_STATE_OVERRIDE="$state" \
-    FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" FM_ZELLIJ_SESSION_LIST="firstmate" \
-    "$ROOT/bin/fm-peek.sh" firstmate:7 5 2>/dev/null )
+    FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" FM_ZELLIJ_SESSION_LIST="pondorb" \
+    "$ROOT/bin/fm-peek.sh" pondorb:7 5 2>/dev/null )
   [ "$out" = "captured zellij pane" ] || fail "fm-peek did not capture through zellij for an explicit metadata-matched target, got '$out'"
   zellij_assert_call_order "$dir/log" $'\x1f''list-panes'$'\x1f''--json' $'\x1f''dump-screen' \
     "fm-peek did not verify the pane before capture"
@@ -1239,8 +1239,8 @@ SH
 
   : > "$dir/log"
   PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$neutral" FM_HOME="$neutral" FM_STATE_OVERRIDE="$state" \
-    FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" FM_ZELLIJ_SESSION_LIST="firstmate" \
-    "$ROOT/bin/fm-send.sh" firstmate:7 --key Escape >/dev/null 2>&1
+    FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" FM_ZELLIJ_SESSION_LIST="pondorb" \
+    "$ROOT/bin/fm-send.sh" pondorb:7 --key Escape >/dev/null 2>&1
   expect_code 0 $? "fm-send --key should route an explicit metadata-matched target through zellij"
   zellij_assert_call_order "$dir/log" $'\x1f''list-panes'$'\x1f''--json' $'\x1f''send-keys' \
     "fm-send did not verify the pane before send-key"
@@ -1254,7 +1254,7 @@ test_scripts_verify_label_for_fm_targets() {
   local dir state fb neutral out
   dir="$TMP_ROOT/script-fm-target-label"; state="$dir/state"; mkdir -p "$state" "$dir/responses"
   neutral="$dir/neutral-root"; mkdir -p "$neutral"
-  fm_write_meta "$state/zlabel.meta" "window=firstmate:7" "backend=zellij"
+  fm_write_meta "$state/zlabel.meta" "window=pondorb:7" "backend=zellij"
   touch "$state/.last-watcher-beat"
   zellij_pane_response "$dir" 1 7 3
   zellij_tab_response "$dir" 2 3 fm-zlabel
@@ -1262,7 +1262,7 @@ test_scripts_verify_label_for_fm_targets() {
   fb=$(make_zellij_fakebin "$dir")
 
   out=$( PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$neutral" FM_STATE_OVERRIDE="$state" \
-    FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" FM_ZELLIJ_SESSION_LIST="firstmate" \
+    FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" FM_ZELLIJ_SESSION_LIST="pondorb" \
     "$ROOT/bin/fm-peek.sh" fm-zlabel 5 2>/dev/null )
   [ "$out" = "captured through fm-id" ] || fail "fm-peek did not capture through zellij for an fm-id target with a matching tab label, got '$out'"
   zellij_assert_call_order "$dir/log" $'\x1f''list-tabs'$'\x1f''--json' $'\x1f''dump-screen' \
@@ -1275,14 +1275,14 @@ test_scripts_reject_fm_target_label_mismatch() {
   local dir state fb neutral status
   dir="$TMP_ROOT/script-fm-target-label-mismatch"; state="$dir/state"; mkdir -p "$state" "$dir/responses"
   neutral="$dir/neutral-root"; mkdir -p "$neutral"
-  fm_write_meta "$state/zreuse.meta" "window=firstmate:7" "backend=zellij"
+  fm_write_meta "$state/zreuse.meta" "window=pondorb:7" "backend=zellij"
   touch "$state/.last-watcher-beat"
   zellij_pane_response "$dir" 1 7 3
   zellij_tab_response "$dir" 2 3 not-the-task
   fb=$(make_zellij_fakebin "$dir")
 
   PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$neutral" FM_HOME="$neutral" FM_STATE_OVERRIDE="$state" \
-    FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" FM_ZELLIJ_SESSION_LIST="firstmate" \
+    FM_ZELLIJ_LOG="$dir/log" FM_ZELLIJ_RESPONSES="$dir/responses" FM_ZELLIJ_SESSION_LIST="pondorb" \
     "$ROOT/bin/fm-send.sh" fm-zreuse --key Escape >/dev/null 2>&1
   status=$?
   [ "$status" -ne 0 ] || fail "fm-send --key should reject an fm-id zellij target whose pane belongs to a differently named tab"
@@ -1298,12 +1298,12 @@ test_version_check_accepts_current_version
 test_version_check_accepts_newer_version
 test_version_check_refuses_old_version
 test_version_check_refuses_missing_zellij
-test_session_defaults_to_firstmate
+test_session_defaults_to_pondorb
 test_session_honors_override
 test_parse_target
 test_normalize_key
 test_scoped_title_uses_primary_home_label
-test_scoped_title_uses_secondmate_home_label
+test_scoped_title_uses_apprentice_home_label
 test_scoped_title_changes_with_root_path
 test_expected_label_accepts_unambiguous_untagged_legacy_tab
 test_expected_label_refuses_ambiguous_untagged_tab
@@ -1339,7 +1339,7 @@ test_kill_closes_recorded_tab_when_pane_already_gone
 test_kill_skips_recorded_tab_when_label_mismatches
 test_kill_is_noop_when_session_absent
 test_teardown_passes_recorded_tab_id_to_zellij_kill
-test_forced_secondmate_teardown_kills_zellij_children_with_child_home_tag
+test_forced_apprentice_teardown_kills_zellij_children_with_child_home_tag
 test_send_text_submit_detects_landed_send
 test_send_text_submit_detects_swallowed_enter
 test_send_text_submit_unrelated_change_is_not_delivery

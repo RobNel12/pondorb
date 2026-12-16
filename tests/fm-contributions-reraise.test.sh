@@ -374,7 +374,7 @@ test_push_does_not_clear_subsequent_comment() {
   jq -n '[{id:301,user:{login:"maintainer"},author_association:"OWNER",
     body:"Tests are failing on HEAD_B",html_url:"https://github.com/o/r/pull/8#issuecomment-301",
     created_at:"2026-09-16T12:30:00Z",updated_at:"2026-09-16T12:30:00Z"}]' > "$home/forge/comments.json"
-  # Poll at 13:00:00Z (first time Firstmate sees HEAD_B):
+  # Poll at 13:00:00Z (first time Pondorb sees HEAD_B):
   # Even though HEAD_B is newly seen, its push time (12:00:00Z) was before the maintainer comment (12:30:00Z).
   # The comment must NOT be treated as answered by the push!
   out=$(with_home "$home" env FM_CONTRIBUTIONS_NOW=2026-09-16T13:00:00Z "$ROOT/bin/fm-contributions.sh" poll) \

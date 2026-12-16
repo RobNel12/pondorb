@@ -54,7 +54,7 @@
 # refuses unless: the task is a ship with pr= and an armed merge poll
 # (state/<id>.check.sh); its backend can prove a stop and launch a replacement;
 # its local copy is clean with HEAD equal to the forge
-# head; bin/fm-crew-state.sh reads done or paused and the declared wait is not a
+# head; bin/fm-coven-state.sh reads done or paused and the declared wait is not a
 # paused [wait=job] line (the worker's own running job); the agent is idle; the
 # steering inbox holds no unhandled message; and the gate is clean. It then
 # durably leases a Treehouse slot to the task (treehouse lease, state-only, so a
@@ -67,10 +67,10 @@
 # bin/fm-control.sh exit (endpoint, branch, PR, task record, brief, and copy all
 # stay), rewrites the record without pending once the stop is confirmed, and
 # appends a declared paused: line to the task's status log (reported upward in a
-# secondmate home). A refusal before the pending record leaves no record and the
+# apprentice home). A refusal before the pending record leaves no record and the
 # agent running; a lease already taken stays until teardown, which is harmless.
 # A pending record is watched, relaunches on feedback only once its stop is
-# confirmed, because a relaunch replaces the agent, and crew state reads it as
+# confirmed, because a relaunch replaces the agent, and coven state reads it as
 # parking. Each tick promotes a pending record to parked once its agent is
 # confirmed dead and drops it only if still alive after the stop timeout.
 #
@@ -79,7 +79,7 @@
 # recorded adapter in the same copy on the same branch with its original brief
 # plus that note. A working: line superseding the declared wait is appended just
 # before the launch, so the fresh worker's own reports always follow it. Success
-# removes the park record; failure keeps it with resume_error=, which crew state
+# removes the park record; failure keeps it with resume_error=, which coven state
 # reports as blocked and which stops tick retrying until resume runs by hand.
 #
 # land waits for any other park action on the lane to finish, runs
@@ -181,7 +181,7 @@ export FM_HOME FM_STATE_OVERRIDE="$STATE" FM_CONFIG_OVERRIDE="$CONFIG"
 # The lifecycle owners this script drives; the overrides exist for tests.
 CONTROL_BIN="${FM_PARK_CONTROL_BIN:-$SCRIPT_DIR/fm-control.sh}"
 TEARDOWN_BIN="${FM_PARK_TEARDOWN_BIN:-$SCRIPT_DIR/fm-teardown.sh}"
-CREW_STATE_BIN="${FM_PARK_CREW_STATE_BIN:-$SCRIPT_DIR/fm-crew-state.sh}"
+COVEN_STATE_BIN="${FM_PARK_COVEN_STATE_BIN:-$SCRIPT_DIR/fm-coven-state.sh}"
 QUIET_SECS=${FM_PARK_QUIET_SECS:-900}
 READ_SECS=${FM_PARK_READ_SECS:-15}
 ACTION_SECS=${FM_PARK_ACTION_SECS:-900}
@@ -259,7 +259,7 @@ agent_idle() {  # <id>
 }
 
 # 0 when the worker's newest own declaration is a [wait=job] pause. The overdue
-# alert the supervisor writes for the lane, its answer, and captain-held lines
+# alert the supervisor writes for the lane, its answer, and wizard-held lines
 # are not the worker's declarations and are read past.
 job_wait_declared() {  # <id>
   local id=$1 line verb key tmp=$PARK_TMP/job-wait
@@ -267,7 +267,7 @@ job_wait_declared() {  # <id>
   while IFS= read -r line || [ -n "$line" ]; do
     status_line_verb "$line" verb
     case "$verb" in
-      "$FM_CLASSIFY_CAPTAIN_HELD_VERB_DEFAULT") continue ;;
+      "$FM_CLASSIFY_WIZARD_HELD_VERB_DEFAULT") continue ;;
       blocked)
         _fm_decision_key "$line" "" key || key=
         [ "$key" != "paused-overdue-$id" ] || continue
@@ -572,7 +572,7 @@ cmd_gate() {
 # copy at the forge head, a worker that finished its turn and reported, and no
 # instruction waiting for it. Prints the first refusal and returns 1.
 park_preflight() {  # <id>
-  local id=$1 meta kind pr wt crew secs backend
+  local id=$1 meta kind pr wt coven secs backend
   meta="$STATE/$id.meta"
   [ -f "$meta" ] || { echo "no task record"; return 1; }
   backend=$(fm_backend_of_meta "$meta")
@@ -595,10 +595,10 @@ park_preflight() {  # <id>
   [ -z "$(git -C "$wt" status --porcelain 2>/dev/null)" ] || { echo "the local copy has uncommitted changes"; return 1; }
   agent_quiet "$id" || return 1
   secs=$(step_secs 60) || { echo "the tick ran out of time"; return 1; }
-  crew=$(FM_HOME=$FM_HOME FM_STATE_OVERRIDE=$STATE fm_run_timed "$secs" "$CREW_STATE_BIN" "$id" 2>/dev/null | head -1 || true)
-  case "$crew" in
+  coven=$(FM_HOME=$FM_HOME FM_STATE_OVERRIDE=$STATE fm_run_timed "$secs" "$COVEN_STATE_BIN" "$id" 2>/dev/null | head -1 || true)
+  case "$coven" in
     'state: done '*|'state: paused '*) ;;
-    *) echo "the worker has not finished at a ready report (${crew:-crew state unreadable})"; return 1 ;;
+    *) echo "the worker has not finished at a ready report (${coven:-coven state unreadable})"; return 1 ;;
   esac
 }
 
@@ -702,7 +702,7 @@ cmd_resume() {
     printf 'Read the PR and its new review activity, address it on this branch, then report again exactly as your instructions define done.\n'
   } > "$note"
   # Written before the launch, so the fresh worker's own reports always follow
-  # it; while the record stays, crew state still reads the record, not this.
+  # it; while the record stays, coven state still reads the record, not this.
   status_append "$id" "working [at=$(date +%s)]: relaunched from review park: $trigger"
   out=$(FM_HOME=$FM_HOME fm_run_timed "$ACTION_SECS" "$CONTROL_BIN" "$id" relaunch --note-file "$note" 2>&1) || rc=$?
   if [ "$rc" -ne 0 ]; then
@@ -832,7 +832,7 @@ watch_parked() {  # <id>
 watch_unparked() {  # <id>
   local id=$1 meta pr snap state result
   meta="$STATE/$id.meta"
-  [ "$(fm_meta_get "$meta" kind)" != secondmate ] || return 0
+  [ "$(fm_meta_get "$meta" kind)" != apprentice ] || return 0
   pr=$(fm_meta_get "$meta" pr)
   [ -n "$pr" ] && [ -f "$STATE/$id.check.sh" ] || return 0
   [ ! -e "$(record_path "$id")" ] || return 0

@@ -4,8 +4,8 @@
 # Mirrors tests/fm-backend-cmux-smoke.test.sh's/tests/fm-backend-zellij-smoke.test.sh's
 # structure: every other suite fakes the CLI, this one talks to the REAL tern
 # binary - but there is no throwaway daemon to spin up: Tern is one running
-# window whose sessions, tabs and blocks are the captain's live work (a
-# firstmate primary hosted in a Tern block lives in one of them). So this test
+# window whose sessions, tabs and blocks are the wizard's live work (a
+# pondorb primary hosted in a Tern block lives in one of them). So this test
 # creates ONLY a session named `fm-test-smoke-<pid>` (via FM_TERN_SESSION),
 # touches and closes ONLY what it created, never enumerates-and-closes, never
 # touches another session (the user's Default session in particular), and

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bin/fm-composer-lib.sh - the ONE fleet-wide owner of composer classification:
+# bin/fm-composer-lib.sh - the ONE tower-wide owner of composer classification:
 # every shape a verified harness draws, every glyph, every container proof, and
 # the empty|pending|pending-unproven|unknown verdict, shared by every
 # session-provider adapter (tmux via bin/fm-tmux-lib.sh, and
@@ -48,10 +48,10 @@
 #               never see this sentinel for a titled box.
 #   rows=<n>    the capture's bounded row count (informational).
 #
-# THE STRICT BLANK-ROW RULE (captain decision blank-row-injection-posture,
+# THE STRICT BLANK-ROW RULE (wizard decision blank-row-injection-posture,
 # 2026-08-09): a blank or otherwise unidentified input row with no positive
 # container proof is `unknown` and callers defer. This replaced tmux's
-# permissive "blank cursor row = empty = safe to inject" rule fleet-wide: a
+# permissive "blank cursor row = empty = safe to inject" rule tower-wide: a
 # blank row under the cursor can be a modal dialog, a dead shell between
 # transcript rules, or a mid-redraw pane, and the away-mode injector types
 # escalations into whatever it calls empty. Positive container proof means one
@@ -91,7 +91,7 @@
 #                that (`─` rule, `❯`+NBSP, `─` rule), so the glyph inside the
 #                pair carries the shape and no identity is needed.
 #
-# THE COMPOSER FOOTER ZONE (task firstmate-doorbell-vals-pending-p1): a
+# THE COMPOSER FOOTER ZONE (task pondorb-doorbell-vals-pending-p1): a
 # harness draws its own furniture BELOW the composer - a user statusLine, a
 # permission-mode hint - and the cursorless "bottom-most shape wins" rule
 # looks exactly there. `→` (U+2192) is Cursor's prompt glyph but ordinary text
@@ -260,7 +260,7 @@ fm_composer_kiro_scope() {
   [ "${FM_COMPOSER_HARNESS:-}" = kiro ]
 }
 
-# fm_composer_strip_ghost: the ONE fleet-wide ANSI-aware extractor of "real typed
+# fm_composer_strip_ghost: the ONE tower-wide ANSI-aware extractor of "real typed
 # content" from a captured, styled composer row. Reads the styled line on stdin
 # (from `tmux capture-pane -e`, `herdr pane read --format ansi`, or
 # `zellij action dump-screen --ansi`) and prints the
@@ -272,22 +272,22 @@ fm_composer_kiro_scope() {
 #     FM_COMPOSER_GHOST_LUMA_MAX (default 128): how grok renders its placeholder
 #     and hint text. A reset (SGR 0), a default-foreground (SGR 39), any base
 #     foreground colour (30-37 / 90-97), or a lighter 38;2 foreground ends the
-#     dark-foreground run. This assumes a DARK terminal theme, the firstmate
-#     fleet reality, where real typed input is bright and only de-emphasised UI
+#     dark-foreground run. This assumes a DARK terminal theme, the pondorb
+#     tower reality, where real typed input is bright and only de-emphasised UI
 #     is dark; the SGR-2 signal above stays theme-independent. A 256-colour
 #     foreground (38;5;n) is NOT luminance-tested - it is palette-dependent and
-#     no fleet harness except kiro (below) uses it for ghost text, so it is kept
+#     no tower harness except kiro (below) uses it for ghost text, so it is kept
 #     (real text wins: under-stripping merely defers, which the max-defer alarm
 #     surfaces, while over-stripping would inject over real input).
 # Raising FM_COMPOSER_GHOST_LUMA_MAX is not free: muse draws its `⟩` prompt glyph
 # in truecolor 38;2;90;160;255, luminance ~149.9 (verified, muse 0.1.0-R708.1),
-# the tightest margin over the 128 default in the fleet. Above ~150 that glyph is
+# the tightest margin over the 128 default in the tower. Above ~150 that glyph is
 # stripped as ghost text, which is why the bare-glyph fallback below must also
 # recognise every agent glyph from the UNSTRIPPED plain row.
 # Command Code draws its idle placeholder in truecolor 38;2;138;148;168,
 # luminance ~147.3, while its typed text is the default foreground (verified
 # live, Command Code 1.74.1 with COLORTERM=truecolor, which its launch pins; a
-# 256-colour terminal gets the untested 38;5;145 instead). Raising the fleet-wide
+# 256-colour terminal gets the untested 38;5;145 instead). Raising the tower-wide
 # ceiling to reach it would over-strip other harnesses, so only a screen that the
 # backend's identity probe attributes to Command Code is read with a fixed
 # ceiling of 160 in its place (fm_composer_classify_screen).
@@ -298,7 +298,7 @@ fm_composer_kiro_scope() {
 # the 128 default. Every other harness, and a read with no harness named, keeps
 # exactly the rules above: the wider ceiling read Claude's grey slash-command
 # input (38;2;112;112;112, which the herdr payload proof reads with
-# FM_COMPOSER_GHOST_LUMA_MAX=0) as a placeholder, so it is not a fleet default.
+# FM_COMPOSER_GHOST_LUMA_MAX=0) as a placeholder, so it is not a tower default.
 #   FM_COMPOSER_GHOST_GRAY_LUMA_MAX (default 180) applies when
 #   FM_COMPOSER_GHOST_GRAY_SPREAD_MAX (default 12) covers the run's channel
 #   spread (max channel minus min channel); every other run keeps the 128 default.
@@ -454,7 +454,7 @@ fm_composer_strip_ghost() {
 # problem.
 #
 # This is a DELIVERY guard, deliberately NOT a worker-state source. The semantic
-# busy contract - what firstmate records and supervises on - is owned by
+# busy contract - what pondorb records and supervises on - is owned by
 # bin/fm-busy-lib.sh, which forbids classifying a harness from rendered text.
 # Matching a footer to confirm a keystroke landed is a different question from
 # asking what a worker is doing, and the two must not be conflated.
@@ -625,7 +625,7 @@ fm_busy_lines_match() {  # [harness]
 FM_COMPOSER_AGENT_PROMPT_GLYPHS=$(printf '%s\n' '❯' '›' '⟩' '→' '❭')
 FM_COMPOSER_SHELL_PROMPT_GLYPHS=$(printf '%s\n' '>' '$' '%' '#')
 
-# The ONE fleet-wide idle-placeholder set: composer text a harness renders in
+# The ONE tower-wide idle-placeholder set: composer text a harness renders in
 # an EMPTY composer that a plain capture cannot tell from typed text. Grok's
 # bordered placeholder and opencode's left-bar hint (which uses either three
 # ASCII periods or U+2026 and continues with a rotating quoted suggestion,
@@ -846,7 +846,7 @@ fm_composer_idle_matches() {
 #              agent-glyph row, where only the agent glyph itself is proof.
 #   <content>  the candidate composer content, border-stripped by the caller.
 #   [idle_re]  optional idle-placeholder regex; empty means no idle matching.
-#              The screen classifier below passes the resolved fleet-wide idle
+#              The screen classifier below passes the resolved tower-wide idle
 #              set; this parameter stays pure so a direct caller's semantics
 #              cannot shift underneath it.
 #   [idle_case] `sensitive` (default) or `insensitive`.
@@ -2494,7 +2494,7 @@ EOF
     fi
     # STRICT: a blank or otherwise unidentified cursor row has no positive
     # container proof. This replaced the permissive blank-cursor-row rule
-    # (captain decision blank-row-injection-posture).
+    # (wizard decision blank-row-injection-posture).
     printf 'unknown'
     return 0
   fi
@@ -2624,7 +2624,7 @@ _fm_composer_classify_bare_pi_overlap() {  # <screen> <styled> <has-identity> <i
 }
 
 # The pi separated-shape verdict: identity + structure conjunction (herdr's
-# rule, now fleet-wide). A missing identity capability keeps the shape
+# rule, now tower-wide). A missing identity capability keeps the shape
 # unknown; an unfetched identity on an identity-capable backend asks the
 # adapter to probe (lazily) and re-call. Proven input remains pending for every
 # live pi state, while only an idle/done pi proves an empty composer. A blocked

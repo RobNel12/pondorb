@@ -2,8 +2,8 @@
 # Present durable watcher wake records, retire rows no actor could ever consume,
 # optionally acknowledge handled records,
 # annotate every unread line for validated signal status keys, surface unread
-# informational status lines, latest captain-facing statuses not covered by a
-# newer branch outcome, OPEN DECISIONS, captain-call record divergence, and on
+# informational status lines, latest wizard-facing statuses not covered by a
+# newer branch outcome, OPEN DECISIONS, wizard-call record divergence, and on
 # a supervision-host home the supervision session's new and unprocessed
 # outcomes (BRANCH OUTCOMES), then assert liveness.
 #
@@ -394,7 +394,7 @@ print_status_outcome_backstop_section() {  # <task-and-endpoint-snapshot>
     event=$FM_STATUS_SNAPSHOT_EVENT_LINE
     event_endpoint=$FM_STATUS_SNAPSHOT_EVENT_ENDPOINT
     [ "$receipt" -lt "$event_endpoint" ] || continue
-    status_is_captain_relevant "$event" || continue
+    status_is_wizard_relevant "$event" || continue
     verb=$(status_line_verb "$event")
     case "$verb" in
       needs-decision|blocked)
@@ -403,7 +403,7 @@ print_status_outcome_backstop_section() {  # <task-and-endpoint-snapshot>
         # includes reserved-key transitions the fold rejects; resurfacing one
         # here would let a foreign writer bypass the namespace guard. A line
         # with malformed key syntax has no fold representation, so the
-        # captain-facing backstop remains its only safe presentation path.
+        # wizard-facing backstop remains its only safe presentation path.
         [ -z "$key" ] || continue
         ;;
     esac
@@ -444,7 +444,7 @@ EOF
     return 0
   fi
   [ "$shown" -gt 0 ] || [ "$omitted" -gt 0 ] || return 0
-  printf 'STATUS OUTCOME BACKSTOP (newest captain-facing task event has no covering branch outcome):\n' || return 1
+  printf 'STATUS OUTCOME BACKSTOP (newest wizard-facing task event has no covering branch outcome):\n' || return 1
   printf '%s' "$output" || return 1
   if [ "$omitted" -gt 0 ]; then
     printf 'STATUS OUTCOME BACKSTOP: %d more omitted (byte cap)\n' "$omitted" || return 1
@@ -484,7 +484,7 @@ EOF
 }
 
 # Print the consolidated OPEN DECISIONS section: every still-open
-# needs-decision/blocked, fleet-wide, folded from the durable status logs by
+# needs-decision/blocked, tower-wide, folded from the durable status logs by
 # fm-classify-lib.sh's status_open_decisions fold (via its cursor-backed
 # scan_open_decisions_incremental wrapper) rather than from the annotations
 # above, so a decision buried under later unrelated appends cannot be silently
@@ -552,12 +552,12 @@ EOF
   printf 'OPEN DECISIONS: <key> is the [key=...] printed before the verb; a token inside a note is prose, not a key.\n' || return 1
 }
 
-# Print the RECORD DIVERGENCE section: every captain call whose two records
+# Print the RECORD DIVERGENCE section: every wizard call whose two records
 # contradict each other - the status log says a key was resolved outright while
-# the task held for the captain is still open. Nothing here closes anything; the
+# the task held for the wizard is still open. Nothing here closes anything; the
 # section exists because posting the resolution alone reads as complete on the
-# status side, so the durable record can keep saying the captain owes an answer
-# with no warning at all. bin/fm-captain-hold.sh's `diverged` owns which pairs
+# status side, so the durable record can keep saying the wizard owes an answer
+# with no warning at all. bin/fm-wizard-hold.sh's `diverged` owns which pairs
 # count and why; this prints what it reports.
 #
 # Bounded and silent like OPEN DECISIONS above: nothing prints when the two
@@ -576,12 +576,12 @@ print_record_divergence_section() {
   # Bounded, because this runs at the top of every supervision turn: a backlog
   # tool having a bad day must cost the drain a few seconds at worst, never the
   # presentation of the wakes it exists to deliver.
-  diverged=$(fm_run_timed "$bound" "$SCRIPT_DIR/fm-captain-hold.sh" diverged 2>/dev/null) || return 0
+  diverged=$(fm_run_timed "$bound" "$SCRIPT_DIR/fm-wizard-hold.sh" diverged 2>/dev/null) || return 0
   [ -n "$diverged" ] || return 0
 
   while IFS=$(printf '\t') read -r task origin key title; do
     [ -n "$task" ] || continue
-    line="$task [key=$key] reads resolved in $origin's status log but is still held for the captain"
+    line="$task [key=$key] reads resolved in $origin's status log but is still held for the wizard"
     [ -z "$title" ] || line="$line: $title"
     fm_cap_line_var "$line" $((item_bytes - 1))
     line=$FM_LINE_CAP_LINE
@@ -605,36 +605,36 @@ EOF
     printf 'RECORD DIVERGENCE: %d more omitted (byte cap)\n' "$omitted" || return 1
   fi
   # Both directions, deliberately. The status resolution is not proof the
-  # captain ruled: a call can dissolve, or turn out to have been a question of
+  # wizard ruled: a call can dissolve, or turn out to have been a question of
   # fact. Reconcile with what actually happened - never by closing on the
   # strength of this line.
-  printf 'RECORD DIVERGENCE: reconcile each one - record the captain'"'"'s own words with bin/fm-captain-hold.sh answer <task> --decision-file <path>, or re-open the status decision when that resolution was not the captain'"'"'s word.\n' || return 1
+  printf 'RECORD DIVERGENCE: reconcile each one - record the wizard'"'"'s own words with bin/fm-wizard-hold.sh answer <task> --decision-file <path>, or re-open the status decision when that resolution was not the wizard'"'"'s word.\n' || return 1
 }
 
 # Print BRANCH OUTCOMES: what the supervision host's session recorded since
-# main last drained (docs/supervision-host.md "Captain outcomes"). Off Pi this
+# main last drained (docs/supervision-host.md "Wizard outcomes"). Off Pi this
 # presentation is what the Pi branch's transcript entries are. It runs only for
 # main, only where fm_supervision_host_outcomes_drained holds (the Pi branch
 # extension owns this path on Pi), and never while an away record exists,
 # because those outcomes wait for the return; quiet mode's record is a present
-# captain (bin/fm-afk-contract.sh AWAY OR QUIET). Bounded, and silent when
+# wizard (bin/fm-afk-contract.sh AWAY OR QUIET). Bounded, and silent when
 # nothing is new or unprocessed.
-#   - Captain outcomes come first and never wait behind routine ones. Every
-#     unprocessed captain row is presented on every drain until main
+#   - Wizard outcomes come first and never wait behind routine ones. Every
+#     unprocessed wizard row is presented on every drain until main
 #     acknowledges it, collapsed to one line per task: the task's newest
-#     presented summary, naming how many unprocessed captain outcomes it
+#     presented summary, naming how many unprocessed wizard outcomes it
 #     carries, with tasks in order of their oldest unprocessed row. The byte
-#     cap presents only the oldest contiguous run of captain rows and counts
+#     cap presents only the oldest contiguous run of wizard rows and counts
 #     the newer ones it holds back, so the printed bin/fm-branch-outcome.sh
 #     mark-processed target, the newest presented row, acknowledges exactly
 #     what was presented and always at least the oldest row. An unprocessed
-#     captain row is never adopted as processed, so a home that opts in
-#     mid-session cannot lose its first captain outcome. Each line names how
+#     wizard row is never adopted as processed, so a home that opts in
+#     mid-session cannot lose its first wizard outcome. Each line names how
 #     long ago its row was recorded (the store's "recordedAgo"), because a row
 #     main never acknowledged can come back long after its situation settled
 #     (after a harness or posture switch, or an upgrade whose earlier
 #     presenter never advanced the read cursor), and the section asks main to
-#     check the task's current state first and reply to the captain only
+#     check the task's current state first and reply to the wizard only
 #     about outcomes still open, as if settled ones had never been listed,
 #     then acknowledge every presented outcome, settled and open alike.
 #   - Visible routine outcomes are listed once, for awareness, the way the Pi
@@ -652,10 +652,10 @@ EOF
 # (bin/fm-afk-return.sh) keeps its catch-up gated instead of clearing over
 # outcomes a later drain would present again.
 print_branch_outcomes_section() {
-  local config rows through captain routine line seq task task_line target i
-  local text='' used=0 shown=0 held=0 bytes item_bytes=600 captain_bytes=4000 routine_bytes=2000
+  local config rows through wizard routine line seq task task_line target i
+  local text='' used=0 shown=0 held=0 bytes item_bytes=600 wizard_bytes=4000 routine_bytes=2000
   local routine_lines='' routine_count=0 routine_shown=0
-  local -a captain_tasks=() captain_lines=() captain_line_bytes=()
+  local -a wizard_tasks=() wizard_lines=() wizard_line_bytes=()
   [ "$ACTOR" = main ] || return 0
   config=${FM_CONFIG_OVERRIDE:-$FM_HOME/config}
   fm_supervision_host_outcomes_drained "$config" || return 0
@@ -671,8 +671,8 @@ print_branch_outcomes_section() {
   fi
   [ -n "$rows" ] || return 0
   if ! through=$(printf '%s\n' "$rows" | jq -s 'map(select(.unread) | .seq) | max // 0' 2>/dev/null) \
-    || ! captain=$(printf '%s\n' "$rows" | jq -rs '
-      map(select(.verdict == "captain")) | sort_by(.seq)
+    || ! wizard=$(printf '%s\n' "$rows" | jq -rs '
+      map(select(.verdict == "wizard")) | sort_by(.seq)
       | reduce .[] as $r ({count: {}, lines: []};
           .count[$r.task] += 1
           | .lines += ["\($r.seq)\t\($r.task)\t[seq \($r.seq)\(if .count[$r.task] > 1 then ", newest of \(.count[$r.task]) for this task" else "" end), recorded \($r.recordedAgo) ago] \($r.task): \($r.summary | gsub("[\t\n\r]"; " "))"])
@@ -693,30 +693,30 @@ print_branch_outcomes_section() {
     fi
     cap_outcome_line "$task_line" $((item_bytes - 1))
     i=0
-    while [ "$i" -lt "$shown" ] && [ "${captain_tasks[$i]}" != "$task" ]; do i=$((i + 1)); done
+    while [ "$i" -lt "$shown" ] && [ "${wizard_tasks[$i]}" != "$task" ]; do i=$((i + 1)); done
     bytes=$(( used + OUTCOME_LINE_BYTES + 1 ))
-    [ "$i" -eq "$shown" ] || bytes=$(( bytes - captain_line_bytes[i] - 1 ))
-    if [ "$bytes" -gt "$captain_bytes" ]; then
+    [ "$i" -eq "$shown" ] || bytes=$(( bytes - wizard_line_bytes[i] - 1 ))
+    if [ "$bytes" -gt "$wizard_bytes" ]; then
       held=1
       continue
     fi
-    captain_tasks[i]=$task
-    captain_lines[i]=$OUTCOME_LINE
-    captain_line_bytes[i]=$OUTCOME_LINE_BYTES
+    wizard_tasks[i]=$task
+    wizard_lines[i]=$OUTCOME_LINE
+    wizard_line_bytes[i]=$OUTCOME_LINE_BYTES
     [ "$i" -lt "$shown" ] || shown=$((shown + 1))
     used=$bytes
     target=$seq
   done <<ROWS
-$captain
+$wizard
 ROWS
   if [ "$shown" -gt 0 ]; then
-    text="BRANCH OUTCOMES (captain outcomes the supervision session recorded for you, one line per task, oldest first; each says what was true when it was recorded, so check the task's current state first, including its still-open decisions listed above under OPEN DECISIONS, and sort them into still open and already settled, such as a decision since answered, a PR since merged, or a task since finished - process the still-open ones as firstmate: tell the captain, land or merge what is ready, answer or escalate a decision, or act on a blocker; your reply to the captain covers only those, as if the settled ones had never been listed, and a settled one needs only the acknowledgement):
+    text="BRANCH OUTCOMES (wizard outcomes the supervision session recorded for you, one line per task, oldest first; each says what was true when it was recorded, so check the task's current state first, including its still-open decisions listed above under OPEN DECISIONS, and sort them into still open and already settled, such as a decision since answered, a PR since merged, or a task since finished - process the still-open ones as pondorb: tell the wizard, land or merge what is ready, answer or escalate a decision, or act on a blocker; your reply to the wizard covers only those, as if the settled ones had never been listed, and a settled one needs only the acknowledgement):
 "
-    for line in "${captain_lines[@]}"; do
+    for line in "${wizard_lines[@]}"; do
       text="$text$line
 "
     done
-    [ "$held" -eq 0 ] || text="${text}BRANCH OUTCOMES: $held newer captain outcome(s) are held back (byte cap); they follow on the next drain once these are acknowledged
+    [ "$held" -eq 0 ] || text="${text}BRANCH OUTCOMES: $held newer wizard outcome(s) are held back (byte cap); they follow on the next drain once these are acknowledged
 "
     text="${text}BRANCH OUTCOMES: after processing them run bin/fm-branch-outcome.sh mark-processed --through $target; until then every drain presents them again
 "
@@ -939,8 +939,8 @@ if [ -n "$ACK_THROUGH" ]; then
       BEGIN { while ((getline line < seqs) > 0) if (line ~ /^[0-9]+$/) keep[line] = 1 }
       NF < 5 || $2 !~ /^[0-9]+$/ || $2 > cutoff || !($2 in keep) { print }
     ' "$FM_WAKE_QUEUE" > "$DRAIN_TMP" || exit 1
-    fm_wake_commit_secondmate_stall_receipts_through "$ACK_THROUGH" "$ELIGIBLE_ROWS_FILE" || {
-      echo "wake drain: secondmate stall receipt could not be recorded safely" >&2
+    fm_wake_commit_apprentice_stall_receipts_through "$ACK_THROUGH" "$ELIGIBLE_ROWS_FILE" || {
+      echo "wake drain: apprentice stall receipt could not be recorded safely" >&2
       exit 1
     }
   else
@@ -948,8 +948,8 @@ if [ -n "$ACK_THROUGH" ]; then
       BEGIN { while ((getline line < seqs) > 0) owned[line]=1 }
       NF < 5 || $2 !~ /^[0-9]+$/ || $2 > cutoff || !($2 in owned) { print }
     ' "$FM_WAKE_QUEUE" > "$DRAIN_TMP" || exit 1
-    fm_wake_commit_secondmate_stall_receipts_through "$ACK_THROUGH" "$MAIN_ROWS_FILE" || {
-      echo "wake drain: secondmate stall receipt could not be recorded safely" >&2
+    fm_wake_commit_apprentice_stall_receipts_through "$ACK_THROUGH" "$MAIN_ROWS_FILE" || {
+      echo "wake drain: apprentice stall receipt could not be recorded safely" >&2
       exit 1
     }
   fi

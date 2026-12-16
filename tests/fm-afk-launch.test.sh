@@ -9,11 +9,11 @@
 #
 #   E2E TOPOLOGY (per backend, skipped when its tool is absent): the anti-
 #   regression for the pane split/shrink - entering AND exiting away mode leaves
-#   the captain's active tab topology UNCHANGED, because the daemon lands in a
+#   the wizard's active tab topology UNCHANGED, because the daemon lands in a
 #   NON-VISIBLE separate terminal (a herdr dedicated workspace, a detached tmux
-#   session), never a split of the captain's pane. The herdr path runs on a
+#   session), never a split of the wizard's pane. The herdr path runs on a
 #   throwaway, NEVER-default HERDR_SESSION and asserts the default session is
-#   byte-identical via the fm-herdr-lab.sh fleet-state tripwire; the tmux path
+#   byte-identical via the fm-herdr-lab.sh tower-state tripwire; the tmux path
 #   uses uniquely-named throwaway sessions killed by exact name. A harmless
 #   sleeper replaces the real daemon (FM_AFK_LAUNCH_ENTRY) so the test observes
 #   only the terminal lifecycle.
@@ -725,7 +725,7 @@ unit_concurrent_start_serialized() {
   local st cap_session cap_pane first second rec count
   st=$(mktemp -d "${TMPDIR:-/tmp}/fm-afk-concurrent.XXXXXX")
   cap_session="fm-afk-concurrent-cap-$$"
-  tmux new-session -d -s "$cap_session" 2>/dev/null || { fail "concurrent start: captain session creation failed"; rm -rf "$st"; return 0; }
+  tmux new-session -d -s "$cap_session" 2>/dev/null || { fail "concurrent start: wizard session creation failed"; rm -rf "$st"; return 0; }
   TRACK_TMUX_SESSIONS="$TRACK_TMUX_SESSIONS $cap_session"
   cap_pane=$(tmux display-message -p -t "$cap_session" '#{pane_id}')
   enter_posture "$st" || fail "concurrent start: could not enter fixture posture"
@@ -841,7 +841,7 @@ unit_herdr_partial_create_recovery() {
       fi
     }
     fm_afk_launch_record_write() { printf "%s:%s:%s" "$1" "$2" "$3" > "$RECORDED"; }
-    fm_afk_launch_create_herdr lab:captain herdr
+    fm_afk_launch_create_herdr lab:wizard herdr
   ' _ "$LAUNCH"
   if [ "$(cat "$recorded" 2>/dev/null || true)" = "herdr:lab:pane-exact:ws-partial" ]; then
     pass "herdr create: malformed response recovers durable exact ownership"
@@ -868,7 +868,7 @@ unit_herdr_error_with_exact_ids_closes_exact() {
       fi
       return 2
     }
-    ! fm_afk_launch_create_herdr lab:captain herdr
+    ! fm_afk_launch_create_herdr lab:wizard herdr
   ' _ "$LAUNCH"
   if [ "$(cut -f2 "$st/state/.afk-daemon-terminal" 2>/dev/null || true)" = "lab:pane-exact" ]; then
     pass "herdr create error: unconfirmed exact id is persisted for reconciliation"
@@ -897,7 +897,7 @@ unit_herdr_run_failure_preserves_unconfirmed_record() {
       fi
       return 2
     }
-    ! fm_afk_launch_create_herdr lab:captain herdr
+    ! fm_afk_launch_create_herdr lab:wizard herdr
   ' _ "$LAUNCH"
   if [ "$(cut -f2 "$st/state/.afk-daemon-terminal" 2>/dev/null || true)" = "lab:pane-exact" ]; then
     pass "herdr run failure: unconfirmed exact id remains reconcilable"
@@ -907,8 +907,8 @@ unit_herdr_run_failure_preserves_unconfirmed_record() {
   rm -rf "$st"
 }
 
-# The daemon terminal is outside the captain's process tree, so it cannot detect
-# the captain's harness itself; each backend's launch must hand it over.
+# The daemon terminal is outside the wizard's process tree, so it cannot detect
+# the wizard's harness itself; each backend's launch must hand it over.
 unit_daemon_terminal_receives_the_primary_harness() {
   local st entry backend got
   st=$(mktemp -d "${TMPDIR:-/tmp}/fm-afk-daemon-harness.XXXXXX")
@@ -934,11 +934,11 @@ unit_daemon_terminal_receives_the_primary_harness() {
       tmux() { [ "$1" = new-session ] && bash -c "$5"; }
       fm_afk_launch_record_write() { return 0; }
       fm_afk_launch_commit_terminal() { return 0; }
-      fm_afk_launch_create_"$2" lab:captain "$2"
+      fm_afk_launch_create_"$2" lab:wizard "$2"
     ' _ "$LAUNCH" "$backend" >/dev/null 2>&1
     got=$(cat "$st/daemon-harness" 2>/dev/null || true)
     if [ "$got" = claude ]; then
-      pass "$backend daemon terminal: runs with the captain's primary harness"
+      pass "$backend daemon terminal: runs with the wizard's primary harness"
     else
       fail "$backend daemon terminal: primary harness not handed over (got '${got:-nothing}')"
     fi
@@ -1130,7 +1130,7 @@ unit_supervision_host_other_harnesses_run_no_away_daemon() {
       *) printf '%s\n' "$2" > "$st/config/supervision-host" ;;
     esac
     FM_HOME="$st" FM_STATE_OVERRIDE="$st/state" FM_CONFIG_OVERRIDE="$st/config" FM_TEST_HARNESS="$1" \
-      bash -c '. "$1"; fm_afk_launch_primary_harness() { printf "%s" "$FM_TEST_HARNESS"; }; fm_afk_launch_main enter --words "watch the fleet"' _ "$LAUNCH" 2>&1
+      bash -c '. "$1"; fm_afk_launch_primary_harness() { printf "%s" "$FM_TEST_HARNESS"; }; fm_afk_launch_main enter --words "watch the tower"' _ "$LAUNCH" 2>&1
   }
   out=$(enter_with cursor ''); rc=$?
   [ "$rc" -eq 0 ] && [ -f "$st/state/.afk-contract" ] || fail "enter on an opted-in cursor home failed (rc=$rc): $out"
@@ -1153,7 +1153,7 @@ unit_supervision_host_other_harnesses_run_no_away_daemon() {
 # An opted-in Claude home for the /quiet units: the verified engine (a stub),
 # this shell as the main session's lock holder, and a valid dialog mirror, so
 # the attended supervision host runs. quiet_in <home> runs a command there.
-QUIET_MIRROR='{"seq":1,"key":"k","tag":"captain","text":"watch the fleet"}'
+QUIET_MIRROR='{"seq":1,"key":"k","tag":"wizard","text":"watch the tower"}'
 quiet_home() {  # <home>
   mkdir -p "$1/state" "$1/config"
   printf '#!/usr/bin/env bash\nexit 0\n' > "$1/claude-engine"
@@ -1176,8 +1176,8 @@ quiet_in() {  # <home> <command...>
 }
 
 # Daemon-backed quiet mode (no supervision host) writes the record through the
-# same entry, and the captain is present: the entry the main session reads must
-# not say hold-for-return, the live finding where a present captain's requested
+# same entry, and the wizard is present: the entry the main session reads must
+# not say hold-for-return, the live finding where a present wizard's requested
 # local landing was held until /quiet off. A later /afk makes the record away.
 unit_daemon_quiet_entry_holds_nothing_for_a_return() {
   local st out rc
@@ -1191,7 +1191,7 @@ unit_daemon_quiet_entry_holds_nothing_for_a_return() {
     && printf '%s' "$out" | grep -F 'nothing waits for your return' >/dev/null \
     && ! printf '%s' "$out" | grep -F 'hold-for-return' >/dev/null \
     && ! printf '%s' "$out" | grep -F 'Away posture' >/dev/null; then
-    pass "quiet entry: the daemon-backed quiet record announces a present captain with nothing held for a return"
+    pass "quiet entry: the daemon-backed quiet record announces a present wizard with nothing held for a return"
   else
     fail "quiet entry: the quiet record read as away or hold-for-return (rc=$rc): $out"
   fi
@@ -1234,7 +1234,7 @@ unit_supervision_host_quiet_statement() {
   out=$(quiet_in "$st" env FM_AFK_MODE=quiet "$LAUNCH" enter --words "stay quiet"); rc=$?
   if [ "$rc" -ne 3 ] || [ -e "$st/state/.afk-contract" ] || [ -e "$st/state/.afk" ] \
     || ! printf '%s' "$out" | grep -F 'quiet mode writes no away-posture record on this home' >/dev/null; then
-    fail "a quiet enter where the attended host runs must write no record that would park a present captain (rc=$rc): $out"
+    fail "a quiet enter where the attended host runs must write no record that would park a present wizard (rc=$rc): $out"
   fi
   [ ! -e "$st/state/.host-mirror-cursor.next" ] || fail "quiet-check must stage no mirror cursor"
   pass "supervision host: /quiet is a statement where the attended host runs, and a quiet enter writes nothing there"
@@ -1290,10 +1290,10 @@ unit_supervision_host_quiet_fallback() {
   # A mirror the attended feed would refuse: a malformed entry, a sequence
   # number that is not a positive integer or does not rise, or an unterminated
   # final record.
-  for bad in "$QUIET_MIRROR"$'\n''{"seq":"two","tag":"captain"}'$'\n' \
-    '{"seq":0,"key":"k","tag":"captain","text":"one"}'$'\n' \
-    '{"seq":1.5,"key":"k","tag":"captain","text":"one"}'$'\n' \
-    '{"seq":2,"key":"k","tag":"captain","text":"one"}'$'\n''{"seq":2,"key":"k","tag":"main","text":"two"}'$'\n' \
+  for bad in "$QUIET_MIRROR"$'\n''{"seq":"two","tag":"wizard"}'$'\n' \
+    '{"seq":0,"key":"k","tag":"wizard","text":"one"}'$'\n' \
+    '{"seq":1.5,"key":"k","tag":"wizard","text":"one"}'$'\n' \
+    '{"seq":2,"key":"k","tag":"wizard","text":"one"}'$'\n''{"seq":2,"key":"k","tag":"main","text":"two"}'$'\n' \
     "$QUIET_MIRROR"; do
     printf '%s' "$bad" > "$st/state/.host-mirror.jsonl"
     unready 'the dialog mirror is missing or could not be read'
@@ -1367,7 +1367,7 @@ unit_supervision_host_quiet_after_afk() {
 
 # A quiet start that fails after a quiet enter wrote its record, with no
 # daemon running, archives that record and leaves no flag, so the present
-# captain is not parked; an away start that fails keeps its record.
+# wizard is not parked; an away start that fails keeps its record.
 unit_supervision_host_quiet_failed_start() {
   local st out rc
   st=$(mktemp -d "${TMPDIR:-/tmp}/fm-afk-quiet-failed.XXXXXX")
@@ -1382,7 +1382,7 @@ unit_supervision_host_quiet_failed_start() {
   fi
   printf '%s\n' "$QUIET_MIRROR" > "$st/state/.host-mirror.jsonl"
   out=$(quiet_in "$st" "$LAUNCH" quiet-check); rc=$?
-  quiet_expect 0 'Quiet mode needs nothing on this home' "once the mirror returns after a failed quiet start, the attended host must treat the captain as present"
+  quiet_expect 0 'Quiet mode needs nothing on this home' "once the mirror returns after a failed quiet start, the attended host must treat the wizard as present"
   quiet_in "$st" env FM_AFK_MODE=quiet "$LAUNCH" enter --words "stay quiet" >/dev/null; rc=$?
   [ "$rc" -eq 3 ] && [ ! -e "$st/state/.afk-contract" ] || fail "a quiet enter after a failed quiet start must again write nothing (rc=$rc)"
   rm -f "$st/state/.host-mirror.jsonl"
@@ -1392,7 +1392,7 @@ unit_supervision_host_quiet_failed_start() {
   [ "$rc" -eq 0 ] && [ "$(head -n 1 "$st/state/.afk")" = quiet ] \
     || fail "a successful quiet start must keep the quiet record and flag (rc=$rc): $out"
   quiet_in "$st" "$LAUNCH" stop >/dev/null || true
-  pass "supervision host: a failed quiet start archives its quiet record so the present captain is not parked"
+  pass "supervision host: a failed quiet start archives its quiet record so the present wizard is not parked"
 
   : > "$st/config/supervision-host-off"
   quiet_in "$st" "$LAUNCH" enter --words "back after lunch" >/dev/null || fail "an away entry must record the away words"
@@ -1512,7 +1512,7 @@ unit_tmux_planned_record_and_collision() {
       [ "$1" != kill-session ] || : > "$FM_HOME/killed"
       return 1
     }
-    ! fm_afk_launch_create_tmux captain:0 tmux
+    ! fm_afk_launch_create_tmux wizard:0 tmux
   ' _ "$LAUNCH" && [ ! -e "$st/state/.afk-daemon-terminal" ] && [ ! -e "$st/killed" ]; then
     pass "tmux launch: planned exact target is recorded before creation and removed on failure"
   else
@@ -1530,7 +1530,7 @@ unit_tmux_planned_record_and_collision() {
       [ "$1" != kill-session ] || : > "$FM_HOME/killed"
       return 1
     }
-    ! fm_afk_launch_create_tmux captain:0 tmux
+    ! fm_afk_launch_create_tmux wizard:0 tmux
   ' _ "$LAUNCH" && [ ! -e "$st/killed" ]; then
     second=$(cat "$st/created-name")
     if [ "$first" != "$second" ]; then
@@ -1759,11 +1759,11 @@ e2e_herdr() {
   fm_backend_source herdr || { E2E_HERDR_CLEANUP; fail "herdr e2e: fm_backend_source herdr failed"; return 0; }
   fm_backend_herdr_server_ensure "$SESSION" || { E2E_HERDR_CLEANUP; fail "herdr e2e: lab server did not start"; return 0; }
 
-  out=$(fm_backend_herdr_cli "$SESSION" workspace create --cwd "$ROOT" --label captain --no-focus 2>/dev/null)
+  out=$(fm_backend_herdr_cli "$SESSION" workspace create --cwd "$ROOT" --label wizard --no-focus 2>/dev/null)
   cap_ws=$(printf '%s' "$out" | jq -r '.result.workspace.workspace_id // empty')
   cap_tab=$(printf '%s' "$out" | jq -r '.result.tab.tab_id // empty')
   cap_pane=$(printf '%s' "$out" | jq -r '.result.root_pane.pane_id // empty')
-  if [ -z "$cap_ws" ] || [ -z "$cap_pane" ]; then E2E_HERDR_CLEANUP; fail "herdr e2e: could not create captain workspace"; return 0; fi
+  if [ -z "$cap_ws" ] || [ -z "$cap_pane" ]; then E2E_HERDR_CLEANUP; fail "herdr e2e: could not create wizard workspace"; return 0; fi
   target="$SESSION:$cap_pane"
   enter_posture "$home_tmp" || fail "herdr e2e: could not enter fixture posture"
   before=$(fm_backend_herdr_cli "$SESSION" pane list --workspace "$cap_ws" 2>/dev/null | jq --arg t "$cap_tab" '[.result.panes[]?|select(.tab_id==$t)]|length')
@@ -1778,9 +1778,9 @@ e2e_herdr() {
   dtgt=$(cut -f2 "$home_tmp/state/.afk-daemon-terminal" 2>/dev/null || true)
   dtab=$(fm_backend_herdr_cli "$SESSION" pane get "${dtgt#*:}" 2>/dev/null | jq -r '.result.pane.tab_id // empty')
 
-  if [ "$before" = "$during" ]; then pass "herdr e2e: captain tab pane count unchanged after start (no split)"; else fail "herdr e2e: captain tab pane count changed ($before -> $during)"; fi
+  if [ "$before" = "$during" ]; then pass "herdr e2e: wizard tab pane count unchanged after start (no split)"; else fail "herdr e2e: wizard tab pane count changed ($before -> $during)"; fi
   if [ "$ws_during" -gt "$ws_before" ]; then pass "herdr e2e: daemon launched in a separate non-visible workspace"; else fail "herdr e2e: no separate daemon workspace created"; fi
-  if [ -n "$dtab" ] && [ "$dtab" != "$cap_tab" ]; then pass "herdr e2e: daemon pane is NOT in the captain's tab"; else fail "herdr e2e: daemon pane shares the captain tab ($dtab)"; fi
+  if [ -n "$dtab" ] && [ "$dtab" != "$cap_tab" ]; then pass "herdr e2e: daemon pane is NOT in the wizard's tab"; else fail "herdr e2e: daemon pane shares the wizard tab ($dtab)"; fi
   case "$dtgt" in "$SESSION":*) pass "herdr e2e: daemon terminal scoped to the lab session" ;; *) fail "herdr e2e: daemon terminal not in the lab session ($dtgt)" ;; esac
 
   FM_HOME="$home_tmp" FM_STATE_OVERRIDE="$home_tmp/state" \
@@ -1788,7 +1788,7 @@ e2e_herdr() {
 
   after=$(fm_backend_herdr_cli "$SESSION" pane list --workspace "$cap_ws" 2>/dev/null | jq --arg t "$cap_tab" '[.result.panes[]?|select(.tab_id==$t)]|length')
   ws_after=$(fm_backend_herdr_cli "$SESSION" workspace list 2>/dev/null | jq '[.result.workspaces[]?]|length')
-  if [ "$after" = "$before" ]; then pass "herdr e2e: captain tab pane count restored after stop"; else fail "herdr e2e: captain tab pane count not restored ($before -> $after)"; fi
+  if [ "$after" = "$before" ]; then pass "herdr e2e: wizard tab pane count restored after stop"; else fail "herdr e2e: wizard tab pane count not restored ($before -> $after)"; fi
   if [ "$ws_after" = "$ws_before" ]; then pass "herdr e2e: daemon workspace removed by exact id on stop"; else fail "herdr e2e: daemon workspace leaked ($ws_before -> $ws_after)"; fi
   if [ ! -e "$home_tmp/state/.afk-daemon-terminal" ] && [ ! -e "$home_tmp/state/.afk" ]; then pass "herdr e2e: record + .afk cleared on stop"; else fail "herdr e2e: record or .afk not cleared"; fi
 
@@ -1796,7 +1796,7 @@ e2e_herdr() {
 }
 
 # ---------------------------------------------------------------------------
-# E2E tmux: topology invariant (captain window untouched; daemon in a separate
+# E2E tmux: topology invariant (wizard window untouched; daemon in a separate
 # detached session).
 # ---------------------------------------------------------------------------
 e2e_tmux() {
@@ -1804,7 +1804,7 @@ e2e_tmux() {
   local cap_session home_tmp cap_pane before during after rec
   cap_session="fm-afk-launch-cap-$$"
   home_tmp=$(mktemp -d "${TMPDIR:-/tmp}/fm-afk-tmux-home.XXXXXX")
-  tmux new-session -d -s "$cap_session" 2>/dev/null || { fail "tmux e2e: could not create captain session"; rm -rf "$home_tmp"; return 0; }
+  tmux new-session -d -s "$cap_session" 2>/dev/null || { fail "tmux e2e: could not create wizard session"; rm -rf "$home_tmp"; return 0; }
   TRACK_TMUX_SESSIONS="$TRACK_TMUX_SESSIONS $cap_session"
   cap_pane=$(tmux display-message -p -t "$cap_session" '#{pane_id}')
   enter_posture "$home_tmp" || fail "tmux e2e: could not enter fixture posture"
@@ -1817,14 +1817,14 @@ e2e_tmux() {
   during=$(tmux list-panes -t "$cap_session" | wc -l | tr -d ' ')
   rec=$(cut -f2 "$home_tmp/state/.afk-daemon-terminal" 2>/dev/null || true)
   TRACK_TMUX_SESSIONS="$TRACK_TMUX_SESSIONS $rec"
-  if [ "$before" = "$during" ]; then pass "tmux e2e: captain window pane count unchanged after start (no split-window)"; else fail "tmux e2e: captain window pane count changed ($before -> $during)"; fi
+  if [ "$before" = "$during" ]; then pass "tmux e2e: wizard window pane count unchanged after start (no split-window)"; else fail "tmux e2e: wizard window pane count changed ($before -> $during)"; fi
   if [ -n "$rec" ] && tmux has-session -t "$rec" 2>/dev/null && [ "$rec" != "$cap_session" ]; then pass "tmux e2e: daemon launched in a separate detached session"; else fail "tmux e2e: no separate daemon session ($rec)"; fi
 
   FM_HOME="$home_tmp" FM_STATE_OVERRIDE="$home_tmp/state" \
     FM_SUPERVISOR_TARGET="$cap_pane" FM_SUPERVISOR_BACKEND=tmux "$LAUNCH" stop >/dev/null 2>&1
 
   after=$(tmux list-panes -t "$cap_session" | wc -l | tr -d ' ')
-  if [ "$after" = "$before" ]; then pass "tmux e2e: captain window pane count unchanged after stop"; else fail "tmux e2e: captain window changed ($before -> $after)"; fi
+  if [ "$after" = "$before" ]; then pass "tmux e2e: wizard window pane count unchanged after stop"; else fail "tmux e2e: wizard window changed ($before -> $after)"; fi
   if [ -n "$rec" ] && ! tmux has-session -t "$rec" 2>/dev/null; then pass "tmux e2e: daemon session killed by exact id on stop"; else fail "tmux e2e: daemon session leaked ($rec)"; fi
   if [ ! -e "$home_tmp/state/.afk-daemon-terminal" ] && [ ! -e "$home_tmp/state/.afk" ]; then pass "tmux e2e: record + .afk cleared on stop"; else fail "tmux e2e: record or .afk not cleared"; fi
 
@@ -1853,7 +1853,7 @@ e2e_rex() {
   home_tmp=$(mktemp -d "${TMPDIR:-/tmp}/fm-afk-rex-home.XXXXXX")
   label="fm-test-afk-daemon-$$"
   out=$(rex_test_new_session afk-cap) \
-    || { fail "rex e2e: could not create the captain test session"; rm -rf "$home_tmp"; rex_test_cleanup; return 1; }
+    || { fail "rex e2e: could not create the wizard test session"; rm -rf "$home_tmp"; rex_test_cleanup; return 1; }
   read -r cap_sid cap_bid <<<"$out"
   cap_target="${cap_sid#session:}:${cap_bid#block:}"
   enter_posture "$home_tmp" || fail "rex e2e: could not enter fixture posture"
@@ -1867,7 +1867,7 @@ e2e_rex() {
   during=$(rex_e2e_shape "$cap_sid")
   IFS=$'\t' read -r rec_backend rec_target rec_sid <"$home_tmp/state/.afk-daemon-terminal" 2>/dev/null || true
   [ -z "$rec_sid" ] || printf '%s\n' "$rec_sid" >>"$REX_TEST_WORK/allowed"
-  if [ "$before" = "$during" ]; then pass "rex e2e: captain session unchanged after start (no tab or split)"; else fail "rex e2e: captain session changed ($before -> $during)"; fi
+  if [ "$before" = "$during" ]; then pass "rex e2e: wizard session unchanged after start (no tab or split)"; else fail "rex e2e: wizard session changed ($before -> $during)"; fi
   if [ "$rec_backend" = rex ] && [ -n "$rec_sid" ] && [ "$rec_sid" != "$cap_sid" ] \
     && [ "$(rex_e2e fm_backend_rex_session_view "$rec_sid" | jq -r .label)" = "$label" ] \
     && [ "${rec_target%%:*}" = "${rec_sid#session:}" ]; then
@@ -1881,7 +1881,7 @@ e2e_rex() {
       FM_SUPERVISOR_TARGET="$cap_target" FM_SUPERVISOR_BACKEND=rex "$LAUNCH" stop >/dev/null 2>&1)
 
   after=$(rex_e2e_shape "$cap_sid")
-  if [ "$after" = "$before" ]; then pass "rex e2e: captain session unchanged after stop"; else fail "rex e2e: captain session changed ($before -> $after)"; fi
+  if [ "$after" = "$before" ]; then pass "rex e2e: wizard session unchanged after stop"; else fail "rex e2e: wizard session changed ($before -> $after)"; fi
   if [ -n "$rec_sid" ] && ! rex_e2e fm_backend_rex_session_view "$rec_sid" >/dev/null 2>&1; then
     pass "rex e2e: daemon session killed by exact id on stop"
   else

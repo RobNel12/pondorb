@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// fm-t3-mcp.mjs - Firstmate's shell-callable client for a T3 Code server's
+// fm-t3-mcp.mjs - Pondorb's shell-callable client for a T3 Code server's
 // Orchestrator V2 `/mcp` endpoint, the transport of the experimental `t3code`
 // runtime backend (docs/t3code-backend.md owns the operator contract).
 //
-// Only bin/backends/t3code.sh and the captain's own sign-in call this; agents
+// Only bin/backends/t3code.sh and the wizard's own sign-in call this; agents
 // never do. Every verb opens one MCP streamable-HTTP session (protocol
 // 2025-06-18, JSON or SSE replies), proves the server is the one the
 // credential was issued by, runs the call, and prints exactly one JSON object
@@ -11,7 +11,7 @@
 //
 // Usage:
 //   fm-t3-mcp.mjs login --access full-access [--url <origin>] [--t3 <t3-bin>] [--base-dir <t3-base-dir>] [--label <label>]
-//     Captain-run sign-in. Mints a two-minute one-time pairing code with the
+//     Wizard-run sign-in. Mints a two-minute one-time pairing code with the
 //     operator's own `t3 auth pairing create` scoped to SCOPES, spends it on
 //     T3's OAuth decision API at the chosen ceiling, exchanges the code with a PKCE verifier, and writes
 //     the credential, the server's origin, its environment id, and its version
@@ -205,7 +205,7 @@ const ACCESS_CEILINGS = ["full-access"];
 const TERMINAL_RUN = new Set(["completed", "failed", "cancelled", "interrupted", "rolled_back"]);
 const ACTIVE_STATUSES = ["preparing", "queued", "starting", "running", "waiting"];
 const READ_LIMIT_MAX = 100;
-// Each Firstmate harness runs on one T3 driver, whose reasoning option id is
+// Each Pondorb harness runs on one T3 driver, whose reasoning option id is
 // part of that driver's protocol; the values come from T3's catalog.
 const DRIVERS = {
   claude: { driverKind: "claudeAgent", effortOption: "effort" },
@@ -299,7 +299,7 @@ function normalizeOrigin(raw) {
 
 export function readCredential(file, now = Date.now()) {
   if (!existsSync(file)) {
-    throw new Refusal("no_credential", `no T3 credential at ${file}; the captain signs in with: bin/fm-t3-mcp.mjs login --access full-access`);
+    throw new Refusal("no_credential", `no T3 credential at ${file}; the wizard signs in with: bin/fm-t3-mcp.mjs login --access full-access`);
   }
   const mode = statSync(file).mode & 0o777;
   if (mode & 0o077) {
@@ -315,11 +315,11 @@ export function readCredential(file, now = Date.now()) {
     if (!cred[key]) throw new Refusal("credential_unreadable", `T3 credential ${file} lacks ${key}; sign in again`);
   }
   if (cred.expires_at <= now) {
-    throw new Refusal("credential_expired", `T3 credential ${file} expired at ${new Date(cred.expires_at).toISOString()}; T3 issues no refresh token, so the captain signs in again`);
+    throw new Refusal("credential_expired", `T3 credential ${file} expired at ${new Date(cred.expires_at).toISOString()}; T3 issues no refresh token, so the wizard signs in again`);
   }
   const daysLeft = (cred.expires_at - now) / DAY_MS;
   if (daysLeft <= EXPIRY_WARN_DAYS) {
-    cred.warning = `T3 credential expires in ${daysLeft.toFixed(1)} days (${new Date(cred.expires_at).toISOString()}); the captain signs in again before then`;
+    cred.warning = `T3 credential expires in ${daysLeft.toFixed(1)} days (${new Date(cred.expires_at).toISOString()}); the wizard signs in again before then`;
     process.stderr.write(`warning: ${cred.warning}\n`);
   }
   return cred;
@@ -394,7 +394,7 @@ export class McpSession {
     this.sid = res.headers.get("mcp-session-id") ?? this.sid;
     const text = await res.text();
     if (res.status === 401 || res.status === 403) {
-      throw new Refusal("unauthorized", `T3 at ${this.origin} rejected the credential (HTTP ${res.status}); it was revoked or belongs to another server, so the captain signs in again`, 4);
+      throw new Refusal("unauthorized", `T3 at ${this.origin} rejected the credential (HTTP ${res.status}); it was revoked or belongs to another server, so the wizard signs in again`, 4);
     }
     if (!res.ok && res.status !== 202) {
       throw new Refusal("transport", `T3 /mcp answered HTTP ${res.status}`, 1);
@@ -446,7 +446,7 @@ export class McpSession {
     this.server = await this.rpc("initialize", {
       protocolVersion: PROTOCOL,
       capabilities: {},
-      clientInfo: { name: "firstmate", version: "1" },
+      clientInfo: { name: "pondorb", version: "1" },
     });
     await this.rpc("notifications/initialized", undefined, { notify: true });
     return this.server;
@@ -566,12 +566,12 @@ function probeListenerEnv(port) {
 async function login(flags) {
   const access = need(flags, "access");
   if (!ACCESS_CEILINGS.includes(access)) {
-    usage(`--access ${access} is not supported: Firstmate workers write their status outside the worktree, which only the full-access ceiling allows (docs/t3code-backend.md)`);
+    usage(`--access ${access} is not supported: Pondorb workers write their status outside the worktree, which only the full-access ceiling allows (docs/t3code-backend.md)`);
   }
   const origin = loginOrigin(flags);
   const file = tokenFile(flags);
   const t3 = flags.t3 || "t3";
-  const label = flags.label || "firstmate";
+  const label = flags.label || "pondorb";
   const redirect = "http://127.0.0.1:1/fm-t3-callback"; // never contacted: the decision API returns the redirect
   const reg = await postJson(`${origin}/oauth/mcp/register`, { client_name: label, redirect_uris: [redirect] });
   const verifier = randomBytes(48).toString("base64url");
@@ -645,7 +645,7 @@ async function status(flags) {
   const { cred, gate: g } = await verifiedSession(flags);
   const telemetry = telemetryState(cred.origin);
   if (telemetry !== "off") {
-    process.stderr.write(`warning: T3 telemetry at ${cred.origin} is ${telemetry === "on" ? "on" : "not confirmed off"}; run the server that hosts Firstmate workers with T3CODE_TELEMETRY_ENABLED=false (docs/t3code-backend.md)\n`);
+    process.stderr.write(`warning: T3 telemetry at ${cred.origin} is ${telemetry === "on" ? "on" : "not confirmed off"}; run the server that hosts Pondorb workers with T3CODE_TELEMETRY_ENABLED=false (docs/t3code-backend.md)\n`);
   }
   return {
     ok: true,
@@ -1188,7 +1188,7 @@ async function listThreads(session, projectId, statuses) {
 // thread-for-root: away-mode supervisor discovery. T3 puts no thread id into
 // the agent's environment, so the only self-discovery is a cwd match: on the
 // project rooted at <root>, the unarchived thread with no worktree of its own
-// whose run is active (the daemon starts from inside the captain's own turn).
+// whose run is active (the daemon starts from inside the wizard's own turn).
 // A fork is an ordinary conversation and counts; a delegated subagent does not.
 async function threadForRoot(flags) {
   const rootPath = need(flags, "root");
@@ -1205,7 +1205,7 @@ async function threadForRoot(flags) {
   }
   if (live.length === 1) return { ok: true, threadId: live[0] };
   if (live.length === 0) throw new Refusal("no_thread", `no live T3 thread runs in ${rootPath}`, 5);
-  throw new Refusal("ambiguous_thread", `${live.length} live T3 threads run in ${rootPath} (${live.join(", ")}); set FM_SUPERVISOR_TARGET to the captain thread id`, 6, { threadIds: live });
+  throw new Refusal("ambiguous_thread", `${live.length} live T3 threads run in ${rootPath} (${live.join(", ")}); set FM_SUPERVISOR_TARGET to the wizard thread id`, 6, { threadIds: live });
 }
 
 const VERBS = {

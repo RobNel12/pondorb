@@ -1,11 +1,11 @@
-# Cortex Code worker verification
+# Cortex Code homunculus verification
 
 Audience: maintainer verification.
 
 Verified 2026-10-12 on Linux x86_64 with Cortex Code `1.1.104` (build `1.1.104+041358.66de1c44636f`) and the live guard re-run on `1.2.14` the same day.
 The [adapter reference](../../.agents/skills/harness-adapters/references/harness/cortex.md) owns operating facts; executable owners carry launch and state mechanics.
-This verification covers crewmates and scouts, with tmux as the exercised runtime backend and a named Herdr 0.8.2 lab session for the pane-identity and lifecycle checks below.
-Primary, secondmate, ACP, Cortex's own worktree and teams modes, and quota-provider integration are outside this guarantee.
+This verification covers homunculi and scouts, with tmux as the exercised runtime backend and a named Herdr 0.8.2 lab session for the pane-identity and lifecycle checks below.
+Primary, apprentice, ACP, Cortex's own worktree and teams modes, and quota-provider integration are outside this guarantee.
 
 ## Refresh commands
 
@@ -94,23 +94,23 @@ Ctrl+C also cancels a running turn and does nothing visible when idle; the adapt
 ## Commit attribution
 
 The model writes `Generated with [Snowflake CoCo](https://docs.snowflake.com/en/user-guide/cortex-code/cortex-code)` and a `Co-authored-by: Snowflake CoCo <noreply@snowflake.com>` trailer into commit messages it composes; the built-in `/commit` command writes `Generated with [Cortex Code](https://docs.snowflake.com/user-guide/snowflake-cortex/cortex-agents)`.
-No client setting turns either off, so the spawn-owned commit-msg strip is the only control, and the live guard's worker commit carried neither.
+No client setting turns either off, so the spawn-owned commit-msg strip is the only control, and the live guard's homunculus commit carried neither.
 The strip does not edit text the model places in a PR body.
 
 ## Herdr lab session
 
-A named Herdr 0.8.2 lab session, with the captain's real `~/.claude/settings.json` hooks and the captain's own Cortex Herdr hook present, showed:
+A named Herdr 0.8.2 lab session, with the wizard's real `~/.claude/settings.json` hooks and the wizard's own Cortex Herdr hook present, showed:
 
 ```text
 unguarded launch (CLAUDECODE=1 inherited):
   agent_session {agent claude, source herdr:claude}   claim made by the Claude integration hook
   after /quit: agent_not_found; claim persists
-  later report-agent --source firstmate:cortex: ignored, agent get still agent_not_found
+  later report-agent --source pondorb:cortex: ignored, agent get still agent_not_found
 
 guarded launch (env -u CLAUDECODE):
   no agent_session claim
   after /quit: agent_not_found
-  later report-agent --source firstmate:cortex: accepted, agent get reports working
+  later report-agent --source pondorb:cortex: accepted, agent get reports working
 ```
 
 Herdr 0.8.2 carries no Cortex entry in its agent-detection manifest, so a Cortex pane with no reporting hook answers `agent_not_found` for `agent get` and `fm_backend_agent_state` classifies it `dead` while the process is alive.
@@ -118,14 +118,14 @@ Herdr 0.8.2 carries no Cortex entry in its agent-detection manifest, so a Cortex
 With the per-task plugin hooks on the same lab pane, the logged calls were:
 
 ```text
-pane report-agent <pane> --source firstmate:cortex --agent cortex --state idle
-pane report-agent <pane> --source firstmate:cortex --agent cortex --state working
-pane report-agent <pane> --source firstmate:cortex --agent cortex --state idle
-pane release-agent <pane> --source firstmate:cortex --agent cortex
+pane report-agent <pane> --source pondorb:cortex --agent cortex --state idle
+pane report-agent <pane> --source pondorb:cortex --agent cortex --state working
+pane report-agent <pane> --source pondorb:cortex --agent cortex --state idle
+pane release-agent <pane> --source pondorb:cortex --agent cortex
 ```
 
 and `fm_backend_agent_state herdr` read `alive`, `fm_backend_composer_state herdr` read `empty`, and the busy record read `idle cortex-hook`.
-Through the real control plane on a lab pane, an idle `fm-control interrupt` answered `interrupt-delivered ... verified=agent-alive cancel=unconfirmed`, `exit` stopped the worker and read `dead` afterward, and `relaunch --note` restarted it so the new process read the launch brief and the steering inbox.
+Through the real control plane on a lab pane, an idle `fm-control interrupt` answered `interrupt-delivered ... verified=agent-alive cancel=unconfirmed`, `exit` stopped the homunculus and read `dead` afterward, and `relaunch --note` restarted it so the new process read the launch brief and the steering inbox.
 Unlike Devin, `exit` does not refuse on Herdr, because the cursorless composer classifier proves the Cortex composer.
 
 ## Coverage and limits
@@ -137,11 +137,11 @@ Not verified and therefore unsupported:
 
 - `cortex --continue` and `cortex resume --last`, which appear in `--help`; only a session id read from the exit summary or a hook payload was exercised.
 - End-to-end skill invocation through `fm-send`; the slash popup lists user skills, but none was sent as a command.
-- Whether `Stop` fires for a turn that ends in a model error; such a worker on a rendered error is a stale-worker case.
+- Whether `Stop` fires for a turn that ends in a model error; such a homunculus on a rendered error is a stale-worker case.
 - Cortex's onboarding dialogs, which a fresh home with no theme or connection opens; the launch has no backstop signature for them.
 - Whether a later Herdr release recognizes Cortex natively; the self-registration hooks then report from a second source.
 - Zellij, Orca, cmux, Paseo, rex, and T3 Code, which were not exercised; `fm-spawn.sh` refuses a cortex launch on them because only tmux and Herdr supply the Cortex pane identity that proves its titled composer empty.
-- Any primary or secondmate supervision, so the adapter refuses both.
+- Any primary or apprentice supervision, so the adapter refuses both.
 
 The launch does not pass `--sql-read-only`, so SQL write policy remains the operator's own Cortex configuration, and the account's connection is used as configured.
-Cortex imports Claude-compatible hook files with no switch to disable the import, so a project with Claude hooks runs them in a Cortex worker.
+Cortex imports Claude-compatible hook files with no switch to disable the import, so a project with Claude hooks runs them in a Cortex homunculus.

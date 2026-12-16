@@ -2,8 +2,8 @@
 # Watcher liveness and worktree-tangle guard, called by supervision scripts, by
 # fm-wake-drain.sh after it presents queued wakes, and by fm-session-start.sh in
 # read-only advisory mode whenever session-lock ownership was not verified.
-# First, always warn if the firstmate primary checkout (FM_ROOT) is on a named
-# non-default branch, because that means firstmate-on-itself work landed in the
+# First, always warn if the pondorb primary checkout (FM_ROOT) is on a named
+# non-default branch, because that means pondorb-on-itself work landed in the
 # primary instead of an isolated worktree.
 # Then, if the home needs supervision (bin/fm-supervision-lib.sh owns that
 # condition set) and that supervision is not healthy, prints a loud, clearly
@@ -149,11 +149,11 @@ fm_guard_clear_stale_banner() {
 }
 
 # Worktree-tangle alarm, checked FIRST and independent of in-flight tasks: the
-# firstmate PRIMARY checkout (FM_ROOT) must stay on its default branch. If a
-# crewmate's branch/commits landed here instead of in its own isolated worktree,
+# pondorb PRIMARY checkout (FM_ROOT) must stay on its default branch. If a
+# homunculus's branch/commits landed here instead of in its own isolated worktree,
 # the primary is stranded on a feature branch - surface it loudly on the very next
-# fleet action, the same way the watcher-down banner does. Scoped to the primary
-# only: detached HEAD (linked worktrees, secondmate homes) never trips this.
+# tower action, the same way the watcher-down banner does. Scoped to the primary
+# only: detached HEAD (linked worktrees, apprentice homes) never trips this.
 tangle_branch=$(fm_primary_tangle_branch "$FM_ROOT" || true)
 if [ -n "$tangle_branch" ]; then
   tangle_default=$(fm_default_branch "$FM_ROOT" 2>/dev/null || echo main)
@@ -162,10 +162,10 @@ if [ -n "$tangle_branch" ]; then
     printf '●%s\n' "$trule"
     printf '●  WORKTREE TANGLE - PRIMARY CHECKOUT IS ON A FEATURE BRANCH\n'
     printf "●  %s is on '%s', not its default branch '%s'.\n" "$FM_ROOT" "$tangle_branch" "$tangle_default"
-    printf '●  A crewmate likely branched/committed in the primary instead of its own worktree.\n'
+    printf '●  A homunculus likely branched/committed in the primary instead of its own worktree.\n'
     printf "●  The work is SAFE on the '%s' ref.\n" "$tangle_branch"
     if [ "$READ_ONLY" -eq 1 ]; then
-      printf '●  This read-only session must leave restore work to a session with verified fleet-lock ownership.\n'
+      printf '●  This read-only session must leave restore work to a session with verified tower-lock ownership.\n'
     else
       printf "●  Restore the primary to '%s':\n" "$tangle_default"
       printf '●      git -C %s checkout %s\n' "$FM_ROOT" "$tangle_default"
@@ -293,14 +293,14 @@ fi
 # a watcher is alive. Kept after the banner so the no-watcher alarm reads first.
 # Dedup of the watcher-down banner never suppresses this warning.
 # The supervision branch is the exception: it runs guarded commands (fm-peek,
-# fm-crew-state) in the middle of handling the very rows that are queued, and
+# fm-coven-state) in the middle of handling the very rows that are queued, and
 # "drain them before anything else" mid-handling reads as "an earlier wake is
 # still pending", which is what made it re-run a previous acknowledgement in a
 # loop. The branch can act on nothing outside its grant anyway, so for that
 # actor the guard stays silent about queued rows.
 if "$queue_pending"; then
   if [ "$READ_ONLY" -eq 1 ]; then
-    echo "WARNING: queued wakes pending - left untouched because this session lacks verified fleet-lock ownership." >&2
+    echo "WARNING: queued wakes pending - left untouched because this session lacks verified tower-lock ownership." >&2
   elif [ "$GUARD_ACTOR" != branch ]; then
     echo "WARNING: queued wakes pending - drain them with bin/fm-wake-drain.sh before anything else." >&2
   fi

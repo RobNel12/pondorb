@@ -22,8 +22,8 @@ from datetime import datetime, timezone
 from typing import Iterable
 
 
-ROOT_SCHEMA = "firstmate-record-export-root.v1"
-ROOT_MARKER = ".firstmate-record-export-root.v1.json"
+ROOT_SCHEMA = "pondorb-record-export-root.v1"
+ROOT_MARKER = ".pondorb-record-export-root.v1.json"
 LIVE_GENERATIONS = ".live-generations"
 SAFE_COMPONENT = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]*$")
 INBOX_MESSAGE = re.compile(r"^[0-9]+\.msg$")
@@ -426,7 +426,7 @@ def collect_inbox_sources(state_fd: int, inbox_name: str, task: str, sources: li
 
 def collect_state_sources(state_fd: int) -> list[Source]:
     sources: list[Source] = []
-    add_source(sources, state_fd, "fleet-ledger.jsonl", "state/fleet-ledger.jsonl", "state/fleet-ledger.jsonl")
+    add_source(sources, state_fd, "tower-ledger.jsonl", "state/tower-ledger.jsonl", "state/tower-ledger.jsonl")
     names = sorted(os.listdir(state_fd))
     for name in names:
         if name.startswith("."):
@@ -537,7 +537,7 @@ def live_directory_allowed(relative: str) -> bool:
 
 
 def live_file_allowed(relative: str) -> bool:
-    if relative in {"data/projects.md", "data/backlog.md", "data/done-archive.md", "state/fleet-ledger.jsonl"}:
+    if relative in {"data/projects.md", "data/backlog.md", "data/done-archive.md", "state/tower-ledger.jsonl"}:
         return True
     parts = relative.split("/")
     if len(parts) == 3 and parts[0] == "data" and SAFE_COMPONENT.fullmatch(parts[1]):
@@ -759,7 +759,7 @@ def validate_manifest_shape(value: object, task: str, spawn_gen: str) -> list[di
         "schema", "schema_version", "task", "spawn_gen", "captured_at", "complete", "files"
     }:
         fail("record export archive manifest has unknown or missing fields")
-    if value["schema"] != "firstmate-record-export-archive.v1" \
+    if value["schema"] != "pondorb-record-export-archive.v1" \
             or type(value["schema_version"]) is not int or value["schema_version"] != 1 \
             or value["task"] != task or value["spawn_gen"] != spawn_gen \
             or type(value["captured_at"]) is not str or not UTC_TIMESTAMP.fullmatch(value["captured_at"]) \
@@ -881,7 +881,7 @@ def write_archive_manifest(
     stage_fd: int, task: str, spawn_gen: str, entries: list[dict[str, object]]
 ) -> None:
     document = {
-        "schema": "firstmate-record-export-archive.v1",
+        "schema": "pondorb-record-export-archive.v1",
         "schema_version": 1,
         "task": task,
         "spawn_gen": spawn_gen,

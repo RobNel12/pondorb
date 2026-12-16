@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tests/fm-composer-lib.test.sh - the shared composer-content classifier
-# (bin/fm-composer-lib.sh), the ONE fleet-wide owner every backend adapter
+# (bin/fm-composer-lib.sh), the ONE tower-wide owner every backend adapter
 # delegates its empty|pending|unknown verdict to.
 #
 # The load-bearing contract, task fm-composer-shellglyph-safety:
@@ -44,7 +44,7 @@ test_stripped_unbordered_content_uses_plain_content() {
       || fail "stripped unbordered content '$plain' must retain its unknown safety verdict, got '$out'"
   done
   # muse draws `⟩` at luminance ~150, the tightest margin over the 128 ghost
-  # threshold in the fleet, so a raised threshold really can strip it to empty
+  # threshold in the tower, so a raised threshold really can strip it to empty
   # and leave only the plain row. This branch is what keeps that pane readable.
   for plain in '❯' '›' '⟩'; do
     out=$(classify 0 '' '' sensitive "$plain")
@@ -234,8 +234,8 @@ test_matrix_claude_named_session_titled_rule() {
     || fail "named claude wrapped composer should extract the whole typed text, got '$out'"
   # Different pending text in the same composer reads back as itself, so a
   # payload comparison still refuses Enter on it.
-  out=$(fm_composer_extract_selected_content "$CAPS_STYLED" "${wrapped/in numeric order/captain draft}")
-  [ "$out" = 'list the inbox, read each msg captain draft, then mv it into handled/' ] \
+  out=$(fm_composer_extract_selected_content "$CAPS_STYLED" "${wrapped/in numeric order/wizard draft}")
+  [ "$out" = 'list the inbox, read each msg wizard draft, then mv it into handled/' ] \
     || fail "named claude wrapped composer should extract other pending text as-is, got '$out'"
   # A glyph under a titled rule with a blank row, or more rows than a composer
   # holds, before the next rule is not proven to be that rule's composer.
@@ -309,7 +309,7 @@ test_composer_footer_demotion_needs_a_proven_pair() {
 }
 
 test_composer_footer_zone_is_shape_independent() {
-  # The same captain-facing failure on the BORDERED composer: claude 2.x
+  # The same wizard-facing failure on the BORDERED composer: claude 2.x
   # renders its composer inside a rounded box on a wide pane, and this home's
   # statusLine (opening with `→`, Cursor's prompt glyph) plus the permission
   # hint still land on the two contiguous rows below the closing border. The
@@ -628,7 +628,7 @@ test_matrix_herdr_halfblock_rule_bounds_bare_wrap() {
 
 test_matrix_omp_status_row_bounds_bare_composer() {
   # omp (Oh My Pi) draws its status line directly BELOW the borderless `❯`
-  # composer. Captured live through Herdr on omp 18.1.11 under the captain's
+  # composer. Captured live through Herdr on omp 18.1.11 under the wizard's
   # unicode preset (idle), plus the nerd-preset idle row and the busy spinner
   # row from the 18.1.2 investigation. Without the status-row rule the bare
   # wrap region swallows that row and an idle omp pane reads `pending`, which
@@ -720,7 +720,7 @@ codex_cell() {
 
 test_matrix_codex_idle_starfield_furniture() {
   # Real idle codex-cli 0.154.0 (gpt-6-astra, fast mode) captured byte-for-byte
-  # through Herdr (`pane read --format ansi`) from the first codex second mate:
+  # through Herdr (`pane read --format ansi`) from the first codex apprentice:
   # an animated braille "starfield" on the row above the bold `›`, on the `›`
   # row behind the SGR-2 dim `Ask Codex to do anything` placeholder, and on
   # the row below, then a bright model/path/title status footer. The cells are
@@ -809,7 +809,7 @@ test_matrix_pi_separated_needs_identity() {
   # Real idle pi: a blank row between two solid rules. The blank row alone is
   # exactly what the strict rule refuses; only structure PLUS a live
   # idle/done pi identity proves the composer (herdr's rule, now
-  # fleet-wide; tmux supplies identity from its foreground-process probe).
+  # tower-wide; tmux supplies identity from its foreground-process probe).
   local screen typed pi_idle pi_working pi_blocked none
   screen=$'transcript\n────────────────────────\n\n────────────────────────\n footer'
   pi_idle=$(printf 'pi\tidle'); pi_working=$(printf 'pi\tworking'); none=$(printf 'zsh\t')
@@ -979,7 +979,7 @@ test_matrix_opencode_leftbar_signals() {
     empty "$CAPS_STYLED_NOID" "$captured_119_idle"
   # Plain backends keep the strict posture on the SAME bytes: opencode's cwd
   # row survives an unstyled capture, and an unrecognized shape must defer
-  # rather than read empty, because firstmate types into an `empty` verdict.
+  # rather than read empty, because pondorb types into an `empty` verdict.
   assert_screen "opencode 1.19.0 idle on plain backends" unknown "$CAPS_PLAIN" "$captured_119_idle"
   assert_screen "opencode 1.19.0 typed on plain backends" unknown "$CAPS_PLAIN" "$captured_119_pending"
   # Signal separation for the fix itself: the exemption is proved from the row
@@ -1002,7 +1002,7 @@ test_matrix_opencode_leftbar_signals() {
 }
 
 test_matrix_opencode_leftbar_cwd_furniture() {
-  # Real idle OpenCode 1.18.31, captured live on 2026-09-18 from a firstmate
+  # Real idle OpenCode 1.18.31, captured live on 2026-09-18 from a pondorb
   # tmux worker pane (fixtures/opencode-1.18.31-cwd/opencode-1.18.31-idle-cwd.ansi,
   # the styled 20-row tail exactly as fm_tmux_composer_capture feeds it, real
   # cursor_y shifted by the 50 rows above the tail). The left-bar composer holds
@@ -1119,7 +1119,7 @@ test_matrix_opencode_leftbar_cwd_furniture() {
   # A left-edge typed row above such a token rescues the verdict: the walk
   # breaks on the left-edge row and the token's rows keep their ordinary
   # content verdict.
-  diverge=$'transcript line\n  ┃  reply to the captain\n  ┃'"$long_gap"$'~/notes.md\n  ┃  Build · gpt-oss-120b Internal OVHcloud'
+  diverge=$'transcript line\n  ┃  reply to the wizard\n  ┃'"$long_gap"$'~/notes.md\n  ┃  Build · gpt-oss-120b Internal OVHcloud'
   assert_screen "opencode right-half token under a left-edge row stays typed on tmux" pending "$CAPS_TMUX" "$diverge" 1
 
   # A second live pane, same day and version, whose cwd:branch is SHORTER than
@@ -1233,7 +1233,7 @@ test_matrix_grok_titled_bottom_border() {
 test_matrix_claude_titled_top_rule() {
   # A named Claude Code session draws its title into the composer's TOP rule
   # (issues #5601 and #5558; observed on herdr as
-  # `─── Firstmate operational input 1790546042 ─`). The strict separator
+  # `─── Pondorb operational input 1790546042 ─`). The strict separator
   # predicate rejects that row, so the pair never opened, the closing rule
   # read as a lower unmatched separator, and a visibly empty composer read
   # `unknown` on every cursorless backend, refusing steers, exit, and relaunch.
@@ -1241,7 +1241,7 @@ test_matrix_claude_titled_top_rule() {
   local scrollback short nonascii flush blank
   claude_idle=$(printf 'claude\tidle')
   rule='────────────────────────────────────────────────────────────'
-  title=' Firstmate operational input 1790546042 '
+  title=' Pondorb operational input 1790546042 '
   top="${rule}───${title}─"
   bottom="${rule}────────────────────────────────────────────"
   footer='  ⏵⏵ bypass permissions on (shift+tab to cycle)'
@@ -1269,10 +1269,10 @@ test_matrix_claude_titled_top_rule() {
   short="${rule}${title}─"$'\n❯'"$NBSP"$'\n'"$bottom"
   assert_screen "mismatched titled rule width" unknown "$CAPS_STYLED_NOID" "$short"
   # A non-ASCII title leaves residue and refuses rather than guessing width.
-  nonascii="${rule}─── ✳ Firstmate operational input 179054604 ─"$'\n❯'"$NBSP"$'\n'"$bottom"
+  nonascii="${rule}─── ✳ Pondorb operational input 179054604 ─"$'\n❯'"$NBSP"$'\n'"$bottom"
   assert_screen "non-ASCII titled rule" unknown "$CAPS_STYLED_NOID" "$nonascii"
   # The rule must open with the strict separator's dash run.
-  flush=" Firstmate operational input 1790546042 ${rule}────"$'\n❯'"$NBSP"$'\n'"$bottom"
+  flush=" Pondorb operational input 1790546042 ${rule}────"$'\n❯'"$NBSP"$'\n'"$bottom"
   assert_screen "title flush at the rule's start" unknown "$CAPS_STYLED_NOID" "$flush"
   # The strict blank-row posture is untouched: no glyph row, no proof.
   blank="$top"$'\n\n'"$bottom"
@@ -1418,7 +1418,7 @@ test_matrix_claude_inside_zellij_ansi_dump() {
 }
 
 test_strict_blank_row_divergence() {
-  # THE STRICT POSTURE PIN (captain decision blank-row-injection-posture,
+  # THE STRICT POSTURE PIN (wizard decision blank-row-injection-posture,
   # 2026-08-09): a blank or otherwise unidentified input row with no positive
   # container proof is `unknown`. Each case below read `empty` (or `pending`)
   # under the replaced permissive rule; if any of them drifts back, the
@@ -1579,13 +1579,13 @@ test_cursor_on_proven_box_bottom_classifies_content() {
 
 test_selected_content_is_composer_scoped_and_wrap_normalized() {
   local screen out
-  screen=$'hello captain in transcript\n╭────────────────────╮\n│ unrelated          │\n│ draft               │\n╰────────────────────╯'
+  screen=$'hello wizard in transcript\n╭────────────────────╮\n│ unrelated          │\n│ draft               │\n╰────────────────────╯'
   out=$(fm_composer_extract_selected_content "$CAPS_STYLED_NOID" "$screen")
   [ "$out" = 'unrelated draft' ] \
     || fail "box extraction should contain only normalized selected composer rows, got '$out'"
-  screen=$'hello captain in transcript\n┃ hello\n┃ captain\n┃ Build · GPT-5.5 Fast OpenAI · high'
+  screen=$'hello wizard in transcript\n┃ hello\n┃ wizard\n┃ Build · GPT-5.5 Fast OpenAI · high'
   out=$(fm_composer_extract_selected_content "$CAPS_STYLED_NOID" "$screen")
-  [ "$out" = 'hello captain' ] \
+  [ "$out" = 'hello wizard' ] \
     || fail "left-bar extraction should join user rows without footer furniture, got '$out'"
   screen=$'╭────────────────────╮\n│ ❯ '"${ESC}[2mType a message...${ESC}[0m"$'│\n╰────────────────────╯'
   out=$(fm_composer_extract_selected_content "$CAPS_STYLED_NOID" "$screen")

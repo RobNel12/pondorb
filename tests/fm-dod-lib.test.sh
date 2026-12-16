@@ -554,41 +554,41 @@ test_non_done_lines_are_not_gated() {
 
 # Issue 3608: a legacy `# Task` body's provenance marker must be read the way
 # bin/fm-brief-heading-lib.sh reads headings - outside fenced blocks and never
-# from an indented example - or a fenced `Captain:` sample becomes the ship
+# from an indented example - or a fenced `Wizard:` sample becomes the ship
 # contract's intent while the real ask is dropped.
-test_fenced_and_indented_captain_lines_are_not_intent() {
+test_fenced_and_indented_wizard_lines_are_not_intent() {
   local home id meta out status words
   home="$TMP_ROOT/fenced-home"
   mkdir -p "$home/state" "$home/data"
-  words=$(fm_brief_marked_captain_words 'Investigate the promotion gate.
+  words=$(fm_brief_marked_wizard_words 'Investigate the promotion gate.
 
 ```markdown
-Captain: This fenced example must not become intent.
-[captain] Neither must this one.
+Wizard: This fenced example must not become intent.
+[wizard] Neither must this one.
 ```
 
 ~~~
-Captain: Nor this tilde-fenced one.
+Wizard: Nor this tilde-fenced one.
 ~~~
 
-    Captain: An indented example is not the ask either.
-	[captain] Nor a tab-indented one.
-Keep this Firstmate constraint out of captain intent.')
-  assert_equals "" "$words" "fenced or indented Captain lines were extracted as authorized intent"
+    Wizard: An indented example is not the ask either.
+	[wizard] Nor a tab-indented one.
+Keep this Pondorb constraint out of wizard intent.')
+  assert_equals "" "$words" "fenced or indented Wizard lines were extracted as authorized intent"
 
-  words=$(fm_brief_marked_captain_words '```
-Captain: fenced example
+  words=$(fm_brief_marked_wizard_words '```
+Wizard: fenced example
 ```
-  [captain] Preserve the real ask after the fence closes.
+  [wizard] Preserve the real ask after the fence closes.
 ````
-Captain: a longer fence that a shorter closer must not end
+Wizard: a longer fence that a shorter closer must not end
 ```
-Captain: still fenced
+Wizard: still fenced
 ````')
   assert_equals "Preserve the real ask after the fence closes." "$words" \
     "the marker after a closed fence, or inside a longer fence, was misread"
 
-  id=promote-fenced-captain
+  id=promote-fenced-wizard
   meta="$home/state/$id.meta"
   printf 'window=fm-%s\nkind=scout\nworktree=/tmp/wt\n' "$id" > "$meta"
   mkdir -p "$home/data/$id"
@@ -597,23 +597,23 @@ Captain: still fenced
 Investigate the promotion gate.
 
 ```markdown
-Captain: This fenced example must not become intent.
+Wizard: This fenced example must not become intent.
 ```
 
-    Captain: An indented example is not the ask either.
+    Wizard: An indented example is not the ask either.
 
 # Setup
 This is a SCOUT task: the deliverable is a written report, not a PR.
 EOF
   out=$(FM_HOME="$home" FM_STATE_OVERRIDE="$home/state" "$ROOT/bin/fm-promote.sh" "$id" --mode direct-PR --yolo off 2>&1)
   status=$?
-  [ "$status" -ne 0 ] || fail "promotion whose only Captain lines are fenced or indented examples should fail"
-  assert_contains "$out" "has no provenance-marked Captain's intent" \
+  [ "$status" -ne 0 ] || fail "promotion whose only Wizard lines are fenced or indented examples should fail"
+  assert_contains "$out" "has no provenance-marked Wizard's intent" \
     "fenced-example promotion did not refuse like an unmarked legacy brief"
   assert_absent "$home/data/$id/ship-instructions.md" \
-    "fenced-example promotion published a fenced sample as captain intent"
+    "fenced-example promotion published a fenced sample as wizard intent"
   assert_grep 'kind=scout' "$meta" "fenced-example promotion changed the task record"
-  pass "fenced and indented Captain lines are not authorized intent"
+  pass "fenced and indented Wizard lines are not authorized intent"
 }
 
 # The draft check the DoD hands a worker must be the gh-axi path that rule 3 of
@@ -644,10 +644,10 @@ test_promotion_keeps_the_recorded_base_branch() {
     printf 'window=fm-%s\nkind=scout\nworktree=/tmp/wt\nbase_branch=feature/hub\n' "$id" > "$meta"
     cat > "$home/data/$id/brief.md" <<'EOF'
 # Task
-## Captain's intent
+## Wizard's intent
 Fix the hub bug.
 
-## Firstmate spec
+## Pondorb spec
 Reproduce it first.
 
 # Setup
@@ -671,7 +671,7 @@ EOF
       assert_grep 'Return to a clean copy of the base branch `feature/hub`' "$home/data/$id/ship-instructions.md" \
         "local-only promotion did not start the ship from the recorded base"
       # shellcheck disable=SC2016
-      assert_grep 'firstmate fast-forwards the local base branch `feature/hub` to it' "$home/data/$id/ship-instructions.md" \
+      assert_grep 'pondorb fast-forwards the local base branch `feature/hub` to it' "$home/data/$id/ship-instructions.md" \
         "local-only promotion did not land the ship on the recorded base"
       # shellcheck disable=SC2016
       ! grep -q 'local `main`' "$home/data/$id/ship-instructions.md" \
@@ -707,7 +707,7 @@ test_local_only_linked_branch_is_accepted
 test_local_only_detached_head_is_refused
 test_standalone_local_only_needs_project_ref
 test_non_done_lines_are_not_gated
-test_fenced_and_indented_captain_lines_are_not_intent
+test_fenced_and_indented_wizard_lines_are_not_intent
 test_pr_based_dod_draft_check_uses_gh_axi
 test_promotion_keeps_the_recorded_base_branch
 
@@ -718,12 +718,12 @@ test_promotion_keeps_the_recorded_base_branch
 test_worker_role_names_skill_and_fallback_file() {
   local role_file path
   role_file="$TMP_ROOT/worker-role.txt"
-  path="$ROOT/.agents/skills/firstmate-coding-guidelines/SKILL.md"
-  [ -f "$path" ] || fail "Firstmate skill file is missing at $path"
+  path="$ROOT/.agents/skills/pondorb-coding-guidelines/SKILL.md"
+  [ -f "$path" ] || fail "Pondorb skill file is missing at $path"
   fm_brief_worker_role "$TMP_ROOT/state" upstream-4751 "$ROOT" >"$role_file"
-  assert_grep "\`CONTRIBUTING.md\` and \`firstmate-coding-guidelines\` for Firstmate changes" "$role_file" \
+  assert_grep "\`CONTRIBUTING.md\` and \`pondorb-coding-guidelines\` for Pondorb changes" "$role_file" \
     "worker role did not name the skill"
-  assert_grep "If the \`firstmate-coding-guidelines\` skill name does not resolve in this session, read \`$path\` instead." "$role_file" \
+  assert_grep "If the \`pondorb-coding-guidelines\` skill name does not resolve in this session, read \`$path\` instead." "$role_file" \
     "worker role did not name the skill file as the fallback"
   assert_no_grep "Skill tool cannot resolve" "$role_file" \
     "worker role claims the Skill tool never resolves the skill"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# fm-ask-freshness.sh: a captain ask drawn from a triage list is gated on how
+# fm-ask-freshness.sh: a wizard ask drawn from a triage list is gated on how
 # long ago each row was checked, and the report itself is never edited.
 set -u
 

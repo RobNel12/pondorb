@@ -1,1 +1,1 @@
-../../../.claude/mods/firstmate-calm/lib/fm-calm-working-ship-sprite.ts
+../../../.claude/mods/pondorb-calm/lib/fm-calm-working-ship-sprite.ts

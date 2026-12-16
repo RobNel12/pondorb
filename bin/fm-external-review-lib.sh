@@ -17,7 +17,7 @@
 #                           `backup/`).
 # Every reader refuses an unusable file rather than proceeding without it,
 # because a worker with no upload instructions, or a spawn without the backup
-# protection the captain configured, would otherwise improvise a push.
+# protection the wizard configured, would otherwise improvise a push.
 
 FM_REVIEW_URL=
 FM_REVIEW_BACKUP_REMOTE=
@@ -142,7 +142,7 @@ fm_external_review_backup() {  # [<config-dir>]
       echo "error: $file line 1 must name a git remote (letters, digits, '.', '_', '-')" >&2
       return 1 ;;
     origin)
-      echo "error: $file names origin; the backup remote is the captain's personal remote, never the shared origin" >&2
+      echo "error: $file names origin; the backup remote is the wizard's personal remote, never the shared origin" >&2
       return 1 ;;
   esac
   prefix=backup/

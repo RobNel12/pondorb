@@ -7,5 +7,5 @@
   [0m[38;2;153;153;153m  /context                             Visualize current context usage as a colored grid[0m
   [0m[38;2;153;153;153m  /usage-credits                       Configure usage credits or request them from your[0m
                                          [0m[38;2;153;153;153madmin when you hit a limit[0m
-  [0m[38;2;153;153;153m  /quiet                               Enter quiet supervision mode when the captain[0m
+  [0m[38;2;153;153;153m  /quiet                               Enter quiet supervision mode when the wizard[0m
                                          [0m[38;2;153;153;153minvokes /quiet or asks for quiet mode, quiet-while…[0m

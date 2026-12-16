@@ -3,7 +3,7 @@
 #
 # Antigravity runs every hook synchronously, so the default Stop-parked design
 # (bin/fm-turnend-guard-agy.sh holding the turn boundary open on a watcher
-# cycle) keeps the CLI showing "Working" and queues every captain message until
+# cycle) keeps the CLI showing "Working" and queues every wizard message until
 # the park ends. When a home opts in with config/agy-async, this helper moves
 # the watcher cycle out of the turn instead, the way Claude's asyncRewake hook
 # does: the Stop hook returns at once, a detached rewaker owns one home-scoped
@@ -278,7 +278,7 @@ deliver() {  # <text>
     release_pidfile
     rc=0
     ANTIGRAVITY_LS_ADDRESS=$addr ANTIGRAVITY_CSRF_TOKEN=$token ANTIGRAVITY_CONVERSATION_ID=$RUN_CONV \
-      fm_run_timed "$SEND_TIMEOUT" "$exe" agentapi send-message --title="firstmate watcher wake" "$RUN_CONV" "$text" >/dev/null 2>&1 || rc=$?
+      fm_run_timed "$SEND_TIMEOUT" "$exe" agentapi send-message --title="pondorb watcher wake" "$RUN_CONV" "$text" >/dev/null 2>&1 || rc=$?
     if [ "$rc" -eq 0 ]; then
       rm -f "$FAILED_NOTICE" 2>/dev/null || true
       return 0
@@ -350,7 +350,7 @@ cmd_run() {
       else
         wake=$(printf '%s\n' "$out" | grep -E '^(signal:|stale:|check:|heartbeat)' | head -8)
       fi
-      if deliver "firstmate watcher wake - one supervision event needs a handling turn now.
+      if deliver "pondorb watcher wake - one supervision event needs a handling turn now.
 $wake
 
 Run bin/fm-wake-drain.sh first, handle the wake, then run its exact WAKE_ACK_REQUIRED --ack-through command. Until that post-handling acknowledgement, interruption leaves the wake durable for idempotent re-handling. The Stop hook owns watcher continuity: when the handling turn ends, the next cycle starts automatically in the background - do NOT run bin/fm-watch-arm.sh after an ordinary wake."; then
@@ -372,7 +372,7 @@ Run bin/fm-wake-drain.sh first, handle the wake, then run its exact WAKE_ACK_REQ
     fails=$((fails + 1))
     log "run: arm closed without a wake (rc=$rc, failure $fails): $(printf '%s' "$out" | tail -1)"
     if [ "$fails" -ge 3 ]; then
-      if deliver "firstmate turn-end-guard - background supervision could not establish a live watcher after 3 attempts (last: $(printf '%s' "$out" | tail -1)). Inspect the watcher startup path with bin/fm-watch-arm.sh output and docs/turnend-guard.md; the next turn end retries automatically."; then
+      if deliver "pondorb turn-end-guard - background supervision could not establish a live watcher after 3 attempts (last: $(printf '%s' "$out" | tail -1)). Inspect the watcher startup path with bin/fm-watch-arm.sh output and docs/turnend-guard.md; the next turn end retries automatically."; then
         log "run: delivered arm-failure notice pid=$$"
       else
         record_delivery_failure "$DELIVER_LAST_RC" "$DELIVER_ATTEMPTS"

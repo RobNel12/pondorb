@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # tests/fm-classify-corr-token.test.sh - a status line may carry the correlation
-# token bin/fm-pending-reply-lib.sh embeds in a marked request and a secondmate
+# token bin/fm-pending-reply-lib.sh embeds in a marked request and an apprentice
 # echoes back (bin/fm-brief.sh), between the verb and the rest of the line. Every
 # verb-driven classification must read straight through that token, in BOTH
 # directions: a verb parse that keeps the token glued on matches no arm of the
 # decision fold, so the opener never opens, the closer never closes, and a
-# decision the captain is owed never reaches him.
+# decision the wizard is owed never reaches him.
 #
 # The parse is deliberately strict, and these tests defend that strictness as
-# hard as they defend the fix: only the exact token a firstmate library writes is
+# hard as they defend the fix: only the exact token a pondorb library writes is
 # read through. Prose, a malformed or wrong-length token, and an arbitrary
 # name=value word all keep their extra words and therefore stay non-transitions.
 #
@@ -25,7 +25,7 @@ set -u
 . "$ROOT/bin/fm-classify-lib.sh"
 
 DRAIN="$ROOT/bin/fm-wake-drain.sh"
-REPORT="$ROOT/bin/fm-secondmate-report.sh"
+REPORT="$ROOT/bin/fm-apprentice-report.sh"
 
 TMP_ROOT=$(fm_test_tmproot fm-classify-corr-token-tests)
 
@@ -51,7 +51,7 @@ test_tokened_opener_opens_and_tokened_closer_closes() {
   state="$dir/state"
   out="$dir/drain.out"
 
-  # OPENER. The half that loses a captain decision outright: it never appears in
+  # OPENER. The half that loses a wizard decision outright: it never appears in
   # any listing, so nobody knows it is owed.
   printf 'needs-decision corr=%s [key=texte-du-mur]: propose the wall text\n' "$CORR" \
     > "$state/task-open.status"
@@ -61,15 +61,15 @@ test_tokened_opener_opens_and_tokened_closer_closes() {
     *) fail "a needs-decision carrying a correlation token did not open its key: $view" ;;
   esac
 
-  # CLOSER. The half that leaves an answered decision on the captain's board.
-  printf 'resolved corr=%s [key=texte-du-mur]: captain chose the third wording\n' "$CORR" \
+  # CLOSER. The half that leaves an answered decision on the wizard's board.
+  printf 'resolved corr=%s [key=texte-du-mur]: wizard chose the third wording\n' "$CORR" \
     >> "$state/task-open.status"
   view=$(drain_open "$state" "$out")
   case "$view" in
     *'texte-du-mur'*) fail "a resolved carrying a correlation token did not close its key: $view" ;;
   esac
 
-  # A blocked opener and a captain-held transfer close the same way.
+  # A blocked opener and a wizard-held transfer close the same way.
   printf 'blocked corr=%s [key=sortie-plan]: the only lever exceeds the ruling\n' "$CORR2" \
     > "$state/task-blocked.status"
   view=$(drain_open "$state" "$out")
@@ -77,11 +77,11 @@ test_tokened_opener_opens_and_tokened_closer_closes() {
     *'task-blocked'*'[key=sortie-plan]'*) : ;;
     *) fail "a blocked carrying a correlation token did not open its key: $view" ;;
   esac
-  printf 'captain-held corr=%s [key=sortie-plan]: tracked as a captain hold\n' "$CORR2" \
+  printf 'wizard-held corr=%s [key=sortie-plan]: tracked as a wizard hold\n' "$CORR2" \
     >> "$state/task-blocked.status"
   view=$(drain_open "$state" "$out")
   case "$view" in
-    *'sortie-plan'*) fail "a captain-held carrying a correlation token did not close its key: $view" ;;
+    *'sortie-plan'*) fail "a wizard-held carrying a correlation token did not close its key: $view" ;;
   esac
 
   pass "a correlation token between the verb and the key breaks neither opening nor closing"
@@ -95,7 +95,7 @@ test_token_is_read_through_in_every_position_it_is_written_in() {
 
   # Before the key, after the key, with no key at all, twice on one line (a
   # recovery turn re-embedding), and in the bracketed shape the optional
-  # bin/fm-secondmate-report.sh helper writes. Every one is a real observed shape.
+  # bin/fm-apprentice-report.sh helper writes. Every one is a real observed shape.
   printf 'needs-decision corr=%s [key=before]: token ahead of the key\n' "$CORR" > "$state/t1.status"
   printf 'needs-decision [key=after] corr=%s: token behind the key\n' "$CORR" > "$state/t2.status"
   printf 'blocked corr=%s: token and no key at all\n' "$CORR" > "$state/t3.status"
@@ -157,7 +157,7 @@ test_prose_and_malformed_tokens_never_become_transitions() {
 
   # Every one of these must stay a non-transition. If any became a verb, free
   # text would be able to open decisions nobody raised - or silently close one
-  # the captain is owed, which is the takeover this strictness exists to stop.
+  # the wizard is owed, which is the takeover this strictness exists to stop.
   #
   # All of these are UNBRACKETED, which is the shape this parser owns. A
   # BRACKETED tag is deliberately NOT listed: verb parsing ends at the first
@@ -184,7 +184,7 @@ test_prose_and_malformed_tokens_never_become_transitions() {
   # drain, so a single pass proves every case at once.
   local i=0
   for line in "${impostors[@]}"; do
-    printf 'needs-decision [key=victim]: a real captain decision\n' > "$state/close-$i.status"
+    printf 'needs-decision [key=victim]: a real wizard decision\n' > "$state/close-$i.status"
     printf '%s: free text that must not close it\n' "$line" >> "$state/close-$i.status"
     # The same shape must not OPEN one either.
     printf '%s: free text that must not open anything\n' "${line/resolved/needs-decision}" \
@@ -196,7 +196,7 @@ test_prose_and_malformed_tokens_never_become_transitions() {
   i=0
   for line in "${impostors[@]}"; do
     case "$view" in
-      *"close-$i [key=victim] needs-decision: a real captain decision"*) : ;;
+      *"close-$i [key=victim] needs-decision: a real wizard decision"*) : ;;
       *) fail "an impostor closed a real decision: '$line' -> $view" ;;
     esac
     # The backstop may show the unparsed line itself. Only the open-decisions
@@ -232,14 +232,14 @@ test_token_first_word_never_impersonates_a_transition() {
   printf 'corr=%s blocked [key=token-first-blocked]: prose\n' "$CORR" \
     > "$state/token-first-blocked.status"
 
-  printf 'needs-decision [key=stays-open-resolved]: a real captain decision\n' \
+  printf 'needs-decision [key=stays-open-resolved]: a real wizard decision\n' \
     > "$state/token-first-resolved.status"
   printf 'corr=%s resolved [key=stays-open-resolved]: prose\n' "$CORR" \
     >> "$state/token-first-resolved.status"
 
-  printf 'blocked [key=stays-open-held]: a real captain blocker\n' \
+  printf 'blocked [key=stays-open-held]: a real wizard blocker\n' \
     > "$state/token-first-held.status"
-  printf 'corr=%s captain-held [key=stays-open-held]: prose\n' "$CORR" \
+  printf 'corr=%s wizard-held [key=stays-open-held]: prose\n' "$CORR" \
     >> "$state/token-first-held.status"
 
   view=$(drain_open "$state" "$out")
@@ -250,12 +250,12 @@ test_token_first_word_never_impersonates_a_transition() {
     *'token-first-blocked [key='*) fail "a token-first blocked opened a decision: $view" ;;
   esac
   case "$view" in
-    *'token-first-resolved'*'[key=stays-open-resolved]'*'a real captain decision'*) : ;;
+    *'token-first-resolved'*'[key=stays-open-resolved]'*'a real wizard decision'*) : ;;
     *) fail "a token-first resolved closed a real decision: $view" ;;
   esac
   case "$view" in
-    *'token-first-held'*'[key=stays-open-held]'*'a real captain blocker'*) : ;;
-    *) fail "a token-first captain-held closed a real blocker: $view" ;;
+    *'token-first-held'*'[key=stays-open-held]'*'a real wizard blocker'*) : ;;
+    *) fail "a token-first wizard-held closed a real blocker: $view" ;;
   esac
 
   pass "a token-first line cannot impersonate any opening or closing verb"
@@ -263,19 +263,19 @@ test_token_first_word_never_impersonates_a_transition() {
 
 # --- every other status_line_verb consumer ----------------------------------
 
-test_captain_relevance_and_pause_are_unchanged_without_a_token() {
+test_wizard_relevance_and_pause_are_unchanged_without_a_token() {
   # Pinned verdicts for the untokened shapes. These are the historical answers;
   # the fast path in status_line_verb returns such a prefix byte-for-byte, so
   # this is the regression wall for every consumer at once.
-  status_is_captain_relevant 'done: shipped' || fail "done: regressed"
-  status_is_captain_relevant 'needs-decision [key=q1]: pick one' || fail "keyed needs-decision regressed"
-  status_is_captain_relevant 'blocked: stuck' || fail "blocked: regressed"
-  status_is_captain_relevant 'failed: gave up' || fail "failed: regressed"
-  status_is_captain_relevant 'working: still going' && fail "working: regressed to captain-relevant"
-  status_is_captain_relevant 'working: rebased onto merged #76' \
+  status_is_wizard_relevant 'done: shipped' || fail "done: regressed"
+  status_is_wizard_relevant 'needs-decision [key=q1]: pick one' || fail "keyed needs-decision regressed"
+  status_is_wizard_relevant 'blocked: stuck' || fail "blocked: regressed"
+  status_is_wizard_relevant 'failed: gave up' || fail "failed: regressed"
+  status_is_wizard_relevant 'working: still going' && fail "working: regressed to wizard-relevant"
+  status_is_wizard_relevant 'working: rebased onto merged #76' \
     && fail "nonterminal free-text guard regressed"
-  status_is_captain_relevant 'merged' || fail "legacy bare free-text regressed"
-  status_is_captain_relevant 'resolved [key=q1]: answered' && fail "resolved regressed to captain-relevant"
+  status_is_wizard_relevant 'merged' || fail "legacy bare free-text regressed"
+  status_is_wizard_relevant 'resolved [key=q1]: answered' && fail "resolved regressed to wizard-relevant"
 
   status_is_paused 'paused: waiting on the upstream release' || fail "paused: regressed"
   status_is_paused '  paused:   waiting on a reset' || fail "spaced paused: regressed"
@@ -285,54 +285,54 @@ test_captain_relevance_and_pause_are_unchanged_without_a_token() {
 
   status_is_terminal_verb 'done: shipped' || fail "terminal verb regressed"
   status_is_terminal_verb 'working: rebased onto merged #76' && fail "nonterminal terminal-verb regressed"
-  status_is_paused_or_captain_held 'captain-held [key=r]: tracked' || fail "captain-held regressed"
-  status_is_paused_or_captain_held 'resolved [key=r]: answered' && fail "resolved regressed"
+  status_is_paused_or_wizard_held 'wizard-held [key=r]: tracked' || fail "wizard-held regressed"
+  status_is_paused_or_wizard_held 'resolved [key=r]: answered' && fail "resolved regressed"
 
-  pass "untokened captain-relevance, pause, terminal-verb and captain-held verdicts are unchanged"
+  pass "untokened wizard-relevance, pause, terminal-verb and wizard-held verdicts are unchanged"
 }
 
 test_consumer_verdicts_read_through_the_token() {
-  # A token must not hide a captain-facing event from the supervisors, and must
+  # A token must not hide a wizard-facing event from the supervisors, and must
   # not let a nonterminal line be escalated as one. Both were live: an untreated
   # token made "done corr=...: PR ready" invisible to the terminal-verb test,
   # while "working corr=...: rebased onto merged #76" leaked through the
   # free-text fallback the nonterminal guard was supposed to stop.
-  status_is_captain_relevant "done corr=$CORR: shipped" \
-    || fail "a correlated done is not captain-relevant"
-  status_is_captain_relevant "needs-decision corr=$CORR [key=q]: pick one" \
-    || fail "a correlated needs-decision is not captain-relevant"
-  status_is_captain_relevant "blocked corr=$CORR: stuck" \
-    || fail "a correlated blocked is not captain-relevant"
-  status_is_captain_relevant "done [corr=$CORR]: shipped via the helper" \
-    || fail "a helper-bracketed done is not captain-relevant"
+  status_is_wizard_relevant "done corr=$CORR: shipped" \
+    || fail "a correlated done is not wizard-relevant"
+  status_is_wizard_relevant "needs-decision corr=$CORR [key=q]: pick one" \
+    || fail "a correlated needs-decision is not wizard-relevant"
+  status_is_wizard_relevant "blocked corr=$CORR: stuck" \
+    || fail "a correlated blocked is not wizard-relevant"
+  status_is_wizard_relevant "done [corr=$CORR]: shipped via the helper" \
+    || fail "a helper-bracketed done is not wizard-relevant"
 
   status_is_terminal_verb "done corr=$CORR: shipped" \
     || fail "a correlated done is not a terminal verb"
   status_is_terminal_verb "working corr=$CORR: still going" \
     && fail "a correlated working became a terminal verb"
 
-  status_is_captain_relevant "working corr=$CORR: rebased onto merged #76" \
+  status_is_wizard_relevant "working corr=$CORR: rebased onto merged #76" \
     && fail "a correlated working leaked through the free-text fallback"
-  status_is_captain_relevant "resolved corr=$CORR [key=q]: answered" \
+  status_is_wizard_relevant "resolved corr=$CORR [key=q]: answered" \
     && fail "a correlated resolved leaked through the free-text fallback"
 
-  # The pause and captain-held declarations the watcher reads to leave a
+  # The pause and wizard-held declarations the watcher reads to leave a
   # deliberately idle endpoint alone instead of aging it as a possible wedge.
   status_is_paused "paused corr=$CORR: waiting on the upstream release" \
     || fail "a correlated pause was not recognised as a declared external wait"
-  status_is_paused_or_captain_held "captain-held corr=$CORR [key=r]: tracked as a hold" \
-    || fail "a correlated captain-held was not recognised"
+  status_is_paused_or_wizard_held "wizard-held corr=$CORR [key=r]: tracked as a hold" \
+    || fail "a correlated wizard-held was not recognised"
   status_is_paused "blocked corr=$CORR: the build is paused upstream" \
     && fail "a correlated blocked mentioning paused false-matched"
 
-  pass "captain-relevance, terminal-verb, pause and captain-held all read through the token"
+  pass "wizard-relevance, terminal-verb, pause and wizard-held all read through the token"
 }
 
-test_daemon_and_crew_state_case_arms_read_through_the_token() {
+test_daemon_and_coven_state_case_arms_read_through_the_token() {
   # Two consumers switch on the verb STRING rather than on a helper, so they
   # cannot be proven through status_is_*: bin/fm-supervise-daemon.sh matches
-  # working|resolved|captain-held to take the transient-stale path instead of
-  # the terminal one, and bin/fm-crew-state.sh's map_log_state maps each verb to
+  # working|resolved|wizard-held to take the transient-stale path instead of
+  # the terminal one, and bin/fm-coven-state.sh's map_log_state maps each verb to
   # a run state, falling through to "unknown" on anything else.
   #
   # Before this fix a correlated line matched no arm of either: a correlated
@@ -340,7 +340,7 @@ test_daemon_and_crew_state_case_arms_read_through_the_token() {
   # read as run state "unknown". Pin the exact strings those arms compare
   # against, for both the tokened and untokened spellings.
   local verb
-  for verb in working resolved captain-held; do
+  for verb in working resolved wizard-held; do
     [ "$(status_line_verb "$verb corr=$CORR [key=k]: note")" = "$verb" ] \
       || fail "the daemon transient-stale arm no longer matches a correlated $verb"
     [ "$(status_line_verb "$verb [key=k]: note")" = "$verb" ] \
@@ -360,7 +360,7 @@ test_daemon_and_crew_state_case_arms_read_through_the_token() {
   [ "$(status_line_verb "working corr=deadbeef [key=k]: malformed")" = working ] \
     && fail "a malformed token reduced to a bare working verb"
 
-  pass "the daemon and crew-state verb case arms read through the token"
+  pass "the daemon and coven-state verb case arms read through the token"
 }
 
 test_pending_reply_escalation_matching_is_unaffected() {
@@ -465,7 +465,7 @@ test_a_cursor_written_before_this_change_is_rebuilt() {
   state="$dir/state"
   status="$state/task-stale.status"
 
-  printf 'needs-decision corr=%s [key=owed]: a decision the captain is owed\n' "$CORR" > "$status"
+  printf 'needs-decision corr=%s [key=owed]: a decision the wizard is owed\n' "$CORR" > "$status"
   # A cursor claiming the whole file is already folded, with an empty open set -
   # byte for byte what the previous reading would have persisted here.
   cursor="$state/.task-stale.open-decisions-cursor"
@@ -511,16 +511,16 @@ test_the_real_writers_produce_tokens_this_library_reads() {
     i=$((i + 1))
   done
 
-  # Writer 2: the optional secondmate report helper, whose bracketed shape must
+  # Writer 2: the optional apprentice report helper, whose bracketed shape must
   # be read through just as completely. Drive the real script from a seeded
   # mate home so it resolves the parent channel itself.
   local parent mate
   parent="$dir"
   mate="$dir/mate"
   mkdir -p "$mate/state"
-  printf 'pinned\n' > "$mate/.fm-secondmate-home"
-  cat > "$mate/.fm-secondmate-parent" <<EOF
-schema=fm-secondmate-parent.v1
+  printf 'pinned\n' > "$mate/.fm-apprentice-home"
+  cat > "$mate/.fm-apprentice-parent" <<EOF
+schema=fm-apprentice-parent.v1
 route=local
 parent_home=$parent
 EOF
@@ -532,7 +532,7 @@ EOF
   [ "$verb" = "done" ] \
     || fail "the classifier did not read through the helper's own line '$helper_line' (verb=[$verb])"
   status_is_terminal_verb "$helper_line" \
-    || fail "the helper's own line is not seen as a terminal captain verb"
+    || fail "the helper's own line is not seen as a terminal wizard verb"
 
   FM_HOME="$mate" "$REPORT" --doc needs-decision "$corr" data/x/report.md "see the report" \
     || fail "$REPORT failed writing a correlated doc-pointer report"
@@ -664,14 +664,14 @@ test_optional_event_time() {
   pass "optional event time preserves parsing and legacy unknown time"
 }
 
-test_captain_override_ignores_event_time() {
+test_wizard_override_ignores_event_time() {
   local dir verb line event
-  local FM_CAPTAIN_RE='done:|needs-decision:|blocked:|failed:'
-  dir=$(make_case captain-override-time)
+  local FM_WIZARD_RE='done:|needs-decision:|blocked:|failed:'
+  dir=$(make_case wizard-override-time)
   for verb in 'done' needs-decision blocked failed; do
     for line in "$verb: audit complete" "$verb [at=1700000000]: audit complete" \
       "${verb}[at=1700000000]: audit complete"; do
-      status_is_captain_relevant "$line" || fail "override missed actionable event: $line"
+      status_is_wizard_relevant "$line" || fail "override missed actionable event: $line"
       printf '%s\n' "$line" > "$dir/state/task.status"
       event=$(status_span_first_actionable "$dir/state/task.status" 0) \
         || fail "override hid actionable status span: $line"
@@ -679,37 +679,37 @@ test_captain_override_ignores_event_time() {
       [ "$(cat "$dir/state/task.status")" = "$line" ] || fail "classification rewrote stored event"
     done
   done
-  FM_CAPTAIN_RE='done:'
+  FM_WIZARD_RE='done:'
   for line in 'blocked: waiting' 'blocked [at=1700000000]: waiting'; do
-    status_is_captain_relevant "$line" && fail "override admitted excluded event: $line"
+    status_is_wizard_relevant "$line" && fail "override admitted excluded event: $line"
     printf '%s\n' "$line" > "$dir/state/task.status"
     status_span_has_actionable "$dir/state/task.status" 0 \
       && fail "override surfaced excluded event: $line"
   done
-  for verb in working paused resolved captain-held; do
+  for verb in working paused resolved wizard-held; do
     for line in "$verb: done: mentioned" "$verb [at=1700000000]: done: mentioned"; do
-      status_is_captain_relevant "$line" && fail "override bypassed nonterminal suppression: $line"
+      status_is_wizard_relevant "$line" && fail "override bypassed nonterminal suppression: $line"
     done
   done
-  FM_CAPTAIN_RE='^custom-verb: audit complete$'
+  FM_WIZARD_RE='^custom-verb: audit complete$'
   for line in 'custom-verb: audit complete' 'custom-verb [at=1700000000]: audit complete' \
     'custom-verb [at=<epoch>]: audit complete'; do
-    status_is_captain_relevant "$line" || fail "timestamp broke custom verb override: $line"
+    status_is_wizard_relevant "$line" || fail "timestamp broke custom verb override: $line"
     printf '%s\n' 'working: started' "$line" > "$dir/state/task.status"
     [ "$(last_status_line "$dir/state/task.status")" = "$line" ] \
       || fail "event scan skipped the stamped custom-verb event: $line"
   done
-  FM_CAPTAIN_RE="^done \\[corr=$CORR\\]: literal \\[at=1700000000\\]$"
+  FM_WIZARD_RE="^done \\[corr=$CORR\\]: literal \\[at=1700000000\\]$"
   for line in "done [corr=$CORR]: literal [at=1700000000]" \
     "done [at=1700000000] [corr=$CORR]: literal [at=1700000000]" \
     "done [corr=$CORR] [at=1700000000]: literal [at=1700000000]"; do
-    status_is_captain_relevant "$line" || fail "normalization changed correlation metadata or note: $line"
+    status_is_wizard_relevant "$line" || fail "normalization changed correlation metadata or note: $line"
   done
-  pass "captain regex overrides preserve timed and legacy relevance and event bytes"
+  pass "wizard regex overrides preserve timed and legacy relevance and event bytes"
 }
 
 # A malformed time tag is never read as a time: relevance, verb, and note all see
-# the same ordinary bytes, so a FM_CAPTAIN_RE override matching "<verb>:" does not
+# the same ordinary bytes, so a FM_WIZARD_RE override matching "<verb>:" does not
 # find a separator the line does not have, while the terminal-verb default still
 # surfaces the event.
 test_malformed_event_time_is_ordinary_bytes() {
@@ -730,7 +730,7 @@ test_malformed_event_time_is_ordinary_bytes() {
         || fail "malformed time garbled the note: [$(status_line_note "$line")] from $line"
       [ "$(_fm_decision_key "$line")" = default ] \
         || fail "malformed time invented a decision key: [$(_fm_decision_key "$line")] from $line"
-      status_is_captain_relevant "$line" \
+      status_is_wizard_relevant "$line" \
         || fail "default vocabulary lost an actionable event: $line"
       printf '%s\n' "$line" > "$dir/state/task.status"
       event=$(status_span_first_actionable "$dir/state/task.status" 0) \
@@ -740,13 +740,13 @@ test_malformed_event_time_is_ordinary_bytes() {
       # whether the supervisor sees a terminal event - including a readable
       # timestamp whose colons would otherwise swallow the head/note separator.
       (
-        FM_CAPTAIN_RE='done:|needs-decision:|blocked:|failed:'
-        status_is_captain_relevant "$line" || exit 1
+        FM_WIZARD_RE='done:|needs-decision:|blocked:|failed:'
+        status_is_wizard_relevant "$line" || exit 1
         exit 0
       ) || fail "override lost a terminal event to a malformed tag: $line"
       printf '%s\n' "$line" > "$dir/state/scan.status"
       (
-        FM_CAPTAIN_RE='done:|needs-decision:|blocked:|failed:'
+        FM_WIZARD_RE='done:|needs-decision:|blocked:|failed:'
         event=$(last_status_line "$dir/state/scan.status")
         [ "$event" = "$line" ] || exit 1
       ) || fail "event scan lost a terminal event to a malformed tag: $line"
@@ -757,7 +757,7 @@ test_malformed_event_time_is_ordinary_bytes() {
 
 # The decision fold reads the head/note separator on the same unstamped copy the
 # note and key readers use, so a worker's mis-spelled time tag cannot decide
-# whether a captain's decision survives. Without that, a readable "[at=17:00]"
+# whether a wizard's decision survives. Without that, a readable "[at=17:00]"
 # hands the fold a colon it never wrote: a colonless terminal line closes every
 # open decision, and a colonless declaration opens a phantom one no later line
 # can close.
@@ -788,7 +788,7 @@ test_malformed_event_time_never_moves_the_decision_fold() {
   pass "malformed event times never open or close a decision"
 }
 
-test_captain_override_ignores_event_time
+test_wizard_override_ignores_event_time
 test_malformed_event_time_is_ordinary_bytes
 test_malformed_event_time_never_moves_the_decision_fold
 test_optional_event_time
@@ -797,9 +797,9 @@ test_token_is_read_through_in_every_position_it_is_written_in
 test_untokened_pair_is_unchanged
 test_prose_and_malformed_tokens_never_become_transitions
 test_token_first_word_never_impersonates_a_transition
-test_captain_relevance_and_pause_are_unchanged_without_a_token
+test_wizard_relevance_and_pause_are_unchanged_without_a_token
 test_consumer_verdicts_read_through_the_token
-test_daemon_and_crew_state_case_arms_read_through_the_token
+test_daemon_and_coven_state_case_arms_read_through_the_token
 test_pending_reply_escalation_matching_is_unaffected
 test_incremental_and_whole_file_folds_agree_over_correlated_lines
 test_a_cursor_written_before_this_change_is_rebuilt

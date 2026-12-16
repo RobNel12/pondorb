@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for the Pi supervision branch's fleet-record layer
+# Tests for the Pi supervision branch's tower-record layer
 # (docs/pi-supervision-branch.md): the byte-stable branch prompt generator
 # (bin/fm-branch-prompt.sh), the append-only outcome store
 # (bin/fm-branch-outcome.sh), the per-task lease contract (bin/fm-lease.sh,
@@ -21,7 +21,7 @@ test_branch_prompt_is_byte_stable_and_above_cache_floor() {
   home_a="$TMP_ROOT/prompt-home-a"
   home_b="$TMP_ROOT/prompt-home-b"
   mkdir -p "$home_a/state" "$home_b/state"
-  # Give the two homes deliberately different fleet state and clock context:
+  # Give the two homes deliberately different tower state and clock context:
   # a byte-stable prompt must not absorb any of it.
   printf 'signal: task-1 done\n' > "$home_a/state/task-1.status"
   printf 'window=x\nharness=pi\n' > "$home_a/state/task-1.meta"
@@ -46,11 +46,11 @@ test_branch_prompt_is_byte_stable_and_above_cache_floor() {
     *) fail "branch prompt lost its role preamble" ;;
   esac
   case "$out_a" in
-    *"stuck-crewmate-recovery"*) ;;
+    *"stuck-homunculus-recovery"*) ;;
     *) fail "branch prompt lost the inlined recovery playbook" ;;
   esac
   case "$out_a" in
-    *"Report verdict captain for the finished result of work the captain requested, even when that result is healthy."*"A start or still-working update on requested work that brings no new artifact, finding, or decision is verdict routine."*"Set silent true for a task-level routine outcome only when it says the worker is still busy, nothing new has happened since the last outcome, and no action was taken."*"Any routine outcome reporting an action, state change, or new result stays rendered; captain outcomes are never silent."*"Keep an unsolicited routine outcome as verdict routine"*"Keep an unchanged fleet review silent"*) ;;
+    *"Report verdict wizard for the finished result of work the wizard requested, even when that result is healthy."*"A start or still-working update on requested work that brings no new artifact, finding, or decision is verdict routine."*"Set silent true for a task-level routine outcome only when it says the worker is still busy, nothing new has happened since the last outcome, and no action was taken."*"Any routine outcome reporting an action, state change, or new result stays rendered; wizard outcomes are never silent."*"Keep an unsolicited routine outcome as verdict routine"*"Keep an unchanged tower review silent"*) ;;
     *) fail "branch prompt lost the requested-result, progress-routine, or routine-silence rules" ;;
   esac
   case "$out_a" in
@@ -66,8 +66,8 @@ test_branch_prompt_is_byte_stable_and_above_cache_floor() {
     *) fail "branch prompt lost the landed-work cleanup rule" ;;
   esac
   case "$out_a" in
-    *"A second mate's status log is a relay channel for its child work"*"retiring a second mate is MAIN's alone"*"Report a second mate's signal wake from the status lines that wake newly presents"*"A second mate's stale wake is a liveness event: report it even when it presents no new status lines."*) ;;
-    *) fail "branch prompt lost the second-mate relay, signal-span, or stale-liveness rule" ;;
+    *"An apprentice's status log is a relay channel for its child work"*"retiring an apprentice is MAIN's alone"*"Report an apprentice's signal wake from the status lines that wake newly presents"*"An apprentice's stale wake is a liveness event: report it even when it presents no new status lines."*) ;;
+    *) fail "branch prompt lost the apprentice relay, signal-span, or stale-liveness rule" ;;
   esac
   pass "branch prompt is byte-stable across homes, cwd, timezone, and time, above the cache floor"
 }
@@ -123,14 +123,14 @@ test_branch_prompt_routes_completed_scouts_through_guarded_cleanup() {
   # The emitted system prompt is the contract, not the generator's source or
   # proof that a model will obey it. No live agent or endpoint is involved.
   case "$prompt" in
-    *"For a completed scout, follow the scout-completion and captain-hold-lifecycle policies included below in both postures."*"After their completion gate passes, retain the report, claim the task's lease, and run \`bin/fm-teardown.sh <task>\` with no flags."*"Report the findings and cleanup result in that event's outcome; a refusal is reported with its exact reason and never forced, worked around, or repaired by hand."*) ;;
+    *"For a completed scout, follow the scout-completion and wizard-hold-lifecycle policies included below in both postures."*"After their completion gate passes, retain the report, claim the task's lease, and run \`bin/fm-teardown.sh <task>\` with no flags."*"Report the findings and cleanup result in that event's outcome; a refusal is reported with its exact reason and never forced, worked around, or repaired by hand."*) ;;
     *) fail "branch prompt omits the completed-scout cleanup sequence or refusal reporting" ;;
   esac
   assert_contains "$prompt" \
     "Reporting a scout as finished and idle is not a substitute for that cleanup." \
     "branch prompt permits stopping after an idle assessment of a completed scout"
   assert_contains "$prompt" \
-    "Missing or incomplete reports, an unreviewed decision inventory or unrecorded captain calls, WIP ships, deliberate external waits, and idle or exited agents are not proof of task completion." \
+    "Missing or incomplete reports, an unreviewed decision inventory or unrecorded wizard calls, WIP ships, deliberate external waits, and idle or exited agents are not proof of task completion." \
     "branch prompt lost the incomplete-work and agent-lifetime boundaries"
   assert_contains "$prompt" \
     "Ordinary teardown of a confirmed-landed ship or a completed scout, steering, lifecycle control, PR checks, and backlog status moves are yours, under the task's lease." \
@@ -146,7 +146,7 @@ test_branch_prompt_routes_completed_scouts_through_guarded_cleanup() {
 
   # Verbatim policy inclusion is an owned output contract. These owners must
   # reach hosts that disable automatic skill loading, without a policy copy.
-  for skill in scout-completion captain-hold-lifecycle; do
+  for skill in scout-completion wizard-hold-lifecycle; do
     assert_contains "$prompt" "$(cat "$ROOT/.agents/skills/$skill/SKILL.md")" \
       "branch prompt does not include the complete $skill policy"
   done
@@ -155,7 +155,7 @@ test_branch_prompt_routes_completed_scouts_through_guarded_cleanup() {
 
 # Away words that are empty or silent authorize no new spawn. A home that opts in
 # with config/away-standing-dispatch adds one exception: a recurring read-only
-# scout backlog item whose captain hold reason already records the captain's
+# scout backlog item whose wizard hold reason already records the wizard's
 # standing order to start it while away, unless the words explicitly forbid it.
 # The emitted prompt is that contract.
 test_branch_prompt_dispatches_dated_standing_hold_only_under_the_opt_in_key() {
@@ -169,7 +169,7 @@ test_branch_prompt_dispatches_dated_standing_hold_only_under_the_opt_in_key() {
   on=$(FM_HOME="$home_on" bash "$ROOT/bin/fm-branch-prompt.sh") || fail "branch prompt generator failed with the key"
 
   assert_contains "$on" \
-    "Unless the away words explicitly forbid starting it (or all new work) for this absence, dispatch also proceeds for one class: a recurring backlog item that dispatches a read-only scout (no pull request, no project change), whose captain hold reason records the captain's own standing order to start it while away, and whose hold date has arrived; words that merely name other work do not stop it, and a current explicit captain instruction outranks the standing order. A ship or any other recurring item still waits for the return." \
+    "Unless the away words explicitly forbid starting it (or all new work) for this absence, dispatch also proceeds for one class: a recurring backlog item that dispatches a read-only scout (no pull request, no project change), whose wizard hold reason records the wizard's own standing order to start it while away, and whose hold date has arrived; words that merely name other work do not stop it, and a current explicit wizard instruction outranks the standing order. A ship or any other recurring item still waits for the return." \
     "branch prompt does not state the explicit-forbid exception for a dated standing hold under the key"
   assert_contains "$on" \
     "File and dispatch only the run that hold names, within the record's spend cap, through \`bin/fm-spawn.sh\`, then re-hold the item until the next day the way that hold already says." \
@@ -210,7 +210,7 @@ test_outcome_store_is_append_only_with_cursor_reads() {
     || fail "first append failed"
   [ "$seq1" = 1 ] || fail "first outcome seq was $seq1, not 1"
   seq2=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-2 --verdict captain --summary 'PR https://example.com/pr/2 checks green') \
+    --task task-2 --verdict wizard --summary 'PR https://example.com/pr/2 checks green') \
     || fail "second append failed"
   [ "$seq2" = 2 ] || fail "second outcome seq was $seq2, not 2"
 
@@ -219,7 +219,7 @@ test_outcome_store_is_append_only_with_cursor_reads() {
 import json, sys
 rows = [json.loads(line) for line in open(sys.argv[1])]
 assert [row["seq"] for row in rows] == [1, 2], rows
-assert rows[0]["verdict"] == "routine" and rows[1]["verdict"] == "captain", rows
+assert rows[0]["verdict"] == "routine" and rows[1]["verdict"] == "wizard", rows
 assert rows[0]["summary"] == 'worker healthy, "quoted" text kept', rows[0]
 assert rows[0]["silent"] is False and rows[1]["silent"] is False, rows
 PY
@@ -234,14 +234,14 @@ PY
   esac
   [ "$(cat "$store")" = "$snapshot" ] || fail "mark-read rewrote the append-only store"
 
-  # startup-replay must stop before an unread captain row. Only Pi's durable
+  # startup-replay must stop before an unread wizard row. Only Pi's durable
   # visible entry may acknowledge it, so the cursor cannot skip past it.
   replay=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" startup-replay) || fail "startup-replay failed"
-  [ -z "$replay" ] || fail "startup-replay printed a captain row before Pi persisted its visible entry"
+  [ -z "$replay" ] || fail "startup-replay printed a wizard row before Pi persisted its visible entry"
   assert_contains "$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" unread)" \
-    "https://example.com/pr/2" "startup-replay advanced past an unrendered captain row"
+    "https://example.com/pr/2" "startup-replay advanced past an unrendered wizard row"
   [ "$(cat "$home/state/.branch-outcomes-cursor")" = 1 ] \
-    || fail "startup-replay moved the cursor across the captain row"
+    || fail "startup-replay moved the cursor across the wizard row"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" mark-read --through 2 \
     || fail "synthetic Pi acknowledgement failed"
 
@@ -256,7 +256,7 @@ PY
   printf '{"seq":4,"epoch":' >> "$store"
   snapshot=$(cat "$store")
   out=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-5 --verdict captain --summary 'must remain unrecorded' 2>&1)
+    --task task-5 --verdict wizard --summary 'must remain unrecorded' 2>&1)
   status=$?
   [ "$status" -ne 0 ] || fail "append accepted a malformed outcome-store tail"
   assert_contains "$out" "malformed or non-sequential" "torn-tail refusal lost its diagnostic"
@@ -277,7 +277,7 @@ test_outcome_append_keeps_a_bounded_display_tail() {
   [ ! -e "$tail" ] || fail "a display tail existed before any append"
 
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-206 --verdict captain --summary $'PR "ready"\nwith a second line' >/dev/null \
+    --task task-206 --verdict wizard --summary $'PR "ready"\nwith a second line' >/dev/null \
     || fail "append failed on a store with history"
   [ "$(wc -l < "$tail" | tr -d ' ')" = 200 ] || fail "the display tail is not bounded to the newest 200 rows"
   [ "$(cat "$tail")" = "$(tail -n 200 "$store")" ] || fail "the display tail is not the store's newest rows verbatim"
@@ -297,7 +297,7 @@ test_outcome_tail_keeps_whole_newest_rows_within_its_byte_budget() {
   jq -nc 'range(1; 6) | {seq: ., epoch: 100, task: "task-\(.)", wake: "", verdict: "routine", summary: ("x" * 307200), silent: false}' \
     > "$store"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-6 --verdict captain --summary 'small newest' >/dev/null || fail "append failed on a store of large rows"
+    --task task-6 --verdict wizard --summary 'small newest' >/dev/null || fail "append failed on a store of large rows"
   [ "$(wc -c < "$tail" | tr -d ' ')" -le 1048576 ] || fail "the display tail exceeded its 1 MiB budget"
   first=$(head -n 1 "$tail" | jq -r .seq) || fail "the display tail's first row is not whole JSON"
   [ "$(cat "$tail")" = "$(tail -n "$((7 - first))" "$store")" ] || fail "the display tail is not a verbatim suffix of the store"
@@ -320,7 +320,7 @@ test_outcome_seed_tail_creates_only_an_absent_display_tail() {
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" seed-tail || fail "seed-tail failed on an empty home"
   [ ! -e "$tail" ] || fail "seed-tail created a display tail without a store"
 
-  jq -nc 'range(1; 206) | {seq: ., epoch: 100, task: "task-\(.)", wake: "", verdict: (if . == 204 then "captain" else "routine" end), summary: "row \(.)", silent: false}' \
+  jq -nc 'range(1; 206) | {seq: ., epoch: 100, task: "task-\(.)", wake: "", verdict: (if . == 204 then "wizard" else "routine" end), summary: "row \(.)", silent: false}' \
     > "$store"
   printf '205\n' > "$home/state/.branch-outcomes-cursor"
   printf '203\n' > "$home/state/.branch-outcomes-processed"
@@ -391,11 +391,11 @@ test_outcome_startup_replay_preserves_silence() {
   store="$home/state/branch-outcomes.jsonl"
 
   out=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-a --verdict captain --summary 'blocked' --silent true 2>&1)
+    --task task-a --verdict wizard --summary 'blocked' --silent true 2>&1)
   status=$?
-  [ "$status" -ne 0 ] || fail "append accepted a silent captain outcome"
-  assert_contains "$out" "silent outcomes must have the routine verdict" "silent captain refusal lost its diagnostic"
-  [ ! -e "$store" ] || fail "refused silent captain outcome changed the durable store"
+  [ "$status" -ne 0 ] || fail "append accepted a silent wizard outcome"
+  assert_contains "$out" "silent outcomes must have the routine verdict" "silent wizard refusal lost its diagnostic"
+  [ ! -e "$store" ] || fail "refused silent wizard outcome changed the durable store"
 
   printf 'working: still building\n' > "$home/state/task-a.status"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
@@ -406,14 +406,14 @@ test_outcome_startup_replay_preserves_silence() {
   assert_contains "$(cat "$home/state/.task-a.branch-outcome-index")" \
     "$(printf 'fm-branch-outcome-index-v1\t1\t')" "status-outcome backstop index lost the silent task outcome"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task fleet --verdict routine --summary 'fleet reviewed, nothing changed' --silent true >/dev/null \
+    --task tower --verdict routine --summary 'tower reviewed, nothing changed' --silent true >/dev/null \
     || fail "silent heartbeat append failed"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
     --task task-1 --verdict routine --summary 'worker recovered automatically' >/dev/null \
     || fail "visible outcome append failed"
 
   replay=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" startup-replay) || fail "mixed startup replay failed"
-  assert_not_contains "$replay" "fleet reviewed, nothing changed" "startup replay printed a silent heartbeat outcome"
+  assert_not_contains "$replay" "tower reviewed, nothing changed" "startup replay printed a silent heartbeat outcome"
   assert_not_contains "$replay" "worker still busy, nothing new, no action taken" "startup replay printed a silent task outcome"
   assert_contains "$replay" "worker recovered automatically" "startup replay lost a visible routine outcome"
   [ -z "$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" unread)" ] \
@@ -426,35 +426,35 @@ test_outcome_startup_replay_preserves_silence() {
   [ -z "$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" unread)" ] \
     || fail "startup replay did not mark the legacy row read"
 
-  printf '%s\n' '{"seq":5,"epoch":1,"task":"task-bad","wake":"","verdict":"captain","summary":"poisoned","silent":true}' >> "$store"
+  printf '%s\n' '{"seq":5,"epoch":1,"task":"task-bad","wake":"","verdict":"wizard","summary":"poisoned","silent":true}' >> "$store"
   out=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" unread 2>&1)
   status=$?
-  [ "$status" -ne 0 ] || fail "unread accepted a stored silent captain outcome"
-  assert_contains "$out" "malformed or non-sequential" "stored silent captain refusal lost its diagnostic"
-  pass "routine task and fleet no-change outcomes stay stored and silent captain outcomes are refused"
+  [ "$status" -ne 0 ] || fail "unread accepted a stored silent wizard outcome"
+  assert_contains "$out" "malformed or non-sequential" "stored silent wizard refusal lost its diagnostic"
+  pass "routine task and tower no-change outcomes stay stored and silent wizard outcomes are refused"
 }
 
-test_outcome_startup_replay_stops_at_captain_barrier() {
+test_outcome_startup_replay_stops_at_wizard_barrier() {
   local home replay unread
-  home="$TMP_ROOT/store-captain-barrier-home"
+  home="$TMP_ROOT/store-wizard-barrier-home"
   mkdir -p "$home/state"
 
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
     --task task-1 --verdict routine --summary 'leading routine' >/dev/null || fail "leading append failed"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-2 --verdict captain --summary 'captain must render in Pi' >/dev/null || fail "captain append failed"
+    --task task-2 --verdict wizard --summary 'wizard must render in Pi' >/dev/null || fail "wizard append failed"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-3 --verdict routine --summary 'routine behind captain' >/dev/null || fail "trailing append failed"
+    --task task-3 --verdict routine --summary 'routine behind wizard' >/dev/null || fail "trailing append failed"
 
   replay=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" startup-replay) || fail "barrier replay failed"
   assert_contains "$replay" "leading routine" "startup replay lost the leading routine row"
-  assert_not_contains "$replay" "captain must render in Pi" "startup replay rendered the captain row"
-  assert_not_contains "$replay" "routine behind captain" "startup replay crossed the captain barrier"
-  [ "$(cat "$home/state/.branch-outcomes-cursor")" = 1 ] || fail "cursor crossed the captain barrier"
+  assert_not_contains "$replay" "wizard must render in Pi" "startup replay rendered the wizard row"
+  assert_not_contains "$replay" "routine behind wizard" "startup replay crossed the wizard barrier"
+  [ "$(cat "$home/state/.branch-outcomes-cursor")" = 1 ] || fail "cursor crossed the wizard barrier"
   unread=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" unread) || fail "barrier unread failed"
-  assert_contains "$unread" '"seq":2' "captain row did not remain unread"
-  assert_contains "$unread" '"seq":3' "row behind captain did not remain unread"
-  pass "startup replay cannot advance the cursor across an unrendered captain outcome"
+  assert_contains "$unread" '"seq":2' "wizard row did not remain unread"
+  assert_contains "$unread" '"seq":3' "row behind wizard did not remain unread"
+  pass "startup replay cannot advance the cursor across an unrendered wizard outcome"
 }
 
 test_outcome_cursor_corruption_fails_closed() {
@@ -464,8 +464,8 @@ test_outcome_cursor_corruption_fails_closed() {
   store="$home/state/branch-outcomes.jsonl"
 
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-1 --verdict captain --summary 'captain outcome must remain unread' >/dev/null \
-    || fail "captain outcome append failed"
+    --task task-1 --verdict wizard --summary 'wizard outcome must remain unread' >/dev/null \
+    || fail "wizard outcome append failed"
   snapshot=$(cat "$store")
   out=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" mark-read --through 01 2>&1)
   status=$?
@@ -497,7 +497,7 @@ test_outcome_cursor_corruption_fails_closed() {
   assert_contains "$out" "cursor is ahead of the store" "mark-read ahead-cursor refusal lost its diagnostic"
   [ "$(cat "$home/state/.branch-outcomes-cursor")" = 2 ] || fail "refused mark-read changed the ahead cursor"
   out=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-2 --verdict captain --summary 'must not remain hidden behind the cursor' 2>&1)
+    --task task-2 --verdict wizard --summary 'must not remain hidden behind the cursor' 2>&1)
   status=$?
   [ "$status" -ne 0 ] || fail "append accepted a cursor beyond the outcome-store tail"
   assert_contains "$out" "cursor is invalid or ahead of the store" "append cursor refusal lost its diagnostic"
@@ -544,7 +544,7 @@ test_outcome_sequence_conflicts_fail_closed() {
   store="$home/state/branch-outcomes.jsonl"
   printf '%s\n' \
     '{"seq":1,"epoch":1,"task":"task-1","wake":"","verdict":"routine","summary":"first","silent":false}' \
-    '{"seq":1,"epoch":2,"task":"task-conflict","wake":"","verdict":"captain","summary":"conflict","silent":false}' \
+    '{"seq":1,"epoch":2,"task":"task-conflict","wake":"","verdict":"wizard","summary":"conflict","silent":false}' \
     '{"seq":3,"epoch":3,"task":"task-3","wake":"","verdict":"routine","summary":"third","silent":false}' \
     > "$store"
   snapshot=$(cat "$store")
@@ -575,7 +575,7 @@ test_outcome_lookup_returns_exact_sequences_and_refuses_missing_rows() {
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
     --task task-2 --verdict routine --summary second --silent true >/dev/null || fail "lookup fixture append 2 failed"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-3 --verdict captain --summary third >/dev/null || fail "lookup fixture append 3 failed"
+    --task task-3 --verdict wizard --summary third >/dev/null || fail "lookup fixture append 3 failed"
 
   out=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" lookup --seqs 3,1) \
     || fail "lookup refused existing sequences 3 and 1"
@@ -616,7 +616,7 @@ test_outcome_non_jsonl_layout_fails_closed() {
   printf '%s\n' \
     '{"seq":1,"epoch":1,"task":"task-1","wake":"","verdict":"routine","summary":"first","silent":false}' \
     '' \
-    '{"seq":2,"epoch":2,"task":"task-2","wake":"","verdict":"captain","summary":"second","silent":false}' \
+    '{"seq":2,"epoch":2,"task":"task-2","wake":"","verdict":"wizard","summary":"second","silent":false}' \
     > "$store"
   out=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" unread 2>&1)
   status=$?
@@ -626,7 +626,7 @@ test_outcome_non_jsonl_layout_fails_closed() {
   printf '%s' '{"seq":1,"epoch":1,"task":"task-1","wake":"","verdict":"routine","summary":"unterminated","silent":false}' > "$store"
   snapshot=$(cat "$store")
   out=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-2 --verdict captain --summary 'must remain unrecorded' 2>&1)
+    --task task-2 --verdict wizard --summary 'must remain unrecorded' 2>&1)
   status=$?
   [ "$status" -ne 0 ] || fail "append accepted an unterminated outcome store"
   assert_contains "$out" "malformed or non-sequential" "unterminated-store refusal lost its diagnostic"
@@ -635,8 +635,8 @@ test_outcome_non_jsonl_layout_fails_closed() {
 }
 
 # A supervision-host drain presents off Pi: every unread row and every
-# unprocessed captain row, moving nothing, so the drain marks them read only
-# once it has shown them; a routine row is presented once and a captain row
+# unprocessed wizard row, moving nothing, so the drain marks them read only
+# once it has shown them; a routine row is presented once and a wizard row
 # until it is acknowledged.
 test_outcome_present_reads_without_advancing() {
   local home out
@@ -645,7 +645,7 @@ test_outcome_present_reads_without_advancing() {
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
     --task task-1 --verdict routine --summary 'routine first' >/dev/null || fail "routine append failed"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-2 --verdict captain --summary 'captain second' >/dev/null || fail "captain append failed"
+    --task task-2 --verdict wizard --summary 'wizard second' >/dev/null || fail "wizard append failed"
   out=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" present) || fail "present failed"
   [ "$(printf '%s\n' "$out" | jq -r '"\(.seq):\(.unread)"' | tr '\n' ' ')" = "1:true 2:true " ] \
     || fail "present did not print both unread rows: $out"
@@ -653,13 +653,13 @@ test_outcome_present_reads_without_advancing() {
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" mark-read --through 2 || fail "the presented rows could not be marked read"
   out=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" present) || fail "second present failed"
   [ "$(printf '%s\n' "$out" | jq -r '"\(.seq):\(.unread)"' | tr '\n' ' ')" = "2:false " ] \
-    || fail "a second present must repeat only the unprocessed captain row: $out"
-  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" mark-processed --through 2 || fail "the presented captain row could not be acknowledged"
+    || fail "a second present must repeat only the unprocessed wizard row: $out"
+  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" mark-processed --through 2 || fail "the presented wizard row could not be acknowledged"
   [ -z "$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" present)" ] || fail "an acknowledged store still presented rows"
-  pass "outcome store: present shows each routine row once and each captain row until it is acknowledged"
+  pass "outcome store: present shows each routine row once and each wizard row until it is acknowledged"
 }
 
-# Both presenters name how long ago each captain row was recorded, in the one
+# Both presenters name how long ago each wizard row was recorded, in the one
 # wording the store owns: minutes under an hour, hours under two days, then
 # days, with a clock that moved backwards reading as just recorded. It is
 # computed at read time and never written into the store, and routine rows
@@ -673,7 +673,7 @@ test_outcome_rows_carry_their_recorded_age() {
   local epoch seq=0
   for epoch in $((now + 600)) $((now - 125)) $((now - 90 * 60)) $((now - 47 * 3600)) $((now - 49 * 3600)) $((now - 6 * 86400 - 60)); do
     seq=$((seq + 1))
-    printf '{"seq":%s,"epoch":%s,"task":"task-%s","wake":"","verdict":"captain","summary":"row %s","silent":false}\n' \
+    printf '{"seq":%s,"epoch":%s,"task":"task-%s","wake":"","verdict":"wizard","summary":"row %s","silent":false}\n' \
       "$seq" "$epoch" "$seq" "$seq" >> "$store"
   done
   printf '{"seq":7,"epoch":%s,"task":"task-7","wake":"","verdict":"routine","summary":"row 7","silent":false}\n' \
@@ -681,13 +681,13 @@ test_outcome_rows_carry_their_recorded_age() {
   snapshot=$(cat "$store")
   out=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" present) || fail "present failed"
   [ "$(printf '%s\n' "$out" | jq -r '.recordedAgo // "none"' | tr '\n' ' ')" = "0m 2m 1h 47h 2d 6d none " ] \
-    || fail "present did not name each captain row's recorded age, and only theirs: $out"
+    || fail "present did not name each wizard row's recorded age, and only theirs: $out"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" mark-read --through 7 || fail "mark-read failed"
   out=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" unprocessed) || fail "unprocessed failed"
   [ "$(printf '%s\n' "$out" | jq -r '"\(.seq):\(.recordedAgo)"' | tr '\n' ' ')" = "1:0m 2:2m 3:1h 4:47h 5:2d 6:6d " ] \
     || fail "unprocessed did not name each row's recorded age: $out"
   [ "$(cat "$store")" = "$snapshot" ] || fail "reading the age changed the store"
-  pass "outcome store: present and unprocessed name each captain row's recorded age without writing it"
+  pass "outcome store: present and unprocessed name each wizard row's recorded age without writing it"
 }
 
 test_outcome_processed_marker_is_sequence_bound() {
@@ -699,22 +699,22 @@ test_outcome_processed_marker_is_sequence_bound() {
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
     --task task-1 --verdict routine --summary 'routine first' >/dev/null || fail "routine append failed"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-2 --verdict captain --summary 'captain second' >/dev/null || fail "captain append failed"
+    --task task-2 --verdict wizard --summary 'wizard second' >/dev/null || fail "wizard append failed"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-3 --verdict captain --summary 'captain third' >/dev/null || fail "second captain append failed"
+    --task task-3 --verdict wizard --summary 'wizard third' >/dev/null || fail "second wizard append failed"
 
   # Nothing is unprocessed until it has been read (its visible entry exists).
   [ -z "$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" unprocessed)" ] \
-    || fail "an unread captain row was reported as unprocessed"
+    || fail "an unread wizard row was reported as unprocessed"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" mark-read --through 2 || fail "mark-read failed"
   out=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" unprocessed) || fail "unprocessed failed"
   case "$out" in
     '{"seq":2,'*) ;;
-    *) fail "unprocessed did not return exactly the read captain rows: $out" ;;
+    *) fail "unprocessed did not return exactly the read wizard rows: $out" ;;
   esac
   assert_not_contains "$out" '"seq":1' "a routine row entered the processing path"
 
-  # The marker advances only to a read, currently unprocessed captain row.
+  # The marker advances only to a read, currently unprocessed wizard row.
   out=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" mark-processed --through 3 2>&1)
   status=$?
   [ "$status" -ne 0 ] || fail "mark-processed advanced past the read cursor"
@@ -723,7 +723,7 @@ test_outcome_processed_marker_is_sequence_bound() {
   out=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" mark-processed --through 1 2>&1)
   status=$?
   [ "$status" -ne 0 ] || fail "mark-processed accepted a routine sequence"
-  assert_contains "$out" "not an unprocessed captain outcome" "routine-sequence refusal lost its diagnostic"
+  assert_contains "$out" "not an unprocessed wizard outcome" "routine-sequence refusal lost its diagnostic"
   [ ! -e "$marker" ] || fail "a routine-sequence acknowledgement created the processed marker"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" mark-processed --through 2 || fail "mark-processed failed"
   [ "$(cat "$marker")" = 2 ] || fail "processed marker was not written"
@@ -735,12 +735,12 @@ test_outcome_processed_marker_is_sequence_bound() {
   assert_contains "$out" "already processed" "already-processed refusal lost its diagnostic"
   [ "$(cat "$marker")" = 2 ] || fail "refused backwards acknowledgement moved the processed marker"
 
-  # Reading the next captain row reopens exactly that row for processing.
+  # Reading the next wizard row reopens exactly that row for processing.
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" mark-read --through 3 || fail "second mark-read failed"
   out=$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" unprocessed) || fail "second unprocessed failed"
   case "$out" in
     '{"seq":3,'*) ;;
-    *) fail "the newly read captain row was not the only unprocessed row: $out" ;;
+    *) fail "the newly read wizard row was not the only unprocessed row: $out" ;;
   esac
 
   # processed-init leaves a present marker alone and fails closed on a
@@ -776,14 +776,14 @@ test_outcome_processed_marker_is_sequence_bound() {
   home="$TMP_ROOT/store-processed-migration-home"
   mkdir -p "$home/state"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-old --verdict captain --summary 'delivered before the marker existed' >/dev/null || fail "migration append failed"
+    --task task-old --verdict wizard --summary 'delivered before the marker existed' >/dev/null || fail "migration append failed"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" mark-read --through 1 || fail "migration mark-read failed"
   assert_contains "$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" unprocessed)" '"seq":1' \
-    "an absent marker hid a delivered captain row instead of reading as zero"
+    "an absent marker hid a delivered wizard row instead of reading as zero"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" processed-init || fail "migration processed-init failed"
   [ ! -e "$home/state/.branch-outcomes-processed" ] || fail "processed-init created the marker from the read cursor"
   assert_contains "$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" unprocessed)" '"seq":1' \
-    "processed-init adopted a delivered but unacknowledged captain row as processed"
+    "processed-init adopted a delivered but unacknowledged wizard row as processed"
   pass "the processed marker is sequence-bound, never ahead of the read cursor, never backwards, and never adopts delivered history"
 }
 
@@ -1465,7 +1465,7 @@ test_away_record_relocates_main_owned_actions_to_the_branch() {
   # An arbitrary id is not already-queued work, so the branch is refused at
   # that gate rather than proceeding to ordinary validation.
   fm_write_meta "$home/state/task-a.meta" "window=fm-task-a" "kind=ship"
-  fm_write_meta "$home/state/mate-1.meta" "window=remote:mate-1" "kind=secondmate"
+  fm_write_meta "$home/state/mate-1.meta" "window=remote:mate-1" "kind=apprentice"
   out=$(FM_HOME="$home" FM_ROOT_OVERRIDE="$root" FM_SUPERVISION_ACTOR=branch \
     "$ROOT/bin/fm-spawn.sh" task-new --mode no-mistakes --yolo off 2>&1)
   status=$?
@@ -1529,7 +1529,7 @@ WRAPPER
   out=$(FM_HOME="$home" FM_ROOT_OVERRIDE="$root" "$ROOT/bin/fm-spawn.sh" task-new --mode no-mistakes --yolo off 2>&1)
   assert_not_contains "$out" "caps concurrent workers" "an invalid record refused a main spawn via the spend cap"
   assert_not_contains "$out" "no readable spend cap" "an invalid record refused a main spawn for an unreadable cap"
-  # Quiet mode's record is a present captain (bin/fm-afk-contract.sh AWAY OR
+  # Quiet mode's record is a present wizard (bin/fm-afk-contract.sh AWAY OR
   # QUIET), so it relocates nothing: main keeps its standing authority.
   rm -f "$home/state/.afk-contract"
   FM_HOME="$home" FM_AFK_MODE=quiet "$ROOT/bin/fm-afk-contract.sh" enter --words 'keep routine wakes off my main' >/dev/null \
@@ -1583,10 +1583,10 @@ EOF
   assert_contains "$out" "queued unblocked work" "an in-flight row was dispatched by the away branch"
 
   out=$(FM_HOME="$home" FM_ROOT_OVERRIDE="$root" FM_SUPERVISION_ACTOR=branch \
-    "$ROOT/bin/fm-spawn.sh" mate-new --secondmate 2>&1)
+    "$ROOT/bin/fm-spawn.sh" mate-new --apprentice 2>&1)
   status=$?
-  [ "$status" -eq 6 ] || fail "a branch secondmate spawn exited $status, not 6: $out"
-  assert_contains "$out" "the supervision branch never performs this action" "a branch secondmate spawn was not refused at the partition"
+  [ "$status" -eq 6 ] || fail "a branch apprentice spawn exited $status, not 6: $out"
+  assert_contains "$out" "the supervision branch never performs this action" "a branch apprentice spawn was not refused at the partition"
 
   rm -f "$root/bin"
   mkdir -p "$root/bin"
@@ -1624,9 +1624,9 @@ WRAPPER
   pass "relocated branch spawn admits only already-queued dispatchable work, including on a manual-backend home"
 }
 
-# A quiet-mode record is a present captain: its spend cap never queues the
-# captain's own dispatch for a return, while an away record's cap still binds.
-test_quiet_record_never_caps_a_present_captains_spawn() {
+# A quiet-mode record is a present wizard: its spend cap never queues the
+# wizard's own dispatch for a return, while an away record's cap still binds.
+test_quiet_record_never_caps_a_present_wizards_spawn() {
   local home root out
   home="$TMP_ROOT/quiet-spend-home"
   root="$TMP_ROOT/quiet-spend-root"
@@ -1637,11 +1637,11 @@ test_quiet_record_never_caps_a_present_captains_spawn() {
   fm_write_meta "$home/state/task-a.meta" "window=fm-task-a" "kind=ship"
   fm_write_meta "$home/state/task-b.meta" "window=fm-task-b" "kind=ship"
   out=$(FM_HOME="$home" FM_ROOT_OVERRIDE="$root" "$ROOT/bin/fm-spawn.sh" task-new --mode no-mistakes --yolo off 2>&1)
-  assert_not_contains "$out" "caps concurrent workers" "a quiet record capped a present captain's spawn"
+  assert_not_contains "$out" "caps concurrent workers" "a quiet record capped a present wizard's spawn"
   FM_HOME="$home" "$ROOT/bin/fm-afk-contract.sh" enter --spend 1 >/dev/null 2>&1 || fail "away entry over quiet failed"
   out=$(FM_HOME="$home" FM_ROOT_OVERRIDE="$root" "$ROOT/bin/fm-spawn.sh" task-new --mode no-mistakes --yolo off 2>&1)
   assert_contains "$out" "caps concurrent workers at 1 and 2 ordinary task(s) are live" "the away record's cap no longer binds"
-  pass "a quiet-mode record never caps a present captain's spawn, while the away record's cap still binds"
+  pass "a quiet-mode record never caps a present wizard's spawn, while the away record's cap still binds"
 }
 
 test_away_spend_cap_is_rechecked_under_the_task_set_lock() {
@@ -1709,7 +1709,7 @@ test_outcome_tail_keeps_whole_newest_rows_within_its_byte_budget
 test_outcome_seed_tail_creates_only_an_absent_display_tail
 test_outcome_seed_tail_only_reads_bounded_suffix
 test_outcome_startup_replay_preserves_silence
-test_outcome_startup_replay_stops_at_captain_barrier
+test_outcome_startup_replay_stops_at_wizard_barrier
 test_outcome_cursor_corruption_fails_closed
 test_cursor_advancement_refuses_ahead_processed_marker
 test_outcome_sequence_conflicts_fail_closed
@@ -1736,4 +1736,4 @@ test_branch_cannot_force_teardown_or_directly_relaunch
 test_away_record_relocates_main_owned_actions_to_the_branch
 test_away_branch_spawn_requires_queued_dispatchable_work
 test_away_spend_cap_is_rechecked_under_the_task_set_lock
-test_quiet_record_never_caps_a_present_captains_spawn
+test_quiet_record_never_caps_a_present_wizards_spawn

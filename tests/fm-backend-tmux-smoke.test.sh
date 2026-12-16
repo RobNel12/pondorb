@@ -67,7 +67,7 @@ tmux new-session -d -s "$OTHER_SESSION" -x 200 -y 50 \
   || fail "real tmux: second new-session failed"
 tmux new-session -d -s "$PREFIX_SESSION" -n "$WINDOW" -x 200 -y 50 \
   || fail "real tmux: prefix-sharing session failed"
-tmux new-session -d -s firstmate -n supervisor -x 200 -y 50 \
+tmux new-session -d -s pondorb -n supervisor -x 200 -y 50 \
   || fail "real tmux: default supervisor session failed"
 fm_backend_tmux_create_task "$SESSION" "$WINDOW" "$HOME" \
   || fail "fm_backend_tmux_create_task failed to create the task window"
@@ -102,13 +102,13 @@ done
 tmux send-keys -t "$TARGET" "cd /tmp && PS1='smoke\$ ' && clear && printf 'setup-%s\\n' ready" Enter
 wait_for_capture_text "$TARGET" "setup-ready" || fail "the tmux task shell did not complete setup"
 
-fm_backend_tmux_send_text_line "$TARGET" "printf 'captain-on-deck-%s\\n' line" \
+fm_backend_tmux_send_text_line "$TARGET" "printf 'wizard-on-deck-%s\\n' line" \
   || fail "fm_backend_tmux_send_text_line failed"
-wait_for_capture_text "$TARGET" "captain-on-deck-line" \
+wait_for_capture_text "$TARGET" "wizard-on-deck-line" \
   || fail "fm_backend_tmux_send_text_line did not execute"
 out=$(fm_backend_tmux_capture "$TARGET" 20) || fail "fm_backend_tmux_capture failed after send_text_line"
 case "$out" in
-  *captain-on-deck-line*) : ;;
+  *wizard-on-deck-line*) : ;;
   *) fail "real tmux: fm_backend_tmux_send_text_line did not submit and echo the line"$'\n'"$out" ;;
 esac
 pass "real tmux: fm_backend_tmux_send_text_line sends literal text and submits with Enter"
@@ -116,14 +116,14 @@ pass "real tmux: fm_backend_tmux_send_text_line sends literal text and submits w
 # --- send_literal + send_key(Enter), the two-step form fm-spawn.sh uses for the
 # harness launch command (literal send, settle, then a separate Enter) --------
 
-fm_backend_tmux_send_literal "$TARGET" "printf 'literal-then-key-%s\\n' captain" \
+fm_backend_tmux_send_literal "$TARGET" "printf 'literal-then-key-%s\\n' wizard" \
   || fail "fm_backend_tmux_send_literal failed"
 fm_backend_tmux_send_key "$TARGET" Enter || fail "fm_backend_tmux_send_key Enter failed"
-wait_for_capture_text "$TARGET" "literal-then-key-captain" \
+wait_for_capture_text "$TARGET" "literal-then-key-wizard" \
   || fail "fm_backend_tmux_send_literal + fm_backend_tmux_send_key Enter did not execute"
 out=$(fm_backend_tmux_capture "$TARGET" 20) || fail "fm_backend_tmux_capture failed after send_literal+send_key"
 case "$out" in
-  *literal-then-key-captain*) : ;;
+  *literal-then-key-wizard*) : ;;
   *) fail "real tmux: send_literal + send_key(Enter) did not submit and echo the line"$'\n'"$out" ;;
 esac
 pass "real tmux: fm_backend_tmux_send_literal + fm_backend_tmux_send_key Enter submit as two separate steps"
@@ -189,11 +189,11 @@ for exact_target in "$LIVE_WINDOW_ID" "$SESSION:$LIVE_WINDOW_ID"; do
 done
 pass "real tmux: fm_backend_target_exists accepts bare and session-scoped window ids"
 
-for indexed_target in "$SESSION:$LIVE_WINDOW_INDEX" firstmate:0; do
+for indexed_target in "$SESSION:$LIVE_WINDOW_INDEX" pondorb:0; do
   fm_backend_target_exists tmux "$indexed_target" \
     || fail "fm_backend_target_exists rejected live window-index target $indexed_target"
 done
-pass "real tmux: fm_backend_target_exists accepts window indexes including firstmate:0"
+pass "real tmux: fm_backend_target_exists accepts window indexes including pondorb:0"
 
 fm_backend_target_exists tmux "$SESSION:$LIVE_WINDOW_INDEX.$LIVE_PANE_INDEX" \
   || fail "fm_backend_target_exists rejected live index.pane target"
@@ -281,7 +281,7 @@ pass "real tmux: kill removes the window and the readable session inventory auth
 
 # An external client attached through a grouped session (`new-session -t`) is
 # the most recently used member of the group; the container must still be the
-# session of firstmate's own pane.
+# session of pondorb's own pane.
 OWN_SID=$(tmux display-message -p -t "$SESSION" '#{session_id}')
 OWN_SID=${OWN_SID#\$}
 tmux new-session -d -s smoke-viewer -t "$SESSION" \

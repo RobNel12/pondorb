@@ -28,7 +28,7 @@
 #     shared bin/fm-turnend-guard.sh --agy owns the bounded repair nag.
 #
 # Shared turn-end guards:
-#   - Stand down in crewmate/scout linked worktrees (fm_primary_scope_matches).
+#   - Stand down in homunculus/scout linked worktrees (fm_primary_scope_matches).
 #   - Pass through non-normal terminationReason values (anything non-empty
 #     other than NO_TOOL_CALL) with {} without parking.
 #   - Verify session-lock ownership via bin/fm-session-lock-lib.sh so a
@@ -106,7 +106,7 @@ fi
 if [ -n "$EXEC_NUM" ] && [ "$EXEC_NUM" -ge "$LOOP_CEILING" ]; then
   [ "$EXEC_NUM" -eq "$LOOP_CEILING" ] || allow_stop
   fm_supervision_needed "$STATE" "$GRACE" || allow_stop
-  continue_turn "FIRSTMATE SUPERVISION FOLLOW-UP CEILING REACHED - this session has taken $EXEC_NUM consecutive hook-driven turns, so automatic wake delivery stops here to bound the loop. Queued wakes stay durable: run bin/fm-wake-drain.sh, handle them, and run its exact WAKE_ACK_REQUIRED command. Supervision resumes automatically at the next turn end after the captain's next message."
+  continue_turn "PONDORB SUPERVISION FOLLOW-UP CEILING REACHED - this session has taken $EXEC_NUM consecutive hook-driven turns, so automatic wake delivery stops here to bound the loop. Queued wakes stay durable: run bin/fm-wake-drain.sh, handle them, and run its exact WAKE_ACK_REQUIRED command. Supervision resumes automatically at the next turn end after the wizard's next message."
 fi
 
 if ! fm_supervision_needed "$STATE" "$GRACE"; then
@@ -119,7 +119,7 @@ mkdir -p "$STATE" 2>/dev/null || true
 # Opt-in asynchronous supervision (config/agy-async -> bin/fm-agy-rewake.sh):
 # end the turn now and let a detached rewaker own the watcher cycle, delivering
 # an actionable close back into this conversation so the CLI stays idle and
-# captain messages are never queued behind a park. Antigravity hands the send
+# wizard messages are never queued behind a park. Antigravity hands the send
 # channel only to tool commands, so a missing or stale channel costs one short
 # registration turn. Without config/agy-async, or when registration or rewaker
 # startup fails, execution falls through to the default synchronous park.
@@ -147,10 +147,10 @@ if [ -e "$CONFIG/agy-async" ]; then
           rm -f "$FAILED_NOTICE_FILE" 2>/dev/null || true
         fi
         if [ -n "$FAILED_NOTICE" ]; then
-          continue_turn "[supervision-register] Firstmate housekeeping: prior background wake delivery failed ($FAILED_NOTICE). Tell the captain about this delivery failure, run bin/fm-agy-rewake.sh register to restore the local wake channel, and run bin/fm-wake-drain.sh to handle any queued wakes (including the undelivered wake) before ending your turn. Do not run bin/fm-watch-arm.sh."
+          continue_turn "[supervision-register] Pondorb housekeeping: prior background wake delivery failed ($FAILED_NOTICE). Tell the wizard about this delivery failure, run bin/fm-agy-rewake.sh register to restore the local wake channel, and run bin/fm-wake-drain.sh to handle any queued wakes (including the undelivered wake) before ending your turn. Do not run bin/fm-watch-arm.sh."
         fi
-        continue_turn "[supervision-register] Firstmate housekeeping, not a captain request: run exactly this one command, then end your turn with a one-line reply such as \"Captain, background supervision is on.\": bin/fm-agy-rewake.sh register
-It records this conversation's local wake channel so firstmate supervision runs in the background while this session stays idle. Do not run bin/fm-watch-arm.sh."
+        continue_turn "[supervision-register] Pondorb housekeeping, not a wizard request: run exactly this one command, then end your turn with a one-line reply such as \"Wizard, background supervision is on.\": bin/fm-agy-rewake.sh register
+It records this conversation's local wake channel so pondorb supervision runs in the background while this session stays idle. Do not run bin/fm-watch-arm.sh."
       fi
     fi
   fi
@@ -252,7 +252,7 @@ if [ "$ACTIONABLE" -eq 1 ]; then
     WAKE=$(grep -E '^(signal:|stale:|check:|heartbeat)' "$ARM_OUT" 2>/dev/null | head -8)
   fi
   rm -f "$STATE/.turnend-blocks" 2>/dev/null || true
-  continue_turn "firstmate watcher wake - one supervision event needs a handling turn now.
+  continue_turn "pondorb watcher wake - one supervision event needs a handling turn now.
 $WAKE
 
 Run bin/fm-wake-drain.sh first, handle the wake, then run its exact WAKE_ACK_REQUIRED --ack-through command. Until that post-handling acknowledgement, interruption leaves the wake durable for idempotent re-handling. This Stop hook owns watcher continuity: when the handling turn ends, the next needed cycle parks automatically - do NOT run bin/fm-watch-arm.sh after an ordinary wake."

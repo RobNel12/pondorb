@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# fm-host-mirror.sh - the supervision host's dialog mirror: what the captain and
-# MAIN said in the captain's conversation, carried to the host's headless
+# fm-host-mirror.sh - the supervision host's dialog mirror: what the wizard and
+# MAIN said in the wizard's conversation, carried to the host's headless
 # engine session at the head of each attended wake, while an away wake carries
 # none and never moves the cursor (docs/supervision-host.md "The dialog
 # mirror"). The Pi branch mirrors the same dialog in process
-# (docs/pi-supervision-branch.md "How the branch knows what the captain
+# (docs/pi-supervision-branch.md "How the branch knows what the wizard
 # said"); this is its twin for a host that is not Pi, and the one owner of the
 # mirror file, its cursor, its lock, the feed, and the verified-writer list.
 #
@@ -12,12 +12,12 @@
 # through its prompt-submit and Stop hooks, and Cursor through its
 # beforeSubmitPrompt and afterAgentResponse hooks. Codex, Grok, OpenCode, and
 # omp have no writer (docs/supervision-host.md "The dialog mirror"). A writer
-# appends captain text (the submitted prompt) and MAIN text (the turn's final
+# appends wizard text (the submitted prompt) and MAIN text (the turn's final
 # assistant message), never tool traffic, as said, with only the whitespace at
 # the very end of the message trimmed. A prompt the shared operational-input
 # protocol classifies
 # (bin/fm-operational-input.sh: watcher wakes, guard follow-ups, launch briefs)
-# is fleet machinery, not dialog, and is dropped, and so is a prompt that opens
+# is tower machinery, not dialog, and is dropped, and so is a prompt that opens
 # with the wrapper a harness puts around a turn it started itself: Claude
 # submits its Stop-hook rewake inside <task-notification>, with no other field
 # to tell it from a typed prompt (tests/fm-host-mirror-live-e2e.test.sh proves
@@ -25,13 +25,13 @@
 # Every writer is a silent no-op unless this home runs the supervision host
 # for the writer's primary (fm_supervision_host_enabled, checked before
 # anything else runs: by default on Claude, never with an `off` file), the
-# hook runs in a genuine primary checkout, and this session holds the fleet
-# lock, so a home that opted out or never opted in, a crewmate worktree, and a
+# hook runs in a genuine primary checkout, and this session holds the tower
+# lock, so a home that opted out or never opted in, a homunculus worktree, and a
 # read-only second session write nothing and print nothing.
 #
 # FILE. $STATE/.host-mirror.jsonl, one JSON object per line:
 #   {"seq":N,"epoch":N,"key":"<main session>","id":"<source id>",
-#    "tag":"captain"|"main","text":"...","text_sha256":"<uncapped text digest>"}
+#    "tag":"wizard"|"main","text":"...","text_sha256":"<uncapped text digest>"}
 # key is the current main-session key (fm_supervision_host_main_key,
 # bin/fm-supervision-engine-lib.sh). id is the writer's own identity for the
 # entry when it has one (a prompt id or a generation id); an entry whose id and
@@ -50,7 +50,7 @@
 #
 # FEED. $STATE/.host-mirror-cursor holds "<seq>\t<engine session>": the newest
 # entry already fed to that engine conversation. `feed <session> new|resume`
-# prints what the next wake carries, one "[captain] ..." or "[main] ..." entry
+# prints what the next wake carries, one "[wizard] ..." or "[main] ..." entry
 # after another, oldest first, and fails, staging nothing, when the mirror is
 # missing, cannot be read, or fails the file validation below; otherwise it
 # stages the cursor it would reach in $STATE/.host-mirror-cursor.next, and
@@ -67,7 +67,7 @@
 #
 # VERIFIED WRITERS. `verified <harness>` exits 0 for a primary whose writers
 # were proven against the real harness to record a session's dialog from its
-# first captain prompt (docs/supervision-host.md "The dialog mirror"): Claude
+# first wizard prompt (docs/supervision-host.md "The dialog mirror"): Claude
 # and Cursor. The host runs the attended posture only on those
 # (fm_supervision_host_attended_ready), and every other primary keeps the
 # attended behavior it has without the host.
@@ -143,7 +143,7 @@ LOCK="$STATE/.host-mirror.lock"
 ENTRIES='if . == "" or endswith("\n") then .[:-1] else error("unterminated mirror record") end
   | [split("\n")[] | fromjson]
   | if all(type == "object" and (.seq | type) == "number" and .seq >= 1 and .seq == (.seq | floor)
-      and (.key | type) == "string" and (.tag == "captain" or .tag == "main") and (.text | type) == "string")
+      and (.key | type) == "string" and (.tag == "wizard" or .tag == "main") and (.text | type) == "string")
       and (map(.seq) | [.[:-1], .[1:]] | transpose | all(.[0] < .[1]))
     then . else error("invalid mirror entry") end'
 
@@ -163,9 +163,9 @@ operational() {  # <text>
 # Append one entry. The caller holds nothing; this takes the mirror lock.
 # Returns 1 when the entry could not be recorded; an entry dropped by design
 # (injected, operational, or already recorded) returns 0.
-append_entry() {  # <captain|main> <text> [<id>]
+append_entry() {  # <wizard|main> <text> [<id>]
   local tag=$1 text=$2 id=${3:-} key last seq tmp record digest lines=0 recorded=/dev/null
-  if [ "$tag" = captain ]; then
+  if [ "$tag" = wizard ]; then
     case "${text#"${text%%[![:space:]]*}"}" in
       '<task-notification>'*) return 0 ;;
     esac
@@ -250,7 +250,7 @@ case "$1" in
       if type != "object" then empty else
         ((.hook_event_name // "") | tostring) as $event
         | if ($event == "UserPromptSubmit" or $event == "beforeSubmitPrompt") then
-            ["captain", ((.prompt_id // .generation_id // "") | tostring), ((.prompt // "") | tostring)]
+            ["wizard", ((.prompt_id // .generation_id // "") | tostring), ((.prompt // "") | tostring)]
           elif $event == "Stop" then
             ["main", ((.prompt_id // .generation_id // "") | tostring),
              ((.last_assistant_message // "") | tostring)]

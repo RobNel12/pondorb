@@ -2,7 +2,7 @@
 # Credentialed Abacus AI CLI worker guard. Opt in with FM_ABACUSAI_SIGNALS_LIVE=1
 # and name a model in FM_ABACUSAI_MODEL by the display name abacusai's status
 # line shows. Runs the real fm-spawn launch, including its launch gate, and the
-# real Firstmate control plane for the interrupt and exit.
+# real Pondorb control plane for the interrupt and exit.
 #
 # FM_ABACUSAI_BACKEND picks the backend: tmux (the default) or herdr.
 # - tmux: a private tmux server. The spawn's own endpoint calls go to a fixture
@@ -77,7 +77,7 @@ if [ "$BACKEND" = tmux ]; then
   case "$SOCKET" in "$PWD"/*) SOCKET=${SOCKET#"$PWD"/} ;; esac
   # The spawn fixture: send-keys go to the ordinary stub, which logs the staged
   # launch; the first one starts that launch in this guard's own tmux server,
-  # in the window the task record names (firstmate:fm-<id>), with the caller's
+  # in the window the task record names (pondorb:fm-<id>), with the caller's
   # HOME and PATH, and every capture reads that real pane back.
   mv "$fakebin/tmux" "$fakebin/tmux.base"
   cat > "$fakebin/tmux" <<SH
@@ -88,16 +88,16 @@ case "\${1:-}" in
     if [ -s "\$FM_LIVE_LAUNCH" ] && [ ! -e "\$FM_LIVE_LAUNCH.started" ]; then
       : > "\$FM_LIVE_LAUNCH.started"
       cmd="/bin/sh '\$FM_LIVE_LAUNCH'; exec /bin/bash --noprofile --norc"
-      if '$REAL_TMUX' -S '$SOCKET' has-session -t firstmate 2>/dev/null; then
-        env HOME='$REAL_HOME' PATH='$REAL_PATH' '$REAL_TMUX' -S '$SOCKET' new-window -d -t firstmate -n "fm-\$FM_LIVE_ID" -c "\$FM_LIVE_WT" "\$cmd"
+      if '$REAL_TMUX' -S '$SOCKET' has-session -t pondorb 2>/dev/null; then
+        env HOME='$REAL_HOME' PATH='$REAL_PATH' '$REAL_TMUX' -S '$SOCKET' new-window -d -t pondorb -n "fm-\$FM_LIVE_ID" -c "\$FM_LIVE_WT" "\$cmd"
       else
-        env HOME='$REAL_HOME' PATH='$REAL_PATH' '$REAL_TMUX' -S '$SOCKET' new-session -d -s firstmate -n "fm-\$FM_LIVE_ID" -x 140 -y 45 -c "\$FM_LIVE_WT" "\$cmd"
+        env HOME='$REAL_HOME' PATH='$REAL_PATH' '$REAL_TMUX' -S '$SOCKET' new-session -d -s pondorb -n "fm-\$FM_LIVE_ID" -x 140 -y 45 -c "\$FM_LIVE_WT" "\$cmd"
       fi
     fi
     exit 0
     ;;
-  capture-pane) exec '$REAL_TMUX' -S '$SOCKET' capture-pane -p -t "firstmate:fm-\$FM_LIVE_ID" -S -120 ;;
-  kill-window) exec '$REAL_TMUX' -S '$SOCKET' kill-window -t "firstmate:fm-\$FM_LIVE_ID" ;;
+  capture-pane) exec '$REAL_TMUX' -S '$SOCKET' capture-pane -p -t "pondorb:fm-\$FM_LIVE_ID" -S -120 ;;
+  kill-window) exec '$REAL_TMUX' -S '$SOCKET' kill-window -t "pondorb:fm-\$FM_LIVE_ID" ;;
 esac
 exec "\$(dirname "\$0")/tmux.base" "\$@"
 SH
@@ -109,7 +109,7 @@ else
   HERDR_LAB_HELPER=${HERDR_LAB_HELPER:-$ROOT/bin/fm-herdr-lab.sh}
   # A pane identity inherited from the caller's own Herdr would place the
   # worker beside it; the lab server's environment becomes every lab pane's,
-  # so this guard's own Firstmate task identity stays out of it too.
+  # so this guard's own Pondorb task identity stays out of it too.
   unset HERDR_ENV HERDR_PANE_ID HERDR_TAB_ID HERDR_WORKSPACE_ID HERDR_SOCKET_PATH HERDR_SESSION
   unset FM_HOME FM_TASK_ID FM_TASK_INBOX FM_ROOT_OVERRIDE FM_STATE_OVERRIDE FM_DATA_OVERRIDE FM_CONFIG_OVERRIDE FM_PROJECTS_OVERRIDE
   LAB_SESSION=$("$HERDR_LAB_HELPER" name abacusai-live) || fail 'could not name a Herdr lab session'
@@ -164,7 +164,7 @@ live_spawn() {  # <id> <worktree> <project> <model> <brief>
 target_of() { sed -n 's/^window=//p' "$H/state/$1.meta" | head -n 1; }
 screen_text() {  # <id>
   if [ "$BACKEND" = tmux ]; then
-    "$REAL_TMUX" -S "$SOCKET" capture-pane -p -t "firstmate:fm-$1"
+    "$REAL_TMUX" -S "$SOCKET" capture-pane -p -t "pondorb:fm-$1"
   else
     fm_backend_visible_capture herdr "$(target_of "$1")"
   fi

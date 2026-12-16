@@ -191,7 +191,7 @@ test_attached_arm_reports_the_delivered_wake() {
   start_seed_watcher "$state" "$fakebin" "$out"
   start_attached_arm "$state" "$fakebin" "$armout" 1
 
-  # A real captain-relevant status change: the watcher records it in the durable
+  # A real wizard-relevant status change: the watcher records it in the durable
   # queue, prints its one reason line to its own stdout, and exits.
   printf 'done: fixture finished\n' > "$state/demo.status"
   wait_for_exit "$SEED_PID" 120
@@ -402,9 +402,9 @@ test_rearm_resurfaces_durable_queue_and_remote_open_decision() {
   mkdir -p "$home/data"
 
   # This is the real remote parent-reply ingest boundary. It writes the remote
-  # secondmate's decision onto the parent status surface the shared fold owns.
+  # apprentice's decision onto the parent status surface the shared fold owns.
   write_remote_delta "$result" \
-    'needs-decision [key=remote-signoff]: remote secondmate is held for captain sign-off'
+    'needs-decision [key=remote-signoff]: remote apprentice is held for wizard sign-off'
   FM_HOME="$home" FM_STATE_OVERRIDE="$state" FM_DATA_OVERRIDE="$home/data" \
     "$ROOT/bin/fm-procevent-remote-reply.sh" ingest ios "$result" >/dev/null \
     || fail "remote parent-reply ingest failed"
@@ -415,7 +415,7 @@ test_rearm_resurfaces_durable_queue_and_remote_open_decision() {
   FM_HOME="$home" FM_STATE_OVERRIDE="$state" "$DRAIN" > "$dir/baseline-drain.out" \
     || fail "baseline drain failed"
   ack_wakes "$state" || fail "baseline handling acknowledgement failed"
-  grep -F 'remote secondmate is held for captain sign-off' "$dir/baseline-drain.out" >/dev/null \
+  grep -F 'remote apprentice is held for wizard sign-off' "$dir/baseline-drain.out" >/dev/null \
     || fail "baseline fold did not expose the remote decision"
   printf '%s' "$(status_signature "$state/ios.status")" > "$state/.seen-ios_status"
 
@@ -452,7 +452,7 @@ test_rearm_resurfaces_durable_queue_and_remote_open_decision() {
     || fail "remote-reply wake queued during downtime was not drained"
   grep "$(printf '\tcheck\tstartup-network\t')" "$drainout" >/dev/null \
     || fail "second durable wake queued during downtime was not drained"
-  grep -F 'ios [key=remote-signoff] needs-decision: remote secondmate is held for captain sign-off' "$drainout" >/dev/null \
+  grep -F 'ios [key=remote-signoff] needs-decision: remote apprentice is held for wizard sign-off' "$drainout" >/dev/null \
     || fail "remote parent-reply decision was not re-folded after watcher re-arm"
   ack_wakes "$state" || fail "recovery handling acknowledgement failed"
   [ ! -s "$state/.wake-queue" ] || fail "re-arm recovery acknowledgement left durable wakes behind"
@@ -475,7 +475,7 @@ test_rearm_resurfaces_durable_queue_and_remote_open_decision() {
   decision_successor=$ARM_PID
   FM_HOME="$home" FM_STATE_OVERRIDE="$state" "$DRAIN" > "$dir/decision-only-drain.out" \
     2> "$dir/decision-only-drain.err" || fail "decision-only drain after re-arm recovery failed"
-  grep -F 'ios [key=remote-signoff] needs-decision: remote secondmate is held for captain sign-off' \
+  grep -F 'ios [key=remote-signoff] needs-decision: remote apprentice is held for wizard sign-off' \
     "$dir/decision-only-drain.out" >/dev/null \
     || fail "unchanged remote decision was not re-folded after a later down interval"
   sequence=$(sed -n 's/^WAKE_ACK_REQUIRED:.*--ack-through \([0-9][0-9]*\) --recovery-generation [A-Za-z0-9._-][A-Za-z0-9._-]*$/\1/p' "$dir/decision-only-drain.err")
@@ -495,7 +495,7 @@ test_rearm_resurfaces_durable_queue_and_remote_open_decision() {
     || fail "successor did not re-surface the unacknowledged decision recovery"
   FM_HOME="$home" FM_STATE_OVERRIDE="$state" "$DRAIN" > "$dir/replayed-decision-drain.out" \
     2> "$dir/replayed-decision-drain.err" || fail "replayed decision recovery drain failed"
-  grep -F 'ios [key=remote-signoff] needs-decision: remote secondmate is held for captain sign-off' \
+  grep -F 'ios [key=remote-signoff] needs-decision: remote apprentice is held for wizard sign-off' \
     "$dir/replayed-decision-drain.out" >/dev/null \
     || fail "interrupted decision recovery did not re-fold the open decision"
   sequence=$(sed -n 's/^WAKE_ACK_REQUIRED:.*--ack-through \([0-9][0-9]*\) --recovery-generation [A-Za-z0-9._-][A-Za-z0-9._-]*$/\1/p' "$dir/replayed-decision-drain.err")
@@ -933,7 +933,7 @@ test_append_wakes_live_announced_watcher() {
   start_rearm_arm "$home" "$state" "$fakebin" "$idle_out"
   is_live_non_zombie "$ARM_PID" \
     || fail "the announced empty recovery did not leave a live watcher"
-  append_wake "$state" check inbox:fixture 'check: captain inbox note fixture' \
+  append_wake "$state" check inbox:fixture 'check: wizard inbox note fixture' \
     || fail "the generic producer could not append its wake"
   wait_for_exit "$ARM_PID" 80 \
     || fail "the live watcher stranded work appended after an empty recovery"
@@ -947,14 +947,14 @@ test_append_wakes_live_announced_watcher() {
 test_append_wakes_handling_successor() {
   local phase=$1 seq_state=${2:-intact} repeat=${3:-fresh}
   local dir home state fakebin predecessor successor generation watcher_pid pair sequence
-  local new_key=inbox:second new_payload='check: captain inbox note second' datebin real_date inherited_row
+  local new_key=inbox:second new_payload='check: wizard inbox note second' datebin real_date inherited_row
   dir=$(make_case "append-handling-$phase-$seq_state-$repeat")
   home="$dir/home"
   state="$dir/state"
   fakebin="$dir/fakebin"
   mkdir -p "$home/data"
-  append_wake "$state" check inbox:zeroth 'check: captain inbox note zeroth'
-  append_wake "$state" check inbox:first 'check: captain inbox note first'
+  append_wake "$state" check inbox:zeroth 'check: wizard inbox note zeroth'
+  append_wake "$state" check inbox:first 'check: wizard inbox note first'
   inherited_row=$(head -n 1 "$state/.wake-queue")
   start_rearm_arm "$home" "$state" "$fakebin" "$dir/first.out"
   wait_for_exit "$ARM_PID" "$REARM_EXIT_POLLS" || fail "first inbox wake did not surface"
@@ -986,7 +986,7 @@ test_append_wakes_handling_successor() {
     # Re-append the first inherited row's kind, key, and payload inside its
     # epoch second, so the reused sequence makes the new row byte-identical.
     new_key=inbox:zeroth
-    new_payload='check: captain inbox note zeroth'
+    new_payload='check: wizard inbox note zeroth'
     datebin="$dir/datebin"
     mkdir -p "$datebin"
     real_date=$(command -v date)
@@ -1275,8 +1275,8 @@ test_take_over_owns_a_fresh_cycle_and_keeps_queued_work_surfacing() {
   pass "watch-arm: --take-over owns a fresh cycle without a recovery wake and still surfaces queued work"
 }
 
-# A fake herdr for one live, busy crew pane, plus an event reader that behaves
-# like herdr-eventwait.py on a quiet fleet: it subscribes, then blocks for its
+# A fake herdr for one live, busy coven pane, plus an event reader that behaves
+# like herdr-eventwait.py on a quiet tower: it subscribes, then blocks for its
 # whole timeout budget. Nothing here reaches a real herdr server.
 make_event_wait_herdr() {  # <case-dir>
   local dir=$1
@@ -1309,7 +1309,7 @@ SH
   chmod +x "$dir/fakebin/herdr" "$dir/quiet-reader"
 }
 
-# The watcher of a home with a herdr crew pane spends each idle poll inside its
+# The watcher of a home with a herdr coven pane spends each idle poll inside its
 # event wait, which blocks up to POLL. A take-over that lands there must still
 # confirm its stop inside the arm's stop bound, put back the acknowledgement
 # main already made, and leave the fresh cycle quiet. Run as a $(...) on bash
@@ -1393,7 +1393,7 @@ test_take_over_confirms_a_watcher_stopped_inside_its_event_wait() {
 }
 
 # Pause just after handover releases its snapshot locks, then fail the old
-# watcher's secondmate tick write so it exits through cleanup before TERM lands.
+# watcher's apprentice tick write so it exits through cleanup before TERM lands.
 # The ledger and recovery wake are public output contracts, not source probes.
 test_take_over_preserves_downtime_from_watcher_self_exit() {
   local dir home state fakebin owner watcher armout acknowledged real_rm real_touch status i
@@ -1404,10 +1404,10 @@ test_take_over_preserves_downtime_from_watcher_self_exit() {
   fakebin="$dir/fakebin"
   armout="$dir/arm.out"
   real_touch=$(command -v touch)
-  printf '#!/usr/bin/env bash\nif [ "$*" = "%s/.secondmate-liveness-tick" ] && [ -e "%s/fail-tick" ]; then exit 1; fi\nexec "%s" "$@"\n' \
+  printf '#!/usr/bin/env bash\nif [ "$*" = "%s/.apprentice-liveness-tick" ] && [ -e "%s/fail-tick" ]; then exit 1; fi\nexec "%s" "$@"\n' \
     "$state" "$dir" "$real_touch" > "$fakebin/touch"
   chmod +x "$fakebin/touch"
-  FM_SECONDMATE_LIVENESS_SECS=1 start_rearm_arm "$home" "$state" "$fakebin" "$dir/owner.out" "$$"
+  FM_APPRENTICE_LIVENESS_SECS=1 start_rearm_arm "$home" "$state" "$fakebin" "$dir/owner.out" "$$"
   owner=$ARM_PID
   watcher=$(cat "$state/.watch.lock/pid")
   append_wake "$state" signal take-over "signal: fixture handled by main"
@@ -1540,7 +1540,7 @@ test_arm_refuses_a_disposable_validation_checkout() {
   state="$dir/state"
   fakebin="$dir/fakebin"
   armout="$dir/arm.out"
-  link="$dir/.no-mistakes/worktrees/run-1/firstmate"
+  link="$dir/.no-mistakes/worktrees/run-1/pondorb"
   mkdir -p "$home/data" "$(dirname "$link")"
   ln -s "$ROOT" "$link"
 
@@ -1910,7 +1910,7 @@ const mod = await import(pathToFileURL(process.env.PLUGIN).href);
 const client = { session: { promptAsync: async () => {} } };
 await mod.FmPrimaryWatchArm({ client, directory: process.env.WORKTREE, worktree: process.env.WORKTREE });
 writeFileSync(`${state}/.lock`, `${process.pid}\n`);
-const status = await globalThis.__firstmateOpenCodeWatchArm.ensureArmed("session-test", client);
+const status = await globalThis.__pondorbOpenCodeWatchArm.ensureArmed("session-test", client);
 if (expected === "no-arm") {
   if (status !== "not-needed") {
     console.error(`expected a not-needed decline, got ${status}`);

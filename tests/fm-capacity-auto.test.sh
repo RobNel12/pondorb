@@ -565,7 +565,7 @@ SH
   chmod +x "$fakebin"/*
   printf 'auto\n' > "$home/config/lane-capacity"
   out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$home" FM_PROC_ROOT_OVERRIDE="$proc" "$CAPACITY" 2>&1)
-  assert_contains "$(printf '%s\n' "$out" | head -1)" 'free_lanes=2 reason=ok lanes=0 target=none secondmates=0 load1=4.00 cores=16 ' \
+  assert_contains "$(printf '%s\n' "$out" | head -1)" 'free_lanes=2 reason=ok lanes=0 target=none apprentices=0 load1=4.00 cores=16 ' \
     "native Windows must take memory, cores, and the load proxy from the host view"
   out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$home" FM_PROC_ROOT_OVERRIDE="$proc" "$CAPACITY" --json 2>/dev/null |
     jq -c '[.vitals.windows, .vitals.wsl, .vitals.host.cores, .vitals.on_ac, .budget.by.memory, .budget.by.cpu, .budget.binding, ([.gates[].name] | index("host-memory"))]')

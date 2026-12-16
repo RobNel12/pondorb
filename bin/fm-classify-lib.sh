@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared wake classifier: the common source of truth for captain-relevant status
+# Shared wake classifier: the common source of truth for wizard-relevant status
 # tests, declared-external-wait vocabulary, and the working/paused absorb
 # classification that makes no-verb signal and stale-pane wakes safe to absorb.
 # Sourced by BOTH the always-on watcher
@@ -9,7 +9,7 @@
 #
 # Most functions are pure, side-effect-free reads of status files: each takes
 # what it needs as arguments and touches no globals beyond the optional
-# FM_CAPTAIN_RE override. Consumers layer their own dedup/marker state on top (the
+# FM_WIZARD_RE override. Consumers layer their own dedup/marker state on top (the
 # daemon keeps its escalation-digest seen-markers; the watcher keeps its .seen-*
 # signatures).
 # Status-span classification captures one file endpoint and reports every
@@ -28,23 +28,23 @@
 # from byte 0, preferring a bounded duplicate over a lost event.
 #
 # There are four documented exceptions. The absorb classification
-# (crew_absorb_class and its working/paused wrappers) is NOT a pure status-file
-# read: it reuses bin/fm-crew-state.sh, which may make a bounded no-mistakes call,
-# to decide whether a crew that just stopped its turn or went stale is working,
+# (coven_absorb_class and its working/paused wrappers) is NOT a pure status-file
+# read: it reuses bin/fm-coven-state.sh, which may make a bounded no-mistakes call,
+# to decide whether a coven that just stopped its turn or went stale is working,
 # deliberately paused, or neither. Callers run it ONLY on no-verb signal handling
 # and first sighting of a stale hash, never on every wake, so the per-wake triage
 # stays cheap. status_open_decisions_incremental (see "incremental (cursor-backed)
 # open-decisions fold" below) also writes: it persists a per-status-file byte
-# cursor and folded open-set as a side effect, so a per-drain fleet-wide scan
+# cursor and folded open-set as a side effect, so a per-drain tower-wide scan
 # stays bounded by new appends instead of re-reading each task's whole lifetime
 # log every time. status_home_appends_record writes the per-task home-owned
 # append ledger (see "home-owned status-append ledger" below) so the wake scan
 # can treat this home's own bookkeeping bytes as already owned.
-# crew_worktree_written_since reads the task's meta file and walks a bounded slice
+# coven_worktree_written_since reads the task's meta file and walks a bounded slice
 # of its worktree instead of a status file, so callers run it only at the moment
 # they would otherwise escalate.
 
-# Directory of this library, used to locate the sibling fm-crew-state.sh reader.
+# Directory of this library, used to locate the sibling fm-coven-state.sh reader.
 # Resolved at source time from BASH_SOURCE so it works whether sourced by a
 # bin/ script (which sets its own SCRIPT_DIR) or directly by a test.
 _FM_CLASSIFY_LIB_DIR="$(d=${BASH_SOURCE[0]%/*}; [ "$d" != "${BASH_SOURCE[0]}" ] || d=.; cd "${d:-/}" && pwd 2>/dev/null)" || _FM_CLASSIFY_LIB_DIR="."
@@ -55,10 +55,10 @@ _FM_CLASSIFY_LIB_DIR="$(d=${BASH_SOURCE[0]%/*}; [ "$d" != "${BASH_SOURCE[0]}" ] 
 # already loaded; either value is compared only against Darwin.
 _FM_CLASSIFY_UNAME_S=${_FM_UNAME:-$(uname -s 2>/dev/null)}
 
-# The crew current-state reader used for the "provably working" decision.
+# The coven current-state reader used for the "provably working" decision.
 # Overridable so tests can stub the run-step/pane verdict without a real worktree
 # or no-mistakes install; absent, it points at the real sibling script.
-FM_CREW_STATE_BIN="${FM_CREW_STATE_BIN:-$_FM_CLASSIFY_LIB_DIR/fm-crew-state.sh}"
+FM_COVEN_STATE_BIN="${FM_COVEN_STATE_BIN:-$_FM_CLASSIFY_LIB_DIR/fm-coven-state.sh}"
 
 # fm_run_timed, the shared hard bound the worktree write probe below puts around
 # its one filesystem walk. bin/fm-timeout-lib.sh owns bounded execution for this
@@ -73,15 +73,15 @@ case $- in *u*) _fm_classify_nounset=on ;; *) _fm_classify_nounset=off ;; esac
 [ "$_fm_classify_nounset" = on ] || set +u
 unset _fm_classify_nounset
 
-# Captain-relevant status verbs. A status line carrying any of these is work
-# firstmate must see. Lines without these verbs are no-verb signals: the watcher
+# Wizard-relevant status verbs. A status line carrying any of these is work
+# pondorb must see. Lines without these verbs are no-verb signals: the watcher
 # absorbs them only with positive provably-working evidence, while the daemon uses
-# its away-mode classification. FM_CAPTAIN_RE overrides the whole set when a home
+# its away-mode classification. FM_WIZARD_RE overrides the whole set when a home
 # needs a custom verb vocabulary; absent, this default applies.
 #
 # Free-text tokens (PR ready, checks green, ready in branch, merged) exist only for
-# legacy lines that lack a standard terminal verb. status_is_captain_relevant is
-# verb-aware: a nonterminal working: or paused: line never becomes captain-relevant
+# legacy lines that lack a standard terminal verb. status_is_wizard_relevant is
+# verb-aware: a nonterminal working: or paused: line never becomes wizard-relevant
 # merely because its prose contains one of those tokens (for example
 # "working: rebased onto merged #76").
 # A declaration whose prefix is not one of those verbs is still an event, shown
@@ -90,18 +90,18 @@ unset _fm_classify_nounset
 # declaration cannot disappear behind an earlier recognized line. Continuation
 # prose is not a prefix and stays off that path. Recognized verbs keep the
 # classification below.
-FM_CLASSIFY_CAPTAIN_RE_DEFAULT='done:|needs-decision:|blocked:|failed:|PR ready|checks green|ready in branch|merged'
+FM_CLASSIFY_WIZARD_RE_DEFAULT='done:|needs-decision:|blocked:|failed:|PR ready|checks green|ready in branch|merged'
 
-# The declared-wait verb. A crew (or firstmate steering it) appends
+# The declared-wait verb. A coven (or pondorb steering it) appends
 #   paused: <reason>
 # to declare a known wait expected to clear on its own. The legacy "external
 # wait" name and "awaiting external" reason also cover the worker's own work;
 # they do not identify a separate classification or liveness source.
 # bin/fm-brief.sh owns worker-facing declaration and resolution instructions.
-# Unlike `blocked:` (stuck, firstmate must help), an idle `paused:` pane is EXPECTED, so
+# Unlike `blocked:` (stuck, pondorb must help), an idle `paused:` pane is EXPECTED, so
 # the stale path bounds repeats instead of escalating a possible wedge; a live
 # idle worker can still surface a first-sight stale alert. It is
-# deliberately NOT in the captain-relevant set above: a pause is a "stop
+# deliberately NOT in the wizard-relevant set above: a pause is a "stop
 # wedge-nagging this idle pane" signal, not work to keep surfacing. This constant
 # is the ONE definition of the verb; both the watcher and the daemon read it here
 # (status_is_paused) rather than hardcoding the literal, so the vocabulary cannot
@@ -118,7 +118,7 @@ FM_CLASSIFY_PAUSED_VERB_DEFAULT='paused'
 # names it with `until` (status_paused_until below) and is rechecked at that
 # time or this cadence bound, whichever comes first. Both consumers read
 # FM_PAUSE_RESURFACE_SECS with this default so
-# the cadence has one owner. An item held for the captain is not rechecked at all
+# the cadence has one owner. An item held for the wizard is not rechecked at all
 # while the away-posture record exists (bin/fm-watch.sh owns that rule).
 # shellcheck disable=SC2034 # Read by the watcher and daemon (fm-watch.sh, fm-supervise-daemon.sh), not this lib.
 FM_PAUSE_RESURFACE_SECS_DEFAULT=14400
@@ -144,9 +144,9 @@ fm_utc_iso_to_epoch() {  # <timestamp>
 # The resolution verb and durable-backlog-transfer verb that CLOSE a keyed
 # status decision opened by needs-decision or blocked. See status_open_decisions
 # below for the status-fold contract. The transfer verb is written only after
-# fm-captain-hold.sh has verified the corresponding captain-held backlog item.
+# fm-wizard-hold.sh has verified the corresponding wizard-held backlog item.
 FM_CLASSIFY_RESOLVE_VERB_DEFAULT='resolved'
-FM_CLASSIFY_CAPTAIN_HELD_VERB_DEFAULT='captain-held'
+FM_CLASSIFY_WIZARD_HELD_VERB_DEFAULT='wizard-held'
 
 # How many trailing lines the latest-event read parses before it widens to the
 # whole file. A status record and its continuation prose sit within a few lines
@@ -172,13 +172,13 @@ last_status_line() {  # <status-file> [<previous-event-var>]
   printf '%s\n' "${scan##*$'\n'}"
 }
 
-# The newest event the crew itself declared: last_status_line past the resolved
-# and captain-held lines a supervisor writes about it. Bounded the same way as
+# The newest event the coven itself declared: last_status_line past the resolved
+# and wizard-held lines a supervisor writes about it. Bounded the same way as
 # last_status_line.
-last_crew_status_line() {  # <status-file>
+last_coven_status_line() {  # <status-file>
   local f=$1 scan='' annotations
   [ -f "$f" ] && [ -r "$f" ] || return 0
-  annotations="^[[:space:]]*(${FM_CLASSIFY_RESOLVE_VERB:-$FM_CLASSIFY_RESOLVE_VERB_DEFAULT}|${FM_CLASSIFY_CAPTAIN_HELD_VERB:-$FM_CLASSIFY_CAPTAIN_HELD_VERB_DEFAULT})[[:space:]:[]"
+  annotations="^[[:space:]]*(${FM_CLASSIFY_RESOLVE_VERB:-$FM_CLASSIFY_RESOLVE_VERB_DEFAULT}|${FM_CLASSIFY_WIZARD_HELD_VERB:-$FM_CLASSIFY_WIZARD_HELD_VERB_DEFAULT})[[:space:]:[]"
   if ! scan=$(tail -n "$FM_CLASSIFY_EVENT_WINDOW_LINES" "$f" 2>/dev/null | grep -Ev "$annotations" | _fm_status_event_scan); then
     scan=$(grep -Ev "$annotations" "$f" | _fm_status_event_scan) || :
   fi
@@ -191,7 +191,7 @@ _fm_status_verb_recognized() {  # <verb>
     working|needs-decision|blocked|done|failed|note|\
     "${FM_CLASSIFY_PAUSED_VERB:-$FM_CLASSIFY_PAUSED_VERB_DEFAULT}"|\
     "${FM_CLASSIFY_RESOLVE_VERB:-$FM_CLASSIFY_RESOLVE_VERB_DEFAULT}"|\
-    "${FM_CLASSIFY_CAPTAIN_HELD_VERB:-$FM_CLASSIFY_CAPTAIN_HELD_VERB_DEFAULT}")
+    "${FM_CLASSIFY_WIZARD_HELD_VERB:-$FM_CLASSIFY_WIZARD_HELD_VERB_DEFAULT}")
       return 0
       ;;
   esac
@@ -253,13 +253,13 @@ status_prefix_unrecognized() {  # <status-line>
 # window knows to widen it. A stream without events keeps its last nonblank
 # line as the latest, matching the read this replaced.
 # Keep decision-closing events: skipping a resolved line would revive its opener.
-# A bare legacy free-text line counts as an event only when a captain token leads
+# A bare legacy free-text line counts as an event only when a wizard token leads
 # it, so continuation prose that merely mentions one cannot hide a declaration.
 # An unrecognized status prefix is an event too, so that declaration is the
 # latest line instead of disappearing behind an earlier recognized one.
 _fm_status_event_scan() {
   local line last='' prev='' fallback='' legacy_re
-  legacy_re="^[[:space:]]*(${FM_CAPTAIN_RE:-$FM_CLASSIFY_CAPTAIN_RE_DEFAULT})"
+  legacy_re="^[[:space:]]*(${FM_WIZARD_RE:-$FM_CLASSIFY_WIZARD_RE_DEFAULT})"
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in *[![:space:]]*) fallback=$line ;; *) continue ;; esac
     _fm_status_line_is_event "$line" "$legacy_re" && { prev=$last; last=$line; }
@@ -269,7 +269,7 @@ _fm_status_event_scan() {
 }
 
 # 0 when a nonblank <line> is a recognized status event for the scan above.
-_fm_status_line_is_event() {  # <line> <legacy-captain-re>
+_fm_status_line_is_event() {  # <line> <legacy-wizard-re>
   local verb unstamped
   case "$1" in *:*) status_line_verb "$1" verb ;; *) verb='' ;; esac
   _fm_status_verb_recognized "$verb" && return 0
@@ -290,9 +290,9 @@ _fm_classify_matches() {  # <line> <pattern>
   return "$matched"
 }
 
-# 0 if the given (last) status line's leading verb is a real terminal captain verb
+# 0 if the given (last) status line's leading verb is a real terminal wizard verb
 # (done, needs-decision, blocked, failed). Free-text tokens alone never count here;
-# callers that need legacy free-text matching use status_is_captain_relevant.
+# callers that need legacy free-text matching use status_is_wizard_relevant.
 status_is_terminal_verb() {
   local line=$1 verb
   [ -n "$line" ] || return 1
@@ -303,35 +303,35 @@ status_is_terminal_verb() {
   esac
 }
 
-# 0 if the given (last) status line matches a captain-relevant verb.
+# 0 if the given (last) status line matches a wizard-relevant verb.
 # Verb-aware by default: terminal verbs always match; nonterminal progress verbs
-# (working, resolved, captain-held) and paused never match from free-text prose;
+# (working, resolved, wizard-held) and paused never match from free-text prose;
 # only lines without those leading verbs may still match free-text tokens for
 # legacy bare lines such as "merged" or "PR ready".
 # Regex matching ignores any emission-time tag before the first colon - here and
-# in the shared event scan, the module's two FM_CAPTAIN_RE sites - so an override
+# in the shared event scan, the module's two FM_WIZARD_RE sites - so an override
 # keeps matching a stamped event however the worker spelled the stamp; other
 # metadata and note text remain intact, as do the stored and surfaced event bytes.
-status_is_captain_relevant() {
+status_is_wizard_relevant() {
   local line=$1 verb unstamped
   [ -n "$line" ] || return 1
   status_line_verb "$line" verb
   case "$verb" in
-    working|resolved|captain-held|"${FM_CLASSIFY_PAUSED_VERB:-$FM_CLASSIFY_PAUSED_VERB_DEFAULT}")
+    working|resolved|wizard-held|"${FM_CLASSIFY_PAUSED_VERB:-$FM_CLASSIFY_PAUSED_VERB_DEFAULT}")
       return 1
       ;;
   esac
   # An unrecognized prefix is surfaced as itself. The check sits after the
-  # recognized nonterminal verbs, so working, paused, resolved, and captain-held
+  # recognized nonterminal verbs, so working, paused, resolved, and wizard-held
   # keep their existing non-relevant classification.
   status_prefix_unrecognized "$line" && return 0
-  if [ -z "${FM_CAPTAIN_RE+x}" ]; then
+  if [ -z "${FM_WIZARD_RE+x}" ]; then
     case "$verb" in
       done|needs-decision|blocked|failed) return 0 ;;
     esac
   fi
   _fm_status_unstamped "$line" unstamped
-  _fm_classify_matches "$unstamped" "${FM_CAPTAIN_RE:-$FM_CLASSIFY_CAPTAIN_RE_DEFAULT}"
+  _fm_classify_matches "$unstamped" "${FM_WIZARD_RE:-$FM_CLASSIFY_WIZARD_RE_DEFAULT}"
 }
 
 # 0 when a paused line carries the structured "[wait=job]" tag: the worker
@@ -351,7 +351,7 @@ status_is_job_wait() {  # <status-line>
 
 # 0 if a status line's leading verb is the pause verb (paused: <reason>). A pure
 # read of the line itself, so the daemon's classify_stale can reuse the last line
-# it already read without a fm-crew-state.sh call. Matches only the verb before the
+# it already read without a fm-coven-state.sh call. Matches only the verb before the
 # first colon, so a reason mentioning "paused" elsewhere does not false-match.
 status_is_paused() {  # <status-line>
   local line=$1 verb
@@ -360,52 +360,52 @@ status_is_paused() {  # <status-line>
   [ "$verb" = "${FM_CLASSIFY_PAUSED_VERB:-$FM_CLASSIFY_PAUSED_VERB_DEFAULT}" ]
 }
 
-# 0 if a status line's leading verb is the verified captain-held transfer verb.
+# 0 if a status line's leading verb is the verified wizard-held transfer verb.
 # The same pure verb read as status_is_paused, and the discriminator a supervisor
 # needs once a declared wait has already been recognized: the two declarations get
 # the same bounded cadence, but they block on DIFFERENT humans, so a recheck that
-# names an external dependency for a hold points the captain away from the fact
+# names an external dependency for a hold points the wizard away from the fact
 # that they are the one who can clear it.
-status_is_captain_held() {  # <status-line>
+status_is_wizard_held() {  # <status-line>
   local line=$1 verb
   [ -n "$line" ] || return 1
   verb=$(status_line_verb "$line")
-  [ "$verb" = "${FM_CLASSIFY_CAPTAIN_HELD_VERB:-$FM_CLASSIFY_CAPTAIN_HELD_VERB_DEFAULT}" ]
+  [ "$verb" = "${FM_CLASSIFY_WIZARD_HELD_VERB:-$FM_CLASSIFY_WIZARD_HELD_VERB_DEFAULT}" ]
 }
 
 # 0 if a status line declares either an external-wait pause or a verified
-# captain-held transfer.
-# Both declarations can intentionally leave a crew's endpoint idle, so both
+# wizard-held transfer.
+# Both declarations can intentionally leave a coven's endpoint idle, so both
 # supervisors give them one cadence: the away-mode daemon defers the wedge and
 # ages a pause marker instead, and the watcher applies its bounded pause cadence
 # once pause_state_class has admitted the wait (fm-watch.sh owns which liveness
-# evidence each kind of crew must supply for that).
-status_is_paused_or_captain_held() {  # <status-line>
+# evidence each kind of coven must supply for that).
+status_is_paused_or_wizard_held() {  # <status-line>
   local line=$1
-  status_is_paused "$line" || status_is_captain_held "$line"
+  status_is_paused "$line" || status_is_wizard_held "$line"
 }
 
-# The status line that holds a crew in a declared wait, or nothing when it is in
+# The status line that holds a coven in a declared wait, or nothing when it is in
 # none. Supervisors decide the wait from this line, never from the raw latest
-# event: a resolved line is also how firstmate answers a decision (fm-send
+# event: a resolved line is also how pondorb answers a decision (fm-send
 # --resolve-key), and one that lands after a pause for a different phase key -
 # including the stated default key a keyless decision shares - does not end the
 # pause. Only a resolved line for the pause's own phase key (the keyed
 # activity fold's key, where a keyless line is its own phase) retracts it, as
-# does any other later event. A captain-held line counts only while it is the
+# does any other later event. A wizard-held line counts only while it is the
 # latest event. Bounded like last_status_line: only a tail window made wholly of
 # resolved events widens the read to the whole file.
 status_declared_wait_line() {  # <status-file>
   local f=$1 last verb resolve legacy_re
   last=$(last_status_line "$f")
-  if status_is_paused_or_captain_held "$last"; then
+  if status_is_paused_or_wizard_held "$last"; then
     printf '%s\n' "$last"
     return 0
   fi
   resolve=${FM_CLASSIFY_RESOLVE_VERB:-$FM_CLASSIFY_RESOLVE_VERB_DEFAULT}
   status_line_verb "$last" verb
   [ "$verb" = "$resolve" ] || return 0
-  legacy_re="^[[:space:]]*(${FM_CAPTAIN_RE:-$FM_CLASSIFY_CAPTAIN_RE_DEFAULT})"
+  legacy_re="^[[:space:]]*(${FM_WIZARD_RE:-$FM_CLASSIFY_WIZARD_RE_DEFAULT})"
   tail -n "$FM_CLASSIFY_EVENT_WINDOW_LINES" "$f" 2>/dev/null \
     | _fm_status_declared_wait_scan "$resolve" "$legacy_re" \
     || _fm_status_declared_wait_scan "$resolve" "$legacy_re" < "$f" || :
@@ -415,7 +415,7 @@ status_declared_wait_line() {  # <status-file>
 # to the first other event, and print it when it is a pause none of those
 # resolved lines share a phase key with. Returns 1 when every event is a
 # resolved line, so a caller reading a bounded window knows to widen it.
-_fm_status_declared_wait_scan() {  # <resolve-verb> <legacy-captain-re>
+_fm_status_declared_wait_scan() {  # <resolve-verb> <legacy-wizard-re>
   local resolve=$1 legacy_re=$2 line verb key keys=$'\n' i=0
   local -a lines=()
   while IFS= read -r line || [ -n "$line" ]; do
@@ -519,10 +519,10 @@ _fm_status_at_epoch() {  # <status-line> <out-var> -> 0 and the epoch when known
   printf -v "$2" '%s' "$__fm_at_value"
 }
 
-# --- optional captain-hold deferral date --------------------------------------
-# A relayed captain hold (bin/fm-captain-hold.sh `hold --until`) may carry
+# --- optional wizard-hold deferral date --------------------------------------
+# A relayed wizard hold (bin/fm-wizard-hold.sh `hold --until`) may carry
 # "[until=YYYY-MM-DD]" before the first colon, beside its key and time tags:
-#   needs-decision [key=captain-hold-api-1] [until=2026-12-01] [at=1788576000]: ...
+#   needs-decision [key=wizard-hold-api-1] [until=2026-12-01] [at=1788576000]: ...
 # The head is located on the unstamped copy, exactly as the key reader does, so
 # a worker stamp cannot move it. Returns 0 and the date when exactly one
 # well-formed field is present, 1 when none is, and 2 when one is malformed or
@@ -607,7 +607,7 @@ _fm_status_untimed() {  # <status-line> <out-var> -> line without a time tag
 # Strip every time-tag-shaped run a worker could have written as the stamp,
 # however malformed its value. This is the shared head-boundary rule for every
 # reader that asks where a line's head ends rather than what its stamp means:
-# captain-relevance, the event scan, and the note, key, and decision-fold
+# wizard-relevance, the event scan, and the note, key, and decision-fold
 # readers. A tag is metadata a worker appended, so it must never decide whether
 # a terminal event reaches its supervisor, which note or key that event carries,
 # or whether a decision opens or closes - not when the worker left the brief's
@@ -659,10 +659,10 @@ status_event_recorded() {  # <status-file> <new-status-line>
 # masks a still-open needs-decision. status_open_decisions is the ONE authoritative
 # statement of the status-fold contract that fixes this - a needs-decision/blocked
 # line OPENS a keyed decision, and an explicit resolution or a verified
-# captain-held backlog transfer referencing that key CLOSES it.
-# Ship/scout terminal declarations supersede stale log decisions; a secondmate's
+# wizard-held backlog transfer referencing that key CLOSES it.
+# Ship/scout terminal declarations supersede stale log decisions; an apprentice's
 # terminal event may describe other work and cannot close an unrelated decision.
-# Who WRITES the closing line is owned elsewhere: the answering firstmate closes
+# Who WRITES the closing line is owned elsewhere: the answering pondorb closes
 # at answer time through fm-send's --resolve-key (bin/fm-send.sh header), and a
 # worker self-closes only a blocker that cleared without an answer (bin/fm-brief.sh
 # rule 6), so closure never depends on a busy worker's discipline.
@@ -690,9 +690,9 @@ status_event_recorded() {  # <status-file> <new-status-line>
 # ends at the first tag rather than special-casing "[key=...]".
 #
 # Correlation tokens. That bracket rule already covers every BRACKETED tag,
-# including the "[corr=<16 hex>]" form bin/fm-secondmate-report.sh writes. It
+# including the "[corr=<16 hex>]" form bin/fm-apprentice-report.sh writes. It
 # does not cover the UNBRACKETED token that bin/fm-pending-reply-lib.sh writes
-# (fm_pending_reply_corr_token), which a secondmate answering a marked request
+# (fm_pending_reply_corr_token), which an apprentice answering a marked request
 # echoes on its parent status line ahead of the key tag (bin/fm-brief.sh), so a
 # real transition routinely arrives as
 #   needs-decision corr=<16 hex> [key=texte-du-mur]: <summary>
@@ -700,10 +700,10 @@ status_event_recorded() {  # <status-file> <new-status-line>
 # and a recovery turn can leave two such tokens on one line. All of those must
 # read as the bare verb, in BOTH directions: a verb parse that keeps the token
 # glued on matches no arm of _fm_decision_fold_action, so the opener never opens
-# and the closer never closes, and a captain decision goes silently missing.
+# and the closer never closes, and a wizard decision goes silently missing.
 # Recognition starts only AFTER the retained leading verb: a token-first line
 # keeps that token, so its following word cannot impersonate a transition and
-# close a decision the captain is owed.
+# close a decision the wizard is owed.
 #
 # The token grammar is OWNED by bin/fm-pending-reply-lib.sh
 # (fm_pending_reply_corr_token, FM_PENDING_REPLY_CORR_RE). That library sources
@@ -717,18 +717,18 @@ status_event_recorded() {  # <status-file> <new-status-line>
 # free-text word carrying an equals sign ("resolved x=1 [key=k]: ...") reduce to
 # a bare verb and impersonate a transition, which is the takeover the strict
 # parse and _fm_decision_key_transition_allowed exist to prevent. Recognising
-# only what a firstmate library actually writes costs one more line here each
+# only what a pondorb library actually writes costs one more line here each
 # time a real new token shape is introduced, and that is the intended trade: a
 # new shape is a deliberate, reviewed edit rather than a silent widening. A line
 # whose token is malformed, wrong-length, or merely mentioned in prose keeps its
 # extra words and therefore stays a non-transition, exactly as before.
 #
 # The 16 hex classes are written out literally rather than built from a
-# variable, the same way bin/fm-secondmate-report.sh validates the id it is
+# variable, the same way bin/fm-apprentice-report.sh validates the id it is
 # handed: a variable holding a glob is only re-read as a pattern under some
 # shells' expansion rules, and a safety parse must not turn on that.
 #
-# 0 if <word> is, in whole, an unbracketed correlation token this fleet's own
+# 0 if <word> is, in whole, an unbracketed correlation token this tower's own
 # tooling writes. The bracketed form never reaches here: the tag rule above has
 # already ended the verb parse at its opening bracket.
 _fm_classify_is_corr_token() {  # <word>
@@ -932,7 +932,7 @@ _fm_status_kind() {
     done < "$meta"
     kind=${kind:-ship}
   fi
-  case "$kind" in ship|scout|secondmate) printf '%s' "$kind" ;; *) printf unknown ;; esac
+  case "$kind" in ship|scout|apprentice) printf '%s' "$kind" ;; *) printf unknown ;; esac
 }
 
 # Print <value>, or assign it to <out-var> without its trailing newlines, which
@@ -1062,7 +1062,7 @@ EOF
 # most-recently-opened-last order; prints nothing when none are open. Reads the
 # status file, plus its sibling `.meta` for the task kind the terminal rule needs
 # when the caller passes no <kind>; no globals beyond the optional
-# FM_CLASSIFY_RESOLVE_VERB override. This is the durable open-set the fleet
+# FM_CLASSIFY_RESOLVE_VERB override. This is the durable open-set the tower
 # snapshot and any point-in-time consumer must use instead of trusting the last
 # status line.
 # The scan_open_decisions wrapper below enumerates a whole directory rather than
@@ -1082,7 +1082,7 @@ status_open_decisions() {  # <status-file> [<kind>]
   [ -f "$f" ] && [ -r "$f" ] && [ ! -L "$f" ] || return 0
   kind=$(_fm_status_kind "$f" "$kind")
   resolve=${FM_CLASSIFY_RESOLVE_VERB:-$FM_CLASSIFY_RESOLVE_VERB_DEFAULT}
-  held=${FM_CLASSIFY_CAPTAIN_HELD_VERB:-$FM_CLASSIFY_CAPTAIN_HELD_VERB_DEFAULT}
+  held=${FM_CLASSIFY_WIZARD_HELD_VERB:-$FM_CLASSIFY_WIZARD_HELD_VERB_DEFAULT}
   while IFS= read -r line || [ -n "$line" ]; do
     status_line_verb "$line" verb
     case "$verb" in
@@ -1112,11 +1112,11 @@ status_open_decisions() {  # <status-file> [<kind>]
   printf '%s' "$open"
 }
 
-# Resolve the log's current declaration at one boundary for crew-state consumers.
+# Resolve the log's current declaration at one boundary for coven-state consumers.
 # Any decision the fold still holds open wins over unrelated events, and the
 # fold's most recently opened record supplies it; a standing declared wait, then
 # the latest recognized event, stands when nothing is open.
-# Actual run/pane evidence is still reconciled by fm-crew-state.sh.
+# Actual run/pane evidence is still reconciled by fm-coven-state.sh.
 status_current_line() {  # <status-file> <kind>
   local open key verb note current=''
   open=$(status_open_decisions "$1" "$2")
@@ -1134,15 +1134,15 @@ EOF
 # reserved-namespace key is raised by a supervisor library about the task (a
 # pending-reply escalation), a `remote-reply-continuity-` key is the parent's
 # own blocker about a broken remote reply mirror
-# (bin/fm-procevent-remote-reply.sh), and a `captain-hold-` key relays a child
-# decision a secondmate escalated to the captain (bin/fm-captain-hold.sh) while
+# (bin/fm-procevent-remote-reply.sh), and a `wizard-hold-` key relays a child
+# decision an apprentice escalated to the wizard (bin/fm-wizard-hold.sh) while
 # it keeps working, so the task is not waiting on any of them. Pending-reply
 # recovery and a fire-and-forget retry ring consult this set and leave a task
 # alone while it is non-empty.
 status_own_open_decisions() {  # <status-file>
   local line prefix
   status_open_decisions "$1" | while IFS= read -r line || [ -n "$line" ]; do
-    for prefix in ${FM_CLASSIFY_RESERVED_KEY_PREFIXES:-$FM_CLASSIFY_RESERVED_KEY_PREFIXES_DEFAULT} remote-reply-continuity- captain-hold-; do
+    for prefix in ${FM_CLASSIFY_RESERVED_KEY_PREFIXES:-$FM_CLASSIFY_RESERVED_KEY_PREFIXES_DEFAULT} remote-reply-continuity- wizard-hold-; do
       case "$line" in "$prefix"*) continue 2 ;; esac
     done
     printf '%s\n' "$line"
@@ -1152,7 +1152,7 @@ status_own_open_decisions() {  # <status-file>
 # 0 when the fold above still holds at least one decision OPENED by
 # `needs-decision` - the status side's own record that a human was asked
 # something and has not answered. A `blocked` record is deliberately not this: a
-# blocker is an obstacle the crew reported, not an unanswered question, and a
+# blocker is an obstacle the coven reported, not an unanswered question, and a
 # different action clears it. Whole-file and cursor-free on purpose: this answers
 # a point-in-time question for a caller that holds no cursor and must not write
 # one, so it reads status_open_decisions rather than the incremental fold.
@@ -1161,7 +1161,7 @@ status_own_open_decisions() {  # <status-file>
 # Given a <run-id>, only a decision whose key is exactly `nm-<run-id>-<step>` for
 # a non-empty step counts - the key shape the brief mandates for a gate
 # escalation - so an unrelated question left open earlier in the same task is
-# never read as firstmate being told about THIS run's gate.
+# never read as pondorb being told about THIS run's gate.
 status_has_open_needs_decision() {  # <status-file> [<run-id>]
   local run=${2-} open line key verb
   open=$(status_open_decisions "$1")
@@ -1229,15 +1229,15 @@ EOF
 # The verb that last moved <key> in a status stream, which is what tells a
 # consumer HOW the status side currently reads that key. Prints the opening verb
 # (needs-decision or blocked) while the key is still open, the closing verb
-# (resolved, or the captain-held durable-transfer verb) once it is closed, and
+# (resolved, or the wizard-held durable-transfer verb) once it is closed, and
 # nothing at all when no line in the stream ever stated a transition for it.
 #
 # The distinction between the two closing verbs is the whole point: a
-# `captain-held` close is the VERIFIED handoff to a durable captain-held task
-# (fm-captain-hold.sh complete writes it only after verifying that task), so the
+# `wizard-held` close is the VERIFIED handoff to a durable wizard-held task
+# (fm-wizard-hold.sh complete writes it only after verifying that task), so the
 # structured row staying open afterwards is correct. A `resolved` close claims
 # the question is settled outright, so a structured row still open behind it is a
-# contradiction between the two records - see fm-captain-hold.sh's `diverged`.
+# contradiction between the two records - see fm-wizard-hold.sh's `diverged`.
 #
 # Semantics are not re-derived here: every candidate line goes through
 # _fm_decision_fold_line, which applies the same _fm_decision_fold_action rule
@@ -1258,7 +1258,7 @@ status_key_closing_verb() {  # <status-file> <key>
   [ -n "$want" ] || return 0
   kind=$(_fm_status_kind "$f")
   resolve=${FM_CLASSIFY_RESOLVE_VERB:-$FM_CLASSIFY_RESOLVE_VERB_DEFAULT}
-  held=${FM_CLASSIFY_CAPTAIN_HELD_VERB:-$FM_CLASSIFY_CAPTAIN_HELD_VERB_DEFAULT}
+  held=${FM_CLASSIFY_WIZARD_HELD_VERB:-$FM_CLASSIFY_WIZARD_HELD_VERB_DEFAULT}
   candidates=$(grep -E \
     "^[[:space:]]*(needs-decision|blocked|done|failed|$resolve|$held)[[:space:]:[]" \
     "$f") || [ "$?" -eq 1 ] || candidates=$(cat "$f")
@@ -1301,7 +1301,7 @@ EOF
 # channel lives in the parent home - or an unusable identity or binding keeps
 # every file, so ordinary task logs fold and wake exactly as before. The home
 # is the directory containing <state>, the <home>/state layout every caller of
-# these fleet-wide scans shares; a state dir outside such a home excludes
+# these tower-wide scans shares; a state dir outside such a home excludes
 # nothing. Callers compare the resolved path, never the file name, so a
 # parent-replies.status in any other home shape stays an ordinary task log.
 status_scan_parent_channel_exclude() {  # <state>
@@ -1316,7 +1316,7 @@ status_scan_parent_channel_exclude() {  # <state>
   printf '%s\n' "$exclude"
 }
 
-# Fleet-wide wrapper around status_open_decisions: scans every task's status
+# Tower-wide wrapper around status_open_decisions: scans every task's status
 # log under <state> and prefixes each still-open decision with its owning task
 # id, so a per-wake or per-session surface can print the consolidated open set
 # without re-walking the fold itself. A thin directory scan only - the fold
@@ -1346,7 +1346,7 @@ EOF
 #
 # status_open_decisions above re-reads and re-folds a status file's ENTIRE
 # lifetime on every call, so its cost grows with total log size. A per-drain
-# fleet-wide scan using that whole-file function would pay that cost for every
+# tower-wide scan using that whole-file function would pay that cost for every
 # task on every wake, which grows unbounded as tasks run longer and accumulate
 # status history. status_open_decisions_incremental and scan_open_decisions_incremental
 # below are the bounded-cost siblings used for that per-drain path: each call
@@ -1393,7 +1393,7 @@ EOF
 #
 # Not a pure status-file read: this writes/rewrites the sibling cursor file as a
 # side effect (state/.<task>.open-decisions-cursor), the library's second
-# documented exception to the pure-read rule after crew_absorb_class. The write
+# documented exception to the pure-read rule after coven_absorb_class. The write
 # is atomic (temp file + rename), so a crash between calls leaves either the
 # prior cursor or the new one, never a partial one. bin/fm-wake-drain.sh calls
 # this only after releasing the wake-queue lock, so a hypothetical race between
@@ -1623,7 +1623,7 @@ status_open_decisions_incremental() {  # <status-file> [<captured-end-offset>] [
     [ -n "${FM_OPEN_DECISIONS_READ_PROBE:-}" ] \
       && printf '%s\t%s\n' "$f" "$chunk_size" >> "$FM_OPEN_DECISIONS_READ_PROBE"
     resolve=${FM_CLASSIFY_RESOLVE_VERB:-$FM_CLASSIFY_RESOLVE_VERB_DEFAULT}
-    held=${FM_CLASSIFY_CAPTAIN_HELD_VERB:-$FM_CLASSIFY_CAPTAIN_HELD_VERB_DEFAULT}
+    held=${FM_CLASSIFY_WIZARD_HELD_VERB:-$FM_CLASSIFY_WIZARD_HELD_VERB_DEFAULT}
     while IFS= read -r line || [ -n "$line" ]; do
       open=$(_fm_decision_fold_line "$open" "$line" "$resolve" "$held" "$kind" "$timed")
     done < "$chunk_file"
@@ -1644,10 +1644,10 @@ status_open_decisions_incremental() {  # <status-file> [<captured-end-offset>] [
   printf '%s' "$open"
 }
 
-# Incremental sibling of scan_open_decisions: same fleet-wide directory walk and
+# Incremental sibling of scan_open_decisions: same tower-wide directory walk and
 # output shape ("<task>\t<key>\t<verb>\t<note>" per open decision), but folds
 # each task's status log through status_open_decisions_incremental instead of
-# the whole-file status_open_decisions, so a fleet-wide per-drain scan stays
+# the whole-file status_open_decisions, so a tower-wide per-drain scan stays
 # bounded by new appends rather than total lifetime log size across every task.
 scan_open_decisions_incremental() {  # <state>
   local state=$1 f task open line exclude
@@ -1686,13 +1686,13 @@ status_presentation_snapshot() {  # <state>
 }
 
 # Read the latest non-blank event through one captured presentation endpoint.
-# This is the bounded latest-event owner for fleet-wide backstops: at most the
+# This is the bounded latest-event owner for tower-wide backstops: at most the
 # final 64 KiB is inspected, and a file that changes during the read is deferred
 # to the next snapshot instead of combining a line from one state with the mtime
 # from another. The status log is append-only and ordinary event lines are far
 # below this bound. A pathological latest line that crosses the fixed bound is
 # intentionally unclassifiable and omitted: bounded memory and never presenting
-# a possibly routine line as captain-facing take precedence on that edge.
+# a possibly routine line as wizard-facing take precedence on that edge.
 FM_STATUS_SNAPSHOT_EVENT_LINE=
 FM_STATUS_SNAPSHOT_EVENT_MTIME=
 FM_STATUS_SNAPSHOT_EVENT_ENDPOINT=
@@ -2136,7 +2136,7 @@ $fully_presented
       f="$state/$task.status"
       offset=$(status_presentation_cursor_offset "$f") || return 1
       lines=$(status_new_lines_since_cursor "$f" "$endpoint") || return 1
-      # Once any informational line in this span is presented fleet-wide, the
+      # Once any informational line in this span is presented tower-wide, the
       # contiguous cursor may advance through the captured endpoint. Routine
       # lines remain unacknowledged only while they are the sole unread content,
       # preserving delayed signal annotations without replaying a handled note
@@ -2215,9 +2215,9 @@ EOF
 # the supervisor. Those verbs also never enter the OPEN DECISIONS fold, so they
 # had no other surfacing path.
 # These helpers are the ONE owner of "what is still unread since the last drain
-# presentation": one fleet manifest records each status identity and last-
+# presentation": one tower manifest records each status identity and last-
 # presented byte offset, and one atomic replacement commits only the contiguous
-# status spans that were successfully presented. A quiet fleet scan leaves
+# status spans that were successfully presented. A quiet tower scan leaves
 # routine working/done bytes unacknowledged so a subsequently published signal
 # can still annotate them. A missing manifest row or changed file identity is
 # offset 0 for the current file, while malformed or unreadable cursor state
@@ -2225,11 +2225,11 @@ EOF
 # prints nothing, so already-presented bytes are not replayed as new. Teardown
 # retires a task's manifest row with its status file, so reusing a task ID starts
 # the replacement log unread at byte 0. Informational `note:` lines and
-# reserved-key pending-reply resolutions are the fleet-wide unread surface;
+# reserved-key pending-reply resolutions are the tower-wide unread surface;
 # they are not open decisions and are not persisted in the folded open-set.
 
 # Read the legacy per-task open-decisions cursor used to seed the presentation
-# offset before the fleet manifest exists. A fold-version mismatch, identity
+# offset before the tower manifest exists. A fold-version mismatch, identity
 # mismatch, or offset past the current size falls back to 0. Never writes unless
 # a caller explicitly requests a migration snapshot.
 status_open_decisions_cursor_offset() {  # <status-file>
@@ -2339,7 +2339,7 @@ status_line_is_unread_surface() {  # <status-line>
   verb=$(status_line_verb "$line")
   [ "$verb" = note ] && return 0
   resolve=${FM_CLASSIFY_RESOLVE_VERB:-$FM_CLASSIFY_RESOLVE_VERB_DEFAULT}
-  held=${FM_CLASSIFY_CAPTAIN_HELD_VERB:-$FM_CLASSIFY_CAPTAIN_HELD_VERB_DEFAULT}
+  held=${FM_CLASSIFY_WIZARD_HELD_VERB:-$FM_CLASSIFY_WIZARD_HELD_VERB_DEFAULT}
   case "$verb" in
     "$resolve"|"$held") ;;
     *) return 1 ;;
@@ -2357,7 +2357,7 @@ status_line_is_unread_surface() {  # <status-line>
   return 1
 }
 
-# Fleet-wide unread informational lines: one "<task>\t<status-line>" row per
+# Tower-wide unread informational lines: one "<task>\t<status-line>" row per
 # still-unread `note:` or pending-reply resolution, in glob (task id) order.
 # Prints nothing when none are unread. Directory scan rejects status symlinks
 # the same way scan_open_decisions does.
@@ -2411,8 +2411,8 @@ EOF
 # stated default-key retraction cannot cancel an unrelated keyless wait, while a
 # keyless retraction still closes only the keyless phase.
 # This fold is evidence about whether a parent event was explicitly superseded.
-# It is never authoritative current crew state, and consumers must not let an open
-# phase outrank a structured home snapshot or fm-crew-state result.
+# It is never authoritative current coven state, and consumers must not let an open
+# phase outrank a structured home snapshot or fm-coven-state result.
 # Internal stand-in for a keyless phase. Outside the decision-key charset so it
 # cannot collide with a stated slug, and rewritten to "default" only on output.
 _FM_CLASSIFY_KEYLESS_PHASE=$'\036default'
@@ -2435,7 +2435,7 @@ EOF
 _fm_status_open_activities_stream() {
   local line verb key note resolve held open='' pause
   resolve=${FM_CLASSIFY_RESOLVE_VERB:-$FM_CLASSIFY_RESOLVE_VERB_DEFAULT}
-  held=${FM_CLASSIFY_CAPTAIN_HELD_VERB:-$FM_CLASSIFY_CAPTAIN_HELD_VERB_DEFAULT}
+  held=${FM_CLASSIFY_WIZARD_HELD_VERB:-$FM_CLASSIFY_WIZARD_HELD_VERB_DEFAULT}
   pause=${FM_CLASSIFY_PAUSED_VERB:-$FM_CLASSIFY_PAUSED_VERB_DEFAULT}
   while IFS= read -r line || [ -n "$line" ]; do
     # Blank-line guard; see _fm_decision_fold_action for why this is a glob.
@@ -2518,7 +2518,7 @@ window_to_task() {
 # This home's bookkeeping closes (fm_wake_status_append_self_announced) record
 # the exact byte range they appended so the wake scan can tell this home's own
 # growth from a foreign write. That is the multi-answer path: two distinct
-# --resolve-key closes must not each force a captain-facing wake solely because
+# --resolve-key closes must not each force a wizard-facing wake solely because
 # each one appended a status line, while a worker-authored line that is not in
 # this ledger still signals.
 # fm_wake_signal_seen_current (bin/fm-wake-lib.sh) is the ONLY consumer. The
@@ -2648,7 +2648,7 @@ EOF
 # ` ; ` so callers report the complete captured span before committing it.
 # With optional <record-var>, it assigns that record instead of printing it; with
 # optional <needs-decision-var>, it also assigns 1 when the span newly surfaces a
-# needs-decision, captain-held declaration, or pending-reply escalation, otherwise
+# needs-decision, wizard-held declaration, or pending-reply escalation, otherwise
 # 0. This side-band classification never changes the event text.
 # It returns 1 after a successful classification with no actionable event; an
 # existing log still produces its committable endpoint and identity, while an absent
@@ -2667,7 +2667,7 @@ EOF
 # reconciliation signal and never treated here as an open decision.
 # status_open_decisions remains the single owner of open/closed semantics,
 # including same-key reopening and reserved-key handling.
-# Every other captain-relevant event is terminal and always actionable.
+# Every other wizard-relevant event is terminal and always actionable.
 _fm_decision_origin_drop() {  # <origins> <key>
   local origin
   while IFS= read -r origin; do
@@ -2682,7 +2682,7 @@ _fm_status_open_decision_origins() {  # <status-file> [<kind>]
   local resolve held kind
   kind=$(_fm_status_kind "$f" "${2:-}")
   resolve=${FM_CLASSIFY_RESOLVE_VERB:-$FM_CLASSIFY_RESOLVE_VERB_DEFAULT}
-  held=${FM_CLASSIFY_CAPTAIN_HELD_VERB:-$FM_CLASSIFY_CAPTAIN_HELD_VERB_DEFAULT}
+  held=${FM_CLASSIFY_WIZARD_HELD_VERB:-$FM_CLASSIFY_WIZARD_HELD_VERB_DEFAULT}
   while IFS= read -r line || [ -n "$line" ]; do
     number=$((number + 1))
     after=$(_fm_decision_fold_line "$open" "$line" "$resolve" "$held" "$kind")
@@ -2745,14 +2745,14 @@ status_span_first_actionable_record() {  # <status-file> <start-offset> [record-
   while IFS= read -r line || [ -n "$line" ]; do
     line_number=$((line_number + 1))
     case "$line" in *[![:space:]]*) ;; *) continue ;; esac
-    if status_is_captain_held "$line"; then
+    if status_is_wizard_held "$line"; then
       # A transfer closes the status-log decision and remains non-actionable to
       # stale classification. The side-band marker lets signal routing surface
-      # the captain-owned hold without changing that established stale verdict.
+      # the wizard-owned hold without changing that established stale verdict.
       _fm_span_needs_decision=1
       continue
     fi
-    status_is_captain_relevant "$line" || continue
+    status_is_wizard_relevant "$line" || continue
     verb=$(status_line_verb "$line")
     case "$verb" in
       needs-decision|blocked)
@@ -2825,30 +2825,30 @@ status_span_has_actionable() {  # <status-file> <start-offset>
   status_span_first_actionable_record "$1" "${2:-0}" > /dev/null
 }
 
-# Classify WHY an idle/stale crew MIGHT be safely absorbed instead of surfaced,
-# from bin/fm-crew-state.sh's one authoritative current-state line
+# Classify WHY an idle/stale coven MIGHT be safely absorbed instead of surfaced,
+# from bin/fm-coven-state.sh's one authoritative current-state line
 # ("state: <s> · source: <src> · <detail>"). Prints exactly one token:
 #   working - an actively-running no-mistakes step (running/fixing/ci) or a busy
-#             pane; the crew is legitimately mid-work on a static-looking pane
+#             pane; the coven is legitimately mid-work on a static-looking pane
 #             (e.g. waiting on CI);
-#   paused  - the crew's authoritative current state is a declared external-wait
+#   paused  - the coven's authoritative current state is a declared external-wait
 #             pause (paused:), which is EXPECTED to idle;
 #   none    - neither, so the wake must surface (a stopped/finished/parked/failed/
-#             torn-down/unknown crew, or an unreadable verdict).
-# One fm-crew-state.sh read serves BOTH absorb reasons at once. Reading the state
-# authoritatively (not the status log) is what keeps run-step precedence: a crew
+#             torn-down/unknown coven, or an unreadable verdict).
+# One fm-coven-state.sh read serves BOTH absorb reasons at once. Reading the state
+# authoritatively (not the status log) is what keeps run-step precedence: a coven
 # that appended paused: but then STARTED a run reports working, never paused.
-# NOT a pure read: fm-crew-state.sh may make a bounded no-mistakes call, so callers
+# NOT a pure read: fm-coven-state.sh may make a bounded no-mistakes call, so callers
 # run it only on no-verb signal and first-sighting stale paths, never every wake.
-# FM_CREW_STATE_BIN lets tests stub the verdict. A caller that already read
-# that line passes it as [crew-state-line] so the read is not repeated.
-crew_absorb_class() {  # <id> [crew-state-line]
+# FM_COVEN_STATE_BIN lets tests stub the verdict. A caller that already read
+# that line passes it as [coven-state-line] so the read is not repeated.
+coven_absorb_class() {  # <id> [coven-state-line]
   local id=$1 line state src
   [ -n "$id" ] || { printf 'none'; return; }
   if [ "$#" -ge 2 ]; then
     line=$2
   else
-    line=$("$FM_CREW_STATE_BIN" "$id" 2>/dev/null) || true
+    line=$("$FM_COVEN_STATE_BIN" "$id" 2>/dev/null) || true
   fi
   case "$line" in state:*) ;; *) printf 'none'; return ;; esac
   state=${line#state: }; state=${state%% *}
@@ -2860,45 +2860,45 @@ crew_absorb_class() {  # <id> [crew-state-line]
   printf 'none'
 }
 
-# 0 if crew <id> shows POSITIVE evidence it is still working (crew_absorb_class
+# 0 if coven <id> shows POSITIVE evidence it is still working (coven_absorb_class
 # reports `working`). This is the "provably working" predicate at the heart of
 # absorb-only-on-positive-evidence. This is the sole proof for stale wakes and the
 # shared authoritative proof for no-verb signals. Where a home opts in, fm-watch.sh
 # may additionally absorb a bare turn-end on bounded pane churn, while every other
 # failed verdict surfaces
-# because the crew may be done, waiting on a decision, or wedged. For stale panes
-# it is checked before trusting the status log so a pre-validation captain-relevant
-# line does not override an active run. See crew_absorb_class for the exact
+# because the coven may be done, waiting on a decision, or wedged. For stale panes
+# it is checked before trusting the status log so a pre-validation wizard-relevant
+# line does not override an active run. See coven_absorb_class for the exact
 # working/paused/none decision.
-crew_is_provably_working() {  # <id>
-  [ "$(crew_absorb_class "$1")" = working ]
+coven_is_provably_working() {  # <id>
+  [ "$(coven_absorb_class "$1")" = working ]
 }
 
-# 0 if crew <id>'s authoritative current state is a declared external-wait pause.
-# The stale path absorbs such a crew (on a long re-surface cadence) instead of
+# 0 if coven <id>'s authoritative current state is a declared external-wait pause.
+# The stale path absorbs such a coven (on a long re-surface cadence) instead of
 # escalating a possible wedge.
-crew_is_paused() {  # <id>
-  [ "$(crew_absorb_class "$1")" = paused ]
+coven_is_paused() {  # <id>
+  [ "$(coven_absorb_class "$1")" = paused ]
 }
 
 # The one spelling of the verdict component that says a parked gate's answer is
-# owed by a HUMAN. bin/fm-crew-state.sh mints it (nm_gate_awaits_human_decision
+# owed by a HUMAN. bin/fm-coven-state.sh mints it (nm_gate_awaits_human_decision
 # owns the derivation: the findings table's `action` column, read by position);
-# crew_gate_awaits_human_decision below is its only consumer.
+# coven_gate_awaits_human_decision below is its only consumer.
 FM_GATE_HUMAN_DECISION='ask-user: authority decision'
 
-# The prefix of the component bin/fm-crew-state.sh mints right after
+# The prefix of the component bin/fm-coven-state.sh mints right after
 # FM_GATE_HUMAN_DECISION, carrying a digest of that gate's raw findings table;
-# crew_parked_human_gate below is its only consumer.
+# coven_parked_human_gate below is its only consumer.
 FM_GATE_FINDINGS_CHECKSUM_PREFIX='ask-user findings checksum: '
 
-# 0 if crew <id>'s authoritative current state is a no-mistakes gate whose answer
-# is owed by a human rather than by the crewmate itself.
+# 0 if coven <id>'s authoritative current state is a no-mistakes gate whose answer
+# is owed by a human rather than by the homunculus itself.
 #
 # `parked` alone cannot answer this: the gate's shape (awaiting_approval,
 # fix_review, awaiting_agent) is reported parked in every case and does not by
 # itself say who owes the answer; only a findings row whose `action` column is
-# exactly `ask-user` does. A crewmate that goes quiet before answering its OWN
+# exactly `ask-user` does. A homunculus that goes quiet before answering its OWN
 # gate is precisely the wedge the escalation ladder exists to catch, so only the
 # minted component above - never the parked verdict, the gate name, or the
 # finding text - admits a lane here.
@@ -2910,13 +2910,13 @@ FM_GATE_FINDINGS_CHECKSUM_PREFIX='ask-user findings checksum: '
 # `run: <id>` component, so the caller can bind the gate to the decision that
 # names that run; a line carrying no run id is not evidence, since nothing could
 # then tie a decision to this gate.
-# Same cost and the same caveat as crew_absorb_class: one fm-crew-state.sh read,
+# Same cost and the same caveat as coven_absorb_class: one fm-coven-state.sh read,
 # which may make a bounded no-mistakes call, so callers take it only where they
 # already accept that cost.
-crew_gate_awaits_human_decision() {  # <id> [state-line] -> <run-id> on stdout
+coven_gate_awaits_human_decision() {  # <id> [state-line] -> <run-id> on stdout
   local id=$1 line=${2-} state src rest part human='' run=''
   [ -n "$id" ] || return 1
-  [ -n "$line" ] || line=$("$FM_CREW_STATE_BIN" "$id" 2>/dev/null) || true
+  [ -n "$line" ] || line=$("$FM_COVEN_STATE_BIN" "$id" 2>/dev/null) || true
   case "$line" in state:*) ;; *) return 1 ;; esac
   state=${line#state: }; state=${state%% *}
   [ "$state" = parked ] || return 1
@@ -2934,20 +2934,20 @@ crew_gate_awaits_human_decision() {  # <id> [state-line] -> <run-id> on stdout
   printf '%s\n' "$run"
 }
 
-# Prints "<run>\t<step>\t<findings-checksum>" when crew <id>'s authoritative
+# Prints "<run>\t<step>\t<findings-checksum>" when coven <id>'s authoritative
 # current state is a gate owed a human, by exactly the test
-# crew_gate_awaits_human_decision applies, else fails. <step> is the gate name
+# coven_gate_awaits_human_decision applies, else fails. <step> is the gate name
 # from the verdict's `parked at <step>` component, which is the <step> of the
 # `nm-<run>-<step>` key the brief mandates for a gate escalation, and the
 # checksum is the FM_GATE_FINDINGS_CHECKSUM_PREFIX component. A verdict naming no
 # step or no checksum cannot key a once-per-gate notice, so it fails.
-# Same cost and caveat as crew_absorb_class: one fm-crew-state.sh read.
-crew_parked_human_gate() {  # <id> <read-budget-seconds> -> "<run>\t<step>\t<checksum>"
+# Same cost and caveat as coven_absorb_class: one fm-coven-state.sh read.
+coven_parked_human_gate() {  # <id> <read-budget-seconds> -> "<run>\t<step>\t<checksum>"
   local id=$1 line run step='' checksum='' rest part
   [ -n "$id" ] || return 1
-  line=$(fm_run_timed "$2" "$FM_CREW_STATE_BIN" "$id" 2>/dev/null) || return 1
+  line=$(fm_run_timed "$2" "$FM_COVEN_STATE_BIN" "$id" 2>/dev/null) || return 1
   [ -n "$line" ] || return 1
-  run=$(crew_gate_awaits_human_decision "$id" "$line") || return 1
+  run=$(coven_gate_awaits_human_decision "$id" "$line") || return 1
   rest="$line · "
   while [ -n "$rest" ]; do
     part=${rest%% · *}
@@ -2962,20 +2962,20 @@ crew_parked_human_gate() {  # <id> <read-budget-seconds> -> "<run>\t<step>\t<che
   printf '%s\t%s\t%s\n' "$run" "$step" "$checksum"
 }
 
-# 0 if crew <id>'s authoritative current state is an attributed no-mistakes run
+# 0 if coven <id>'s authoritative current state is an attributed no-mistakes run
 # whose step is running or fixing: the pipeline itself is executing a round, and
 # the worker is correctly idle behind its own drive call.
 # Only the whole `validating (running)` or `validating (fixing)` component that
-# bin/fm-crew-state.sh mints for an id-addressed run step counts, together with
+# bin/fm-coven-state.sh mints for an id-addressed run step counts, together with
 # its whole `run: <id>` component. A parked, terminal, ci-monitoring, coarse
 # `validating (background run)`, runless or unreadable verdict is not this
 # evidence, because none of them proves a round is executing for a named run.
 # On success it prints `<run-id> <running|fixing>`.
-# Same cost and caveat as crew_absorb_class: one fm-crew-state.sh read.
-crew_run_is_validating() {  # <id> -> "<run-id> <step>" on stdout
+# Same cost and caveat as coven_absorb_class: one fm-coven-state.sh read.
+coven_run_is_validating() {  # <id> -> "<run-id> <step>" on stdout
   local id=$1 line state src rest part step='' run=''
   [ -n "$id" ] || return 1
-  line=$("$FM_CREW_STATE_BIN" "$id" 2>/dev/null) || true
+  line=$("$FM_COVEN_STATE_BIN" "$id" 2>/dev/null) || true
   case "$line" in state:*) ;; *) return 1 ;; esac
   state=${line#state: }; state=${state%% *}
   [ "$state" = working ] || return 1
@@ -2998,7 +2998,7 @@ crew_run_is_validating() {  # <id> -> "<run-id> <step>" on stdout
 
 # Directories excluded from the worktree write probe below, and the depth it walks.
 # The excluded set is everything a supervisor read or a package manager can write
-# without the crew doing any work - .git first, so firstmate's own read-only git
+# without the coven doing any work - .git first, so pondorb's own read-only git
 # commands against the worktree can never make the probe self-fulfilling - plus the
 # large generated trees that would make the walk expensive. Both are overridable so
 # a home with an unusual layout can widen or narrow the probe. The list is a skip
@@ -3025,19 +3025,19 @@ FM_WORKTREE_WRITE_MAXDEPTH=${FM_WORKTREE_WRITE_MAXDEPTH:-6}
 FM_WORKTREE_WRITE_TIMEOUT=${FM_WORKTREE_WRITE_TIMEOUT:-10}
 
 # 0 when some regular file under <id>'s recorded worktree is newer than
-# <anchor-file>: positive evidence the crew is still producing work even though its
+# <anchor-file>: positive evidence the coven is still producing work even though its
 # rendered pane has gone quiet. This is the third liveness input the wedge detector
 # has, after pane quietness and the run step, and it exists because neither of
-# those can see a crew that is writing source, then tests, then documentation
+# those can see a coven that is writing source, then tests, then documentation
 # behind a static pane - the 2026-08-14 case of eight consecutive possible-wedge
-# escalations against a crew that was demonstrably working the whole time.
+# escalations against a coven that was demonstrably working the whole time.
 #
 # 1 for every other outcome, including an id with no recorded worktree, a worktree
 # that is gone, a missing anchor, and a walk that fails or finds nothing. Absence of
 # evidence therefore always leaves the caller's existing escalation schedule
-# untouched, so a crew that writes nothing still escalates exactly as before.
+# untouched, so a coven that writes nothing still escalates exactly as before.
 #
-# A kind=secondmate task records a provisioned firstmate home, not a code tree, and
+# A kind=apprentice task records a provisioned pondorb home, not a code tree, and
 # such a home runs its OWN supervision inside it: its state/ directory churns a
 # watcher beacon, pane hashes, and heartbeats whether or not the mate is producing
 # anything, so a walk there would report liveness for a mate that has done nothing.
@@ -3055,7 +3055,7 @@ FM_WORKTREE_WRITE_TIMEOUT=${FM_WORKTREE_WRITE_TIMEOUT:-10}
 # a hung mount costs the escalation nothing but the bound. -xdev holds that walk to the
 # worktree's own filesystem rather than descending into a nested network or container
 # mount, so a write that lands only under such a mount is one more negative outcome.
-crew_worktree_written_since() {  # <id> <state> <anchor-file>
+coven_worktree_written_since() {  # <id> <state> <anchor-file>
   local id=$1 state=$2 anchor=$3 wt kind name hit bound
   local -a names=() prune=()
   [ -n "$id" ] || return 1
@@ -3063,8 +3063,8 @@ crew_worktree_written_since() {  # <id> <state> <anchor-file>
   wt=$(grep '^worktree=' "$state/$id.meta" 2>/dev/null | tail -1 | cut -d= -f2- || true)
   [ -n "$wt" ] && [ -d "$wt" ] || return 1
   kind=$(grep '^kind=' "$state/$id.meta" 2>/dev/null | tail -1 | cut -d= -f2- || true)
-  [ "$kind" != secondmate ] || return 1
-  if [ -e "$wt/.fm-secondmate-home" ] || [ -L "$wt/.fm-secondmate-home" ]; then
+  [ "$kind" != apprentice ] || return 1
+  if [ -e "$wt/.fm-apprentice-home" ] || [ -L "$wt/.fm-apprentice-home" ]; then
     return 1
   fi
   read -r -a names <<< "$FM_WORKTREE_WRITE_PRUNE"
@@ -3084,7 +3084,7 @@ crew_worktree_written_since() {  # <id> <state> <anchor-file>
   [ -n "$hit" ]
 }
 
-# 0 when config/turnend-abort-absorb is present, crew <id>'s current-state read is a
+# 0 when config/turnend-abort-absorb is present, coven <id>'s current-state read is a
 # run-step failed or unknown verdict naming run `run: <id>`, that run is terminal in
 # the no-mistakes run store with an explicit abort record (status cancelled with error
 # exactly "cancelled: aborted by user", or status failed with error exactly
@@ -3093,13 +3093,13 @@ crew_worktree_written_since() {  # <id> <state> <anchor-file>
 # ts is newer than that run's last update. Every other shape - flag
 # absent, a run that failed for another reason, a busy verdict at or before the
 # abort, or any unreadable input - returns 1, so the wake surfaces as before.
-crew_aborted_run_superseded_by_busy() {  # <id>
+coven_aborted_run_superseded_by_busy() {  # <id>
   local id=$1 state config line run_id wt db row run_status run_error run_end busy ts
   [ -n "$id" ] || return 1
   state=${STATE:-${FM_STATE_OVERRIDE:-${FM_HOME:-}/state}}
   config=${CONFIG:-${FM_CONFIG_OVERRIDE:-${FM_HOME:-}/config}}
   [ -e "$config/turnend-abort-absorb" ] || return 1
-  line=$("$FM_CREW_STATE_BIN" "$id" 2>/dev/null) || return 1
+  line=$("$FM_COVEN_STATE_BIN" "$id" 2>/dev/null) || return 1
   case "$line" in
     "state: failed · source: run-step"*|"state: unknown · source: run-step"*) ;;
     *) return 1 ;;
@@ -3149,21 +3149,21 @@ if len(r) == 1 and isinstance(r[0][2], int):
 # Files are mapped to task ids by stripping the .status / .turn-ended suffix;
 # a no-verb wake with nothing
 # provably working must surface, so an empty/unresolvable list returns 1.
-# A kind=secondmate task's .status stream doubles as its routed-reply channel,
+# A kind=apprentice task's .status stream doubles as its routed-reply channel,
 # so the lines new since the watcher's classified position are read before any
 # busy evidence counts: a decision, blocker, terminal outcome, `note:`, any line
 # carrying a correlation marker (fm_pending_reply_corr_token, bracketed or not),
 # and any verb this library does not know is parent-directed content the
 # supervisor must read, so it surfaces regardless of how busy the mate is. Only
 # unmarked routine `working:` and `paused:` progress falls through
-# to the same provably-working absorb an ordinary crewmate gets, so a healthy
+# to the same provably-working absorb an ordinary homunculus gets, so a healthy
 # mate's progress no longer wakes the primary on every append while an unproven
 # mate still surfaces. The span starts at the classified position its owner
 # reports (fm_wake_signal_seen_size, bin/fm-wake-lib.sh, loaded by every watcher
 # caller); a caller without that library reads the whole log, which can only
 # surface more. An unreadable span surfaces. Scoped to .status files - a mate's
 # bare turn-ended ping always used the ordinary provably-working absorb.
-_fm_secondmate_status_new_lines_routine() {  # <status-file> <state>
+_fm_apprentice_status_new_lines_routine() {  # <status-file> <state>
   local f=$1 state=$2 start=0 size chunk line verb
   if command -v fm_wake_signal_seen_size >/dev/null 2>&1; then
     start=$(fm_wake_signal_seen_size "$state" "$f")
@@ -3188,7 +3188,7 @@ $chunk
 EOF
   return 0
 }
-signal_crew_provably_working() {  # <file> ...
+signal_coven_provably_working() {  # <file> ...
   local f base dir task seen=""
   for f in "$@"; do
     base=${f##*/}
@@ -3202,8 +3202,8 @@ signal_crew_provably_working() {  # <file> ...
     [ -n "$task" ] || continue
     case "$base" in
       *.status)
-        if [ "$(grep '^kind=' "$dir/$task.meta" 2>/dev/null | tail -1 | cut -d= -f2-)" = secondmate ]; then
-          _fm_secondmate_status_new_lines_routine "$f" "$dir" || return 1
+        if [ "$(grep '^kind=' "$dir/$task.meta" 2>/dev/null | tail -1 | cut -d= -f2-)" = apprentice ]; then
+          _fm_apprentice_status_new_lines_routine "$f" "$dir" || return 1
         fi
         ;;
     esac
@@ -3212,18 +3212,18 @@ signal_crew_provably_working() {  # <file> ...
       watcher_checkpoint || return 1
     fi
     seen="$seen $task"
-    crew_is_provably_working "$task" || crew_aborted_run_superseded_by_busy "$task" || return 1
+    coven_is_provably_working "$task" || coven_aborted_run_superseded_by_busy "$task" || return 1
   done
   [ -n "$seen" ] || return 1
   return 0
 }
 
 # 0 (terminal/actionable) if a stale window's latest recognized status event is
-# captain-relevant; 1 otherwise, including the no-status case. A 1 only means
-# "non-terminal"; the always-on watcher then applies crew_is_provably_working,
+# wizard-relevant; 1 otherwise, including the no-status case. A 1 only means
+# "non-terminal"; the always-on watcher then applies coven_is_provably_working,
 # while the away-mode daemon applies its persistence recheck.
 stale_is_terminal() {  # <window> <state>
   local win=$1 state=$2 last
   last=$(last_status_line "$state/$(window_to_task "$win" "$state").status")
-  [ -n "$last" ] && status_is_captain_relevant "$last"
+  [ -n "$last" ] && status_is_wizard_relevant "$last"
 }

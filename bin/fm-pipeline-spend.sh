@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # fm-pipeline-spend.sh - attribute a task's no-mistakes pipeline spend to the
-# task and keep it in Firstmate's own records.
+# task and keep it in Pondorb's own records.
 #
 # Usage:
 #   fm-pipeline-spend.sh record <task-id>
@@ -17,7 +17,7 @@
 # private and gitignored with the rest of data/.
 # Exit status: 0 when a record was recorded or already present, its source is
 # unavailable, or recording is disabled; 1 when the task record is missing,
-# names a secondmate, or the record could not be built or written; 2 for bad usage.
+# names an apprentice, or the record could not be built or written; 2 for bad usage.
 #
 # Source. no-mistakes keeps each agent invocation's token usage only in its
 # local state database, one agent_invocations row per invocation; its
@@ -32,7 +32,7 @@
 #   - repository: the `repo:` line `no-mistakes axi` prints from the task copy,
 #     which is the CLI's own resolution (a pooled worker copy resolves to the
 #     registered primary clone), matched exactly against repos.working_path;
-#   - branch: the task copy's current branch, the one bin/fm-crew-state.sh
+#   - branch: the task copy's current branch, the one bin/fm-coven-state.sh
 #     reads;
 #   - since: the oldest surviving reflog entry of that branch. spawn_gen cannot
 #     bound the task, because a relaunch mints a new one while the same branch
@@ -114,7 +114,7 @@ META="$STATE/$ID.meta"
 meta_value() {  # <key>
   grep "^$1=" "$META" 2>/dev/null | tail -1 | cut -d= -f2- || true
 }
-[ "$(meta_value kind)" != secondmate ] || fail "$ID is a secondmate, not a task"
+[ "$(meta_value kind)" != apprentice ] || fail "$ID is an apprentice, not a task"
 command -v python3 >/dev/null 2>&1 || fail "python3 is required to read no-mistakes' state database"
 
 WT=$(meta_value worktree)

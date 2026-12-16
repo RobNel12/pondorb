@@ -4,10 +4,10 @@
 # Cursor injects Co-Authored-By after the typed message, so these cases assert
 # the commit OBJECT, never the string passed to -m. The strip is the public
 # interface; tests drive git commit through the installed hooksPath the same
-# way a fleet-launched pane does.
+# way a tower-launched pane does.
 set -u
 
-# A fleet pane already carries GIT_CONFIG core.hooksPath. These cases set that
+# A tower pane already carries GIT_CONFIG core.hooksPath. These cases set that
 # override themselves, so drop the inherited one before any git command.
 unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GIT_CONFIG_PARAMETERS
 
@@ -17,7 +17,7 @@ unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GIT_CONFIG_PARAMETERS
 STRIP="$ROOT/bin/fm-git-strip-ai-trailers.sh"
 TMP_ROOT=$(fm_test_tmproot fm-git-strip-ai-trailers)
 
-fm_git_identity 'Captain Tests' 'captain@example.invalid'
+fm_git_identity 'Wizard Tests' 'wizard@example.invalid'
 
 with_hooks_env() {  # <hooks-dir> <command...>
   local hooks=$1
@@ -44,8 +44,8 @@ test_cursor_trailer_does_not_reach_the_commit_object() {
   assert_not_contains "$body" "Co-authored-by: Cursor" "Cursor trailer reached the commit object"
   assert_not_contains "$body" "cursoragent@cursor.com" "Cursor email reached the commit object"
   assert_contains "$body" "fix: keep the typed message clean" "subject was rewritten"
-  [ "$author" = "Captain Tests <captain@example.invalid>" ] || fail "author was rewritten: $author"
-  pass "a Cursor --trailer commit object has no AI co-author and keeps the captain identity"
+  [ "$author" = "Wizard Tests <wizard@example.invalid>" ] || fail "author was rewritten: $author"
+  pass "a Cursor --trailer commit object has no AI co-author and keeps the wizard identity"
 }
 
 

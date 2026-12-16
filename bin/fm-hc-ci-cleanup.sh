@@ -10,7 +10,7 @@
 # bin/fm-hc-lab.sh owns the session directory and socket layout.
 # Cleanup requests `hc server stop` under the session's own pinned env, then
 # sweeps its session-marked processes before removing its directory and sockets.
-# Unlike normal lab teardown, this job-end fallback does not verify the fleet
+# Unlike normal lab teardown, this job-end fallback does not verify the tower
 # tripwire, so it is not evidence that real-core state stayed unchanged.
 #
 # A missing binary skips only the stop request; process and file cleanup

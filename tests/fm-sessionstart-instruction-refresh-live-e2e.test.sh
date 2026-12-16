@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Opt-in real-Pi regression for a post-start AGENTS.md update followed by
-# compaction. It runs an isolated tmux server, throwaway Firstmate checkout,
-# and scratch FM_HOME, so it never drives the caller's Pi session or fleet.
+# compaction. It runs an isolated tmux server, throwaway Pondorb checkout,
+# and scratch FM_HOME, so it never drives the caller's Pi session or tower.
 #
 # The portable session-start tests own baseline and output logic. This guard
 # proves the vendor-dependent fact they cannot: Pi's actual session_compact
@@ -108,7 +108,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 mkdir -p "$LAB"
-git clone --quiet --no-hardlinks "$ROOT" "$PROJECT" || fail "could not create isolated Firstmate checkout"
+git clone --quiet --no-hardlinks "$ROOT" "$PROJECT" || fail "could not create isolated Pondorb checkout"
 git -C "$PROJECT" checkout -q -B main "$TEST_COMMIT" \
   || fail "could not check out isolated test ref $TEST_REF ($TEST_COMMIT)"
 git -C "$PROJECT" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main \

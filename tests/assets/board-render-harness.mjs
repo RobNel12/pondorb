@@ -1,10 +1,10 @@
-// Render a built bearings board's shipped inline script under a minimal DOM
+// Render a built scry board's shipped inline script under a minimal DOM
 // shim and print what the renderer actually produced, so board behavior is
 // asserted through the real template rather than by reading its source.
 //
 // Usage: node board-render-harness.mjs <built-board.html>
 // Prints one JSON document:
-//   { stats:[{n,label}], captains_call:[text], underway:[{title,sub,badges}],
+//   { stats:[{n,label}], wizards_call:[text], underway:[{title,sub,badges}],
 //     charted:[{title,sub,badges,pickable}], empty, more, error }
 import { readFileSync } from "node:fs";
 
@@ -63,9 +63,9 @@ class Node {
 const byId = new Map();
 const dataNode = new Node("script");
 dataNode.textContent = html
-  .split('<script id="bearings-data" type="application/json">')[1]
+  .split('<script id="scry-data" type="application/json">')[1]
   .split("</script>")[0];
-byId.set("bearings-data", dataNode);
+byId.set("scry-data", dataNode);
 
 globalThis.document = {
   createElement: (tag) => new Node(tag),
@@ -117,7 +117,7 @@ const rowsOf = (container) =>
 
 const uw = byId.get("bb-underway") || new Node("div");
 const underway = rowsOf(uw);
-const captains_call = (byId.get("bb-call") || new Node("div")).children
+const wizards_call = (byId.get("bb-call") || new Node("div")).children
   .filter((n) => n.className.split(/\s+/).includes("bb-decision"))
   .map((n) => n.textContent);
 
@@ -133,4 +133,4 @@ const empty = ch.children.filter((c) => c.className.includes("bb-empty")).map((c
 const more = ch.children.filter((c) => c.className.includes("bb-morechip")).map((c) => c.textContent);
 
 process.stdout.write(
-  JSON.stringify({ stats, captains_call, underway, charted, empty, more, error: errorText }) + "\n");
+  JSON.stringify({ stats, wizards_call, underway, charted, empty, more, error: errorText }) + "\n");

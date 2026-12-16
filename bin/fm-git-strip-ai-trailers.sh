@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Strip AI co-author trailers from a commit message, and
-# install that strip as a per-task git commit-msg hook for a fleet launch.
+# install that strip as a per-task git commit-msg hook for a tower launch.
 #
 # Usage:
 #   fm-git-strip-ai-trailers.sh <msgfile>
@@ -45,7 +45,7 @@
 # Co-Authored-By trailer at the tooling layer AFTER the worker types a clean
 # message, so the typed message is not the commit object.
 # A prior per-machine ~/.cursor/cli-config.json attribution-off is not durable:
-# it does not travel with Firstmate, it defaults back to on when unset, and it
+# it does not travel with Pondorb, it defaults back to on when unset, and it
 # only feeds the CLI's request to the server - the trailer text is emitted by
 # the model, so the setting suppresses rather than prevents it. Verified live
 # on cursor-agent 2026.09.15 with attribution on: the trailer is already in
@@ -62,15 +62,15 @@
 # writes the commit object without running git. Both incidents that motivated
 # this strip came through an ordinary hook-running commit, so the ruling is to
 # accept that gap rather than add a push-side rewrite or a push-side check. A
-# trailer found on a fleet commit therefore points at one of those two paths,
+# trailer found on a tower commit therefore points at one of those two paths,
 # not at an unnoticed hole in the matcher.
 #
-# ACCEPTED RESIDUAL, ruled 2026-09-17. Inside a fleet pane git reports this
+# ACCEPTED RESIDUAL, ruled 2026-09-17. Inside a tower pane git reports this
 # directory as the repository's hooks directory, so a hook manager run there
 # (lefthook's npm postinstall, pre-commit install) targets it and would
 # displace the strip. install leaves the directory and every hook in it
 # read-only, so such a manager fails loudly instead of silently winning. Hook
-# managers therefore cannot install from inside fleet panes until a registered
+# managers therefore cannot install from inside tower panes until a registered
 # project genuinely needs it. Whoever removes the directory restores the owner
 # write bit first.
 set -u
@@ -227,7 +227,7 @@ EOF
 # Client-side hook names git invokes by name from core.hooksPath, per
 # githooks(5) in git 2.50. The receive-side names, the config-invoked
 # fsmonitor-watchman, and the git-p4 names are left out because git never looks
-# them up in a fleet worker's own worktree. commit-msg is written separately
+# them up in a tower worker's own worktree. commit-msg is written separately
 # because it is the one that carries the strip.
 #
 # reference-transaction and post-index-change are deliberately excluded, ruled
@@ -238,7 +238,7 @@ EOF
 # git's invocation rather than the wrapper body. Neither name is one
 # commit-message or lint tooling installs, which is what this chaining exists
 # to preserve. A project that does install one loses chaining for it inside
-# fleet panes only.
+# tower panes only.
 #
 # The names kept are not free either, and that cost is accepted, ruled
 # 2026-09-17. Every wrapper call forks bash plus one git rev-parse. A plain

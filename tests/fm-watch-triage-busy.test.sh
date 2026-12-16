@@ -167,11 +167,11 @@ procevent_watch_bg() {  # <dir> <out>
   local dir=$1 out=$2
   dir=$(cd "$dir" && pwd -P) || return 1
   PATH="$dir/fakebin:$PATH" FM_HOME="$dir" FM_PROCEVENT_CLAIM_ROOT="$dir/claims" \
-    FM_CREW_STATE_BIN="$dir/fakebin/fm-crew-state.sh" \
+    FM_COVEN_STATE_BIN="$dir/fakebin/fm-coven-state.sh" \
     FM_POLL=0.2 FM_SIGNAL_GRACE=1 FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
 }
 
-# The reason line is the headline firstmate reads before the payload. Every
+# The reason line is the headline pondorb reads before the payload. Every
 # procevent:* key used to surface as "process-event result captured", which
 # presents a source that is collecting NOTHING as a healthy capture - the exact
 # shape of the incident these wakes exist to expose. These assertions read the
@@ -308,7 +308,7 @@ test_cleanup_marker_lock_bound_is_decimal_with_zero_default() {
 # call behind a busy signature ran undetected for 25h. BUSY_TURN_MAX_SECS bounds
 # how long a busy pane may run with no completed turn (state/<id>.turn-ended, or
 # the task's spawn record before any turn completes); past the bound, panes
-# without a declared external wait or verified captain-held transfer take the
+# without a declared external wait or verified wizard-held transfer take the
 # SAME wedge_timer_check already used for a provably-working non-busy stale.
 # Escalation reuses the identical stale reason, escalation counter, and
 # demand-deep-inspection marker - never an
@@ -564,7 +564,7 @@ test_busy_declared_pause_is_rechecked_not_wedge_escalated() {
   printf 'Working... (7200.4s) lavish-axi poll' > "$capture_file"
   printf 'window=%s\nkind=scout\nharness=pi\n' "$window" > "$state/review-scout.meta"
   record_pi_busy "$state" review-scout
-  printf 'paused: hosting the Lavish review, awaiting captain feedback\n' > "$statusf"
+  printf 'paused: hosting the Lavish review, awaiting wizard feedback\n' > "$statusf"
   sig=$(seen_sig "$statusf"); printf '%s' "$sig" > "$state/.seen-review-scout_status"
   key=$(watch_window_key "$window")
   # No completed turn for hours (the single blocking poll call): age the spawn
@@ -576,8 +576,8 @@ test_busy_declared_pause_is_rechecked_not_wedge_escalated() {
   # Phase A: past the bound, with the wedge threshold set as low as it goes, the
   # declared pause is absorbed on the long cadence and never starts a wedge.
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
-    FM_FAKE_CREW_STATE='state: working · source: pane · harness busy (pi-ext)' \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
+    FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy (pi-ext)' \
     FM_BUSY_TURN_MAX_SECS=1 FM_STALE_ESCALATE_SECS=1 FM_PAUSE_RESURFACE_SECS=999 \
     FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
@@ -602,8 +602,8 @@ test_busy_declared_pause_is_rechecked_not_wedge_escalated() {
   printf '1\n' > "$state/.count-$key"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
-    FM_FAKE_CREW_STATE='state: working · source: pane · harness busy (pi-ext)' \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
+    FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy (pi-ext)' \
     FM_BUSY_TURN_MAX_SECS=1 FM_STALE_ESCALATE_SECS=1 FM_PAUSE_RESURFACE_SECS=240 \
     FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
@@ -622,8 +622,8 @@ test_busy_declared_pause_is_rechecked_not_wedge_escalated() {
   sig=$(seen_sig "$statusf"); printf '%s' "$sig" > "$state/.seen-review-scout_status"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
-    FM_FAKE_CREW_STATE='state: working · source: pane · harness busy (pi-ext)' \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
+    FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy (pi-ext)' \
     FM_BUSY_TURN_MAX_SECS=1 FM_STALE_ESCALATE_SECS=999 FM_PAUSE_RESURFACE_SECS=999 \
     FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
@@ -637,8 +637,8 @@ test_busy_declared_pause_is_rechecked_not_wedge_escalated() {
   echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
-    FM_FAKE_CREW_STATE='state: working · source: pane · harness busy (pi-ext)' \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
+    FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy (pi-ext)' \
     FM_BUSY_TURN_MAX_SECS=1 FM_STALE_ESCALATE_SECS=240 FM_PAUSE_RESURFACE_SECS=999 \
     FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
@@ -653,7 +653,7 @@ test_busy_declared_pause_is_rechecked_not_wedge_escalated() {
 # classify. The busy-turn bound used to be the one stale path that ignored that,
 # running the wedge timer under afk and handing the daemon a wake already decorated
 # as a possible wedge. That decoration outranks the daemon's own pause verdict, so a
-# crew that declared the wait itself was wedge-escalated once per
+# coven that declared the wait itself was wedge-escalated once per
 # FM_STALE_ESCALATE_SECS for as long as the wait lasted, with the escalation count
 # climbing into demand-deep-inspection on a pane nobody needed to inspect.
 # Phase A pins the handoff: the plain window identity, no wedge timer, no escalation
@@ -671,7 +671,7 @@ test_afk_busy_declared_pause_hands_off_plain_stale() {
   printf 'Working... (7200.4s) lavish-axi poll' > "$capture_file"
   printf 'window=%s\nkind=scout\nharness=pi\n' "$window" > "$state/afk-review-scout.meta"
   record_pi_busy "$state" afk-review-scout
-  printf 'paused: hosting the Lavish review, awaiting captain feedback\n' > "$statusf"
+  printf 'paused: hosting the Lavish review, awaiting wizard feedback\n' > "$statusf"
   sig=$(seen_sig "$statusf"); printf '%s' "$sig" > "$state/.seen-afk-review-scout_status"
   key=$(watch_window_key "$window")
   touch -t 200001010000 "$state/afk-review-scout.meta"
@@ -680,8 +680,8 @@ test_afk_busy_declared_pause_hands_off_plain_stale() {
   # Phase A: past the bound, with the wedge threshold as low as it goes, the
   # declaration is handed to the daemon undecorated instead of being wedge-timed.
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
-    FM_FAKE_CREW_STATE='state: working · source: pane · harness busy (pi-ext)' \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
+    FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy (pi-ext)' \
     FM_BUSY_TURN_MAX_SECS=1 FM_STALE_ESCALATE_SECS=1 FM_PAUSE_RESURFACE_SECS=999 \
     FM_POLL=0.2 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
@@ -704,8 +704,8 @@ test_afk_busy_declared_pause_hands_off_plain_stale() {
   # second wake here is the escalation ladder the wedge timer used to climb.
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
-    FM_FAKE_CREW_STATE='state: working · source: pane · harness busy (pi-ext)' \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
+    FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy (pi-ext)' \
     FM_BUSY_TURN_MAX_SECS=1 FM_STALE_ESCALATE_SECS=1 FM_PAUSE_RESURFACE_SECS=999 \
     FM_POLL=0.2 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
@@ -724,8 +724,8 @@ test_afk_busy_declared_pause_hands_off_plain_stale() {
   echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
-    FM_FAKE_CREW_STATE='state: working · source: pane · harness busy (pi-ext)' \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
+    FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy (pi-ext)' \
     FM_BUSY_TURN_MAX_SECS=1 FM_STALE_ESCALATE_SECS=240 FM_PAUSE_RESURFACE_SECS=999 \
     FM_POLL=0.2 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
@@ -776,13 +776,13 @@ SH
   chmod +x "$fakebin/tmux"
   printf 'window=%s\nkind=scout\nharness=pi\n' "$window" > "$state/afk-ticking-scout.meta"
   record_pi_busy "$state" afk-ticking-scout
-  printf 'paused: hosting the Lavish review, awaiting captain feedback\n' > "$statusf"
+  printf 'paused: hosting the Lavish review, awaiting wizard feedback\n' > "$statusf"
   sig=$(seen_sig "$statusf"); printf '%s' "$sig" > "$state/.seen-afk-ticking-scout_status"
   key=$(watch_window_key "$window")
   touch -t 200001010000 "$state/afk-ticking-scout.meta"
   date '+%s' > "$state/.afk"
   # An undeclared busy phase already ran the wedge timer and escalated twice
-  # before the crew declared the wait.
+  # before the coven declared the wait.
   echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
   printf '2\n' > "$state/.wedge-escalations-$key"
   date +%s > "$state/.writing-since-$key"
@@ -790,8 +790,8 @@ SH
   # Round 1: the declaration is handed off once, undecorated, and the undeclared
   # phase's wedge bookkeeping is cleared with it.
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_TICKS="$ticks" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
-    FM_FAKE_CREW_STATE='state: working · source: pane · harness busy (pi-ext)' \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
+    FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy (pi-ext)' \
     FM_BUSY_TURN_MAX_SECS=1 FM_STALE_ESCALATE_SECS=1 FM_PAUSE_RESURFACE_SECS=999 \
     FM_POLL=0.2 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
@@ -821,8 +821,8 @@ SH
     prev_ticks=$(cat "$ticks" 2>/dev/null || echo 0)
     : > "$out"
     PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_TICKS="$ticks" \
-      FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
-      FM_FAKE_CREW_STATE='state: working · source: pane · harness busy (pi-ext)' \
+      FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
+      FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy (pi-ext)' \
       FM_BUSY_TURN_MAX_SECS=1 FM_STALE_ESCALATE_SECS=1 FM_PAUSE_RESURFACE_SECS=999 \
       FM_POLL=0.2 FM_SIGNAL_GRACE=1 \
       FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
@@ -939,7 +939,7 @@ test_nonterminal_stale_repairs_missing_or_corrupt_timer() {
 }
 
 # --- quiet pane, worktree still being written: deferred, never wedge-escalated -
-# The live 2026-08-14 case: one crew produced eight consecutive possible-wedge
+# The live 2026-08-14 case: one coven produced eight consecutive possible-wedge
 # escalations in an afternoon, three of them demanding deep inspection, while it
 # was demonstrably writing source, then tests, then documentation. The detector's
 # two inputs (pane quietness, run step) cannot see that, so the pane looks frozen.
@@ -967,17 +967,17 @@ test_wedge_escalation_deferred_while_worktree_is_written() {
   printf '1\n' > "$state/.count-$key"
   # Already-classified hash with an idle window that opened 500s ago, so the very
   # first stale poll lands straight on the at-threshold wedge branch (this repeat
-  # path never re-reads crew state, so the worktree evidence is the only input
+  # path never re-reads coven state, so the worktree evidence is the only input
   # that can change the outcome).
   printf '%s' "$pane_hash" > "$state/.stale-$key"
   back=$(( $(date +%s) - 500 ))
   echo "$back" > "$state/.stale-since-$key"
   set_mtime "$back" "$state/.stale-since-$key"
 
-  # Phase A: the crew wrote a file after the idle window opened. Deferred.
+  # Phase A: the coven wrote a file after the idle window opened. Deferred.
   printf 'int main(void) { return 0; }\n' > "$wt/src/main.c"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=240 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=240 \
     FM_PAUSE_RESURFACE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
@@ -994,24 +994,24 @@ test_wedge_escalation_deferred_while_worktree_is_written() {
   ack_stopped_cycle "$state" || fail "could not acknowledge the intentional phase-A watcher stop"
 
   # Phase B: same fixture, same quiet pane, but nothing written during this idle
-  # window (the crew really is stalled). The unchanged schedule must still fire.
+  # window (the coven really is stalled). The unchanged schedule must still fire.
   set_mtime "$(( $(date +%s) - 900 ))" "$wt/src/main.c"
   echo "$back" > "$state/.stale-since-$key"
   set_mtime "$back" "$state/.stale-since-$key"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=240 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=240 \
     FM_PAUSE_RESURFACE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
-  wait_for_exit "$pid" 100 || fail "a stalled crew that wrote nothing did not wedge-escalate on the existing schedule"
-  grep -F "stale: $window" "$out" >/dev/null || fail "the stalled-crew escalation did not print a stale wake"
-  grep -F "possible wedge" "$out" >/dev/null || fail "the stalled-crew escalation did not flag a possible wedge"
-  [ "$(cat "$state/.wedge-escalations-$key" 2>/dev/null || true)" = 1 ] || fail "the stalled-crew escalation was not counted"
+  wait_for_exit "$pid" 100 || fail "a stalled coven that wrote nothing did not wedge-escalate on the existing schedule"
+  grep -F "stale: $window" "$out" >/dev/null || fail "the stalled-coven escalation did not print a stale wake"
+  grep -F "possible wedge" "$out" >/dev/null || fail "the stalled-coven escalation did not flag a possible wedge"
+  [ "$(cat "$state/.wedge-escalations-$key" 2>/dev/null || true)" = 1 ] || fail "the stalled-coven escalation was not counted"
   [ ! -e "$state/.stale-since-$key" ] || fail "the idle timer was not cleared after a real escalation"
   [ ! -e "$state/.writing-since-$key" ] || fail "the write-deferral chain outlived a real escalation"
-  FM_STATE_OVERRIDE="$state" "$DRAIN" > "$drain_out" 2>/dev/null || fail "drain after the stalled-crew escalation failed"
-  grep "$(printf '\tstale\t')" "$drain_out" | grep -F "$window" >/dev/null || fail "the stalled-crew escalation was not queued"
+  FM_STATE_OVERRIDE="$state" "$DRAIN" > "$drain_out" 2>/dev/null || fail "drain after the stalled-coven escalation failed"
+  grep "$(printf '\tstale\t')" "$drain_out" | grep -F "$window" >/dev/null || fail "the stalled-coven escalation was not queued"
   pass "a quiet pane writing its own worktree is deferred, while one writing nothing still wedge-escalates on the unchanged schedule"
 }
 
@@ -1043,7 +1043,7 @@ test_write_deferral_resurfaces_on_the_bounded_cadence() {
   printf 'churn\n' > "$wt/src/main.c"
 
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=240 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=240 \
     FM_PAUSE_RESURFACE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
@@ -1058,24 +1058,24 @@ test_write_deferral_resurfaces_on_the_bounded_cadence() {
   pass "a write deferral re-surfaces once on the bounded pause cadence, so a churning worktree cannot stay invisible"
 }
 
-# The worktree recorded for a secondmate is a provisioned firstmate home, and that
+# The worktree recorded for an apprentice is a provisioned pondorb home, and that
 # home runs its OWN supervision inside itself: its watcher beacon, pane hashes and
 # heartbeats keep state/ churning whether or not the mate produced anything. Reading
-# that as crew progress would quietly relax the kind-agnostic busy-turn backstop from
+# that as coven progress would quietly relax the kind-agnostic busy-turn backstop from
 # the escalation cadence to the hourly recheck for work that produced nothing, so the
 # probe must report no evidence and the unchanged schedule must still fire.
-test_secondmate_home_supervision_churn_is_not_write_evidence() {
+test_apprentice_home_supervision_churn_is_not_write_evidence() {
   local dir state fakebin out drain_out capture_file window key sig pid home back
-  dir=$(make_case secondmate-home-churn); state="$dir/state"; fakebin="$dir/fakebin"
+  dir=$(make_case apprentice-home-churn); state="$dir/state"; fakebin="$dir/fakebin"
   out="$dir/watch.out"; drain_out="$dir/drain.out"; capture_file="$dir/pane.txt"
   window="test:fm-mate"; home="$dir/mate-home"
   mkdir -p "$home/state"
-  printf 'sm-mate\n' > "$home/.fm-secondmate-home"
+  printf 'sm-mate\n' > "$home/.fm-apprentice-home"
   printf 'Working... (12.3s)' > "$capture_file"
   printf 'window=%s\nkind=ship\nharness=pi\nworktree=%s\n' "$window" "$home" > "$state/mate.meta"
   record_pi_busy "$state" mate
-  # An ordinary crew recording a provisioned mate home is the route that actually
-  # reaches the probe: a kind=secondmate window of its own is triaged only under a
+  # An ordinary coven recording a provisioned mate home is the route that actually
+  # reaches the probe: a kind=apprentice window of its own is triaged only under a
   # declared pause, and a declared pause takes the bounded recheck cadence instead of
   # the wedge timer. The home marker alone is what excludes the walk, so the exclusion
   # is what this asserts. A busy pane is bounded by its completed-turn age; no turn
@@ -1093,7 +1093,7 @@ test_secondmate_home_supervision_churn_is_not_write_evidence() {
   printf 'beat\n' > "$home/state/.last-watcher-beat"
 
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=240 FM_BUSY_TURN_MAX_SECS=1 FM_PAUSE_RESURFACE_SECS=999 \
     FM_POLL=1 FM_SIGNAL_GRACE=1 FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
@@ -1104,7 +1104,7 @@ test_secondmate_home_supervision_churn_is_not_write_evidence() {
   [ "$(cat "$state/.wedge-escalations-$key" 2>/dev/null || true)" = 1 ] || fail "the mate escalation was not counted"
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$drain_out" 2>/dev/null || fail "drain after the mate escalation failed"
   grep "$(printf '\tstale\t')" "$drain_out" | grep -F "$window" >/dev/null || fail "the mate escalation was not queued"
-  pass "a secondmate's own home supervision churn is not crew write evidence, so a pane recording that home keeps the unchanged escalation schedule"
+  pass "an apprentice's own home supervision churn is not coven write evidence, so a pane recording that home keeps the unchanged escalation schedule"
 }
 
 # A write deferral is a bounded chain, not a permanent one: its .writing-since
@@ -1139,7 +1139,7 @@ test_timer_repair_drops_a_finished_write_deferral_chain() {
   printf 'corrupt\n' > "$state/.stale-since-$key"
 
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=240 FM_PAUSE_RESURFACE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
@@ -1154,7 +1154,7 @@ test_timer_repair_drops_a_finished_write_deferral_chain() {
   reap "$pid"
   ack_stopped_cycle "$state" || fail "could not acknowledge the intentional timer-repair watcher stop"
 
-  # The new quiet window now crosses the escalation threshold while the crew writes
+  # The new quiet window now crosses the escalation threshold while the coven writes
   # its worktree. That deferral must get a FRESH re-surface window rather than
   # inheriting the finished chain's age.
   back=$(( $(date +%s) - 500 ))
@@ -1163,7 +1163,7 @@ test_timer_repair_drops_a_finished_write_deferral_chain() {
   printf 'int main(void) { return 0; }\n' > "$wt/src/main.c"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=240 FM_PAUSE_RESURFACE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
@@ -1180,7 +1180,7 @@ test_timer_repair_drops_a_finished_write_deferral_chain() {
   pass "an idle-window timer repair drops a finished write-deferral chain, so the next deferral gets a fresh re-surface window"
 }
 
-# The same chain must not outlive either first-sight path through a captain-relevant
+# The same chain must not outlive either first-sight path through a wizard-relevant
 # status line, because both also open a new idle window: the provably-working absorb
 # and the plain surface.
 test_terminal_first_sight_drops_a_finished_write_deferral_chain() {
@@ -1200,13 +1200,13 @@ test_terminal_first_sight_drops_a_finished_write_deferral_chain() {
   back=$(( $(date +%s) - 5000 ))
   : > "$state/.writing-since-$key"
   set_mtime "$back" "$state/.writing-since-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
 
   # First sight of this hash, absorbed because the active run outranks the stale
-  # captain-relevant line. The absorb opens a new idle window, so the finished chain
+  # wizard-relevant line. The absorb opens a new idle window, so the finished chain
   # must go with it.
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=999 FM_PAUSE_RESURFACE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
@@ -1226,19 +1226,19 @@ test_terminal_first_sight_drops_a_finished_write_deferral_chain() {
   printf '1\n' > "$state/.count-$key"
   : > "$state/.writing-since-$key"
   set_mtime "$back" "$state/.writing-since-$key"
-  FM_FAKE_CREW_STATE='state: unknown · source: none · no run, no busy pane'
+  FM_FAKE_COVEN_STATE='state: unknown · source: none · no run, no busy pane'
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=999 FM_PAUSE_RESURFACE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
-  wait_for_exit "$pid" 100 || fail "a first-sight captain-relevant status was not surfaced"
+  wait_for_exit "$pid" 100 || fail "a first-sight wizard-relevant status was not surfaced"
   grep -F "stale: $window" "$out" >/dev/null || fail "the first-sight surface did not print a stale wake"
   [ ! -e "$state/.writing-since-$key" ] \
     || fail "the first-sight surface kept a finished write-deferral chain"
-  unset FM_FAKE_CREW_STATE
-  pass "both first-sight paths through a captain-relevant status drop a finished write-deferral chain with the idle window"
+  unset FM_FAKE_COVEN_STATE
+  pass "both first-sight paths through a wizard-relevant status drop a finished write-deferral chain with the idle window"
 }
 
 # --- triage debug log stays size capped -------------------------------------
@@ -1265,8 +1265,8 @@ SH
   printf 'working: compiling step 2\n' > "$status_file"
   # Provably working so the no-verb signal is absorbed (which is what writes the
   # triage log line under test).
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
-  PATH="$fakebin:$PATH" FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=1 FM_SIGNAL_GRACE=1 \
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
+  PATH="$fakebin:$PATH" FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WATCH_TRIAGE_LOG_MAX_BYTES=1 "$WATCH" > "$out" &
   pid=$!
   if ! wait_poll_cycle "$state" "$pid"; then
@@ -1407,7 +1407,7 @@ test_procevent_headlines_classify_queue_keys() {
 }
 
 # Delivery, not queue rows, is what proves a launch-failure episode reaches
-# firstmate. The watcher remembers every procevent key it has surfaced for
+# pondorb. The watcher remembers every procevent key it has surfaced for
 # good, so reconcile keys each episode with a fresh suffix beyond the
 # registration identity: this test would fail if a second episode reused the
 # first one's key, because the watcher would keep polling and never wake.
@@ -1492,7 +1492,7 @@ test_procevent_surface_crash_boundaries() {
   mkfifo "$fifo"
   sh -c ': < "$1"' _ "$fifo" & reader=$!
   PATH="$dir/fakebin:$PATH" FM_HOME="$dir" FM_PROCEVENT_CLAIM_ROOT="$dir/claims" \
-    FM_CREW_STATE_BIN="$dir/fakebin/fm-crew-state.sh" FM_POLL=0.2 FM_SIGNAL_GRACE=1 \
+    FM_COVEN_STATE_BIN="$dir/fakebin/fm-coven-state.sh" FM_POLL=0.2 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$fifo" &
   pid=$!
   wait "$reader" || true
@@ -1580,7 +1580,7 @@ test_heartbeat_no_change_absorbed() {
   dir=$(make_case heartbeat-absorb); state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"
   printf 'working: routine heartbeat history\n' > "$state/routine.status"
   sig=$(seen_sig "$state/routine.status"); printf '%s' "$sig" > "$state/.seen-routine_status"
-  # A quiet fleet with a fast heartbeat cadence.
+  # A quiet tower with a fast heartbeat cadence.
   PATH="$fakebin:$PATH" FM_STATE_OVERRIDE="$state" FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=1 "$WATCH" > "$out" &
   pid=$!
@@ -1604,14 +1604,14 @@ test_heartbeat_no_change_absorbed() {
     "$(size_of "$state/routine.status")" ] \
     || fail "routine heartbeat classification did not commit its captured endpoint"
   reap "$pid"
-  pass "a heartbeat with no captain-relevant change is absorbed and backs off the cadence"
+  pass "a heartbeat with no wizard-relevant change is absorbed and backs off the cadence"
 }
 
 test_heartbeat_backstop_surfaces_a_masked_status() {
   local dir state fakebin out sig pid
   dir=$(make_case heartbeat-masked); state="$dir/state"; fakebin="$dir/fakebin"
   out="$dir/watch.out"
-  # Same miss as below, but the captain-relevant event is followed by a routine
+  # Same miss as below, but the wizard-relevant event is followed by a routine
   # append, so its last line reads benign. The backstop must still catch it.
   printf 'working: setup\nneeds-decision: pick A or B\nworking: tidying the branch\n' \
     > "$state/miss.status"
@@ -1631,17 +1631,17 @@ test_heartbeat_backstop_surfaces_a_masked_status() {
   [ "$(status_presentation_marker_offset "$state/.hb-surfaced-miss" "$state/miss.status")" = \
     "$(size_of "$state/miss.status")" ] \
     || fail "backstop did not record the masked status as surfaced through its end"
-  pass "the heartbeat backstop surfaces a captain event hidden behind a later routine append"
+  pass "the heartbeat backstop surfaces a wizard event hidden behind a later routine append"
 }
 
 test_heartbeat_backstop_surfaces_unsurfaced_status() {
   local dir state fakebin out drain_out sig pid
   dir=$(make_case heartbeat-backstop); state="$dir/state"; fakebin="$dir/fakebin"
   out="$dir/watch.out"; drain_out="$dir/drain.out"
-  # A captain-relevant status whose .seen-* signature ALREADY matches (so the
+  # A wizard-relevant status whose .seen-* signature ALREADY matches (so the
   # per-poll signal scan stays quiet) but which was never surfaced (no
   # .hb-surfaced-* marker). This stands in for a per-wake-path miss; the heartbeat
-  # fleet-scan backstop must catch it and wake firstmate.
+  # tower-scan backstop must catch it and wake pondorb.
   printf 'done: PR https://example.test/pr/5\n' > "$state/miss.status"
   sig=$(seen_sig "$state/miss.status"); printf '%s' "$sig" > "$state/.seen-miss_status"
   printf '3\n' > "$state/.heartbeat-streak"
@@ -1650,7 +1650,7 @@ test_heartbeat_backstop_surfaces_unsurfaced_status() {
   PATH="$fakebin:$PATH" FM_STATE_OVERRIDE="$state" FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=1 "$WATCH" > "$out" &
   pid=$!
-  wait_for_exit "$pid" 100 || fail "heartbeat backstop did not surface an unsurfaced captain-relevant status"
+  wait_for_exit "$pid" 100 || fail "heartbeat backstop did not surface an unsurfaced wizard-relevant status"
   [ "$(cat "$state/.heartbeat-streak")" = 0 ] || fail "actionable backstop did not reset idle heartbeat backoff"
   awk -F '\t' '$3 == "heartbeat" && $4 == "heartbeat" { found=1 } END { exit !found }' \
     "$state/.wake-queue" || fail "actionable backstop did not preserve the heartbeat wake"
@@ -1660,7 +1660,7 @@ test_heartbeat_backstop_surfaces_unsurfaced_status() {
     || fail "backstop did not record the status as surfaced through its end (would re-fire next heartbeat)"
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$drain_out" 2>/dev/null || fail "drain after the backstop heartbeat failed"
   grep "$(printf '\theartbeat\theartbeat\t')" "$drain_out" >/dev/null || fail "backstop heartbeat was not drained"
-  pass "heartbeat backstop fail-safe surfaces a captain-relevant status the per-wake path missed"
+  pass "heartbeat backstop fail-safe surfaces a wizard-relevant status the per-wake path missed"
 }
 
 test_afk_heartbeat_preserves_idle_accounting() {
@@ -1691,7 +1691,7 @@ test_beacon_stays_fresh_while_absorbing() {
   printf 'working: a\n' > "$status_file"
   # Provably working so the working: notes are absorbed (the path that must keep the
   # beacon fresh).
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
   # Wait on the beacon itself rather than a fixed liveness budget: the watcher's
@@ -1723,14 +1723,14 @@ test_afk_signal_records_heartbeat_endpoint() {
   out="$dir/watch.out"; status_file="$state/task.status"
   printf 'needs-decision: choose release target\nworking: preparing both targets\n' > "$status_file"
   date '+%s' > "$state/.afk"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
   wait_for_exit "$pid" 100 || fail "afk watcher did not hand the actionable signal to the daemon"
   [ "$(status_presentation_marker_offset "$state/.hb-surfaced-task" "$status_file")" = \
     "$(size_of "$status_file")" ] \
     || fail "afk signal did not record the endpoint handed to the daemon"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "an afk signal records its captured heartbeat endpoint"
 }
 
@@ -1744,7 +1744,7 @@ test_afk_present_reverts_watcher_to_one_shot() {
   # Set a PROVABLY-WORKING verdict: if afk failed to bypass the provably-working
   # check, this no-verb signal would be absorbed (not surfaced). The test asserting
   # a surface therefore also proves afk reverts to one-shot and skips the costly read.
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
   wait_for_exit "$pid" 100 || fail "with .afk present the watcher did not exit one-shot for a benign signal"
@@ -1777,8 +1777,8 @@ test_afk_paused_changed_pane_hands_off_plain_stale() {
   # Deliberately do not seed .hash-*: this is the changed-pane path that used to
   # call handle_paused_stale before AFK's one-shot daemon handoff.
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_FAKE_CREW_STATE='state: paused · source: status-log · awaiting the upstream tool release' \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_PAUSE_RESURFACE_SECS=240 FM_POLL=0.2 FM_SIGNAL_GRACE=1 \
+    FM_FAKE_COVEN_STATE='state: paused · source: status-log · awaiting the upstream tool release' \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_PAUSE_RESURFACE_SECS=240 FM_POLL=0.2 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_exit "$pid" 100 || fail "AFK paused changed pane did not hand off a stale wake"
@@ -1835,10 +1835,10 @@ test_exit_picker_stale_names_the_dialog() {
   write_exit_picker "$capture_file"
   key=$(prime_picker_window "$state" picker "$window" ship "$capture_file" 'working: parked between turns')
   printf '0\n' > "$count_file"
-  export FM_FAKE_CREW_STATE='state: unknown · source: none · no current-state source available'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: none · no current-state source available'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_FAKE_TMUX_CAPTURE_COUNT_FILE="$count_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=999 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=999 \
     FM_POLL=1 FM_SIGNAL_GRACE=1 FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_exit "$pid" 100 || fail "watcher did not surface a pane parked on the exit picker: $(cat "$out")"
@@ -1849,7 +1849,7 @@ test_exit_picker_stale_names_the_dialog() {
   [ "$(cat "$count_file")" -eq 1 ] || fail "the picker poll captured the pane $(cat "$count_file") times"
   [ "$(cat "$state/.stale-$key" 2>/dev/null || true)" = "$(hash_text "$(cat "$capture_file")")" ] \
     || fail "the picker stale did not record the pane hash"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a pane on the exit picker is a named stale, from the one capture the poll already takes"
 }
 
@@ -1860,9 +1860,9 @@ test_exit_picker_wedge_keeps_climbing() {
   window="test:fm-picker-wedge"
   write_exit_picker "$capture_file"
   key=$(prime_picker_window "$state" picker "$window" ship "$capture_file" 'working: parked between turns')
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=999 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=999 \
     FM_POLL=1 FM_SIGNAL_GRACE=1 FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   if ! wait_poll_cycle "$state" "$pid"; then
@@ -1875,7 +1875,7 @@ test_exit_picker_wedge_keeps_climbing() {
   echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=240 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=240 \
     FM_WEDGE_DEMAND_INSPECT_COUNT=3 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
@@ -1889,7 +1889,7 @@ test_exit_picker_wedge_keeps_climbing() {
   printf '2\n' > "$state/.wedge-escalations-$key"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=240 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=240 \
     FM_WEDGE_DEMAND_INSPECT_COUNT=3 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
@@ -1899,7 +1899,7 @@ test_exit_picker_wedge_keeps_climbing() {
     "$out" >/dev/null || fail "the dialog name was not after demand-deep-inspection: $(cat "$out")"
   n=$(cat "$state/.wedge-escalations-$key" 2>/dev/null || echo 0)
   [ "$n" -eq 3 ] || fail "the escalation count was $n, not 3"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a pane on the exit picker keeps the wedge ladder, and the name follows demand-deep-inspection"
 }
 
@@ -1910,41 +1910,41 @@ test_quoted_exit_picker_stays_ordinary_stale() {
   window="test:fm-quoted"
   write_quoted_exit_picker "$capture_file"
   prime_picker_window "$state" quoted "$window" ship "$capture_file" 'working: parked between turns' >/dev/null
-  export FM_FAKE_CREW_STATE='state: unknown · source: none · no current-state source available'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: none · no current-state source available'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=999 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=999 \
     FM_POLL=1 FM_SIGNAL_GRACE=1 FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_exit "$pid" 100 || fail "a quoted picker did not take the ordinary stale path: $(cat "$out")"
   grep -Fx "stale: $window" "$out" >/dev/null || fail "a quoted picker was not an ordinary stale: $(cat "$out")"
   grep -F 'blocked-on-prompt' "$out" >/dev/null && fail "a quoted picker was named as a dialog: $(cat "$out")"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "picker text quoted above a composer stays an ordinary stale"
 }
 
-test_secondmate_exit_picker_stays_quiet() {
+test_apprentice_exit_picker_stays_quiet() {
   local dir state fakebin out capture_file window pid count_file
-  dir=$(make_case secondmate-exit-picker); state="$dir/state"; fakebin="$dir/fakebin"
+  dir=$(make_case apprentice-exit-picker); state="$dir/state"; fakebin="$dir/fakebin"
   out="$dir/watch.out"; capture_file="$dir/pane.txt"; count_file="$dir/captures"
   window="test:fm-picker-mate"
   write_exit_picker "$capture_file"
-  prime_picker_window "$state" mate "$window" secondmate "$capture_file" 'working: the parent supervises this secondmate' >/dev/null
+  prime_picker_window "$state" mate "$window" apprentice "$capture_file" 'working: the parent supervises this apprentice' >/dev/null
   printf '0\n' > "$count_file"
-  export FM_FAKE_CREW_STATE='state: unknown · source: none · no current-state source available'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: none · no current-state source available'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_FAKE_TMUX_CAPTURE_COUNT_FILE="$count_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=999 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=999 \
     FM_POLL=1 FM_SIGNAL_GRACE=1 FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   if ! wait_poll_cycle "$state" "$pid"; then
-    reap "$pid"; fail "a second mate on the exit picker woke: $(cat "$out")"
+    reap "$pid"; fail "an apprentice on the exit picker woke: $(cat "$out")"
   fi
-  [ ! -s "$out" ] || { reap "$pid"; fail "a second mate on the exit picker printed a wake: $(cat "$out")"; }
+  [ ! -s "$out" ] || { reap "$pid"; fail "an apprentice on the exit picker printed a wake: $(cat "$out")"; }
   [ "$(cat "$count_file")" -eq 0 ] \
-    || { reap "$pid"; fail "a second mate on the exit picker was captured $(cat "$count_file") times"; }
+    || { reap "$pid"; fail "an apprentice on the exit picker was captured $(cat "$count_file") times"; }
   reap "$pid"
-  unset FM_FAKE_CREW_STATE
-  pass "a second mate on the exit picker stays quiet, and the poll does not capture the pane"
+  unset FM_FAKE_COVEN_STATE
+  pass "an apprentice on the exit picker stays quiet, and the poll does not capture the pane"
 }
 
 # The away daemon saved this name while the picker was up. Once the pane leaves
@@ -1958,16 +1958,16 @@ test_closed_exit_picker_drops_saved_dialog_name() {
   printf 'idle at the prompt\n' > "$capture_file"
   prime_picker_window "$state" closer "$window" ship "$capture_file" 'working: parked between turns' >/dev/null
   printf '%s' 'Claude background-task exit picker' > "$state/.subsuper-dialog-closer"
-  export FM_FAKE_CREW_STATE='state: unknown · source: none · no current-state source available'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: none · no current-state source available'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=999 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=999 \
     FM_POLL=1 FM_SIGNAL_GRACE=1 FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_exit "$pid" 100 || fail "a closed picker did not take the ordinary stale path: $(cat "$out")"
   grep -Fx "stale: $window" "$out" >/dev/null || fail "a closed picker was not an ordinary stale: $(cat "$out")"
   grep -F 'blocked-on-prompt' "$out" >/dev/null && fail "a closed picker was still named as a dialog: $(cat "$out")"
   [ ! -e "$state/.subsuper-dialog-closer" ] || fail "a closed picker left the saved dialog name"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a closed picker drops the saved dialog name, and the stale stays ordinary"
 }
 
@@ -1988,7 +1988,7 @@ fm_test_run \
   test_nonterminal_stale_repairs_missing_or_corrupt_timer \
   test_wedge_escalation_deferred_while_worktree_is_written \
   test_write_deferral_resurfaces_on_the_bounded_cadence \
-  test_secondmate_home_supervision_churn_is_not_write_evidence \
+  test_apprentice_home_supervision_churn_is_not_write_evidence \
   test_timer_repair_drops_a_finished_write_deferral_chain \
   test_terminal_first_sight_drops_a_finished_write_deferral_chain \
   test_triage_log_size_cap_accepts_spaced_wc_counts \
@@ -2011,5 +2011,5 @@ fm_test_run \
   test_exit_picker_stale_names_the_dialog \
   test_exit_picker_wedge_keeps_climbing \
   test_quoted_exit_picker_stays_ordinary_stale \
-  test_secondmate_exit_picker_stays_quiet \
+  test_apprentice_exit_picker_stays_quiet \
   test_closed_exit_picker_drops_saved_dialog_name

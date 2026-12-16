@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Behavior tests for bin/fm-git-push-guard.sh, the forge=external pre-push guard.
 # Every case pushes with real git through a hooks directory installed by
-# bin/fm-git-strip-ai-trailers.sh --push-guard, the way a fleet pane does, and
+# bin/fm-git-strip-ai-trailers.sh --push-guard, the way a tower pane does, and
 # asserts both the exit status and which ref the bare remote ended up holding.
 set -u
 
-# A fleet pane already carries GIT_CONFIG core.hooksPath. These cases set that
+# A tower pane already carries GIT_CONFIG core.hooksPath. These cases set that
 # override themselves, so drop the inherited one before any git command.
 unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GIT_CONFIG_PARAMETERS
 

@@ -19,18 +19,18 @@ The router owns Muse's task-kind boundary.
 | Trust | Dialog `Do you trust this workspace?`, choice `1 Trust and continue` preselected for Enter; `--yolo` suppresses it, which fresh task paths require. |
 | Marker | None; identity comes from anchored `muse-bin-*` ancestry, which `../../../bin/fm-harness.sh` keeps a retained foreign marker from overriding, while `MUSE_CURRENT_SESSION_LOG` is a path rather than identity and its export to tools is unverified. |
 | Composer | Bordered `⟩`, truecolor `38;2;90;160;255`, luminance about 149.9 and narrowly above ghost threshold 128; typed text is `38;2;204;211;219`, about 209.8, with no observed placeholder or ghost. |
-| Effort | `--reasoning-effort`, default `high`, accepts `none\|minimal\|low\|medium\|high\|xhigh\|ultra`; shared values expose low through xhigh, explicit captain `max` maps to `ultra`, and `none` or `minimal` remain unreachable. |
+| Effort | `--reasoning-effort`, default `high`, accepts `none\|minimal\|low\|medium\|high\|xhigh\|ultra`; shared values expose low through xhigh, explicit wizard `max` maps to `ultra`, and `none` or `minimal` remain unreachable. |
 
 ## Credential preflight
 
 Muse reads winning `META_API_KEY` or `${XDG_CONFIG_HOME:-$HOME/.config}/muse/auth.json` written by OIDC device-code `muse login` or `muse auth set --api-key-stdin`.
-The spawn accepts the environment key only if the backend worker already has it: caller-only variables do not cross a long-lived daemon, and secrets never enter argv.
-Stored credentials are the supported fleet path.
+The spawn accepts the environment key only if the backend homunculus already has it: caller-only variables do not cross a long-lived daemon, and secrets never enter argv.
+Stored credentials are the supported tower path.
 It resolves non-secret `XDG_CONFIG_HOME` and `XDG_DATA_HOME` absolutely before preflight and forwarding, keeping auth and logs aligned.
 
 With neither worker-reachable credential, spawn refuses.
 Unauthenticated Muse otherwise waits forever at `Sign in at this page: https://auth.meta.com/oauth/device/?code=XXXX-XXXX` and `Waiting for approval…`, which resembles a wedge.
-Before escalating the refusal as a needed credential, check the [worker launch environment contract](../../../../../docs/configuration.md#worker-launch-environment-configlaunch-env-allowlist) for a withheld environment grant.
+Before escalating the refusal as a needed credential, check the [homunculus launch environment contract](../../../../../docs/configuration.md#worker-launch-environment-configlaunch-env-allowlist) for a withheld environment grant.
 
 ## Foreign personal context
 
@@ -51,7 +51,7 @@ Interrupt therefore has a real terminal, unlike Claude Stop.
 Never use `--no-session-log`, which removes Muse's only busy source.
 
 The fold must reject nested `"record":{"kind":"terminal"}` cleanup effects and depth-bound away native sub-agent logs under `subagent/<child-session-id>/session.jsonl`.
-The recorded resolved `XDG_DATA_HOME` is also forwarded to the worker, preserving daemon alignment.
+The recorded resolved `XDG_DATA_HOME` is also forwarded to the homunculus, preserving daemon alignment.
 An open run is trusted busy and settled log trusted idle; missing binding or match, unreadable log, or run-free log is unknown.
 `../../../docs/verification/muse.md` owns credentialed idle evidence and refresh.
 
@@ -59,12 +59,12 @@ An open run is trusted busy and settled log trusted idle; missing binding or mat
 
 Native children use per-child worktrees only with opt-in `--subagent-worktree-isolation`; capability says default-on while omission stays shared, and verified labs produced no nested copy.
 `../../../bin/fm-teardown.sh` excludes no Muse path.
-It excludes `.claude/settings.local.json` because Firstmate writes it, but Muse scratch is worker output and must refuse cleanup when uncommitted.
+It excludes `.claude/settings.local.json` because Pondorb writes it, but Muse scratch is homunculus output and must refuse cleanup when uncommitted.
 Inspect, never force past, that refusal.
 
 ## Maturity and primary limit
 
 Muse 0.1.0 is day-zero beta; its hourly channel poll can replace the binary and process name.
-The captain accepted this, so Firstmate does not set `MUSE_NO_AUTO_UPDATE=1`; a fleet may set it without adapter change.
+The wizard accepted this, so Pondorb does not set `MUSE_NO_AUTO_UPDATE=1`; a tower may set it without adapter change.
 Plugins report unavailable unless `MUSE_EXPERIMENTAL_PLUGINS=on`, so busy state uses logs.
 The compatibility dialect explicitly lacks `asyncRewake` and model reawakening; the router owns the resulting primary boundary.

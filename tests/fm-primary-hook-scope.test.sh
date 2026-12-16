@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Behavior regression for the task-worker boundary shared by every tracked
-# primary hook family. A firstmate-repo task worktree inherits these tracked
+# primary hook family. A pondorb-repo task worktree inherits these tracked
 # registrations, so FM_TASK_ID must make each one inert while an unmarked
 # primary session keeps the same registration active.
 set -u
@@ -17,7 +17,7 @@ test_shared_primary_scope_excludes_task_workers() {
   state="$repo/state"
   fm_git_init_commit "$repo"
   mkdir -p "$repo/bin" "$state"
-  printf '# Firstmate scope fixture\n' > "$repo/AGENTS.md"
+  printf '# Pondorb scope fixture\n' > "$repo/AGENTS.md"
 
   FM_TASK_ID=task-probe bash -c '. "$1"; fm_primary_scope_matches "$2" "$3"' \
     _ "$ROOT/bin/fm-primary-scope-lib.sh" "$repo" "$state" >/dev/null 2>&1
@@ -35,12 +35,12 @@ test_shared_primary_scope_excludes_task_workers() {
 install_command_hook_fixture() { # <root> <registration>
   local root=$1 registration=$2 script
   mkdir -p "$root/bin" "$root/$(dirname "$registration")"
-  printf '# Firstmate hook fixture\n' > "$root/AGENTS.md"
+  printf '# Pondorb hook fixture\n' > "$root/AGENTS.md"
   cp "$ROOT/$registration" "$root/$registration"
   for script in fm-sessionstart-run.sh fm-arm-pretool-check.sh fm-cd-pretool-check.sh \
     fm-subagent-pretool-check.sh fm-turnend-guard.sh fm-claude-stop-autoarm.sh \
     fm-sessionstart-cursor.sh fm-turnend-guard-cursor.sh fm-sessionstart-nudge.sh \
-    fm-turnend-guard-grok.sh fm-host-mirror.sh fm-stow-guard.sh fm-codex-stop-park.sh; do
+    fm-turnend-guard-grok.sh fm-host-mirror.sh fm-inscribe-guard.sh fm-codex-stop-park.sh; do
     cat > "$root/bin/$script" <<'SH'
 #!/usr/bin/env bash
 printf '%s\n' "$(basename "$0")" >> "${FM_HOOK_CALLS:?}"

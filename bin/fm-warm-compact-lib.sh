@@ -34,7 +34,7 @@
 # /compact as a bounded headless turn (fm_supervision_engine_turn).
 #
 # A compaction is internal housekeeping: these functions print one verdict word
-# and write nothing the captain sees.
+# and write nothing the wizard sees.
 
 FM_WARM_COMPACT_IDLE_DEFAULT=2700
 FM_WARM_COMPACT_MIN_DEFAULT=80000

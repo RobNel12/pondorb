@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tests/fm-backend-herdr-respawn-idem-e2e.test.sh - isolated real-herdr
-# regression test for firstmate-restart idempotency against herdr's
+# regression test for pondorb-restart idempotency against herdr's
 # restored-layout husks (docs/herdr-backend.md "Known gaps" / "ID stability
 # across a server restart").
 #
@@ -9,7 +9,7 @@
 # restored fm-<id> task tab came back a husk - a dead pane, or a plain
 # agent-less shell in the saved cwd - and bin/backends/herdr.sh's
 # fm_backend_herdr_create_task refused to spawn into it unconditionally,
-# because a same-labeled tab already existed. Every fleet respawn after a
+# because a same-labeled tab already existed. Every tower respawn after a
 # real herdr server restart needed the operator to manually close each husk
 # pane first (this reproduced again on 2026-07-03).
 #
@@ -66,9 +66,9 @@ fm_backend_source herdr || fail "fm_backend_source herdr failed"
 
 fm_backend_herdr_version_check || fail "version_check failed against the real installed herdr"
 
-# --- 1. spawn two real task tabs (crewmate-shaped and secondmate-shaped) ----
+# --- 1. spawn two real task tabs (homunculus-shaped and apprentice-shaped) ----
 # fm_backend_herdr_create_task is the ONE function both bin/fm-spawn.sh's
-# ordinary crewmate/scout path and its --secondmate path call, so exercising
+# ordinary homunculus/scout path and its --apprentice path call, so exercising
 # it directly here covers both paths identically - already proven distinct
 # only in FM_HOME-shadowing (tests/fm-backend-herdr-workspace-per-home-e2e.test.sh),
 # never in this duplicate-guard logic, which has no home-specific branching.
@@ -81,27 +81,27 @@ CONTAINER=${RAW%%$'\t'*}
 SEEDED_TAB_ID=${RAW#*$'\t'}
 WSID=${CONTAINER#*:}
 
-CREW_LABEL="fm-respawn-crew1"
-CREW_IDS=$(fm_backend_herdr_create_task "$CONTAINER" "$CREW_LABEL" "$PROJ_CWD" "$SEEDED_TAB_ID") \
-  || fail "initial crewmate-shaped task creation failed"
-read -r CREW_TAB_ID CREW_PANE_ID <<EOF
-$CREW_IDS
+COVEN_LABEL="fm-respawn-coven1"
+COVEN_IDS=$(fm_backend_herdr_create_task "$CONTAINER" "$COVEN_LABEL" "$PROJ_CWD" "$SEEDED_TAB_ID") \
+  || fail "initial homunculus-shaped task creation failed"
+read -r COVEN_TAB_ID COVEN_PANE_ID <<EOF
+$COVEN_IDS
 EOF
-if [ -z "$CREW_TAB_ID" ] || [ -z "$CREW_PANE_ID" ]; then
-  fail "initial crewmate-shaped task did not return tab/pane ids"
+if [ -z "$COVEN_TAB_ID" ] || [ -z "$COVEN_PANE_ID" ]; then
+  fail "initial homunculus-shaped task did not return tab/pane ids"
 fi
 
 SM_LABEL="fm-respawn-sm1"
 SM_IDS=$(fm_backend_herdr_create_task "$CONTAINER" "$SM_LABEL" "$PROJ_CWD") \
-  || fail "initial secondmate-shaped task creation failed"
+  || fail "initial apprentice-shaped task creation failed"
 read -r SM_TAB_ID SM_PANE_ID <<EOF
 $SM_IDS
 EOF
 if [ -z "$SM_TAB_ID" ] || [ -z "$SM_PANE_ID" ]; then
-  fail "initial secondmate-shaped task did not return tab/pane ids"
+  fail "initial apprentice-shaped task did not return tab/pane ids"
 fi
 
-pass "repro setup: two real fm-<id> task tabs exist (crewmate-shaped and secondmate-shaped), neither with a registered agent"
+pass "repro setup: two real fm-<id> task tabs exist (homunculus-shaped and apprentice-shaped), neither with a registered agent"
 
 # --- 2. a REAL herdr session restart - the actual root cause -----------------
 # `session stop` + fresh `herdr server` for the SAME named session: verified
@@ -115,43 +115,43 @@ fm_herdr_lab_stop "$SESSION" >/dev/null 2>&1 \
 sleep 0.5
 fm_backend_herdr_server_ensure "$SESSION" || fail "the isolated session's server did not come back up after the restart"
 
-if ! herdr pane get "$CREW_PANE_ID" --session "$SESSION" >/dev/null 2>&1; then
-  fail "repro setup is wrong: the crewmate-shaped pane should survive a session restart alive (docs/herdr-backend.md 'ID stability'), but it is gone"
+if ! herdr pane get "$COVEN_PANE_ID" --session "$SESSION" >/dev/null 2>&1; then
+  fail "repro setup is wrong: the homunculus-shaped pane should survive a session restart alive (docs/herdr-backend.md 'ID stability'), but it is gone"
 fi
-if herdr agent get "$CREW_PANE_ID" --session "$SESSION" >/dev/null 2>&1; then
+if herdr agent get "$COVEN_PANE_ID" --session "$SESSION" >/dev/null 2>&1; then
   fail "repro setup is wrong: the restored pane should have NO registered agent (agent_not_found expected)"
 fi
 pass "repro confirmed: after a real session restart, both task panes survive alive but with no registered agent - the restored-layout husk"
 
 # --- 3. BEFORE the fix this would refuse; now it closes-and-replaces -------
 
-RESPAWN_CREW_IDS=$(fm_backend_herdr_create_task "$CONTAINER" "$CREW_LABEL" "$PROJ_CWD") \
-  || fail "REGRESSION: create_task refused to respawn into the crewmate-shaped husk instead of closing-and-replacing it - this is the exact 2026-07-03 incident (manual pane close required)"
-read -r NEW_CREW_TAB_ID NEW_CREW_PANE_ID <<EOF
-$RESPAWN_CREW_IDS
+RESPAWN_COVEN_IDS=$(fm_backend_herdr_create_task "$CONTAINER" "$COVEN_LABEL" "$PROJ_CWD") \
+  || fail "REGRESSION: create_task refused to respawn into the homunculus-shaped husk instead of closing-and-replacing it - this is the exact 2026-07-03 incident (manual pane close required)"
+read -r NEW_COVEN_TAB_ID NEW_COVEN_PANE_ID <<EOF
+$RESPAWN_COVEN_IDS
 EOF
-if [ -z "$NEW_CREW_TAB_ID" ] || [ -z "$NEW_CREW_PANE_ID" ]; then
-  fail "husk respawn (crewmate-shaped) did not return new tab/pane ids"
+if [ -z "$NEW_COVEN_TAB_ID" ] || [ -z "$NEW_COVEN_PANE_ID" ]; then
+  fail "husk respawn (homunculus-shaped) did not return new tab/pane ids"
 fi
-[ "$NEW_CREW_PANE_ID" != "$CREW_PANE_ID" ] || fail "husk respawn (crewmate-shaped) returned the SAME pane id - nothing was actually replaced"
-if herdr pane get "$CREW_PANE_ID" --session "$SESSION" >/dev/null 2>&1; then
-  fail "REGRESSION: the old crewmate-shaped husk pane should have been closed by close-and-replace, but it still exists"
+[ "$NEW_COVEN_PANE_ID" != "$COVEN_PANE_ID" ] || fail "husk respawn (homunculus-shaped) returned the SAME pane id - nothing was actually replaced"
+if herdr pane get "$COVEN_PANE_ID" --session "$SESSION" >/dev/null 2>&1; then
+  fail "REGRESSION: the old homunculus-shaped husk pane should have been closed by close-and-replace, but it still exists"
 fi
-pass "fixed: create_task closes and replaces the crewmate-shaped restored husk instead of refusing - no manual pane close needed"
+pass "fixed: create_task closes and replaces the homunculus-shaped restored husk instead of refusing - no manual pane close needed"
 
 RESPAWN_SM_IDS=$(fm_backend_herdr_create_task "$CONTAINER" "$SM_LABEL" "$PROJ_CWD") \
-  || fail "REGRESSION: create_task refused to respawn into the secondmate-shaped husk instead of closing-and-replacing it"
+  || fail "REGRESSION: create_task refused to respawn into the apprentice-shaped husk instead of closing-and-replacing it"
 read -r NEW_SM_TAB_ID NEW_SM_PANE_ID <<EOF
 $RESPAWN_SM_IDS
 EOF
 if [ -z "$NEW_SM_TAB_ID" ] || [ -z "$NEW_SM_PANE_ID" ]; then
-  fail "husk respawn (secondmate-shaped) did not return new tab/pane ids"
+  fail "husk respawn (apprentice-shaped) did not return new tab/pane ids"
 fi
-[ "$NEW_SM_PANE_ID" != "$SM_PANE_ID" ] || fail "husk respawn (secondmate-shaped) returned the SAME pane id - nothing was actually replaced"
+[ "$NEW_SM_PANE_ID" != "$SM_PANE_ID" ] || fail "husk respawn (apprentice-shaped) returned the SAME pane id - nothing was actually replaced"
 if herdr pane get "$SM_PANE_ID" --session "$SESSION" >/dev/null 2>&1; then
-  fail "REGRESSION: the old secondmate-shaped husk pane should have been closed by close-and-replace, but it still exists"
+  fail "REGRESSION: the old apprentice-shaped husk pane should have been closed by close-and-replace, but it still exists"
 fi
-pass "fixed: create_task closes and replaces the secondmate-shaped restored husk instead of refusing - same fix, same function, both spawn shapes"
+pass "fixed: create_task closes and replaces the apprentice-shaped restored husk instead of refusing - same fix, same function, both spawn shapes"
 
 WS_TABS=$(herdr tab list --workspace "$WSID" --session "$SESSION" 2>&1)
 WS_COUNT=$(printf '%s' "$WS_TABS" | jq -r '.result.tabs? // [] | length')
@@ -164,18 +164,18 @@ pass "fixed: the workspace holds exactly the 2 replacement tabs after both respa
 # attempt refuses exactly as before - the husk fix must never touch a pane
 # that actually has something registered in it.
 
-herdr pane report-agent "$NEW_CREW_PANE_ID" --source fm-respawn-e2e --agent fm-respawn-live-agent --state idle --session "$SESSION" >/dev/null 2>&1 \
-  || fail "could not register a live agent on the respawned crewmate-shaped pane"
+herdr pane report-agent "$NEW_COVEN_PANE_ID" --source fm-respawn-e2e --agent fm-respawn-live-agent --state idle --session "$SESSION" >/dev/null 2>&1 \
+  || fail "could not register a live agent on the respawned homunculus-shaped pane"
 
-if fm_backend_herdr_create_task "$CONTAINER" "$CREW_LABEL" "$PROJ_CWD" >/dev/null 2>&1; then
+if fm_backend_herdr_create_task "$CONTAINER" "$COVEN_LABEL" "$PROJ_CWD" >/dev/null 2>&1; then
   fail "REGRESSION: create_task should refuse a same-labeled tab whose pane hosts a genuinely live registered agent"
 fi
-if ! herdr pane get "$NEW_CREW_PANE_ID" --session "$SESSION" >/dev/null 2>&1; then
+if ! herdr pane get "$NEW_COVEN_PANE_ID" --session "$SESSION" >/dev/null 2>&1; then
   fail "REGRESSION: the live-agent pane should have survived the refused create_task call untouched"
 fi
 pass "fixed: a genuinely live duplicate (a real registered agent) still refuses exactly as before - the husk fix never closes a live pane"
 
-fm_backend_herdr_kill "$SESSION:$NEW_CREW_PANE_ID"
+fm_backend_herdr_kill "$SESSION:$NEW_COVEN_PANE_ID"
 fm_backend_herdr_kill "$SESSION:$NEW_SM_PANE_ID"
 
 cleanup_all

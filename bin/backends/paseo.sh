@@ -3,16 +3,16 @@
 #
 # Design: modeled on bin/backends/cmux.sh (the closest shared-namespace,
 # session-provider-only GUI adapter) for CLI mechanics, with Herdr's
-# container UX (one tab per task in a shared firstmate workspace, plain
+# container UX (one tab per task in a shared pondorb workspace, plain
 # send-keys literal-then-Enter delivery, JSON capture). Paseo is
 # a session provider ONLY: the worktree provider stays treehouse. Sourced
 # only through bin/fm-backend.sh's fm_backend_source in normal operation;
 # the unit tests source it directly.
 #
 # Container shape (Paseo's hierarchy is project > workspace > terminal tab):
-# ONE terminal tab PER TASK. When Firstmate itself runs inside Paseo and its
+# ONE terminal tab PER TASK. When Pondorb itself runs inside Paseo and its
 # own workspace is known, every task tab goes there whatever the project.
-# Otherwise each project gets ONE shared workspace labeled `firstmate` (or
+# Otherwise each project gets ONE shared workspace labeled `pondorb` (or
 # `2ndmate-<id>`), adopted (fm_backend_paseo_workspace_ensure owns the order)
 # or created once; Paseo registers or reuses the project by path. When the
 # folder is one of this home's own clones, cleanup archives that workspace
@@ -28,7 +28,7 @@
 #
 # ROUTING AUTHORITY (the load-bearing rule from the live verification pass,
 # docs/paseo-backend.md): the terminal's NAME (`terminal create --name`) is
-# the firstmate-facing authority. The workspace TITLE is only used to adopt
+# the pondorb-facing authority. The workspace TITLE is only used to adopt
 # the shared per-project workspace (herdr's label lookup); it is never used
 # to route a task. Recovery and list_live match the recorded home-scoped
 # terminal NAME, and the recorded terminal id is validated against the live
@@ -72,7 +72,7 @@
 #      tab and leaves its siblings and the workspace alive (verified live).
 #      Archiving a workspace leaves its project in the sidebar; only
 #      `project delete` removes it (verified live on 0.9.2). Task tabs go into
-#      the workspace Firstmate itself runs in when it can be identified, so
+#      the workspace Pondorb itself runs in when it can be identified, so
 #      nothing new appears; otherwise the per-project shared workspace is
 #      retired once its last task tab closes (fm_backend_paseo_retire_workspace).
 #
@@ -92,7 +92,7 @@ FM_HOME="${FM_HOME:-${FM_ROOT_OVERRIDE:-$FM_ROOT}}"
 # shellcheck source=bin/fm-backend-hometag-lib.sh
 . "$FM_BACKEND_PASEO_ROOT/bin/fm-backend-hometag-lib.sh"
 
-# Shared composer-content classifier (empty|pending|unknown, and the fleet-wide
+# Shared composer-content classifier (empty|pending|unknown, and the tower-wide
 # dead-shell-vs-agent-composer rule). Owned by bin/fm-composer-lib.sh, reused by
 # every backend so the decision cannot drift.
 # shellcheck source=bin/fm-composer-lib.sh
@@ -142,7 +142,7 @@ fm_backend_paseo_cli() { # <paseo-subcommand-and-args...>
 }
 
 # fm_backend_paseo_cli_json: a mutating `--json` call whose stdout must stay
-# parseable. Verified live: when firstmate itself runs inside a Paseo agent
+# parseable. Verified live: when pondorb itself runs inside a Paseo agent
 # the CLI prints an Electron warning on STDERR before its JSON, so stderr is
 # never merged into the parsed output; it is relayed to our stderr only when
 # the call fails, so the failure reason still reaches the spawn log.
@@ -236,7 +236,7 @@ fm_backend_paseo_container_ensure() {
 
 # fm_backend_paseo_home_label: readable home prefix plus a short hash of the
 # resolved FM_ROOT path (bin/fm-backend-hometag-lib.sh). The paseo daemon is
-# one app-global terminal namespace shared by every firstmate home, so the
+# one app-global terminal namespace shared by every pondorb home, so the
 # path hash distinguishes every installation, exactly like cmux's shared
 # workspace namespace.
 fm_backend_paseo_home_label() {
@@ -244,7 +244,7 @@ fm_backend_paseo_home_label() {
 }
 
 # fm_backend_paseo_scoped_name: the ROUTING-AUTHORITY terminal name for an
-# fm-<id> task label, home-scoped so two firstmate homes sharing one daemon
+# fm-<id> task label, home-scoped so two pondorb homes sharing one daemon
 # can never cross-match each other's terminals.
 fm_backend_paseo_scoped_name() { # <fm-task-label>
   local label=$1 rest home
@@ -270,16 +270,16 @@ fm_backend_paseo_terminal_id_for_name() { # <name>
 }
 
 # fm_backend_paseo_workspace_label: the shared per-project workspace's title,
-# `firstmate` or `2ndmate-<id>` (the hometag's readable prefix, without the
+# `pondorb` or `2ndmate-<id>` (the hometag's readable prefix, without the
 # path hash: the project path already scopes the workspace, and the title is
-# what the captain reads in the sidebar).
+# what the wizard reads in the sidebar).
 fm_backend_paseo_workspace_label() {
   local tag
   tag=$(fm_backend_paseo_home_label)
   printf '%s' "${tag%-*}"
 }
 
-# fm_backend_paseo_own_workspace: the live workspace Firstmate itself runs
+# fm_backend_paseo_own_workspace: the live workspace Pondorb itself runs
 # in, from a `workspace ls --json` list, or empty. A Paseo terminal tab
 # exports PASEO_WORKSPACE_ID. A Paseo agent exports only PASEO_AGENT_ID, so
 # its workspace is the one live workspace whose cwd is this home; two or
@@ -298,8 +298,8 @@ fm_backend_paseo_own_workspace() { # <workspace-ls-json>
 }
 
 # fm_backend_paseo_workspace_ensure: the workspace a task tab for <cwd> goes
-# into. Firstmate's own workspace comes first, whatever the project, so
-# tasks appear as tabs beside the captain's session and nothing new is added
+# into. Pondorb's own workspace comes first, whatever the project, so
+# tasks appear as tabs beside the wizard's session and nothing new is added
 # to the sidebar. Otherwise the ONE shared workspace for <cwd>: a live
 # workspace with this cwd and label (first match wins; Paseo allows
 # duplicates), else created once. `workspace create --path` reuses the
@@ -591,7 +591,7 @@ fm_backend_paseo_send_text_submit() { # <target> <text> <retries> <enter-sleep> 
 # every other backend's `kill` `|| true` contract), then retire the shared
 # per-project workspace if that was its last tab. An already-gone tab stays
 # quiet but still retires its recorded workspace; retire holds back while
-# any tab, agent, other title, or Firstmate itself uses it.
+# any tab, agent, other title, or Pondorb itself uses it.
 fm_backend_paseo_kill() { # <target> [unused] [expected-label]
   local expected_label=${3:-}
   if [ -n "$expected_label" ]; then
@@ -607,11 +607,11 @@ fm_backend_paseo_kill() { # <target> [unused] [expected-label]
 }
 
 # fm_backend_paseo_retire_workspace: after a task tab closes, archive the
-# per-project shared workspace Firstmate created once it holds no tab and no
+# per-project shared workspace Pondorb created once it holds no tab and no
 # Paseo agent works in its folder, then delete its project when that folder
 # is one of this home's own clones and no other workspace uses it, so
 # finished work leaves nothing in the sidebar. Only a workspace for one of
-# this home's own clones is archived; Firstmate's own workspace and any
+# this home's own clones is archived; Pondorb's own workspace and any
 # workspace titled by someone else are never touched, and an unreadable
 # inventory skips the cleanup. Runs under the workspace lock so a concurrent
 # spawn cannot open a tab between the empty check and the archive.
@@ -651,7 +651,7 @@ fm_backend_paseo_retire_workspace_locked() { # <workspace_id>
 }
 
 # fm_backend_paseo_list_live: recovery/orphan discovery. Lists every terminal
-# whose NAME is scoped to this firstmate home, by NAME from the live
+# whose NAME is scoped to this pondorb home, by NAME from the live
 # inventory - never by trusting a stored id alone and never by parsing the
 # workspace TITLE (the header's routing rule). One
 # "<terminal_id>:<workspace_id>\t<fm-id>" line per live task terminal.

@@ -46,18 +46,18 @@ mkrec() {  # <pane_id> <status>
   fm_transition_record "$1" "wG" "" "$2" claude
 }
 
-# --- handle_push_transition: enqueue + wake for a non-paused blocked crew -----
+# --- handle_push_transition: enqueue + wake for a non-paused blocked coven -----
 
 reset_state
 fm_write_meta "$STATE_DIR/tk1.meta" "window=default:wG:pQ" "backend=herdr" "kind=ship"
 handle_push_transition herdr default "$(mkrec wG:pQ blocked)"
-[ -e "$STATE_DIR/.wake-queue" ] || fail "handle_push_transition should enqueue a wake for a blocked crew"
+[ -e "$STATE_DIR/.wake-queue" ] || fail "handle_push_transition should enqueue a wake for a blocked coven"
 grep -q 'stale' "$STATE_DIR/.wake-queue" || fail "the enqueued wake must be a stale record: $(cat "$STATE_DIR/.wake-queue")"
-grep -q 'default:wG:pQ' "$STATE_DIR/.wake-queue" || fail "the stale record must name the crew's window"
+grep -q 'default:wG:pQ' "$STATE_DIR/.wake-queue" || fail "the stale record must name the coven's window"
 grep -q 'herdr: agent blocked' "$STATE_DIR/.wake-queue" || fail "the stale payload must name the herdr-blocked cause"
-[ -s "$WAKE_LOG" ] || fail "handle_push_transition must wake the supervisor for a blocked crew"
+[ -s "$WAKE_LOG" ] || fail "handle_push_transition must wake the supervisor for a blocked coven"
 [ -e "$STATE_DIR/.herdr-escalated-default_wG_pQ" ] || fail "handle_push_transition must commit dedupe only after enqueue"
-pass "handle_push_transition: a blocked crew enqueues a stale wake naming its window and wakes the supervisor"
+pass "handle_push_transition: a blocked coven enqueues a stale wake naming its window and wakes the supervisor"
 
 reset_state
 rm -f "$STATE_DIR"/.rex-escalated-* 2>/dev/null || true
@@ -146,30 +146,30 @@ fm_write_meta "$STATE_DIR/tk2.meta" "window=default:wG:pQ" "backend=herdr" "kind
 printf 'paused: waiting on the upstream release\n' > "$STATE_DIR/tk2.status"
 handle_push_transition herdr default "$(mkrec wG:pQ blocked)"
 if [ -e "$STATE_DIR/.wake-queue" ] && grep -q 'stale' "$STATE_DIR/.wake-queue"; then
-  fail "a declared-pause crew must NOT be fast-escalated: $(cat "$STATE_DIR/.wake-queue")"
+  fail "a declared-pause coven must NOT be fast-escalated: $(cat "$STATE_DIR/.wake-queue")"
 fi
-[ ! -s "$WAKE_LOG" ] || fail "a declared-pause crew must not wake the supervisor from the event fast-path"
+[ ! -s "$WAKE_LOG" ] || fail "a declared-pause coven must not wake the supervisor from the event fast-path"
 grep -q 'absorbed push' "$STATE_DIR/.watch-triage.log" 2>/dev/null || fail "the paused absorb should be logged to the triage log"
-pass "handle_push_transition: a declared-pause crew is absorbed (no fast wake), left to the poll loop's long cadence"
+pass "handle_push_transition: a declared-pause coven is absorbed (no fast wake), left to the poll loop's long cadence"
 
-# --- handle_push_transition: absorb for a verified captain-held transfer -------
+# --- handle_push_transition: absorb for a verified wizard-held transfer -------
 
 reset_state
 fm_write_meta "$STATE_DIR/tk2h.meta" "window=default:wG:pQ" "backend=herdr" "kind=ship"
-printf 'captain-held [key=route]: tracked by task-decision-route\n' > "$STATE_DIR/tk2h.status"
+printf 'wizard-held [key=route]: tracked by task-decision-route\n' > "$STATE_DIR/tk2h.status"
 handle_push_transition herdr default "$(mkrec wG:pQ blocked)"
 if [ -e "$STATE_DIR/.wake-queue" ] && grep -q 'stale' "$STATE_DIR/.wake-queue"; then
-  fail "a captain-held crew must NOT be fast-escalated: $(cat "$STATE_DIR/.wake-queue")"
+  fail "a wizard-held coven must NOT be fast-escalated: $(cat "$STATE_DIR/.wake-queue")"
 fi
-[ ! -s "$WAKE_LOG" ] || fail "a captain-held crew must not wake the supervisor from the event fast-path"
-grep -q 'absorbed push' "$STATE_DIR/.watch-triage.log" 2>/dev/null || fail "the captain-held absorb should be logged to the triage log"
-pass "handle_push_transition: a captain-held crew is absorbed (no fast wake), left to the poll loop's long cadence"
+[ ! -s "$WAKE_LOG" ] || fail "a wizard-held coven must not wake the supervisor from the event fast-path"
+grep -q 'absorbed push' "$STATE_DIR/.watch-triage.log" 2>/dev/null || fail "the wizard-held absorb should be logged to the triage log"
+pass "handle_push_transition: a wizard-held coven is absorbed (no fast wake), left to the poll loop's long cadence"
 
-# --- event_wait_or_sleep: secondmate windows are excluded from the pane list --
+# --- event_wait_or_sleep: apprentice windows are excluded from the pane list --
 
 reset_state
 fm_write_meta "$STATE_DIR/tk3.meta" "window=default:wG:pQ" "backend=herdr" "kind=ship"
-fm_write_meta "$STATE_DIR/sm1.meta" "window=default:wA:pS" "backend=herdr" "kind=secondmate"
+fm_write_meta "$STATE_DIR/sm1.meta" "window=default:wA:pS" "backend=herdr" "kind=apprentice"
 # shellcheck disable=SC2329 # Runtime overrides called by the isolated watcher.
 fm_backend_events_capable() { return 0; }
 # shellcheck disable=SC2329 # Runtime overrides called by the isolated watcher.
@@ -177,8 +177,8 @@ fm_backend_wait_transition() { shift 4; printf '%s\n' "$*" > "$TMP/panes"; retur
 event_wait_or_sleep
 PANES=$(cat "$TMP/panes" 2>/dev/null || true)
 case "$PANES" in *"default:wG:pQ"*) : ;; *) fail "the ship window must be in the event pane list, got '$PANES'" ;; esac
-case "$PANES" in *"default:wA:pS"*) fail "a kind=secondmate window must be EXCLUDED from the event pane list, got '$PANES'" ;; *) : ;; esac
-pass "event_wait_or_sleep: herdr windows go on the event pane list, but kind=secondmate endpoints are excluded"
+case "$PANES" in *"default:wA:pS"*) fail "a kind=apprentice window must be EXCLUDED from the event pane list, got '$PANES'" ;; *) : ;; esac
+pass "event_wait_or_sleep: herdr windows go on the event pane list, but kind=apprentice endpoints are excluded"
 
 # --- event_wait_or_sleep: a T3 task never takes herdr's fast path away -------
 

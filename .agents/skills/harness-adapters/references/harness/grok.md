@@ -30,7 +30,7 @@ A pane delta alone does not prove submission, because popup closure and placehol
 Tmux and Herdr route captures through `../../../bin/fm-composer-lib.sh`, which classifies real text on every proven content row.
 `../../../docs/herdr-backend.md` owns the boundary and `../../../tests/fm-backend-herdr.test.sh` covers it.
 
-On 2026-09-24, on the first dispatches after Grok was added to this fleet, a steer landed in the Grok 1.0.41 composer unsent.
+On 2026-09-24, on the first dispatches after Grok was added to this tower, a steer landed in the Grok 1.0.41 composer unsent.
 The pane showed `Enter:send now` and the text stayed pending.
 Verify delivery by peeking at the pane rather than trusting the send result, on anything time-critical to this harness.
 A hold that silently does not arrive is the worst message to lose.
@@ -41,7 +41,7 @@ For unavoidable non-project launch, `[hints] project_picker_disabled = true` in 
 The project picker and the folder-trust gate are separate dialogs.
 On 2026-09-24, on those same first dispatches, Grok 1.0.41 rendered a folder-trust gate in a linked git worktree.
 The dialog printed the primary checkout path, because a linked worktree's git root resolves to the main one, so the text reads exactly like a worktree-isolation violation when isolation is intact.
-Check the worker's real location with `/proc/<pid>/cwd`, never the path the dialog prints.
+Check the homunculus's real location with `/proc/<pid>/cwd`, never the path the dialog prints.
 Answer the gate with the key path's Enter (`../../../bin/fm-send.sh <target> --key Enter`).
 `../../../bin/fm-send.sh` carries only Escape, Enter, and C-c, and a literal `y` has no sanctioned route.
 On 2026-09-24 Grok 1.0.41 persisted that answer to `~/.grok/trusted_folders.toml`, keyed by the path the dialog prints.
@@ -53,31 +53,31 @@ It is a knowing exception to the store-avoidance stance, not an oversight, so ex
 
 ## Training opt-in
 
-On 2026-09-24, on the first dispatches after Grok was added to this fleet, Grok 1.0.41 offered "Help improve Grok".
+On 2026-09-24, on the first dispatches after Grok was added to this tower, Grok 1.0.41 offered "Help improve Grok".
 That opt-in retains prompts, traces, and metrics for training.
 It is off by default and must be left off.
-This fleet writes customer-facing privacy statements saying customer data and audio are not used for training, and sending our own prompts and traces to a provider for training while publishing that is not a trade to make silently.
+This tower writes customer-facing privacy statements saying customer data and audio are not used for training, and sending our own prompts and traces to a provider for training while publishing that is not a trade to make silently.
 
 ## Composer
 
 Fresh placeholder `Type a message...` uses dark 24-bit TRUECOLOR, not SGR-2.
 `fm_composer_strip_ghost` in `../../../bin/fm-composer-lib.sh` drops dim or faint and truecolor below `FM_COMPOSER_GHOST_LUMA_MAX`, default 128.
 On Grok 0.2.93, real input `38;2;224;222;244` measured about 225 luminance, while borders and placeholder ranged from `38;2;50;47;70` through `38;2;110;106;134`, about 51-110, and were dropped.
-The truecolor rule assumes the fleet's dark theme; SGR-2 is theme-independent.
+The truecolor rule assumes the tower's dark theme; SGR-2 is theme-independent.
 Coverage is `../../../tests/fm-composer-ghost.test.sh` and `../../../tests/fm-backend-herdr.test.sh`.
 
 Tmux `#{cursor_y}` may point at the pristine composer's bottom border.
 The shared classifier locates the full box and all content rows, so border cursor and multi-row composers require no adapter offsets.
 
-## Worker turn-end hook
+## Homunculus turn-end hook
 
 Grok fires `Stop` each turn.
 Project hooks require folder trust in `~/.grok/trusted_folders.toml`, which the spawn does not edit, though answering the folder-trust gate above writes it; global `~/.grok/hooks/` is always trusted.
 The spawn installs guarded global `fm-turn-end.json` and `fm-turn-end.sh`.
 They act only when workspace `.fm-grok-turnend` matches the registry under `~/.grok/hooks/fm-turn-end.d/`, then touch the task's `state/<id>.turn-ended` through always-set `GROK_WORKSPACE_ROOT`, which equals the worktree.
-This stays outside the worktree, needs no trust grant, and writes only Firstmate files.
+This stays outside the worktree, needs no trust grant, and writes only Pondorb files.
 `../../../bin/fm-teardown.sh` removes the gitignored pointer before pooling.
-Secondmates skip it because idle is healthy and ordinary stale-pane detection does not apply.
+Apprentices skip it because idle is healthy and ordinary stale-pane detection does not apply.
 
 ## Primary integration
 

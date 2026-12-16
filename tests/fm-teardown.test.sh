@@ -15,7 +15,7 @@
 #     main. Reachability alone false-refused this common GitHub flow; the check now
 #     recognizes a merged PR head containing the local work (or the content already
 #     in main) as landed.
-#   - teardown-lock-race: a killed crew process can leave a transient worktree
+#   - teardown-lock-race: a killed coven process can leave a transient worktree
 #     git index.lock that blocks teardown. The return path retries on the lock
 #     error signature (even if the lock self-clears mid-check), then only removes a
 #     provably stale lock before re-running safety checks.
@@ -47,7 +47,7 @@
 #        neither flag -> REFUSE without a glab read, as before the opt-in
 #
 # Also covers backlog teardown-lock-race: a git index.lock left in the worktree by a
-# killed crew process (bin/fm-teardown.sh's teardown_treehouse_return).
+# killed coven process (bin/fm-teardown.sh's teardown_treehouse_return).
 #   (r) provably-stale index.lock (old mtime, no live holder) -> lock removed, ALLOW
 #   (s) index.lock with a live holder, any age                -> lock kept, REFUSE
 #   (t) lsof error while checking index.lock                  -> lock kept, REFUSE
@@ -62,8 +62,8 @@
 #   (z2) ship + nested clone, no --force                     -> REFUSE, bytes unchanged
 #   (z3) return leaves residue                               -> lost-slot warning, cleanup, exit 4
 #   (z3b) residue, then a later step refuses                 -> lost-slot warning still printed
-#   (z3c) forced secondmate + child scout nested clone       -> child copy returns clean
-#   (z3d) forced secondmate + child return leaves residue    -> warning, retirement completes, exit 4
+#   (z3c) forced apprentice + child scout nested clone       -> child copy returns clean
+#   (z3d) forced apprentice + child return leaves residue    -> warning, retirement completes, exit 4
 #   (z3e) return removes the copy                            -> cannot-verify warning, exit 4
 #   (z4) scout + ignored file                                -> ignored file survives
 #
@@ -95,10 +95,10 @@ REAL_LSOF_FOR_TEST=$(command -v lsof)
 export REAL_LSOF_FOR_TEST
 
 # Build a fresh sandbox for one test case. Sets up:
-#   $CASE/state/        - firstmate state dir (with a fresh watcher beacon)
+#   $CASE/state/        - pondorb state dir (with a fresh watcher beacon)
 #   $CASE/fakebin/      - mocks for treehouse, tmux (PATH-prepended by caller)
 #   $CASE/origin.git/   - bare upstream repo (so the project clone has origin)
-#   $CASE/project/      - clone of origin; acts as the firstmate project dir
+#   $CASE/project/      - clone of origin; acts as the pondorb project dir
 #   $CASE/wt/           - a worktree of the project (the task worktree)
 # Echoes the case dir.
 make_case() {
@@ -215,7 +215,7 @@ SH
   # Clone as the project; give it a `main` branch and an origin/HEAD.
   git clone -q "$case_dir/origin.git" "$case_dir/project"
   git -C "$case_dir/project" remote set-head origin main 2>/dev/null || true
-  # Add a worktree on a fresh task branch; that branch is where the crewmate commits.
+  # Add a worktree on a fresh task branch; that branch is where the homunculus commits.
   git -C "$case_dir/project" worktree add -q -b fm/task-x1 "$case_dir/wt" main
 
   # Fresh watcher beacon so fm-guard stays quiet.
@@ -229,7 +229,7 @@ write_meta() {
   local case_dir=$1 mode=$2 kind=$3
   local wt=${4:-$case_dir/wt}
   fm_write_meta "$case_dir/state/task-x1.meta" \
-    "window=firstmate:fm-task-x1" \
+    "window=pondorb:fm-task-x1" \
     "endpoint_task_id=task-x1" \
     "worktree=$wt" \
     "project=$case_dir/project" \
@@ -483,7 +483,7 @@ SH
 }
 
 # treehouse return fails once with the index.lock signature, then clears the lock
-# (simulating a dying crew git process finishing) so the next retry succeeds.
+# (simulating a dying coven git process finishing) so the next retry succeeds.
 # The first failure always reports the lock path even if the file is removed in
 # the same attempt - matching the production race where the lock self-clears
 # between the failed return and the supervisor's existence check.
@@ -724,7 +724,7 @@ test_local_only_fork_remote_allows() {
   # task's records are gone (bin/fm-branch-prompt.sh); that report must be
   # stored, must publish its ready sequence, and must not recreate the index.
   post_seq=$(FM_STATE_OVERRIDE="$case_dir/state" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-x1 --verdict captain --summary 'PR merged and cleaned up') \
+    --task task-x1 --verdict wizard --summary 'PR merged and cleaned up') \
     || fail "fork-allow: post-teardown branch report was refused"
   [ "$post_seq" = 1 ] || fail "fork-allow: post-teardown branch report got seq $post_seq, expected 1"
   grep -q '"task":"task-x1"' "$case_dir/state/branch-outcomes.jsonl" \
@@ -734,7 +734,7 @@ test_local_only_fork_remote_allows() {
   [ "$(cat "$case_dir/state/.branch-outcome-index-ready")" = 1 ] \
     || fail "fork-allow: post-teardown branch report did not publish its ready sequence"
   jq -e --arg id task-x1 '
-    .schema == "fm-secondmate-home-summary.v1"
+    .schema == "fm-apprentice-home-summary.v1"
     and all(.endpoints[]; .id != $id)
   ' "$case_dir/state/home-summary.json" >/dev/null \
     || fail "successful task teardown did not publish the task's removal from the home summary ledger"
@@ -2260,18 +2260,18 @@ SH
   pass "a dirty return is reported even when a later teardown step refuses"
 }
 
-test_forced_secondmate_child_scout_nested_clone_returns_clean() {
+test_forced_apprentice_child_scout_nested_clone_returns_clean() {
   local case_dir home child_wt rc
-  case_dir=$(make_case secondmate-child-nested-clean)
-  write_meta "$case_dir" local-only secondmate
-  home="$case_dir/secondmate-home"
+  case_dir=$(make_case apprentice-child-nested-clean)
+  write_meta "$case_dir" local-only apprentice
+  home="$case_dir/apprentice-home"
   mkdir -p "$home/state" "$home/data" "$home/config" "$home/projects"
-  printf '%s\n' task-x1 > "$home/.fm-secondmate-home"
+  printf '%s\n' task-x1 > "$home/.fm-apprentice-home"
   printf '%s\n' "home=$home" >> "$case_dir/state/task-x1.meta"
   child_wt="$case_dir/child-scout-wt"
   git -C "$case_dir/project" worktree add -q -b fm/child-scout "$child_wt" main
   fm_write_meta "$home/state/child-scout.meta" \
-    "window=firstmate:fm-child-scout" \
+    "window=pondorb:fm-child-scout" \
     "endpoint_task_id=child-scout" \
     "worktree=$child_wt" \
     "project=$case_dir/project" \
@@ -2283,14 +2283,14 @@ test_forced_secondmate_child_scout_nested_clone_returns_clean() {
   rc=0
   run_teardown "$case_dir" --force > "$case_dir/stdout" 2> "$case_dir/stderr" || rc=$?
 
-  expect_code 0 "$rc" "secondmate-child-nested-clean: forced secondmate teardown should succeed"
+  expect_code 0 "$rc" "apprentice-child-nested-clean: forced apprentice teardown should succeed"
   [ -z "$(git -C "$child_wt" status --porcelain --untracked-files=all)" ] \
-    || fail "secondmate-child-nested-clean: untracked entries remain: $(git -C "$child_wt" status --porcelain --untracked-files=all)"
-  assert_absent "$child_wt/scratch-clone" "secondmate-child-nested-clean: nested clone survived return"
-  assert_absent "$child_wt/scratch.txt" "secondmate-child-nested-clean: scratch file survived return"
+    || fail "apprentice-child-nested-clean: untracked entries remain: $(git -C "$child_wt" status --porcelain --untracked-files=all)"
+  assert_absent "$child_wt/scratch-clone" "apprentice-child-nested-clean: nested clone survived return"
+  assert_absent "$child_wt/scratch.txt" "apprentice-child-nested-clean: scratch file survived return"
   assert_no_grep "lost this slot" "$case_dir/stderr" \
-    "secondmate-child-nested-clean: a clean child return was reported as a lost slot"
-  pass "a forced secondmate teardown returns a child scout copy with a nested clone clean"
+    "apprentice-child-nested-clean: a clean child return was reported as a lost slot"
+  pass "a forced apprentice teardown returns a child scout copy with a nested clone clean"
 }
 
 # Return succeeds (via the clean-fd behavior); `destroy <slot> --yes` calls are
@@ -2403,16 +2403,16 @@ SH
   chmod +x "$case_dir/fakebin/treehouse"
 }
 
-# The remote host runs exactly this forced secondmate teardown for
-# `fm-remote-secondmate-control.sh retire --force`; the local side finishes the
+# The remote host runs exactly this forced apprentice teardown for
+# `fm-remote-apprentice-control.sh retire --force`; the local side finishes the
 # route, record, and reply-source cleanup when it exits 0 or 4 (lost slot).
-test_forced_secondmate_dirty_child_return_warns_and_completes() {
+test_forced_apprentice_dirty_child_return_warns_and_completes() {
   local case_dir home child_wt rc
-  case_dir=$(make_case secondmate-child-dirty-return)
-  write_meta "$case_dir" local-only secondmate
-  home="$case_dir/secondmate-home"
+  case_dir=$(make_case apprentice-child-dirty-return)
+  write_meta "$case_dir" local-only apprentice
+  home="$case_dir/apprentice-home"
   mkdir -p "$home/state" "$home/data" "$home/config" "$home/projects"
-  printf '%s\n' task-x1 > "$home/.fm-secondmate-home"
+  printf '%s\n' task-x1 > "$home/.fm-apprentice-home"
   printf '%s\n' "home=$home" >> "$case_dir/state/task-x1.meta"
   child_wt="$case_dir/pool/6/repo"
   mkdir -p "$case_dir/pool/6"
@@ -2420,7 +2420,7 @@ test_forced_secondmate_dirty_child_return_warns_and_completes() {
   printf '{"worktrees":[{"name":"6","path":"%s"}]}\n' "$child_wt" \
     > "$case_dir/pool/treehouse-state.json"
   fm_write_meta "$home/state/child-scout.meta" \
-    "window=firstmate:fm-child-scout" \
+    "window=pondorb:fm-child-scout" \
     "endpoint_task_id=child-scout" \
     "worktree=$child_wt" \
     "project=$case_dir/project" \
@@ -2431,38 +2431,38 @@ test_forced_secondmate_dirty_child_return_warns_and_completes() {
   rc=0
   run_teardown "$case_dir" --force > "$case_dir/stdout" 2> "$case_dir/stderr" || rc=$?
 
-  expect_code 4 "$rc" "secondmate-child-dirty-return: a lost child slot should exit 4 after retirement"
+  expect_code 4 "$rc" "apprentice-child-dirty-return: a lost child slot should exit 4 after retirement"
   assert_grep "lost this slot" "$case_dir/stderr" \
-    "secondmate-child-dirty-return: no lost-slot warning for the dirty child return"
+    "apprentice-child-dirty-return: no lost-slot warning for the dirty child return"
   assert_grep "left-behind-clone" "$case_dir/stderr" \
-    "secondmate-child-dirty-return: warning did not name the remaining path"
-  assert_absent "$case_dir/state/task-x1.meta" "secondmate-child-dirty-return: task record was not removed"
-  assert_absent "$home" "secondmate-child-dirty-return: secondmate home was not removed"
-  pass "a forced secondmate teardown warns about a dirty child return and still completes"
+    "apprentice-child-dirty-return: warning did not name the remaining path"
+  assert_absent "$case_dir/state/task-x1.meta" "apprentice-child-dirty-return: task record was not removed"
+  assert_absent "$home" "apprentice-child-dirty-return: apprentice home was not removed"
+  pass "a forced apprentice teardown warns about a dirty child return and still completes"
 }
 
-test_secondmate_teardown_removes_its_pool_root_and_leaves_a_sibling() {
+test_apprentice_teardown_removes_its_pool_root_and_leaves_a_sibling() {
   local case_dir home sibling pool_root sibling_root rc
-  case_dir=$(make_case secondmate-pool-root)
-  write_meta "$case_dir" local-only secondmate
-  home="$case_dir/secondmate-home"
+  case_dir=$(make_case apprentice-pool-root)
+  write_meta "$case_dir" local-only apprentice
+  home="$case_dir/apprentice-home"
   sibling="$case_dir/sibling-home"
   mkdir -p "$home/state" "$home/data" "$home/config" "$home/projects" \
     "$sibling/state" "$sibling/data" "$sibling/config" "$sibling/projects"
-  printf '%s\n' task-x1 > "$home/.fm-secondmate-home"
-  printf '%s\n' sibling-x > "$sibling/.fm-secondmate-home"
-  printf 'schema=fm-secondmate-parent.v1\nroute=local\nparent_home=%s\n' \
-    "$case_dir" > "$home/.fm-secondmate-parent"
-  printf 'schema=fm-secondmate-parent.v1\nroute=local\nparent_home=%s\n' \
-    "$case_dir" > "$sibling/.fm-secondmate-parent"
+  printf '%s\n' task-x1 > "$home/.fm-apprentice-home"
+  printf '%s\n' sibling-x > "$sibling/.fm-apprentice-home"
+  printf 'schema=fm-apprentice-parent.v1\nroute=local\nparent_home=%s\n' \
+    "$case_dir" > "$home/.fm-apprentice-parent"
+  printf 'schema=fm-apprentice-parent.v1\nroute=local\nparent_home=%s\n' \
+    "$case_dir" > "$sibling/.fm-apprentice-parent"
   printf '%s\n' "home=$home" >> "$case_dir/state/task-x1.meta"
   pool_root=$(FM_HOME="$home" /bin/bash -c '. "$1" && fm_treehouse_spawn_root "$2"' \
     _ "$ROOT/bin/fm-wake-lib.sh" "$home")
   sibling_root=$(FM_HOME="$sibling" /bin/bash -c '. "$1" && fm_treehouse_spawn_root "$2"' \
     _ "$ROOT/bin/fm-wake-lib.sh" "$sibling")
-  [ -n "$pool_root" ] || fail "secondmate-pool-root: spawn root for the home under teardown was empty"
-  [ -n "$sibling_root" ] || fail "secondmate-pool-root: spawn root for the sibling home was empty"
-  [ "$pool_root" != "$sibling_root" ] || fail "secondmate-pool-root: sibling home shared the teardown home's pool root"
+  [ -n "$pool_root" ] || fail "apprentice-pool-root: spawn root for the home under teardown was empty"
+  [ -n "$sibling_root" ] || fail "apprentice-pool-root: spawn root for the sibling home was empty"
+  [ "$pool_root" != "$sibling_root" ] || fail "apprentice-pool-root: sibling home shared the teardown home's pool root"
   mkdir -p "$pool_root" "$sibling_root"
   printf 'drop\n' > "$pool_root/marker"
   printf 'keep\n' > "$sibling_root/marker"
@@ -2470,11 +2470,11 @@ test_secondmate_teardown_removes_its_pool_root_and_leaves_a_sibling() {
   rc=0
   run_teardown "$case_dir" --force > "$case_dir/stdout" 2> "$case_dir/stderr" || rc=$?
 
-  expect_code 0 "$rc" "secondmate-pool-root: forced secondmate teardown should succeed: $(cat "$case_dir/stderr")"
-  assert_absent "$home" "secondmate-pool-root: secondmate home was not removed"
-  assert_absent "$pool_root" "secondmate-pool-root: per-home pool root survived teardown"
-  assert_present "$sibling_root/marker" "secondmate-pool-root: sibling home's pool root was removed"
-  pass "secondmate teardown removes that home's pool root and leaves a sibling's untouched"
+  expect_code 0 "$rc" "apprentice-pool-root: forced apprentice teardown should succeed: $(cat "$case_dir/stderr")"
+  assert_absent "$home" "apprentice-pool-root: apprentice home was not removed"
+  assert_absent "$pool_root" "apprentice-pool-root: per-home pool root survived teardown"
+  assert_present "$sibling_root/marker" "apprentice-pool-root: sibling home's pool root was removed"
+  pass "apprentice teardown removes that home's pool root and leaves a sibling's untouched"
 }
 
 test_return_that_removes_copy_warns_cannot_verify() {
@@ -2550,7 +2550,7 @@ test_gh_error_and_content_absent_refuses() {
 write_legacy_meta() {
   local case_dir=$1 mode=$2 kind=$3
   fm_write_meta "$case_dir/state/task-x1.meta" \
-    "window=firstmate:fm-task-x1" \
+    "window=pondorb:fm-task-x1" \
     "endpoint_task_id=task-x1" \
     "worktree=$case_dir/wt" \
     "project=$case_dir/project" \
@@ -3339,34 +3339,34 @@ test_local_only_force_overrides_unpushed() {
   pass "local-only worktree with unpushed work is torn down under --force (escape hatch)"
 }
 
-# Mark the case's home as a secondmate home bound to a parent: teardown and
+# Mark the case's home as an apprentice home bound to a parent: teardown and
 # fm-pr-check run with FM_HOME="$case_dir/home" so the parent-channel
 # publishers resolve that binding while the task state stays in $case_dir/state.
-configure_secondmate_home() {  # <case-dir> <local|remote> [<parent-home>]
+configure_apprentice_home() {  # <case-dir> <local|remote> [<parent-home>]
   local case_dir=$1 route=$2 parent=${3:-} home="$1/home"
   mkdir -p "$home"
-  printf 'mate-x\n' > "$home/.fm-secondmate-home"
+  printf 'mate-x\n' > "$home/.fm-apprentice-home"
   {
-    printf 'schema=fm-secondmate-parent.v1\nroute=%s\n' "$route"
+    printf 'schema=fm-apprentice-parent.v1\nroute=%s\n' "$route"
     [ "$route" != local ] || printf 'parent_home=%s\n' "$parent"
-  } > "$home/.fm-secondmate-parent"
+  } > "$home/.fm-apprentice-parent"
   if [ "$route" = local ]; then
     # A local parent registers the mate; teardown resolves that registration.
     mkdir -p "$parent/state" "$parent/data"
-    fm_write_secondmate_meta "$parent/state/mate-x.meta" "$home"
+    fm_write_apprentice_meta "$parent/state/mate-x.meta" "$home"
     printf -- '- mate-x - fixture scope (home: %s; scope: fixture; projects: alpha; added 2026-07-14)\n' \
-      "$home" > "$parent/data/secondmates.md"
+      "$home" > "$parent/data/apprentices.md"
   fi
 }
 
-# Registering a PR inside a secondmate home publishes the child's ready line
+# Registering a PR inside an apprentice home publishes the child's ready line
 # with the canonical URL on the parent channel from fm-pr-check itself, once;
 # a main home publishes nothing.
-test_secondmate_pr_registration_publishes_ready_line() {
+test_apprentice_pr_registration_publishes_ready_line() {
   local case_dir pr_head channel url
   url=https://github.com/example/repo/pull/7
   case_dir=$(make_case mate-pr-ready)
-  configure_secondmate_home "$case_dir" local "$case_dir/parent"
+  configure_apprentice_home "$case_dir" local "$case_dir/parent"
   mkdir -p "$case_dir/parent/state"
   channel="$case_dir/parent/state/mate-x.status"
   write_meta "$case_dir" no-mistakes ship
@@ -3399,19 +3399,19 @@ test_secondmate_pr_registration_publishes_ready_line() {
   ! grep -q '^actionable:' "$case_dir/pr-check.err" \
     || fail "main-pr-ready: a main home reported a channel problem"
   [ ! -e "$case_dir/state/parent-replies.status" ] || fail "main-pr-ready: a main home wrote a parent reply"
-  pass "fm-pr-check publishes the PR-ready line on a secondmate's parent channel once"
+  pass "fm-pr-check publishes the PR-ready line on an apprentice's parent channel once"
 }
 
 # With config/ready-after-green present, registering a no-mistakes PR in a
-# secondmate home withholds the ready line until the child's own status holds
+# apprentice home withholds the ready line until the child's own status holds
 # the checks-green report for that exact PR; without the flag it publishes at
 # registration as before.
-test_secondmate_pr_ready_line_waits_for_green_when_opted_in() {
+test_apprentice_pr_ready_line_waits_for_green_when_opted_in() {
   local case_dir channel url other pr_head
   url=https://github.com/example/repo/pull/7
   other=https://github.com/example/repo/pull/8
   case_dir=$(make_case mate-pr-ready-green)
-  configure_secondmate_home "$case_dir" local "$case_dir/parent"
+  configure_apprentice_home "$case_dir" local "$case_dir/parent"
   mkdir -p "$case_dir/parent/state" "$case_dir/home/config"
   channel="$case_dir/parent/state/mate-x.status"
   write_meta "$case_dir" no-mistakes ship
@@ -3451,15 +3451,15 @@ test_secondmate_pr_ready_line_waits_for_green_when_opted_in() {
   pass "fm-pr-check withholds the PR-ready line until checks are green when config/ready-after-green is present"
 }
 
-# The checks-green report is read as bin/fm-crew-state.sh reads it: a note
+# The checks-green report is read as bin/fm-coven-state.sh reads it: a note
 # that names this PR and reports checks green releases the ready line even
 # with text around the report, while one naming a PR whose number merely
 # starts with this PR's number does not.
-test_secondmate_pr_ready_line_follows_green_report_with_trailing_text() {
+test_apprentice_pr_ready_line_follows_green_report_with_trailing_text() {
   local case_dir channel url pr_head
   url=https://github.com/example/repo/pull/7
   case_dir=$(make_case mate-pr-ready-green-text)
-  configure_secondmate_home "$case_dir" local "$case_dir/parent"
+  configure_apprentice_home "$case_dir" local "$case_dir/parent"
   mkdir -p "$case_dir/parent/state" "$case_dir/home/config"
   channel="$case_dir/parent/state/mate-x.status"
   write_meta "$case_dir" no-mistakes ship
@@ -3473,12 +3473,12 @@ test_secondmate_pr_ready_line_follows_green_report_with_trailing_text() {
       || fail "mate-pr-ready-green-text: fm-pr-check failed: $(cat "$case_dir/pr-check.err")"
   }
 
-  printf 'done [at=1]: PR %s0 checks green, held for captain merge\n' "$url" > "$case_dir/state/task-x1.status"
+  printf 'done [at=1]: PR %s0 checks green, held for wizard merge\n' "$url" > "$case_dir/state/task-x1.status"
   run
   [ ! -e "$channel" ] || ! grep -q 'child-pr-task-x1' "$channel" \
     || fail "mate-pr-ready-green-text: a report naming PR 70 released PR 7's ready line"
 
-  printf 'done [at=2]: PR %s checks green, held for captain merge.\n' "$url" >> "$case_dir/state/task-x1.status"
+  printf 'done [at=2]: PR %s checks green, held for wizard merge.\n' "$url" >> "$case_dir/state/task-x1.status"
   run
   assert_grep "done [key=child-pr-task-x1]: child task-x1 PR ready: $url mode=no-mistakes" <(sed -E 's/ \[at=[0-9]+\]//' "$channel") \
     "mate-pr-ready-green-text: a checks-green report with trailing text did not release the ready line"
@@ -3487,15 +3487,15 @@ test_secondmate_pr_ready_line_follows_green_report_with_trailing_text() {
   pass "fm-pr-check releases the PR-ready line on a checks-green report that carries surrounding text"
 }
 
-# Tearing a child down inside a secondmate home delivers the child's final
+# Tearing a child down inside an apprentice home delivers the child's final
 # ledger line to the parent before the record goes, and refuses (retaining
 # every record) while the parent channel cannot be written; a rerun after the
 # repair delivers and completes.
-test_secondmate_home_teardown_delivers_final_line_or_refuses() {
+test_apprentice_home_teardown_delivers_final_line_or_refuses() {
   local case_dir rc channel wt_head err seq generation
 
   case_dir=$(make_case mate-teardown-delivers)
-  configure_secondmate_home "$case_dir" local "$case_dir/parent"
+  configure_apprentice_home "$case_dir" local "$case_dir/parent"
   mkdir -p "$case_dir/parent/state"
   channel="$case_dir/parent/state/mate-x.status"
   write_meta "$case_dir" local-only ship
@@ -3514,7 +3514,7 @@ test_secondmate_home_teardown_delivers_final_line_or_refuses() {
   [ ! -e "$case_dir/state/task-x1.meta" ] || fail "mate-teardown-delivers: teardown left the task record"
 
   case_dir=$(make_case mate-teardown-refuses)
-  configure_secondmate_home "$case_dir" local "$case_dir/parent"
+  configure_apprentice_home "$case_dir" local "$case_dir/parent"
   # The channel path is occupied by a directory, so no line can be appended.
   mkdir -p "$case_dir/parent/state/mate-x.status"
   channel="$case_dir/parent/state/mate-x.status"
@@ -3555,7 +3555,7 @@ test_secondmate_home_teardown_delivers_final_line_or_refuses() {
   sed -E 's/ \[at=[0-9]+\]//' "$channel" | grep -Eq '^done \[key=child-outcome-task-x1-done-[0-9a-f]{8}\]: child task-x1 done: PR https://github.com/example/repo/pull/9 checks green' \
     || fail "mate-teardown-refuses: the rerun did not deliver the final line"
   [ ! -e "$case_dir/state/task-x1.meta" ] || fail "mate-teardown-refuses: rerun left the task record"
-  pass "a secondmate home's teardown delivers the child's final line or refuses until it can"
+  pass "an apprentice home's teardown delivers the child's final line or refuses until it can"
 }
 
 test_teardown_missing_busy_sidecar_completes() {
@@ -3619,7 +3619,7 @@ test_teardown_retires_polytoken_wiring_on_pool_return() {
   expect_code 0 "$rc" "polytoken-wiring: teardown should succeed ($(cat "$case_dir/stderr"))"
   assert_absent "$case_dir/wt/.polytoken/hooks.json" \
     "polytoken-wiring: the generated hook layer survived pool return"
-  assert_absent "$case_dir/wt/.polytoken/facets/firstmate-worker.md" \
+  assert_absent "$case_dir/wt/.polytoken/facets/pondorb-worker.md" \
     "polytoken-wiring: the generated worker facet survived pool return"
   pass "teardown retires a polytoken task's generated worktree wiring on pool return"
 }
@@ -3637,7 +3637,7 @@ test_teardown_preserves_tracked_polytoken_layer() {
   expect_code 0 "$rc" "polytoken-tracked: teardown should succeed ($(cat "$case_dir/stderr"))"
   [ -f "$case_dir/wt/.polytoken/hooks.json" ] \
     || fail "polytoken-tracked: teardown deleted the project's tracked hook layer"
-  assert_absent "$case_dir/wt/.polytoken/facets/firstmate-worker.md" \
+  assert_absent "$case_dir/wt/.polytoken/facets/pondorb-worker.md" \
     "polytoken-tracked: the untracked generated facet survived pool return"
   pass "teardown never deletes a tracked .polytoken hook layer"
 }
@@ -3657,8 +3657,8 @@ test_teardown_preserves_ignored_project_polytoken_layer() {
   run_teardown "$case_dir" --force > "$case_dir/stdout" 2> "$case_dir/stderr" || rc=$?
   expect_code 0 "$rc" "polytoken-project-own: teardown should succeed ($(cat "$case_dir/stderr"))"
   assert_contains "$(cat "$case_dir/wt/.polytoken/hooks.json" 2>/dev/null)" "project-own" \
-    "polytoken-project-own: teardown deleted a hook layer firstmate did not generate"
-  pass "teardown never deletes a .polytoken hook layer firstmate did not generate"
+    "polytoken-project-own: teardown deleted a hook layer pondorb did not generate"
+  pass "teardown never deletes a .polytoken hook layer pondorb did not generate"
 }
 
 test_teardown_leaves_polytoken_layer_for_other_harnesses() {
@@ -3675,7 +3675,7 @@ test_teardown_leaves_polytoken_layer_for_other_harnesses() {
   expect_code 0 "$rc" "polytoken-other-harness: teardown should succeed ($(cat "$case_dir/stderr"))"
   [ -f "$case_dir/wt/.polytoken/hooks.json" ] \
     || fail "polytoken-other-harness: a non-polytoken teardown removed .polytoken/hooks.json"
-  [ -f "$case_dir/wt/.polytoken/facets/firstmate-worker.md" ] \
+  [ -f "$case_dir/wt/.polytoken/facets/pondorb-worker.md" ] \
     || fail "polytoken-other-harness: a non-polytoken teardown removed the facet file"
   pass "teardown scopes .polytoken wiring removal to polytoken tasks"
 }
@@ -3715,7 +3715,7 @@ SH
 
 # Flat (non-projected) Herdr endpoint whose fake pane exists until a locked
 # close removes it. The socket path is case-local so the derived presentation
-# lock never collides with another test or a real fleet session.
+# lock never collides with another test or a real tower session.
 configure_flat_herdr_teardown_case() {  # <case-dir>
   local case_dir=$1
   sed -i.bak 's/^window=.*/window=default:wG:pQ/' "$case_dir/state/task-x1.meta"
@@ -3943,7 +3943,7 @@ test_herdr_flat_teardown_preflight_refuses_before_changes() {
 
 # The Herdr presentation-lock namespace is named per OS account. These cases
 # act as a fixture account uid (via an `id -u` shim) so they never touch the
-# real account's namespace or the old shared /tmp/firstmate-herdr-presentation,
+# real account's namespace or the old shared /tmp/pondorb-herdr-presentation,
 # and every directory the fixture account resolves is really owned by the
 # running account, i.e. by another uid from the fixture account's view.
 # FM_FAKE_NS_STAT names one path whose owner and mode the `stat` shim reports
@@ -4022,8 +4022,8 @@ test_herdr_teardown_presentation_lock_namespace_is_per_account() {
   local fake_uid own_ns legacy legacy_before legacy_after own_before case_dir rc lock linux_arms=0
   fake_uid=$(herdr_lock_ns_fake_uid)
   [ "$fake_uid" != "$(id -u)" ] || fail "herdr-lock-ns: fixture account uid collides with the running account"
-  own_ns="/tmp/firstmate-herdr-presentation-$fake_uid"
-  legacy=/tmp/firstmate-herdr-presentation
+  own_ns="/tmp/pondorb-herdr-presentation-$fake_uid"
+  legacy=/tmp/pondorb-herdr-presentation
   [ ! -e "$own_ns" ] && [ ! -L "$own_ns" ] \
     || fail "herdr-lock-ns: fixture namespace $own_ns already exists; refusing to reuse it"
   printf '%s\n' "$own_ns" >> "$FM_TEST_CLEANUP_REGISTRY"
@@ -4081,10 +4081,10 @@ test_herdr_teardown_presentation_lock_namespace_is_per_account() {
   fi
 }
 
-configure_secondmate_with_herdr_child() {  # <case-dir>
-  local case_dir=$1 home="$1/secondmate-home"
+configure_apprentice_with_herdr_child() {  # <case-dir>
+  local case_dir=$1 home="$1/apprentice-home"
   mkdir -p "$home/state" "$home/data" "$home/config" "$home/projects"
-  printf '%s\n' task-x1 > "$home/.fm-secondmate-home"
+  printf '%s\n' task-x1 > "$home/.fm-apprentice-home"
   printf '%s\n' "home=$home" >> "$case_dir/state/task-x1.meta"
   fm_write_meta "$home/state/child-herdr.meta" \
     "window=childsession:wC:p1" \
@@ -4131,12 +4131,12 @@ SH
   chmod +x "$case_dir/fakebin/herdr"
 }
 
-test_forced_secondmate_herdr_child_preflight_refuses_before_changes() {
+test_forced_apprentice_herdr_child_preflight_refuses_before_changes() {
   local case_dir home log closed rc thlog
   case_dir=$(make_case herdr-child-preflight)
-  write_meta "$case_dir" local-only secondmate
-  configure_secondmate_with_herdr_child "$case_dir"
-  home="$case_dir/secondmate-home"
+  write_meta "$case_dir" local-only apprentice
+  configure_apprentice_with_herdr_child "$case_dir"
+  home="$case_dir/apprentice-home"
   log="$case_dir/herdr.log"; closed="$case_dir/closed"; thlog="$case_dir/treehouse.log"
   : > "$log"; : > "$thlog"
   cat > "$case_dir/fakebin/treehouse" <<SH
@@ -4153,24 +4153,24 @@ SH
   [ -e "$case_dir/state/task-x1.meta" ] || fail "herdr-child-preflight: refusal erased the parent record"
   [ -e "$home/state/child-herdr.meta" ] || fail "herdr-child-preflight: refusal erased the child record"
   [ -e "$home/state/child-herdr.status" ] || fail "herdr-child-preflight: refusal erased child status"
-  [ -d "$home" ] || fail "herdr-child-preflight: refusal removed the secondmate home"
+  [ -d "$home" ] || fail "herdr-child-preflight: refusal removed the apprentice home"
   [ ! -s "$thlog" ] || fail "herdr-child-preflight: refusal returned work before child preflight"
   [ ! -e "$closed" ] || fail "herdr-child-preflight: refusal attempted a child close"
   assert_grep "nothing was changed" "$case_dir/stderr" \
     "herdr-child-preflight: refusal did not explain its non-mutating boundary"
-  pass "forced secondmate teardown preflights every Herdr child before cleanup mutation"
+  pass "forced apprentice teardown preflights every Herdr child before cleanup mutation"
 }
 
-configure_secondmate_with_tmux_children() {  # <case-dir>
-  local case_dir=$1 home="$1/secondmate-home" child child_wt
+configure_apprentice_with_tmux_children() {  # <case-dir>
+  local case_dir=$1 home="$1/apprentice-home" child child_wt
   mkdir -p "$home/state" "$home/data" "$home/config" "$home/projects"
-  printf '%s\n' task-x1 > "$home/.fm-secondmate-home"
+  printf '%s\n' task-x1 > "$home/.fm-apprentice-home"
   printf '%s\n' "home=$home" >> "$case_dir/state/task-x1.meta"
   for child in child-a child-b; do
     child_wt="$case_dir/$child-wt"
     git -C "$case_dir/project" worktree add -q -b "fm/$child" "$child_wt" main
     fm_write_meta "$home/state/$child.meta" \
-      "window=firstmate:fm-$child" \
+      "window=pondorb:fm-$child" \
       "endpoint_task_id=$child" \
       "worktree=$child_wt" \
       "project=$case_dir/project" \
@@ -4180,12 +4180,12 @@ configure_secondmate_with_tmux_children() {  # <case-dir>
   done
 }
 
-test_forced_secondmate_teardown_holds_descendant_lifecycle_locks() {
+test_forced_apprentice_teardown_holds_descendant_lifecycle_locks() {
   local case_dir home lock ready release holder_pid rc waited=0 child
   case_dir=$(make_case descendant-locks)
-  write_meta "$case_dir" local-only secondmate
-  configure_secondmate_with_tmux_children "$case_dir"
-  home="$case_dir/secondmate-home"
+  write_meta "$case_dir" local-only apprentice
+  configure_apprentice_with_tmux_children "$case_dir"
+  home="$case_dir/apprentice-home"
   : > "$case_dir/kill.log"
   : > "$case_dir/treehouse.log"
   cat > "$case_dir/fakebin/tmux" <<SH
@@ -4251,15 +4251,15 @@ SH
     || fail "descendant-locks: uncontended retry retained retired task state"
   [ -s "$case_dir/kill.log" ] && [ -s "$case_dir/treehouse.log" ] \
     || fail "descendant-locks: uncontended retry did not perform endpoint and worktree cleanup"
-  pass "forced secondmate teardown holds every descendant lifecycle and metadata lock"
+  pass "forced apprentice teardown holds every descendant lifecycle and metadata lock"
 }
 
-test_forced_secondmate_herdr_child_retains_records_when_close_unconfirmed() {
+test_forced_apprentice_herdr_child_retains_records_when_close_unconfirmed() {
   local case_dir home log closed rc
   case_dir=$(make_case herdr-child-unconfirmed-close)
-  write_meta "$case_dir" local-only secondmate
-  configure_secondmate_with_herdr_child "$case_dir"
-  home="$case_dir/secondmate-home"
+  write_meta "$case_dir" local-only apprentice
+  configure_apprentice_with_herdr_child "$case_dir"
+  home="$case_dir/apprentice-home"
   log="$case_dir/herdr.log"; closed="$case_dir/closed"; : > "$log"
   rc=0
   FM_FAKE_HERDR_LOG="$log" FM_FAKE_HERDR_CLOSED="$closed" FM_FAKE_HERDR_PRESENCE_UNKNOWN=1 \
@@ -4269,25 +4269,25 @@ test_forced_secondmate_herdr_child_retains_records_when_close_unconfirmed() {
   [ -e "$home/state/child-herdr.meta" ] || fail "herdr-child-unconfirmed-close: ambiguous close erased child metadata"
   [ -e "$home/state/child-herdr.status" ] || fail "herdr-child-unconfirmed-close: ambiguous close erased child status"
   [ -e "$case_dir/state/task-x1.meta" ] || fail "herdr-child-unconfirmed-close: failed child cleanup erased parent metadata"
-  [ -d "$home" ] || fail "herdr-child-unconfirmed-close: failed child cleanup removed the secondmate home"
+  [ -d "$home" ] || fail "herdr-child-unconfirmed-close: failed child cleanup removed the apprentice home"
   assert_grep "retaining that child's durable identity records" "$case_dir/stderr" \
     "herdr-child-unconfirmed-close: refusal did not explain child record retention"
-  pass "forced secondmate teardown retains Herdr child identity until exact pane disappearance"
+  pass "forced apprentice teardown retains Herdr child identity until exact pane disappearance"
 }
 
-configure_nested_secondmate_with_herdr_grandchild() {  # <case-dir>
-  local case_dir=$1 home="$1/secondmate-home" nested_home="$1/secondmate-home/nested-home"
+configure_nested_apprentice_with_herdr_grandchild() {  # <case-dir>
+  local case_dir=$1 home="$1/apprentice-home" nested_home="$1/apprentice-home/nested-home"
   mkdir -p "$home/state" "$home/data" "$home/config" "$home/projects"
   mkdir -p "$nested_home/state" "$nested_home/data" "$nested_home/config" "$nested_home/projects"
-  printf '%s\n' task-x1 > "$home/.fm-secondmate-home"
-  printf '%s\n' nested-sm > "$nested_home/.fm-secondmate-home"
+  printf '%s\n' task-x1 > "$home/.fm-apprentice-home"
+  printf '%s\n' nested-sm > "$nested_home/.fm-apprentice-home"
   printf '%s\n' "home=$home" >> "$case_dir/state/task-x1.meta"
   fm_write_meta "$home/state/nested-sm.meta" \
-    "window=firstmate:fm-nested-sm" \
+    "window=pondorb:fm-nested-sm" \
     "endpoint_task_id=nested-sm" \
     "worktree=$case_dir/wt" \
     "project=$case_dir/project" \
-    "kind=secondmate" \
+    "kind=apprentice" \
     "mode=local-only" \
     "home=$nested_home"
   fm_write_meta "$nested_home/state/grandchild-herdr.meta" \
@@ -4326,12 +4326,12 @@ SH
   chmod +x "$case_dir/fakebin/herdr"
 }
 
-test_forced_teardown_retains_nested_secondmate_home_when_grandchild_close_unconfirmed() {
+test_forced_teardown_retains_nested_apprentice_home_when_grandchild_close_unconfirmed() {
   local case_dir home nested_home log closed rc
   case_dir=$(make_case herdr-grandchild-unconfirmed-close)
-  write_meta "$case_dir" local-only secondmate
-  configure_nested_secondmate_with_herdr_grandchild "$case_dir"
-  home="$case_dir/secondmate-home"; nested_home="$home/nested-home"
+  write_meta "$case_dir" local-only apprentice
+  configure_nested_apprentice_with_herdr_grandchild "$case_dir"
+  home="$case_dir/apprentice-home"; nested_home="$home/nested-home"
   log="$case_dir/herdr.log"; closed="$case_dir/closed"; : > "$log"
   rc=0
   FM_FAKE_HERDR_LOG="$log" FM_FAKE_HERDR_CLOSED="$closed" \
@@ -4341,16 +4341,16 @@ test_forced_teardown_retains_nested_secondmate_home_when_grandchild_close_unconf
   [ -e "$closed" ] \
     || fail "herdr-grandchild-unconfirmed-close: fixture did not attempt the grandchild close"
   [ -d "$nested_home" ] \
-    || fail "herdr-grandchild-unconfirmed-close: the recursive failure still removed the nested secondmate home"
+    || fail "herdr-grandchild-unconfirmed-close: the recursive failure still removed the nested apprentice home"
   [ -e "$nested_home/state/grandchild-herdr.meta" ] \
     || fail "herdr-grandchild-unconfirmed-close: ambiguous close erased the grandchild's metadata"
   [ -e "$nested_home/state/grandchild-herdr.status" ] \
     || fail "herdr-grandchild-unconfirmed-close: ambiguous close erased the grandchild's status record"
   [ -e "$home/state/nested-sm.meta" ] \
-    || fail "herdr-grandchild-unconfirmed-close: the recursive failure erased the nested secondmate's own record"
+    || fail "herdr-grandchild-unconfirmed-close: the recursive failure erased the nested apprentice's own record"
   [ -e "$case_dir/state/task-x1.meta" ] \
-    || fail "herdr-grandchild-unconfirmed-close: the recursive failure erased the top-level secondmate's record"
-  pass "forced teardown retains a nested secondmate home and its grandchild's Herdr identity when the grandchild close is unconfirmed"
+    || fail "herdr-grandchild-unconfirmed-close: the recursive failure erased the top-level apprentice's record"
+  pass "forced teardown retains a nested apprentice home and its grandchild's Herdr identity when the grandchild close is unconfirmed"
 }
 
 configure_herdr_projection_teardown_case() {  # <case-dir>
@@ -4378,7 +4378,7 @@ case "${1:-} ${2:-}" in
     elif [ -e "${FM_FAKE_HERDR_CLOSED:?}" ]; then
       printf '%s\n' '{"result":{"workspaces":[{"workspace_id":"w2","active_tab_id":"w2:t2","label":"2ndmate-bravo","focused":false},{"workspace_id":"w3","active_tab_id":"w3:t1","label":"2ndmate-alpha","focused":true}]}}'
     else
-      printf '%s\n' '{"result":{"workspaces":[{"workspace_id":"w1","active_tab_id":"w1:t2","label":"firstmate/task-x1 · p:AbCdEfGhIjKlMnOpQrStUv","focused":false},{"workspace_id":"w2","active_tab_id":"w2:t2","label":"2ndmate-bravo","focused":true},{"workspace_id":"w3","active_tab_id":"w3:t1","label":"2ndmate-alpha","focused":false}]}}'
+      printf '%s\n' '{"result":{"workspaces":[{"workspace_id":"w1","active_tab_id":"w1:t2","label":"pondorb/task-x1 · p:AbCdEfGhIjKlMnOpQrStUv","focused":false},{"workspace_id":"w2","active_tab_id":"w2:t2","label":"2ndmate-bravo","focused":true},{"workspace_id":"w3","active_tab_id":"w3:t1","label":"2ndmate-alpha","focused":false}]}}'
     fi
     ;;
   "tab list")
@@ -4620,7 +4620,7 @@ test_teardown_retains_journal_bound_to_another_pane() {
   # recorded may still name a live quarantined space; only the sweep may judge it.
   printf '%s\n' 'version=2' 'task_id=task-x1' 'projection_id=AbCdEfGhIjKlMnOpQrStUv' \
     "home=$case_dir" 'session=fmtest' 'workspace_id=w1' 'tab_id=w1:t2' 'pane_id=w1:p9' \
-    'parent_workspace_id=w0' 'parent_label=firstmate' \
+    'parent_workspace_id=w0' 'parent_label=pondorb' \
     'workspace_label=└ task-x1 · p:AbCdEfGhIjKlMnOpQrStUv' 'task_label=fm-task-x1' \
     > "$case_dir/state/task-x1.herdr-presentation"
 
@@ -4664,11 +4664,11 @@ case "${1:-} ${2:-}" in
     if [ "${FM_FAKE_HERDR_WS_MALFORMED:-0}" = 1 ]; then
       # A non-object entry before a live token-bearing workspace: the token query
       # is ambiguous, so teardown must treat it as unknown and keep the journal.
-      printf '%s\n' '{"result":{"workspaces":[42,{"workspace_id":"w1","active_tab_id":"w1:t2","label":"firstmate/task-x1 · p:AbCdEfGhIjKlMnOpQrStUv","focused":false}]}}'
+      printf '%s\n' '{"result":{"workspaces":[42,{"workspace_id":"w1","active_tab_id":"w1:t2","label":"pondorb/task-x1 · p:AbCdEfGhIjKlMnOpQrStUv","focused":false}]}}'
     elif [ "${FM_FAKE_HERDR_WS_COLLAPSED:-0}" = 1 ]; then
       printf '%s\n' '{"result":{"workspaces":[{"workspace_id":"w2","active_tab_id":"w2:t2","label":"2ndmate-bravo","focused":true}]}}'
     else
-      printf '%s\n' '{"result":{"workspaces":[{"workspace_id":"w1","active_tab_id":"w1:t2","label":"firstmate/task-x1 · p:AbCdEfGhIjKlMnOpQrStUv","focused":false},{"workspace_id":"w2","active_tab_id":"w2:t2","label":"2ndmate-bravo","focused":true}]}}'
+      printf '%s\n' '{"result":{"workspaces":[{"workspace_id":"w1","active_tab_id":"w1:t2","label":"pondorb/task-x1 · p:AbCdEfGhIjKlMnOpQrStUv","focused":false},{"workspace_id":"w2","active_tab_id":"w2:t2","label":"2ndmate-bravo","focused":true}]}}'
     fi
     ;;
   "status --json")
@@ -4762,8 +4762,8 @@ test_teardown_retains_v1_journal_when_workspace_query_ambiguous() {
 # path (bin/fm-teardown.sh), never by matching its source text. ------------
 
 # A parked-at-a-gate `axi status` TOON payload for <branch>/<head>, matching
-# the shape no-mistakes actually emits (see tests/fm-crew-state.test.sh's
-# run_parked fixture, the same shape bin/fm-crew-state.sh's own tests pin).
+# the shape no-mistakes actually emits (see tests/fm-coven-state.test.sh's
+# run_parked fixture, the same shape bin/fm-coven-state.sh's own tests pin).
 parked_axi_status_toon() {  # <branch> <head> [run-id]
   cat <<EOF
 run:
@@ -4793,7 +4793,7 @@ EOF
 
 # One row of the real `no-mistakes runs` ledger: plain text, newest-first,
 # no run id, no quoting - "<status> <branch> <short-sha> <date> <time> [<pr-url>]"
-# (the same shape tests/fm-crew-state.test.sh's runs-list fixtures pin).
+# (the same shape tests/fm-coven-state.test.sh's runs-list fixtures pin).
 ledger_row() {  # <status> <branch> <short-sha> <date> <time> [pr-url]
   printf '  %-10s %-24s %-8s  %s %s' "$1" "$2" "$3" "$4" "$5"
   [ -z "${6:-}" ] || printf '  %s' "$6"
@@ -5028,7 +5028,7 @@ automatic_skips: "publication skipped: no-mistakes.yaml pr.enabled=false"' \
 # newest fm/task-x1 row is active at the unfetched head, anchored by the
 # immediately older fm/task-x1 row ending exactly at this worktree's HEAD.
 # Teardown must conclude the run instead of orphaning a parked gate wait that
-# would otherwise hold a fleet slot forever (observed 2026-09-03). Foreign
+# would otherwise hold a tower slot forever (observed 2026-09-03). Foreign
 # branches' rows interleaved in the ledger must not matter.
 test_parked_run_advanced_past_unfetched_head_is_still_aborted() {
   local case_dir rc advanced_short anchor_short
@@ -5523,7 +5523,7 @@ test_another_branchs_parked_run_is_never_touched() {
   land_shippable_commit "$case_dir"
 
   local rc=0
-  # A parked run reported for a DIFFERENT branch - e.g. another crew's task
+  # A parked run reported for a DIFFERENT branch - e.g. another coven's task
   # still validating on the shared gate - must never be aborted by this task's
   # teardown.
   FM_FAKE_AXI_STATUS="$(parked_axi_status_toon fm/some-other-task deadbeef)" \
@@ -6042,20 +6042,20 @@ test_missing_adapter_sibling_refuses_before_cleanup() {
 test_forced_child_missing_adapter_sibling_refuses_before_cleanup() {
   local case_dir home rc
   case_dir=$(make_case missing-child-adapter-sibling)
-  write_meta "$case_dir" local-only secondmate
-  configure_secondmate_with_herdr_child "$case_dir"
-  home="$case_dir/secondmate-home"
+  write_meta "$case_dir" local-only apprentice
+  configure_apprentice_with_herdr_child "$case_dir"
+  home="$case_dir/apprentice-home"
   prepare_teardown_source_copy "$case_dir"
   rm -f "$case_dir/test-root/bin/fm-transition-lib.sh"
   rc=0
   run_copied_teardown "$case_dir" --force > "$case_dir/stdout" 2> "$case_dir/stderr" || rc=$?
   assert_source_refusal_preserved_state "$case_dir" "missing-child-source" "required herdr source"
   [ -e "$home/state/child-herdr.meta" ] || fail "missing-child-source: the refusal erased the child record"
-  [ -d "$home" ] || fail "missing-child-source: the refusal removed the secondmate home"
+  [ -d "$home" ] || fail "missing-child-source: the refusal removed the apprentice home"
   pass "a forced descendant with a missing adapter sibling refuses before cleanup"
 }
 
-test_forced_secondmate_own_missing_adapter_sibling_refuses_before_child_cleanup() {
+test_forced_apprentice_own_missing_adapter_sibling_refuses_before_child_cleanup() {
   local case_dir home rc
   case_dir=$(make_case missing-own-adapter-sibling)
   fm_write_meta "$case_dir/state/task-x1.meta" \
@@ -6063,16 +6063,16 @@ test_forced_secondmate_own_missing_adapter_sibling_refuses_before_child_cleanup(
     "endpoint_task_id=task-x1" \
     "worktree=$case_dir/wt" \
     "project=$case_dir/project" \
-    "kind=secondmate" \
+    "kind=apprentice" \
     "mode=local-only" \
     "backend=zellij" \
     "zellij_session=zs" \
     "zellij_tab_id=1" \
     "zellij_pane_id=3" \
     "spawn_gen=teardown-test-task-x1"
-  home="$case_dir/secondmate-home"
+  home="$case_dir/apprentice-home"
   mkdir -p "$home/state" "$home/data" "$home/config" "$home/projects"
-  printf '%s\n' task-x1 > "$home/.fm-secondmate-home"
+  printf '%s\n' task-x1 > "$home/.fm-apprentice-home"
   printf '%s\n' "home=$home" >> "$case_dir/state/task-x1.meta"
   fm_write_meta "$home/state/child-tmux.meta" \
     "window=childsession:fm-child-tmux" \
@@ -6096,11 +6096,11 @@ SH
   assert_source_refusal_preserved_state "$case_dir" "missing-own-source" "required zellij source"
   [ -e "$home/state/child-tmux.meta" ] || fail "missing-own-source: the refusal erased the child record"
   [ -e "$home/state/child-tmux.status" ] || fail "missing-own-source: the refusal erased the child status"
-  [ -d "$home" ] || fail "missing-own-source: the refusal removed the secondmate home"
+  [ -d "$home" ] || fail "missing-own-source: the refusal removed the apprentice home"
   if grep -q "kill" "$case_dir/tmux.log"; then
     fail "missing-own-source: the refusal killed the child endpoint: $(cat "$case_dir/tmux.log")"
   fi
-  pass "a forced secondmate with a missing own adapter sibling refuses before child cleanup"
+  pass "a forced apprentice with a missing own adapter sibling refuses before child cleanup"
 }
 
 test_retained_sources_still_reach_the_ordinary_refusal() {
@@ -6224,8 +6224,8 @@ test_record_export_archives_before_teardown_or_preserves_sources_on_failure() {
     printf '%s\n' "$export_root" > "$case_dir/config/record-export-root"
     mkdir -p "$case_dir/state/task-x1.inbox/handled"
     printf 'working: export me\ndone: complete\n' > "$case_dir/state/task-x1.status"
-    printf 'pending captain text\n' > "$case_dir/state/task-x1.inbox/001.msg"
-    printf 'handled captain text\n' > "$case_dir/state/task-x1.inbox/handled/002.msg"
+    printf 'pending wizard text\n' > "$case_dir/state/task-x1.inbox/001.msg"
+    printf 'handled wizard text\n' > "$case_dir/state/task-x1.inbox/handled/002.msg"
     cp "$case_dir/state/task-x1.meta" "$case_dir/expected.meta"
     cp "$case_dir/state/task-x1.status" "$case_dir/expected.status"
     if [ "$mode" = failure ]; then
@@ -6241,8 +6241,8 @@ test_record_export_archives_before_teardown_or_preserves_sources_on_failure() {
       archive="$export_root/archive/task-x1/teardown-test-task-x1"
       cmp -s "$case_dir/expected.meta" "$archive/meta" || fail "teardown archive lost metadata"
       cmp -s "$case_dir/expected.status" "$archive/status" || fail "teardown archive lost status"
-      assert_grep 'pending captain text' "$archive/inbox/001.msg" "teardown archive lost a pending steer"
-      assert_grep 'handled captain text' "$archive/inbox/handled/002.msg" "teardown archive lost a handled steer"
+      assert_grep 'pending wizard text' "$archive/inbox/001.msg" "teardown archive lost a pending steer"
+      assert_grep 'handled wizard text' "$archive/inbox/handled/002.msg" "teardown archive lost a handled steer"
       assert_present "$archive/manifest.v1.json" "teardown archive did not commit its manifest"
       assert_absent "$case_dir/state/task-x1.meta" "successful export retained metadata"
       assert_absent "$case_dir/state/task-x1.status" "successful export retained status"
@@ -6262,17 +6262,17 @@ test_record_export_archives_before_teardown_or_preserves_sources_on_failure() {
   pass "teardown commits the record archive before deleting sources and fails closed when export cannot commit"
 }
 
-test_record_export_captures_forced_secondmate_sub_state() {
+test_record_export_captures_forced_apprentice_sub_state() {
   local case_dir home export_root archive rc=0
-  case_dir=$(make_case record-export-secondmate-child)
-  write_meta "$case_dir" local-only secondmate
-  home="$case_dir/secondmate-home"
+  case_dir=$(make_case record-export-apprentice-child)
+  write_meta "$case_dir" local-only apprentice
+  home="$case_dir/apprentice-home"
   export_root="$case_dir/export"
   mkdir -p "$home/state/child.inbox/handled" "$home/data" "$home/config" "$home/projects"
-  printf 'task-x1\n' > "$home/.fm-secondmate-home"
+  printf 'task-x1\n' > "$home/.fm-apprentice-home"
   printf 'home=%s\n' "$home" >> "$case_dir/state/task-x1.meta"
   fm_write_meta "$home/state/child.meta" \
-    "window=firstmate:fm-child" \
+    "window=pondorb:fm-child" \
     "kind=scout" \
     "mode=local-only" \
     "project=$case_dir/project" \
@@ -6283,15 +6283,15 @@ test_record_export_captures_forced_secondmate_sub_state() {
   printf 'handled child steer\n' > "$home/state/child.inbox/handled/002.msg"
   printf '%s\n' "$export_root" > "$case_dir/config/record-export-root"
   run_teardown "$case_dir" --force > "$case_dir/stdout" 2> "$case_dir/stderr" || rc=$?
-  expect_code 0 "$rc" "forced secondmate record export: $(cat "$case_dir/stderr")"
+  expect_code 0 "$rc" "forced apprentice record export: $(cat "$case_dir/stderr")"
   archive="$export_root/archive/child/child-generation"
-  assert_present "$archive/meta" "secondmate child archive lost metadata"
-  assert_grep 'done: child complete' "$archive/status" "secondmate child archive lost status"
-  assert_grep 'pending child steer' "$archive/inbox/001.msg" "secondmate child archive lost pending inbox"
-  assert_grep 'handled child steer' "$archive/inbox/handled/002.msg" "secondmate child archive lost handled inbox"
-  assert_present "$archive/manifest.v1.json" "secondmate child archive did not commit"
-  assert_absent "$home" "forced secondmate teardown retained the child home"
-  pass "forced secondmate teardown exports task records from the child sub-state"
+  assert_present "$archive/meta" "apprentice child archive lost metadata"
+  assert_grep 'done: child complete' "$archive/status" "apprentice child archive lost status"
+  assert_grep 'pending child steer' "$archive/inbox/001.msg" "apprentice child archive lost pending inbox"
+  assert_grep 'handled child steer' "$archive/inbox/handled/002.msg" "apprentice child archive lost handled inbox"
+  assert_present "$archive/manifest.v1.json" "apprentice child archive did not commit"
+  assert_absent "$home" "forced apprentice teardown retained the child home"
+  pass "forced apprentice teardown exports task records from the child sub-state"
 }
 
 test_record_export_waits_for_endpoint_quiescence_before_archiving() {
@@ -6578,21 +6578,21 @@ test_status_archive_missing_status_noop() {
   pass "local missing-status retirement stays lock-free without creating an archive"
 }
 
-test_status_archive_nested_secondmate_children() {
+test_status_archive_nested_apprentice_children() {
   local case_dir home nested_home rc unsafe
   for unsafe in none children; do
     case_dir=$(make_case "status-archive-nested-$unsafe")
-    write_meta "$case_dir" local-only secondmate
-    home="$case_dir/secondmate-home"
+    write_meta "$case_dir" local-only apprentice
+    home="$case_dir/apprentice-home"
     nested_home="$home/nested-home"
     mkdir -p "$home/state" "$home/data" "$home/config" "$home/projects" \
       "$nested_home/state" "$nested_home/data" "$nested_home/config" "$nested_home/projects"
-    printf 'task-x1\n' > "$home/.fm-secondmate-home"
-    printf 'nested-sm\n' > "$nested_home/.fm-secondmate-home"
+    printf 'task-x1\n' > "$home/.fm-apprentice-home"
+    printf 'nested-sm\n' > "$nested_home/.fm-apprentice-home"
     printf 'home=%s\n' "$home" >> "$case_dir/state/task-x1.meta"
-    fm_write_meta "$home/state/nested-sm.meta" "window=firstmate:fm-nested-sm" \
-      "kind=secondmate" "mode=local-only" "home=$nested_home" "project=$case_dir/project" "worktree=$case_dir/wt"
-    fm_write_meta "$nested_home/state/grandchild.meta" "window=firstmate:fm-grandchild" \
+    fm_write_meta "$home/state/nested-sm.meta" "window=pondorb:fm-nested-sm" \
+      "kind=apprentice" "mode=local-only" "home=$nested_home" "project=$case_dir/project" "worktree=$case_dir/wt"
+    fm_write_meta "$nested_home/state/grandchild.meta" "window=pondorb:fm-grandchild" \
       "kind=scout" "mode=local-only" "project=$case_dir/project" "worktree=$case_dir/wt"
     touch "$case_dir/config/status-archive"
     printf 'done: parent history\n' > "$case_dir/state/task-x1.status"
@@ -6612,17 +6612,17 @@ test_status_archive_nested_secondmate_children() {
       assert_present "$nested_home/state/grandchild.status" "unsafe child archive lost history"
       assert_absent "$case_dir/outside/nested-sm" "child archive escaped through symlink"
     else
-      expect_code 0 "$rc" "nested secondmate status archive: $(cat "$case_dir/stderr")"
+      expect_code 0 "$rc" "nested apprentice status archive: $(cat "$case_dir/stderr")"
       assert_grep 'parent history' "$case_dir/data/task-x1/status.log" "parent history missing"
       assert_grep 'child history' "$case_dir/data/task-x1/children/nested-sm/status.log" "child history missing"
       assert_grep 'grandchild history' "$case_dir/data/task-x1/children/nested-sm/children/grandchild/status.log" "grandchild history missing"
       assert_absent "$case_dir/state/.paused-overdue-task-x1" "parent overdue marker survived teardown"
       assert_absent "$home/state/.paused-overdue-nested-sm" "child overdue marker survived teardown"
       assert_absent "$nested_home/state/.paused-overdue-grandchild" "grandchild overdue marker survived teardown"
-      assert_absent "$home" "forced retirement retained secondmate home"
+      assert_absent "$home" "forced retirement retained apprentice home"
     fi
   done
-  pass "forced secondmate retirement preserves two descendant levels and refuses linked child directories"
+  pass "forced apprentice retirement preserves two descendant levels and refuses linked child directories"
 }
 
 # A fake lsof marks the first reaper scan and writes the worker's last change
@@ -6758,9 +6758,9 @@ test_record_hygiene_archive_survives_status_archive_prune
 test_record_export_config_absent_never_reads_the_exporter
 test_record_export_unopted_symlinked_config_does_not_block_teardown
 test_record_export_archives_before_teardown_or_preserves_sources_on_failure
-test_record_export_captures_forced_secondmate_sub_state
+test_record_export_captures_forced_apprentice_sub_state
 test_record_export_waits_for_endpoint_quiescence_before_archiving
-test_status_archive_nested_secondmate_children
+test_status_archive_nested_apprentice_children
 test_status_archive_missing_status_noop
 test_status_archive_reuse_and_retention
 test_status_archive_unsafe_paths_refuse
@@ -6772,7 +6772,7 @@ test_missing_startup_source_refuses_before_cleanup
 test_unreadable_startup_source_refuses_before_cleanup
 test_missing_adapter_sibling_refuses_before_cleanup
 test_forced_child_missing_adapter_sibling_refuses_before_cleanup
-test_forced_secondmate_own_missing_adapter_sibling_refuses_before_child_cleanup
+test_forced_apprentice_own_missing_adapter_sibling_refuses_before_child_cleanup
 test_retained_sources_still_reach_the_ordinary_refusal
 test_local_only_fork_remote_allows
 test_teardown_closes_the_backlog_item_itself
@@ -6797,10 +6797,10 @@ test_no_mistakes_origin_remote_allows
 test_no_mistakes_truly_unpushed_refuses
 test_no_mistakes_mirror_only_branch_refuses
 test_local_only_force_overrides_unpushed
-test_secondmate_pr_registration_publishes_ready_line
-test_secondmate_pr_ready_line_waits_for_green_when_opted_in
-test_secondmate_pr_ready_line_follows_green_report_with_trailing_text
-test_secondmate_home_teardown_delivers_final_line_or_refuses
+test_apprentice_pr_registration_publishes_ready_line
+test_apprentice_pr_ready_line_waits_for_green_when_opted_in
+test_apprentice_pr_ready_line_follows_green_report_with_trailing_text
+test_apprentice_home_teardown_delivers_final_line_or_refuses
 test_teardown_missing_busy_sidecar_completes
 test_teardown_retires_polytoken_wiring_on_pool_return
 test_teardown_preserves_tracked_polytoken_layer
@@ -6811,10 +6811,10 @@ test_herdr_flat_teardown_refuses_orphaning_records_then_retry_completes
 test_herdr_flat_teardown_refuses_records_on_unparseable_presence
 test_herdr_flat_teardown_preflight_refuses_before_changes
 test_herdr_teardown_presentation_lock_namespace_is_per_account
-test_forced_secondmate_herdr_child_preflight_refuses_before_changes
-test_forced_secondmate_teardown_holds_descendant_lifecycle_locks
-test_forced_secondmate_herdr_child_retains_records_when_close_unconfirmed
-test_forced_teardown_retains_nested_secondmate_home_when_grandchild_close_unconfirmed
+test_forced_apprentice_herdr_child_preflight_refuses_before_changes
+test_forced_apprentice_teardown_holds_descendant_lifecycle_locks
+test_forced_apprentice_herdr_child_retains_records_when_close_unconfirmed
+test_forced_teardown_retains_nested_apprentice_home_when_grandchild_close_unconfirmed
 test_herdr_projection_teardown_retires_journal_only_after_confirmed_close
 test_herdr_projection_teardown_retains_journal_when_close_unconfirmed
 test_herdr_projection_teardown_surfaces_restore_failure_without_blocking_cleanup
@@ -6850,12 +6850,12 @@ test_scout_nested_clone_returns_with_no_untracked_entries
 test_ship_nested_clone_is_refused_and_bytes_stay
 test_dirty_return_warns_which_slot_was_lost
 test_dirty_return_warns_even_when_a_later_step_refuses
-test_forced_secondmate_child_scout_nested_clone_returns_clean
+test_forced_apprentice_child_scout_nested_clone_returns_clean
 test_returned_pool_slot_is_destroyed_when_opted_in
 test_unmerged_pool_slot_is_kept_after_destroy_skip
 test_pool_slot_is_kept_by_default_without_opt_in
-test_forced_secondmate_dirty_child_return_warns_and_completes
-test_secondmate_teardown_removes_its_pool_root_and_leaves_a_sibling
+test_forced_apprentice_dirty_child_return_warns_and_completes
+test_apprentice_teardown_removes_its_pool_root_and_leaves_a_sibling
 test_return_that_removes_copy_warns_cannot_verify
 test_scout_ignored_files_survive_scratch_clean
 test_gh_error_and_content_absent_refuses

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Live guard for the codex crewmate launch's hook posture.
+# Live guard for the codex homunculus launch's hook posture.
 #
 # The verdict here comes from the installed codex, not from a stub: a stub can
 # only confirm the assumption already written into it, and what this guard
-# protects is exactly a vendor-owned surface. Codex blocks a fresh crewmate
+# protects is exactly a vendor-owned surface. Codex blocks a fresh homunculus
 # launch on an unanswerable "Hooks need review" modal whenever the machine's
 # ~/.codex/hooks.json or a project's .codex/hooks.json carries a hook it has no
-# persisted trust for, so the crewmate launch requests hook disablement
+# persisted trust for, so the homunculus launch requests hook disablement
 # (bin/fm-spawn.sh's launch template owns the flag and policy limitation).
 #
 # The guard replays the REAL launch flags fm-spawn builds - captured from a
@@ -22,7 +22,7 @@
 # operator config. The resumed Stop park case uses the same isolation, trusts
 # the tracked SessionStart and Stop hooks, writes a worker decision while no
 # watcher runs, and its loopback model calls only the shell commands the
-# Firstmate protocol asks for.
+# Pondorb protocol asks for.
 # A private tmux pane also replays the installed Codex's hook-review picker
 # and browser through the styled cursorless composer classifier.
 # These checks spend no model tokens, so the guard runs by default wherever
@@ -37,8 +37,8 @@ fm_live_gate default-on FM_CODEX_HOOK_LAYER_LIVE codex python3 jq
 CODEX_VERSION=$(codex --version 2>&1)
 TMP_ROOT=$(fm_test_tmproot fm-codex-hook-layer-live)
 
-# capture_codex_launch <name> <extra fm-spawn args...>: spawns a codex crewmate
-# against a fake pane and echoes the literal launch command firstmate sent.
+# capture_codex_launch <name> <extra fm-spawn args...>: spawns a codex homunculus
+# against a fake pane and echoes the literal launch command pondorb sent.
 capture_codex_launch() {
   local name=$1
   shift
@@ -57,7 +57,7 @@ capture_codex_launch() {
   : > "$launchlog"
   FM_FAKE_LAUNCH_LOG="$launchlog" \
     fm_test_run_spawn "$home" "$wt" "$fakebin" "$id" "$proj" "$@" >/dev/null 2>&1 ||
-    fail "codex $CODEX_VERSION: fm-spawn could not build a crewmate launch"
+    fail "codex $CODEX_VERSION: fm-spawn could not build a homunculus launch"
   cat "$launchlog"
 }
 
@@ -70,7 +70,7 @@ codex_global_flags() {
   printf '%s' "$flags"
 }
 
-test_installed_codex_accepts_requested_hook_disablement_for_the_captured_crewmate_launch() {
+test_installed_codex_accepts_requested_hook_disablement_for_the_captured_homunculus_launch() {
   local launch flags listing
   launch=$(capture_codex_launch ship --mode no-mistakes --yolo off)
   flags=$(codex_global_flags "$launch")
@@ -88,16 +88,16 @@ test_installed_codex_accepts_requested_hook_disablement_for_the_captured_crewmat
   # setting can override hooks back on, so the effective feature value is not
   # a portable assertion; an unknown feature remains a launch-breaking error.
   listing=$(eval "codex $flags features list" 2>&1) ||
-    fail "codex $CODEX_VERSION rejected firstmate's crewmate launch flags: $listing"
+    fail "codex $CODEX_VERSION rejected pondorb's homunculus launch flags: $listing"
   case "$listing" in
     *"Unknown feature flag"*)
-      fail "codex $CODEX_VERSION no longer knows the hook feature firstmate disables: $listing"
+      fail "codex $CODEX_VERSION no longer knows the hook feature pondorb disables: $listing"
       ;;
   esac
   printf '%s\n' "$listing" | awk '{ print $1 }' | grep -qx hooks ||
-    fail "codex $CODEX_VERSION omitted the hook feature from the captured crewmate launch"
+    fail "codex $CODEX_VERSION omitted the hook feature from the captured homunculus launch"
 
-  printf 'ok - codex %s accepts the requested hook disablement for a firstmate crewmate launch\n' "$CODEX_VERSION"
+  printf 'ok - codex %s accepts the requested hook disablement for a pondorb homunculus launch\n' "$CODEX_VERSION"
 }
 
 test_installed_codex_still_reports_the_hook_feature() {
@@ -105,9 +105,9 @@ test_installed_codex_still_reports_the_hook_feature() {
   listing=$(codex features list 2>&1) ||
     fail "codex $CODEX_VERSION could not list its feature flags: $listing"
   printf '%s\n' "$listing" | awk '{ print $1 }' | grep -qx hooks ||
-    fail "codex $CODEX_VERSION no longer publishes a hook feature flag; firstmate's crewmate launch needs a new control"
+    fail "codex $CODEX_VERSION no longer publishes a hook feature flag; pondorb's homunculus launch needs a new control"
 
-  printf 'ok - codex %s still publishes the hook feature flag firstmate disables\n' "$CODEX_VERSION"
+  printf 'ok - codex %s still publishes the hook feature flag pondorb disables\n' "$CODEX_VERSION"
 }
 
 test_installed_codex_accepts_the_stop_wrapper_and_rejects_invalid_output() {
@@ -214,7 +214,7 @@ shell_snapshot=false
 enabled=false
 ''')
     # Keep the inherited PATH, but no operator config, tokens, hook startup
-    # overrides, or fleet paths enter the child app-server or its hooks.
+    # overrides, or tower paths enter the child app-server or its hooks.
     env = {key: os.environ[key] for key in ['PATH', 'LANG', 'LC_ALL', 'DISABLE_AUTOUPDATER'] if key in os.environ}
     env.update({'HOME': str(fixture_home), 'CODEX_HOME': str(codex_data),
                 'SHELL': '/bin/sh', 'TMPDIR': str(lab), 'OTEL_SDK_DISABLED': 'true'})
@@ -392,8 +392,8 @@ shell_snapshot=false
 [analytics]
 enabled=false
 ''')
-# Keep the inherited PATH, but no operator config, tokens, fleet home, or
-# Firstmate variables enter the child app-server or its hooks.
+# Keep the inherited PATH, but no operator config, tokens, tower home, or
+# Pondorb variables enter the child app-server or its hooks.
 env = {key: os.environ[key] for key in ['PATH', 'LANG', 'LC_ALL', 'DISABLE_AUTOUPDATER'] if key in os.environ}
 env.update({'HOME': str(fixture_home), 'CODEX_HOME': str(codex_data),
             'SHELL': '/bin/sh', 'TMPDIR': str(lab), 'OTEL_SDK_DISABLED': 'true'})
@@ -556,7 +556,7 @@ class Responses(http.server.BaseHTTPRequestHandler):
         if not (fresh and fresh[-1].get('type') == 'function_call_output'):
             if any(part.endswith(NUDGE) and len(part) < 200 for part in parts):
                 command = DIGEST
-            elif any(part.startswith(('Firstmate watcher wake:', 'Firstmate Codex park')) for part in parts):
+            elif any(part.startswith(('Pondorb watcher wake:', 'Pondorb Codex park')) for part in parts):
                 command = DRAIN
         outputs = [item.get('output', '') for item in fresh if item.get('type') == 'function_call_output']
         output = outputs[-1] if outputs else ''
@@ -603,8 +603,8 @@ shell_snapshot=false
 [analytics]
 enabled=false
 ''')
-# Keep the inherited PATH, but no operator config, tokens, fleet home, or
-# Firstmate variables enter the app-servers or their hooks. The watcher polls
+# Keep the inherited PATH, but no operator config, tokens, tower home, or
+# Pondorb variables enter the app-servers or their hooks. The watcher polls
 # every second, sweeps checks every two, and never heartbeats.
 env = {key: os.environ[key] for key in ['PATH', 'LANG', 'LC_ALL', 'DISABLE_AUTOUPDATER'] if key in os.environ}
 env.update({'HOME': str(fixture_home), 'FM_HOME': str(primary), 'CODEX_HOME': str(codex_data),
@@ -726,18 +726,18 @@ try:
     new = lock()
     assert new != old, ('the nudged digest did not retake the lock', old)
     assert registration() == [session, new], ('the resumed session registration', registration(), new)
-    assert mentions('Firstmate Codex park recovered') == 1, 'the dead park was not reported exactly once'
+    assert mentions('Pondorb Codex park recovered') == 1, 'the dead park was not reported exactly once'
     assert not (state / '.codex-park-fallback').exists(), 'the resumed session latched foreground fallback'
 
     # The re-registered park delivers the gap event once, and a drain presents it
     # once as an actionable wake; the session then settles in a re-armed park.
     gap = 'labtask.status'
-    second.until(lambda: mentions('Firstmate watcher wake:') >= 1, 60, 'the gap event to re-enter the session')
+    second.until(lambda: mentions('Pondorb watcher wake:') >= 1, 60, 'the gap event to re-enter the session')
     # Settled means the gap wake's own drain has returned to the model, the
     # model has answered, and the next Stop has re-armed a waiting park; a
     # drain still running (several seconds) is not a settled session.
     first_wake = next(index for index, request in enumerate(requests)
-                      if any(part.startswith('Firstmate watcher wake:') for part in request['parts']))
+                      if any(part.startswith('Pondorb watcher wake:') for part in request['parts']))
     settle_deadline, seen, since = time.monotonic() + 60, None, time.monotonic()
     while True:
         answered = any(request['command'] is None for request in requests[first_wake + 1:]) \
@@ -753,7 +753,7 @@ try:
         except queue.Empty:
             pass
     gap_wakes = [request for request in requests
-                 if any(part.startswith('Firstmate watcher wake:') and gap in part for part in request['parts'])]
+                 if any(part.startswith('Pondorb watcher wake:') and gap in part for part in request['parts'])]
     assert len(gap_wakes) == 1, ('the gap event did not re-enter the session exactly once', len(gap_wakes))
     drained = [line for request in requests for line in request['output'].splitlines()
                if '\tneeds-decision: ' in line and line.endswith(gap)]
@@ -774,10 +774,10 @@ try:
     second.until(lambda: second.turns() >= turns + 1 and park() and park()['pid'] != parked, 60,
                  'the real wake to be handled and the park re-armed')
     wakes = [request for request in requests
-             if any(part.startswith('Firstmate watcher wake:') and 'LAB_REAL_EVENT' in part for part in request['parts'])]
+             if any(part.startswith('Pondorb watcher wake:') and 'LAB_REAL_EVENT' in part for part in request['parts'])]
     assert len(wakes) == 1, ('the real wake did not reach the session exactly once', len(wakes))
     message = next(part for part in wakes[0]['parts']
-                   if part.startswith('Firstmate watcher wake:') and 'LAB_REAL_EVENT' in part)
+                   if part.startswith('Pondorb watcher wake:') and 'LAB_REAL_EVENT' in part)
     assert message.splitlines()[-1].startswith('Wake ID: '), 'the wake input is missing its delivery tag'
     transcript = Path((state / '.codex-park-session').read_text().splitlines()[2])
     entries = [json.loads(line) for line in transcript.read_text().splitlines()]
@@ -902,7 +902,7 @@ TOML
 
 test_installed_codex_hook_screens_are_not_composers || exit $?
 test_installed_codex_still_reports_the_hook_feature
-test_installed_codex_accepts_requested_hook_disablement_for_the_captured_crewmate_launch
+test_installed_codex_accepts_requested_hook_disablement_for_the_captured_homunculus_launch
 test_installed_codex_accepts_the_stop_wrapper_and_rejects_invalid_output
 test_installed_codex_sessionstart_hook_digest_detects_codex
 test_installed_codex_resumed_session_reparks_model_free

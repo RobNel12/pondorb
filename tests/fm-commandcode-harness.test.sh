@@ -42,7 +42,7 @@ done
 [ "$(fm_control_harness_family commandcode)" = commandcode ] || fail 'recorded family lost'
 fm_control_harness_supports_kind commandcode ship || fail 'ship refused'
 fm_control_harness_supports_kind commandcode scout || fail 'scout refused'
-! fm_control_harness_supports_kind commandcode secondmate || fail 'secondmate accepted'
+! fm_control_harness_supports_kind commandcode apprentice || fail 'apprentice accepted'
 [ -z "$(fm_control_harness_wiring_paths commandcode /wt /st id)" ] || fail 'the tracked mod leaves no per-task wiring file'
 pass "worker-only resolution, single-press interrupt, rewind-picker hazard, and lifecycle capabilities"
 
@@ -62,9 +62,9 @@ idle=$(screen "$idle_row")
 [ "$(fm_composer_classify_screen "$caps" "$idle" '' $'commandcode\tidle')" = empty ] || fail 'idle placeholder not empty for the tmux identity'
 [ "$(fm_composer_classify_screen "$caps" "$idle" '' $'cmd\tidle')" = empty ] || fail 'idle placeholder not empty for the Herdr identity'
 # The divergence that keeps this case honest: without a Command Code identity
-# the same placeholder survives the fleet-wide ghost ceiling and reads pending.
+# the same placeholder survives the tower-wide ghost ceiling and reads pending.
 [ "$(fm_composer_classify_screen "$caps" "$idle" '' probe-absent)" = pending ] \
-  || fail 'the fleet-wide ceiling must not strip Command Code placeholder text on its own'
+  || fail 'the tower-wide ceiling must not strip Command Code placeholder text on its own'
 [ "$(fm_composer_classify_screen "$caps" "$idle" '' $'claude\tidle')" = pending ] || fail 'another identity borrowed the Command Code ceiling'
 for typed in 'unsubmitted draft' 'Ask your question...'; do
   draft=$(screen "${esc}[39m❯ $typed${esc}[7m ${esc}[0m")
@@ -176,9 +176,9 @@ case "$(cat "$case_dir/cc-xhigh.launch")" in *--effort*) fail 'an unaccepted eff
 assert_grep 'effort=xhigh' "$home/state/cc-xhigh.meta" 'effort not recorded'
 out=$(spawn_case cc-other moonshotai/kimi-k3 low) || fail "spawn failed: $out"
 case "$(cat "$case_dir/cc-other.launch")" in *--effort*) fail 'an unverified model received an effort flag' ;; esac
-if out=$(fm_test_run_spawn "$home" "$wt" "$fakebin" cc-sm "$proj" --secondmate --harness commandcode 2>&1)
-then fail 'Command Code secondmate launch accepted'; fi
-assert_contains "$out" 'crewmate/scout adapter only' 'wrong secondmate refusal'
+if out=$(fm_test_run_spawn "$home" "$wt" "$fakebin" cc-sm "$proj" --apprentice --harness commandcode 2>&1)
+then fail 'Command Code apprentice launch accepted'; fi
+assert_contains "$out" 'homunculus/scout adapter only' 'wrong apprentice refusal'
 pass "scout launch carries model, verified effort only, autonomy, typed brief, and the per-process mod"
 
 # Only tmux and Herdr supply the Command Code identity that lets its idle

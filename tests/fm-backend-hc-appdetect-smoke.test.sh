@@ -14,7 +14,7 @@
 #   B. app-window is not a signal: a live herdr-app.sock under a scratch
 #      HERDR_APP_HOME with a live pinned core keeps a marker-less process on
 #      the default backend - silently - because an open window cannot tell
-#      an in-app firstmate from a bare shell elsewhere (the decision point
+#      an in-app pondorb from a bare shell elsewhere (the decision point
 #      only; a tmux spawn is out of this smoke's scope).
 #   C. explicit: config/backend=hc plus the same app-terminal env selects hc
 #      but writes NO backend_detect= line - explicit selection never runs
@@ -25,7 +25,7 @@
 #      lease; the default terminal finishes and teardown removes the kept one.
 #
 # Everything lands in a bin/fm-hc-lab.sh session (unique fm-hclab-*
-# HC_SESSION, scratch XDG roots, a pinned FM_HC_SOCKET, and a fleet-state
+# HC_SESSION, scratch XDG roots, a pinned FM_HC_SOCKET, and a tower-state
 # tripwire); the fake app window is a plain python unix listener, never a
 # real app, and tests/hc-test-safety.sh owns the only sanctioned teardown.
 # Skips cleanly when no resolved Core binary, jq, treehouse, or python3 is
@@ -97,7 +97,7 @@ mkdir -p "$STATE" "$DATA" "$CONFIG"
 git -C "$PROJ" init -q
 printf '# scratch\n' > "$PROJ/README.md"
 git -C "$PROJ" add README.md
-git -C "$PROJ" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qm initial
+git -C "$PROJ" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm initial
 git clone --quiet --bare "$PROJ" "$PROJ.origin.git"
 git -C "$PROJ" remote add origin "file://$PROJ.origin.git"
 
@@ -108,10 +108,10 @@ write_brief() {
   mkdir -p "$DATA/$1"
   cat > "$DATA/$1/brief.md" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise Herdr.app backend auto-detection for $1.
 
-## Firstmate spec
+## Pondorb spec
 Verify the real spawn path selects hc.
 EOF
 }
@@ -144,16 +144,16 @@ teardown_one() {  # <id>
 assert_task_labels() {  # <id> <terminal-addr>
   local labels
   labels=$("$ROOT/bin/fm-hc-lab.sh" run "$HC_TEST_SES" get "$2" --json \
-    | jq -r '.labels["herdr.space"], .labels["herdr.tab"], .labels["firstmate.task"], .labels["firstmate.home"]' 2>/dev/null) \
+    | jq -r '.labels["herdr.space"], .labels["herdr.tab"], .labels["pondorb.task"], .labels["pondorb.home"]' 2>/dev/null) \
     || fail "hc get on the spawned task terminal failed for $1"
   [ "$(printf '%s\n' "$labels" | sed -n 1p)" = "fm-$HOMETAG" ] \
     || fail "$1's herdr.space must be fm-$HOMETAG, got: $labels"
   [ "$(printf '%s\n' "$labels" | sed -n 2p)" = "$HOMETAG-fm-$1" ] \
     || fail "$1's herdr.tab must be $HOMETAG-fm-$1, got: $labels"
   [ "$(printf '%s\n' "$labels" | sed -n 3p)" = "fm-$1" ] \
-    || fail "$1's firstmate.task must be fm-$1, got: $labels"
+    || fail "$1's pondorb.task must be fm-$1, got: $labels"
   [ "$(printf '%s\n' "$labels" | sed -n 4p)" = "$HOMETAG" ] \
-    || fail "$1's firstmate.home must be $HOMETAG, got: $labels"
+    || fail "$1's pondorb.home must be $HOMETAG, got: $labels"
 }
 
 # --- Case A: app-terminal ---------------------------------------------------
@@ -186,7 +186,7 @@ pass "app-terminal: spawn env claiming a herdr.space-labeled terminal auto-selec
 # --- Case B: a live app window never selects hc for a marker-less process --
 # The dropped app-window signal: a live herdr-app.sock under the resolved
 # app home reaches every process on the host, so it cannot tell an in-app
-# firstmate from a bare shell while the window is open elsewhere. With the
+# pondorb from a bare shell while the window is open elsewhere. With the
 # lab core pinned and live, resolution must still be the default backend -
 # silent, with no detection signal left behind.
 # AF_UNIX caps near 104 bytes; the app socket must live under a short dir.

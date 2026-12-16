@@ -3,7 +3,7 @@
 # Cursor's source-free RUN-tier transport is covered with its stop-hook park by
 # tests/fm-cursor-primary-live-e2e.test.sh.
 #
-# Three facts in this area come from the vendor, not from Firstmate, so a stub
+# Three facts in this area come from the vendor, not from Pondorb, so a stub
 # can only confirm the assumption already written into the stub:
 #
 #   (a) the harness tells the hook WHICH session open this is, well enough that
@@ -21,7 +21,7 @@
 # processes and no harness. This guard covers only what CI cannot see.
 #
 # It swaps a RECORDER in for bin/fm-sessionstart-run.sh inside a throwaway lab
-# checkout, so nothing here touches a real home, lock, or fleet. The recorder
+# checkout, so nothing here touches a real home, lock, or tower. The recorder
 # logs the source the harness supplied and prints a source-stamped token; the
 # model is then asked to quote that token back, which is the only way to prove
 # the stdout genuinely landed in context rather than merely being produced.
@@ -92,7 +92,7 @@ LIVE_NONCE=$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')
 
 # --- lab ---------------------------------------------------------------------
 #
-# A Firstmate-shaped checkout carrying the harness's own TRACKED registration,
+# A Pondorb-shaped checkout carrying the harness's own TRACKED registration,
 # with the wrapper replaced by a recorder, so a registration that stops firing
 # fails this guard. The other hook scripts the tracked configs reference get
 # no-op stubs: only the session-open registration is under test here, and a
@@ -104,7 +104,7 @@ make_lab() {  # <harness> -> echoes lab dir
   git init -q -b main "$lab"
   git -C "$lab" config user.email fmtest@example.invalid
   git -C "$lab" config user.name fmtest
-  printf '# Firstmate lab\n' > "$lab/AGENTS.md"
+  printf '# Pondorb lab\n' > "$lab/AGENTS.md"
   git -C "$lab" add -A >/dev/null 2>&1 || true
   git -C "$lab" commit -q -m init >/dev/null 2>&1 || true
 

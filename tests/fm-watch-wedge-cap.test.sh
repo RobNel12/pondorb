@@ -110,10 +110,10 @@ prime_and_ack() {
   out="$dir/watch.out"; capture_file="$dir/pane.txt"
   window="test:fm-wedge-cap-$(basename "$dir" | sed -e 's/^wedge-cap-//' )"
   key=$(watch_window_key "$window")
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
 
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
     "$WATCH" > "$out" &
@@ -138,7 +138,7 @@ poll_wedge_round() {
   : > "$out"
   # shellcheck disable=SC2086
   env FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
     PATH="$fakebin:$PATH" $extra_env \
@@ -170,7 +170,7 @@ poll_capped_wedge_round() {  # <dir> <max> <extra-env> <exit|absorb>
   : > "$out"
   # shellcheck disable=SC2086
   env FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_WATCH_HANDLING_SUCCESSOR=1 \
     FM_STALE_ESCALATE_SECS=1 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
@@ -231,7 +231,7 @@ hold_capped_polls() {  # <dir> <max> <stale-secs> <timer-age-secs> <cycles> [ext
   # shellcheck disable=SC2086
   env FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_FAKE_TMUX_CURRENT_COMMAND=grok FM_WATCH_HANDLING_SUCCESSOR=1 \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=$stale_secs FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
     PATH="$fakebin:$PATH" $extra_env \
@@ -269,13 +269,13 @@ test_wedge_cap_disabled_by_default() {
   pane_hash=$(hash_text "wedged default-config pane")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   # Drive five wedge polls. Each must escape (escalation n, no PERMANENTLY-WEDGED),
   # and no cap marker may ever appear.
   local fakebin n
   fakebin="$dir/fakebin"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 \
     "$WATCH" > "$out" &
@@ -290,7 +290,7 @@ test_wedge_cap_disabled_by_default() {
     echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
     : > "$out"
     PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-      FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+      FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
       FM_STALE_ESCALATE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
       FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 \
       "$WATCH" > "$out" &
@@ -303,7 +303,7 @@ test_wedge_cap_disabled_by_default() {
     ack_stopped_cycle "$state" || fail "default-config round $n ack failed"
     n=$((n + 1))
   done
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "FM_WEDGE_MAX_ESCALATIONS=0 keeps the cap inert and never writes a cap marker"
 }
 
@@ -322,7 +322,7 @@ test_wedge_cap_fires_permanently_wedged_at_threshold() {
   pane_hash=$(hash_text "idle wedged content")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   prime_and_ack "$dir" 4 || fail "prime-and-ack failed"
   local n max
   n=1; max=4
@@ -338,7 +338,7 @@ test_wedge_cap_fires_permanently_wedged_at_threshold() {
     n=$((n + 1))
   done
   [ -e "$state/.wedge-permanent-$key" ] || fail "window-scoped cap marker missing after cap fired"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "wedge cap fires PERMANENTLY-WEDGED at FM_WEDGE_MAX_ESCALATIONS and writes the window-scoped cap marker"
 }
 
@@ -356,7 +356,7 @@ test_wedge_cap_silences_subsequent_polls_for_same_hash() {
   key=$(watch_window_key "$window")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   prime_and_ack "$dir" 3 || fail "prime-and-ack failed"
   local max n pid i
   max=3
@@ -376,7 +376,7 @@ test_wedge_cap_silences_subsequent_polls_for_same_hash() {
     echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
     : > "$out"
     PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-      FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+      FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
       FM_STALE_ESCALATE_SECS=1 FM_POLL=1 FM_SIGNAL_GRACE=1 \
       FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
       "$WATCH" > "$out" &
@@ -393,7 +393,7 @@ test_wedge_cap_silences_subsequent_polls_for_same_hash() {
     ack_stopped_cycle "$state" || true
     grep -F "PERMANENTLY-WEDGED" "$out" >/dev/null && fail "post-cap poll $i re-fired PERMANENTLY-WEDGED"
   done
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "subsequent polls on the same hash stay silent while the window-scoped cap marker stands"
 }
 
@@ -415,10 +415,10 @@ test_wedge_cap_window_marker_silences_hash_churning_busy_pane() {
   pane_hash=$(hash_text "churning wedged pane initial content")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: pane · harness busy'
+  export FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy'
 
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=3 \
     "$WATCH" > "$out" &
@@ -434,7 +434,7 @@ test_wedge_cap_window_marker_silences_hash_churning_busy_pane() {
     echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
     : > "$out"
     PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-      FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+      FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
       FM_STALE_ESCALATE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
       FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
       "$WATCH" > "$out" &
@@ -464,7 +464,7 @@ test_wedge_cap_window_marker_silences_hash_churning_busy_pane() {
     printf '%s' "$(hash_text "churning wedged pane iteration $i fresh content")" > "$state/.stale-$key"
     : > "$out"
     PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-      FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+      FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
       FM_STALE_ESCALATE_SECS=1 FM_POLL=1 FM_SIGNAL_GRACE=1 \
       FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max FM_CAP_HORIZON_SECS=86400 \
       "$WATCH" > "$out" &
@@ -487,7 +487,7 @@ test_wedge_cap_window_marker_silences_hash_churning_busy_pane() {
   done
   [ "$total_terminal" -eq 0 ] || fail "hash-churning pane re-fired PERMANENTLY-WEDGED $total_terminal times across 12 iterations - window-scoped marker is not silencing the loop"
   [ -e "$state/.wedge-permanent-$key" ] || fail "window-scoped marker was unexpectedly cleared during hash churn"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "the window-scoped cap marker silences a hash-churning pane across all post-cap polls"
 }
 
@@ -509,7 +509,7 @@ test_wedge_cap_expires_after_horizon() {
   pane_hash=$(hash_text "idle wedged content")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   prime_and_ack "$dir" 3 || fail "prime-and-ack failed"
   local max n pid
   max=3
@@ -536,7 +536,7 @@ test_wedge_cap_expires_after_horizon() {
   echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=1 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max FM_CAP_HORIZON_SECS=86400 \
     "$WATCH" > "$out" &
@@ -560,7 +560,7 @@ test_wedge_cap_expires_after_horizon() {
   echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=1 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max FM_CAP_HORIZON_SECS=99999999999999999999 \
     "$WATCH" > "$out" &
@@ -590,7 +590,7 @@ test_wedge_cap_expires_after_horizon() {
   echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=1 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max FM_CAP_HORIZON_SECS=2 \
     "$WATCH" > "$out" &
@@ -599,7 +599,7 @@ test_wedge_cap_expires_after_horizon() {
     reap "$pid"; fail "post-horizon poll did not exit: $(cat "$out")"
   fi
   grep -F "PERMANENTLY-WEDGED" "$out" >/dev/null || fail "post-horizon poll did not re-fire PERMANENTLY-WEDGED (cap did not expire)"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "the cap is bound by FM_CAP_HORIZON_SECS and re-fires after the horizon elapses"
 }
 
@@ -619,7 +619,7 @@ test_wedge_cap_operator_can_rm_marker() {
   pane_hash=$(hash_text "idle wedged content")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   prime_and_ack "$dir" 3 || fail "prime-and-ack failed"
   local max n pid
   max=3
@@ -636,7 +636,7 @@ test_wedge_cap_operator_can_rm_marker() {
   echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=1 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
     "$WATCH" > "$out" &
@@ -646,7 +646,7 @@ test_wedge_cap_operator_can_rm_marker() {
   fi
   grep -F "PERMANENTLY-WEDGED" "$out" >/dev/null && fail "post-rm first poll re-fired the cap immediately (counter was not reset)"
   grep -F "escalation 1" "$out" >/dev/null || fail "post-rm first poll did not report fresh escalation 1: $(cat "$out")"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "operator rm of the cap marker lifts the cap and the next wedge re-accumulates from 1"
 }
 
@@ -668,12 +668,12 @@ test_wedge_cap_validates_invalid_overrides() {
   pane_hash=$(hash_text "idle wedged content")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
 
   # Non-integer FM_WEDGE_MAX_ESCALATIONS falls back to 0 (cap disabled) and
   # the watcher must NOT fire PERMANENTLY-WEDGED across repeated wedges.
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_WEDGE_MAX_ESCALATIONS=garbage FM_CAP_HORIZON_SECS=86400 FM_ROLLBACK_SENTINEL_TTL_SECS=3600 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 \
@@ -691,7 +691,7 @@ test_wedge_cap_validates_invalid_overrides() {
     echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
     : > "$out"
     PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-      FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+      FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
       FM_STALE_ESCALATE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
       FM_WEDGE_MAX_ESCALATIONS=garbage FM_CAP_HORIZON_SECS=86400 FM_ROLLBACK_SENTINEL_TTL_SECS=3600 \
       FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 \
@@ -703,7 +703,7 @@ test_wedge_cap_validates_invalid_overrides() {
     grep -F "PERMANENTLY-WEDGED" "$out" >/dev/null && fail "garbage override round $n fired PERMANENTLY-WEDGED - validation did not fall back to 0"
     n=$((n + 1))
   done
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "non-integer FM_WEDGE_MAX_ESCALATIONS falls back to 0 and the cap stays inert"
 }
 
@@ -728,7 +728,7 @@ test_wedge_cap_reads_an_unreadable_counter_as_a_fresh_one() {
   pane_hash=$(hash_text "idle wedged content")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   prime_and_ack "$dir" 0 || fail "prime-and-ack failed"
 
   # A counter file holding a value beyond the shell's integer range. The next
@@ -739,7 +739,7 @@ test_wedge_cap_reads_an_unreadable_counter_as_a_fresh_one() {
     || fail "an escalation counter the shell cannot compare was not read as a fresh count: $(cat "$out")"
   [ "$(cat "$state/.wedge-escalations-$key" 2>/dev/null || true)" = "1" ] \
     || fail "an escalation counter the shell cannot compare was not replaced by the fresh count: $(cat "$state/.wedge-escalations-$key" 2>/dev/null)"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "an escalation counter the shell cannot compare is read as a fresh count of 1, never as a count the arithmetic wrapped around"
 }
 
@@ -762,7 +762,7 @@ test_wedge_cap_rollback_writes_sentinel_on_marker_failure() {
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '2\n' > "$state/.count-$key"
   max=1
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   prime_and_ack "$dir" "$max" || fail "prime-and-ack failed"
   marker_window="$state/.wedge-permanent-$key"
   sentinel="$state/.wedge-rollback-failed-$key"
@@ -778,7 +778,7 @@ test_wedge_cap_rollback_writes_sentinel_on_marker_failure() {
   echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
     "$WATCH" > "$out" &
@@ -789,7 +789,7 @@ test_wedge_cap_rollback_writes_sentinel_on_marker_failure() {
   round_status=$?
   [ "$round_status" -eq 1 ] || fail "cap-fire round expected exit 1 on the failed marker write, got $round_status: $(cat "$out")"
   [ -e "$sentinel" ] || fail "rollback-failed sentinel was not written after the rollback itself failed"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   ack_stopped_cycle "$state" || fail "ack after the cap-fire round failed"
 
   # Drive one more poll: the sentinel short-circuits the wedge path. Within
@@ -800,7 +800,7 @@ test_wedge_cap_rollback_writes_sentinel_on_marker_failure() {
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_WATCH_HANDLING_SUCCESSOR=1 \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=1 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max FM_ROLLBACK_SENTINEL_TTL_SECS=3600 \
     "$WATCH" > "$out" &
@@ -827,7 +827,7 @@ test_wedge_cap_rollback_writes_sentinel_on_marker_failure() {
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_WATCH_HANDLING_SUCCESSOR=1 \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=1 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max FM_ROLLBACK_SENTINEL_TTL_SECS=99999999999999999999 \
     "$WATCH" > "$out" &
@@ -879,7 +879,7 @@ test_wedge_cap_unwritable_escalation_count_fails_safe() {
   pane_hash=$(hash_text "idle wedged content")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   max=3
   prime_and_ack "$dir" "$max" || fail "prime-and-ack failed"
   sentinel="$state/.wedge-rollback-failed-$key"
@@ -891,7 +891,7 @@ test_wedge_cap_unwritable_escalation_count_fails_safe() {
   echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
     FM_ROLLBACK_SENTINEL_TTL_SECS=3600 \
@@ -926,7 +926,7 @@ test_wedge_cap_unwritable_escalation_count_fails_safe() {
     || fail "the unwritable escalation count was not reported on the uncapped path either: $(cat "$state/.watch-triage.log" 2>/dev/null)"
   [ -e "$sentinel" ] \
     || fail "the uncapped path consumed the sentinel the capped rounds stood"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "an escalation count the state dir refuses fails safe under a configured cap and silences nothing without one"
 }
 
@@ -952,7 +952,7 @@ test_wedge_cap_sentinel_probe_keeps_its_cadence() {
   pane_hash=$(hash_text "idle wedged content")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   max=1
   prime_and_ack "$dir" "$max" || fail "prime-and-ack failed"
 
@@ -985,7 +985,7 @@ test_wedge_cap_sentinel_probe_keeps_its_cadence() {
   [ "$(queued_wakes_carrying "$state" "$window" "possible wedge")" -eq 0 ] \
     || fail "the sentinel published a wedge wake: $(cat "$state/.wake-queue" 2>/dev/null)"
   [ -e "$sentinel" ] || fail "a poll at the threshold consumed the sentinel; it must hold until TTL expiry or an operator rm"
-  unset FM_FAKE_CREW_STATE FM_FAKE_TMUX_REAL FM_FAKE_TMUX_INVENTORY_LOG
+  unset FM_FAKE_COVEN_STATE FM_FAKE_TMUX_REAL FM_FAKE_TMUX_INVENTORY_LOG
   pass "a window silenced by the rollback-failure sentinel keeps the probe on its escalation cadence, not once per poll"
 }
 
@@ -1023,7 +1023,7 @@ test_wedge_cap_unwritable_counter_reset_fails_safe() {
   pane_hash=$(hash_text "idle wedged content")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '2\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   max=1
   prime_and_ack "$dir" "$max" || fail "prime-and-ack failed"
   sentinel="$state/.wedge-rollback-failed-$key"
@@ -1050,7 +1050,7 @@ SHIM
   echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
     FM_ROLLBACK_SENTINEL_TTL_SECS=3600 \
@@ -1070,7 +1070,7 @@ SHIM
     || fail "the failed reset did not report its sentinel: $(cat "$state/.watch-triage.log" 2>/dev/null)"
   [ "$(queued_wakes_carrying "$state" "$window" "PERMANENTLY-WEDGED")" -eq 1 ] \
     || fail "the terminal row queued before the failed reset was not left durable for the drain"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   ack_stopped_cycle "$state" || fail "ack after the cap-fire round failed"
 
   # One more poll on the standing sentinel: it must hold the wedge path - no
@@ -1082,7 +1082,7 @@ SHIM
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_WATCH_HANDLING_SUCCESSOR=1 \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=1 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max FM_ROLLBACK_SENTINEL_TTL_SECS=3600 \
     "$WATCH" > "$out" &
@@ -1101,7 +1101,7 @@ SHIM
   pass "a counter reset the state dir refuses ends the cycle behind the sentinel instead of walking out with a saturated counter"
 }
 
-# 9. The cap is a ceiling on CONSECUTIVE escalations: a crew that genuinely
+# 9. The cap is a ceiling on CONSECUTIVE escalations: a coven that genuinely
 # resumes after the cap fired takes the watcher's wedge-bookkeeping reset with
 # it, so the cap marker goes and a pane that wedges again escalates normally
 # instead of staying silent until the horizon elapses.
@@ -1118,7 +1118,7 @@ test_wedge_cap_releases_after_genuine_recovery() {
   pane_hash=$(hash_text "idle wedged content")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   prime_and_ack "$dir" 3 || fail "prime-and-ack failed"
   max=3
   n=1
@@ -1129,15 +1129,15 @@ test_wedge_cap_releases_after_genuine_recovery() {
   grep -F "PERMANENTLY-WEDGED" "$out" >/dev/null || fail "cap round did not fire PERMANENTLY-WEDGED"
   [ -e "$state/.wedge-permanent-$key" ] || fail "window-scoped marker missing after cap fire"
 
-  # The crew genuinely resumes: a busy pane whose completed-turn marker is
+  # The coven genuinely resumes: a busy pane whose completed-turn marker is
   # fresh, so it is not over the busy-turn bound and lands on the watcher's
   # reset-the-escalation-bookkeeping branch.
-  export FM_FAKE_CREW_STATE='state: working · source: pane · harness busy'
-  printf 'crew resumed, work rendering again' > "$capture_file"
+  export FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy'
+  printf 'coven resumed, work rendering again' > "$capture_file"
   : > "$state/fm-wedge-cap-recovery.turn-ended"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
     "$WATCH" > "$out" &
@@ -1150,14 +1150,14 @@ test_wedge_cap_releases_after_genuine_recovery() {
   [ ! -e "$state/.wedge-permanent-$key" ] \
     || fail "the window-scoped cap marker survived a genuine recovery; a re-wedging pane would stay silent until the horizon"
 
-  # The crew wedges again: the escalation must reach the supervisor as an
+  # The coven wedges again: the escalation must reach the supervisor as an
   # ordinary wedge wake off a fresh counter, not as the cap's silence.
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   rm -f "$state/fm-wedge-cap-recovery.turn-ended"
   echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=1 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
     "$WATCH" > "$out" &
@@ -1167,7 +1167,7 @@ test_wedge_cap_releases_after_genuine_recovery() {
   fi
   grep -F "escalation 1" "$out" >/dev/null || fail "the re-wedge did not escalate from a fresh counter: $(cat "$out")"
   grep -F "PERMANENTLY-WEDGED" "$out" >/dev/null && fail "the re-wedge fired the cap again instead of escalating normally"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a genuine recovery clears the cap marker and the re-wedged pane escalates again"
 }
 
@@ -1189,7 +1189,7 @@ test_wedge_cap_publishes_one_terminal_wake_under_persistent_marker_failure() {
   pane_hash=$(hash_text "idle wedged content")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   max=1
   prime_and_ack "$dir" "$max" || fail "prime-and-ack failed"
 
@@ -1204,7 +1204,7 @@ test_wedge_cap_publishes_one_terminal_wake_under_persistent_marker_failure() {
     echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
     : > "$out"
     PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-      FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+      FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
       FM_WATCH_HANDLING_SUCCESSOR=1 \
       FM_STALE_ESCALATE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
       FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
@@ -1224,13 +1224,13 @@ test_wedge_cap_publishes_one_terminal_wake_under_persistent_marker_failure() {
     || fail "two cap cycles under a persistent marker-write failure queued $terminal_rows PERMANENTLY-WEDGED rows; exactly one terminal wake per window is the bound"
   grep -F "suppressing the duplicate terminal wake" "$state/.watch-triage.log" >/dev/null \
     || fail "the second cap cycle did not suppress its duplicate terminal wake: $(cat "$state/.watch-triage.log")"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a persistent marker-write failure across two cap cycles queues exactly one PERMANENTLY-WEDGED wake"
 }
 
 # 11. The release boundary is the wedge EPISODE, not one branch of it. Every
 # reset that drops a window's escalation count must drop the cap markers with
-# it, and the sibling routes to that reset are the declared wait: the crew
+# it, and the sibling routes to that reset are the declared wait: the coven
 # declares an external pause (absorbed on the long pause cadence) and then
 # lifts it (reconciled on the next poll). A window left silent on either half
 # would keep a recovered pane dark for the rest of FM_CAP_HORIZON_SECS.
@@ -1248,7 +1248,7 @@ test_wedge_cap_releases_after_declared_wait() {
   pane_hash=$(hash_text "idle wedged content")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   prime_and_ack "$dir" 3 || fail "prime-and-ack failed"
   max=3
   n=1
@@ -1259,15 +1259,15 @@ test_wedge_cap_releases_after_declared_wait() {
   grep -F "PERMANENTLY-WEDGED" "$out" >/dev/null || fail "cap round did not fire PERMANENTLY-WEDGED"
   [ -e "$state/.wedge-permanent-$key" ] || fail "window-scoped marker missing after cap fire"
 
-  # The crew declares an external wait, so the pane is absorbed on the long
+  # The coven declares an external wait, so the pane is absorbed on the long
   # pause cadence - the wedge episode it was in ends there, not on the busy
   # branch the previous case exercises.
-  export FM_FAKE_CREW_STATE='state: paused · source: status-log · holding for the upstream tool release'
+  export FM_FAKE_COVEN_STATE='state: paused · source: status-log · holding for the upstream tool release'
   printf 'paused: holding for the upstream tool release\n' > "$statusf"
   mark_status_seen "$state" "$statusf"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=999 FM_PAUSE_RESURFACE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
     "$WATCH" > "$out" &
@@ -1283,12 +1283,12 @@ test_wedge_cap_releases_after_declared_wait() {
 
   # The wait is lifted, so the pause reconciliation drops the rest of the
   # window's bookkeeping on its next poll.
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   printf 'working: the wait is over\n' > "$statusf"
   mark_status_seen "$state" "$statusf"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
     "$WATCH" > "$out" &
@@ -1299,12 +1299,12 @@ test_wedge_cap_releases_after_declared_wait() {
   reap "$pid"
   ack_stopped_cycle "$state" || fail "wait-lift ack failed"
 
-  # The crew wedges again: the escalation must reach the supervisor off a fresh
+  # The coven wedges again: the escalation must reach the supervisor off a fresh
   # counter, not as the cap's silence.
   echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=1 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
     "$WATCH" > "$out" &
@@ -1314,7 +1314,7 @@ test_wedge_cap_releases_after_declared_wait() {
   fi
   grep -F "escalation 1" "$out" >/dev/null || fail "the re-wedge did not escalate from a fresh counter: $(cat "$out")"
   grep -F "PERMANENTLY-WEDGED" "$out" >/dev/null && fail "the re-wedge fired the cap again instead of escalating normally"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a declared wait and its lift both release the cap markers, and the re-wedged pane escalates again"
 }
 
@@ -1336,7 +1336,7 @@ test_wedge_cap_reports_gone_endpoint_while_capped() {
   pane_hash=$(hash_text "idle wedged content")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   max=1
   prime_and_ack "$dir" "$max" || fail "prime-and-ack failed"
 
@@ -1375,7 +1375,7 @@ test_wedge_cap_reports_gone_endpoint_while_capped() {
   gone=$(queued_wakes_carrying "$state" "$window" "agent missing")
   [ "$gone" -eq 1 ] \
     || fail "the capped window queued $gone gone-endpoint reports; a death is reported once per incarnation"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a capped window still reports its gone endpoint exactly once across repeated polls"
 }
 
@@ -1397,7 +1397,7 @@ test_wedge_cap_new_episode_publishes_its_own_terminal_wake() {
   pane_hash=$(hash_text "idle wedged content")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   max=1
   prime_and_ack "$dir" "$max" || fail "prime-and-ack failed"
 
@@ -1410,15 +1410,15 @@ test_wedge_cap_new_episode_publishes_its_own_terminal_wake() {
   [ "$(queued_wakes_carrying "$state" "$window" "PERMANENTLY-WEDGED")" -eq 1 ] \
     || fail "the first episode did not queue exactly one terminal wake"
 
-  # The crew genuinely resumes: a busy pane whose completed-turn marker is fresh
+  # The coven genuinely resumes: a busy pane whose completed-turn marker is fresh
   # lands on the watcher's reset branch, which releases the cap state - the end
   # of that wedge episode - without consuming the wake still sitting in the queue.
-  export FM_FAKE_CREW_STATE='state: working · source: pane · harness busy'
-  printf 'crew resumed, work rendering again' > "$capture_file"
+  export FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy'
+  printf 'coven resumed, work rendering again' > "$capture_file"
   : > "$state/wedge-cap-new-episode.turn-ended"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_WATCH_HANDLING_SUCCESSOR=1 \
     FM_STALE_ESCALATE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
@@ -1431,8 +1431,8 @@ test_wedge_cap_new_episode_publishes_its_own_terminal_wake() {
   [ ! -e "$state/.wedge-permanent-$key" ] \
     || fail "the window-scoped cap marker survived the recovery that ended the first episode"
 
-  # Episode 2: the crew wedges again on a fresh render, and the cap fires again.
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  # Episode 2: the coven wedges again on a fresh render, and the cap fires again.
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   rm -f "$state/wedge-cap-new-episode.turn-ended"
   post_hash=$(hash_text "idle wedged content second episode")
   printf 'idle wedged content second episode' > "$capture_file"
@@ -1444,7 +1444,7 @@ test_wedge_cap_new_episode_publishes_its_own_terminal_wake() {
   terminal_rows=$(queued_wakes_carrying "$state" "$window" "PERMANENTLY-WEDGED")
   [ "$terminal_rows" -eq 2 ] \
     || fail "the second episode's terminal wake was suppressed by the first episode's unacknowledged one; $terminal_rows rows are queued"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a new wedge episode publishes its own terminal wake behind an unconsumed earlier one"
 }
 
@@ -1466,7 +1466,7 @@ test_wedge_cap_probe_keeps_its_cadence_while_capped() {
   pane_hash=$(hash_text "idle wedged content")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   max=1
   prime_and_ack "$dir" "$max" || fail "prime-and-ack failed"
 
@@ -1492,7 +1492,7 @@ test_wedge_cap_probe_keeps_its_cadence_while_capped() {
   grep -F "PERMANENTLY-WEDGED" "$out" >/dev/null && fail "a capped poll re-fired the terminal wake"
   [ ! -s "$state/.wedge-escalations-$key" ] \
     || fail "a capped poll advanced the escalation counter while the probe kept its cadence"
-  unset FM_FAKE_CREW_STATE FM_FAKE_TMUX_REAL FM_FAKE_TMUX_INVENTORY_LOG
+  unset FM_FAKE_COVEN_STATE FM_FAKE_TMUX_REAL FM_FAKE_TMUX_INVENTORY_LOG
   pass "a capped live endpoint is probed on its own escalation cadence, not once per poll"
 }
 
@@ -1514,7 +1514,7 @@ test_wedge_cap_unwritable_terminal_marker_does_not_flood() {
   pane_hash=$(hash_text "idle wedged content")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   max=1
   prime_and_ack "$dir" "$max" || fail "prime-and-ack failed"
 
@@ -1532,7 +1532,7 @@ test_wedge_cap_unwritable_terminal_marker_does_not_flood() {
     echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
     : > "$out"
     PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-      FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+      FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
       FM_WATCH_HANDLING_SUCCESSOR=1 \
       FM_STALE_ESCALATE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
       FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
@@ -1551,7 +1551,7 @@ test_wedge_cap_unwritable_terminal_marker_does_not_flood() {
     || fail "the unwritable episode marker was not reported to the operator: $(cat "$state/.watch-triage.log" 2>/dev/null)"
   grep -F "suppressing the duplicate terminal wake" "$state/.watch-triage.log" >/dev/null \
     || fail "the second cap cycle did not suppress its duplicate terminal wake: $(cat "$state/.watch-triage.log" 2>/dev/null)"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "an unwritable terminal episode marker narrows suppression instead of flooding the queue"
 }
 
@@ -1575,7 +1575,7 @@ test_wedge_cap_off_ignores_leftover_markers() {
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '%s' "$pane_hash" > "$state/.stale-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   marker="$state/.wedge-permanent-$key"
   sentinel="$state/.wedge-rollback-failed-$key"
 
@@ -1599,18 +1599,18 @@ test_wedge_cap_off_ignores_leftover_markers() {
     || fail "a leftover rollback-failure sentinel silenced the window with the cap turned off: $(cat "$out")"
   grep -F "possible wedge" "$out" >/dev/null \
     || fail "the window left the ordinary wedge path with the cap turned off: $(cat "$out")"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "with the cap off, a leftover cap marker or rollback-failure sentinel silences nothing"
 }
 
 # The release boundary is a wedge EPISODE, so the first-sight routes have to
 # honour it as strictly as the reset routes do: each ends the episode the cap
 # fired in and opens a new one on the very next render, and a window left capped
-# across that boundary would answer the crew's next genuine wedge with silence
+# across that boundary would answer the coven's next genuine wedge with silence
 # for the rest of FM_CAP_HORIZON_SECS. The routes driven here are the ones that
-# need a crew-state verdict to pick between them - a captain-relevant status log
+# need a coven-state verdict to pick between them - a wizard-relevant status log
 # outranked by a live run, that same log with nothing overriding it, a
-# non-terminal pane absorbed because the crew is provably working, and the
+# non-terminal pane absorbed because the coven is provably working, and the
 # away-posture one-shot the supervise daemon owns. The reset
 # routes are the ones the recovery and declared-wait cases drive: a pane that
 # leaves the stale path, and a declared wait and its lift.
@@ -1626,7 +1626,7 @@ drive_first_sight_release() {  # <route>
     away-first-sight)
       # The away-posture record makes the watcher hand the stale identity to the
       # supervise daemon, which owns the one-shot per hash: the surface is the
-      # daemon handoff, and it takes no crew-state verdict at all.
+      # daemon handoff, and it takes no coven-state verdict at all.
       printf 'working: still wedged\n' > "$statusf"
       fire_verdict='state: working · source: run-step · validating (running)'
       route_verdict=$fire_verdict
@@ -1663,7 +1663,7 @@ drive_first_sight_release() {  # <route>
 
   # Fire this window's cap against its live endpoint, so the marker under test
   # is one the watcher really wrote rather than one this case planted.
-  export FM_FAKE_CREW_STATE="$fire_verdict"
+  export FM_FAKE_COVEN_STATE="$fire_verdict"
   poll_capped_wedge_round "$dir" 1 "" exit \
     || fail "the $route case never reached the wedge path: $(cat "$out")"
   grep -F "PERMANENTLY-WEDGED" "$out" >/dev/null \
@@ -1679,11 +1679,11 @@ drive_first_sight_release() {  # <route>
   printf 'the render that ends the capped episode' > "$capture_file"
   printf '%s' "$fresh_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE="$route_verdict"
+  export FM_FAKE_COVEN_STATE="$route_verdict"
   [ "$away_record" -eq 0 ] || date +%s > "$state/.afk"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_WATCH_HANDLING_SUCCESSOR=1 \
     FM_STALE_ESCALATE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=1 \
@@ -1706,17 +1706,17 @@ drive_first_sight_release() {  # <route>
   [ ! -e "$state/.wedge-terminal-queued-$key" ] \
     || fail "the $route first-sight route kept the terminal-wake episode marker, so the next episode's own terminal wake would be suppressed"
 
-  # A later render the recovered crew then goes quiet on opens a fresh wedge
+  # A later render the recovered coven then goes quiet on opens a fresh wedge
   # episode, and the wedge behind it has to reach the supervisor - exactly what a
   # cap left standing across the boundary would have swallowed.
-  fresh_hash=$(hash_text 'the render the recovered crew goes quiet on')
-  printf 'the render the recovered crew goes quiet on' > "$capture_file"
+  fresh_hash=$(hash_text 'the render the recovered coven goes quiet on')
+  printf 'the render the recovered coven goes quiet on' > "$capture_file"
   printf '%s' "$fresh_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_WATCH_HANDLING_SUCCESSOR=1 \
     FM_STALE_ESCALATE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=1 \
@@ -1727,13 +1727,13 @@ drive_first_sight_release() {  # <route>
   reap "$pid"
   ack_stopped_cycle "$state" || true
   [ -e "$state/.stale-since-$key" ] \
-    || fail "the $route route left no fresh wedge episode for the recovered crew to wedge against: $(cat "$out")"
+    || fail "the $route route left no fresh wedge episode for the recovered coven to wedge against: $(cat "$out")"
   poll_wedge_round "$dir" 2 ""
   grep -F "escalation 1" "$out" >/dev/null \
     || fail "the wedge behind the released $route cap stayed silent: $(cat "$out")"
   grep -F "PERMANENTLY-WEDGED" "$out" >/dev/null \
     && fail "the wedge behind the released $route cap fired the cap again instead of escalating normally"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
 }
 
 test_wedge_cap_releases_on_every_first_sight_route() {
@@ -1762,7 +1762,7 @@ test_wedge_cap_releases_after_nonterminal_stale_episode() {
   pane_hash=$(hash_text "idle wedged content")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   prime_and_ack "$dir" 3 || fail "prime-and-ack failed"
   max=3
   n=1
@@ -1780,13 +1780,13 @@ test_wedge_cap_releases_after_nonterminal_stale_episode() {
   # horizon.
   # pause_state_class must NOT be working or paused here, or the poll takes the
   # provably-working absorb or the declared-wait branch instead of that surface.
-  export FM_FAKE_CREW_STATE='state: idle · source: none'
+  export FM_FAKE_COVEN_STATE='state: idle · source: none'
   printf 'a different pane body entirely' > "$capture_file"
   rm -f "$state/.stale-$key" "$state/.wedge-escalations-$key"
   printf '%s' "$(hash_text "a different pane body entirely")" > "$state/.hash-$key"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_STALE_ESCALATE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
     "$WATCH" > "$out" &
@@ -1799,7 +1799,7 @@ test_wedge_cap_releases_after_nonterminal_stale_episode() {
     || fail "a non-terminal stale poll ended the wedge episode but left the cap marker standing; a genuine new wedge would stay silent for the whole horizon"
 
   # And the fresh wedge must escalate immediately rather than sit silenced.
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   n=1
   while [ "$n" -le "$max" ]; do
     poll_wedge_round "$dir" "$max" ""
@@ -1807,7 +1807,7 @@ test_wedge_cap_releases_after_nonterminal_stale_episode() {
       || fail "the fresh wedge after a non-terminal reset did not reach escalation $n: $(cat "$out")"
     n=$((n + 1))
   done
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a non-terminal stale poll ends the episode, releases the cap, and lets the fresh wedge escalate immediately"
 }
 
@@ -1840,7 +1840,7 @@ test_wedge_cap_off_ignores_leftover_markers
 # dropping exactly that timer while keeping the window silent - so the gate alone
 # left this hash with no ladder at all, and an agent that then exited behind a
 # byte-identical frame was never reported for the rest of the horizon. Drive the
-# cap on THIS route: a captain-relevant status log the crew state overrides, then
+# cap on THIS route: a wizard-relevant status log the coven state overrides, then
 # the endpoint gone under the marker the cap left behind and with no idle timer
 # re-armed for it, which is what that window looks like for the whole horizon.
 test_wedge_cap_reports_gone_endpoint_on_terminal_override_route() {
@@ -1851,8 +1851,8 @@ test_wedge_cap_reports_gone_endpoint_on_terminal_override_route() {
   statusf="$state/wedge-cap-terminal-override.status"
   printf 'idle wedged content' > "$capture_file"
   printf 'window=%s\nkind=ship\n' "$window" > "$state/wedge-cap-terminal-override.meta"
-  # Captain-relevant status line, seen, so the pane is the terminal-status
-  # population: the classification the overriding crew state has to beat.
+  # Wizard-relevant status line, seen, so the pane is the terminal-status
+  # population: the classification the overriding coven state has to beat.
   printf 'done: implementation complete, ready to validate\n' > "$statusf"
   mark_status_seen "$state" "$statusf"
   key=$(watch_window_key "$window")
@@ -1860,11 +1860,11 @@ test_wedge_cap_reports_gone_endpoint_on_terminal_override_route() {
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '%s' "$pane_hash" > "$state/.stale-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   max=1
   prime_and_ack "$dir" "$max" || fail "prime-and-ack failed"
 
-  # The crew is provably working, so this hash is absorbed as an overridden
+  # The coven is provably working, so this hash is absorbed as an overridden
   # terminal status with its wedge timer running, and the cap fires there.
   poll_capped_wedge_round "$dir" "$max" "" exit \
     || fail "the terminal-override route never reached its cap: $(cat "$out")"
@@ -1884,7 +1884,7 @@ test_wedge_cap_reports_gone_endpoint_on_terminal_override_route() {
   : > "$out"
   env FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_FAKE_TMUX_CURRENT_COMMAND=bash FM_FAKE_TMUX_WINDOWS=someone-elses-window \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_WATCH_HANDLING_SUCCESSOR=1 \
     FM_STALE_ESCALATE_SECS=1 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
@@ -1905,7 +1905,7 @@ test_wedge_cap_reports_gone_endpoint_on_terminal_override_route() {
   : > "$out"
   env FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_FAKE_TMUX_CURRENT_COMMAND=bash FM_FAKE_TMUX_WINDOWS=someone-elses-window \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_WATCH_HANDLING_SUCCESSOR=1 \
     FM_STALE_ESCALATE_SECS=1 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_WEDGE_MAX_ESCALATIONS=$max \
@@ -1923,7 +1923,7 @@ test_wedge_cap_reports_gone_endpoint_on_terminal_override_route() {
     || fail "the capped terminal-override window repeated the gone-endpoint report"
   grep -F "PERMANENTLY-WEDGED" "$out" >/dev/null \
     && fail "a capped poll on the terminal-override route re-fired the terminal wake"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a cap fired on the terminal-override route still reports a gone endpoint exactly once"
 }
 

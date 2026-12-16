@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Contract tests for .github/workflows/ci.yml's runner-spend safeguards.
 #
-# Origin: the 2026-09-12 GitHub Actions starvation incident. firstmate CI had no
+# Origin: the 2026-09-12 GitHub Actions starvation incident. pondorb CI had no
 # concurrency deduplication, so every superseded PR head kept its full job
 # fan-out, and four jobs carried no timeout at all. These tests hold both
 # safeguards: PR runs supersede within one PR while close main pushes keep only
@@ -181,7 +181,7 @@ CONTEXT_RUBY='
 def simulated_context(workflow_name, overrides)
   o = {
     "event" => "pull_request", "action" => "synchronize", "label" => "",
-    "labels" => "", "association" => "NONE", "head" => "contributor/firstmate",
+    "labels" => "", "association" => "NONE", "head" => "contributor/pondorb",
     "number" => "108", "run_id" => "900001", "skip_push" => "", "skip_macos" => "",
     "needs" => "success", "outcome" => "success",
   }
@@ -421,7 +421,7 @@ QUICK_JOBS='test-coverage invariants full-suite'
 # checks and the Full suite verdict, which fails naming the label.
 test_outside_pr_without_label_runs_only_quick_checks() {
   local action association actual out
-  # The associations open fork PRs to firstmate carried on 2026-10-29.
+  # The associations open fork PRs to pondorb carried on 2026-10-29.
   for association in CONTRIBUTOR FIRST_TIME_CONTRIBUTOR NONE; do
     for action in opened synchronize reopened; do
       actual=$(jobs_running_under action="$action" association="$association" | tr '\n' ' ') \

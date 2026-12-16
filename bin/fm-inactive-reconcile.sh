@@ -8,17 +8,17 @@
 #
 # This is an adjunct to the existing watcher poll loop and session-start path,
 # not a watcher, daemon, PR poll, or forge client of its own.
-# In a secondmate home every `scan` invocation, which is every watcher poll,
+# In an apprentice home every `scan` invocation, which is every watcher poll,
 # first runs the LEDGER-FIRST parent delivery: a direct child whose status
 # ledger ends in a whole `done:` or `failed:` line has stated its own outcome,
 # so that line is published on the parent channel at once through
 # bin/fm-parent-channel-lib.sh from this unstamped payload:
 #   <state> [key=child-outcome-<child>-<state>-<fp8>]: child <child> <state>: <note> [pr=<url>] [mode=<mode>] [yolo=<posture>] [report=data/<child>/report.md]
 # carrying the child's recorded PR, delivery mode, merge posture, and scout
-# report pointer, without consulting fm-crew-state.sh. A ship `done:` is
+# report pointer, without consulting fm-coven-state.sh. A ship `done:` is
 # published only when bin/fm-dod-lib.sh accepts the named head, so an
 # unpushed copy is not reported upstream as ready. The cadence path uses
-# fm-crew-state.sh, which applies the same gate: a no-mistakes
+# fm-coven-state.sh, which applies the same gate: a no-mistakes
 # pre-validation `done: {summary}` still reads done (the pipeline handoff),
 # while a CI-ready or direct-PR/local-only done whose head lives only in the
 # disposable copy reads blocked and is not a terminal inactive outcome.
@@ -32,7 +32,7 @@
 # A line still being appended (no trailing newline yet)
 # is left for the next poll. This is what keeps a mate's PR-ready, finding,
 # and failure outcomes from depending on the mate model appending them
-# (docs/secondmate-parent-channel.md). A main home has no parent channel and
+# (docs/apprentice-parent-channel.md). A main home has no parent channel and
 # skips this path: its watcher already signals every child status line.
 # `report <task-id>` runs that same delivery for one child on behalf of a
 # caller that already holds the child's meta lock, which bin/fm-teardown.sh
@@ -54,26 +54,26 @@
 # an unbounded wait (for example a live-held wake-queue lock), so the clean
 # deadline path is not racing its own backstop.
 #
-# It considers only a direct ordinary crewmate whose newest meta, status, or
+# It considers only a direct ordinary homunculus whose newest meta, status, or
 # turn-ended mtime is older than that interval and whose last status is not
-# captain-held. In a secondmate home a child whose ledger already ends in a
+# wizard-held. In an apprentice home a child whose ledger already ends in a
 # terminal done or failed line belongs to the ledger-first path above and is
 # skipped here, so one outcome is never reported twice. It then uses
-# fm-crew-state.sh as the sole current-state source.
+# fm-coven-state.sh as the sole current-state source.
 # Only a done or failed state is suspicious enough to create a durable terminal
 # outcome record or wake the supervisor.
-# A terminal outcome is a CAPTAIN-FACING claim, so two rules bound what may be
+# A terminal outcome is a WIZARD-FACING claim, so two rules bound what may be
 # built from that read, owned by terminal_outcome_corroborated and
 # terminal_outcome_pr below. A state the reader sourced from the STATUS LOG is
-# manufactured only when the crew's own last self-declared word (done, failed,
+# manufactured only when the coven's own last self-declared word (done, failed,
 # or the configured paused verb) does not contradict it; a state sourced from
 # the pipeline's own RUN STEP outranks that word outright, so the routine ship
-# shape (`done:` written, the run then fails, the crew goes silent) still
-# reaches the captain. Its PR identity comes from the same record as its state -
+# shape (`done:` written, the run then fails, the coven goes silent) still
+# reaches the wizard. Its PR identity comes from the same record as its state -
 # the run's own published PR for a run-step state, that line's own ready-signal
 # PR for a status-log state, and never a separately recorded task PR; a scout
 # delivers no PR on either path, so it carries none. Together they
-# prevent one captain-facing record from combining claims from different runs.
+# prevent one wizard-facing record from combining claims from different runs.
 # A live agent withholds that verdict only while it is busy, or while its
 # incarnation postdates the terminal evidence (the spawn epoch in spawn_gen is
 # later than the last status line's [at=] epoch). An idle agent on the same
@@ -84,12 +84,12 @@
 # verdict unchanged. Both reads share the scan budget left after the state
 # read (at least one second, like the first visit above), and hitting that
 # bound ends the visit like a state-read timeout.
-# Working, paused, parked, blocked, unknown, persistent secondmates, and
-# captain-held work retain their existing supervision semantics.
+# Working, paused, parked, blocked, unknown, persistent apprentices, and
+# wizard-held work retain their existing supervision semantics.
 #
 # A terminal-outcomes/<fingerprint>.pending record remains until its upstream
 # receipt is durable.
-# In a secondmate home, that receipt is an idempotent parent-channel append
+# In an apprentice home, that receipt is an idempotent parent-channel append
 # through bin/fm-parent-channel-lib.sh; the ledger-first path and the inactive
 # path share the same receipt store.
 # In a main home, a presentation-stage record is acknowledged by fm-wake-drain
@@ -116,9 +116,9 @@
 # busy, or whose spawn_gen epoch is later than the last status line's [at=]
 # epoch (a newer incarnation; an unknown epoch counts as not newer).
 #
-# The scan reads only durable local state, fm-crew-state.sh, and one endpoint
+# The scan reads only durable local state, fm-coven-state.sh, and one endpoint
 # liveness and busy read per terminal candidate, bounded by the scan budget left
-# after the crew-state read; it never invokes
+# after the coven-state read; it never invokes
 # gh, gh-axi, curl, fm-pr-check.sh, fm-pr-poll.sh, or a state *.check.sh.
 set -u
 export LC_ALL=C
@@ -129,7 +129,7 @@ STATE="${FM_STATE_OVERRIDE:-$FM_HOME/state}"
 OUTCOME_DIR="$STATE/terminal-outcomes"
 SCAN_MARKER="$STATE/.inactive-outcome-reconcile"
 SCAN_LOCK="$STATE/.inactive-outcome-reconcile.lock"
-CREW_STATE_BIN="${FM_INACTIVE_CREW_STATE_BIN:-$SCRIPT_DIR/fm-crew-state.sh}"
+COVEN_STATE_BIN="${FM_INACTIVE_COVEN_STATE_BIN:-$SCRIPT_DIR/fm-coven-state.sh}"
 
 # shellcheck source=bin/fm-wake-lib.sh
 . "$SCRIPT_DIR/fm-wake-lib.sh"
@@ -403,15 +403,15 @@ terminal_outcome_pr() { # <state-line> <kind>
   clean_field "$FM_PR_URL"
 }
 
-# Enforce the header's independent captain-facing corroboration contract. A
+# Enforce the header's independent wizard-facing corroboration contract. A
 # RUN-STEP state is the pipeline's own record of the run that just ended, and
-# rule 2b in bin/fm-crew-state.sh guarantees any terminal reading published this
+# rule 2b in bin/fm-coven-state.sh guarantees any terminal reading published this
 # way - done as well as failed - is either the attributed current run or an
-# honest unknown, so a crew's own earlier prose is the weaker witness and never
+# honest unknown, so a coven's own earlier prose is the weaker witness and never
 # vetoes it - otherwise the routine ship shape
-# (`done:` written, the run then fails, the crew goes silent) would reach nobody.
+# (`done:` written, the run then fails, the coven goes silent) would reach nobody.
 # The two sources are genuinely comparable only when the state itself came from
-# the status log, and there the crew's latest word still decides.
+# the status log, and there the coven's latest word still decides.
 terminal_outcome_corroborated() { # <state> <last-status-line> <state-line>
   local state=$1 last=$2 line=${3:-} declared
   [ "$(state_line_source "$line")" != run-step ] || return 0
@@ -465,7 +465,7 @@ pr_for_task() { # <meta> <terminal-line> <status-file>
   clean_field "$value"
 }
 
-home_secondmate_id() {
+home_apprentice_id() {
   fm_parent_channel_home_id "$FM_HOME"
 }
 
@@ -482,8 +482,8 @@ report_to_parent() { # <task> <state> <outcome-key> <fingerprint> <pr>
 # binding is named when it is the cause.
 notice_parent_report_failed() { # <record> <fingerprint> <payload>
   local record=$1 fingerprint=$2 payload=$3
-  if ! fm_secondmate_parent_record_parse "$FM_HOME/.fm-secondmate-parent"; then
-    payload="$payload (missing or unreadable parent binding .fm-secondmate-parent)"
+  if ! fm_apprentice_parent_record_parse "$FM_HOME/.fm-apprentice-parent"; then
+    payload="$payload (missing or unreadable parent binding .fm-apprentice-parent)"
   fi
   queue_notice_once "$record" "inactive-reconcile:$fingerprint" "$payload" || true
 }
@@ -587,7 +587,7 @@ report_child_ledger_locked() { # <id> <meta>
 
 # Every direct child's ledger, under its meta lock. File reads, plus a local
 # git reachability check for a ship done: with no delivery record yet, so it
-# runs on every poll in a secondmate home; a delivery failure is already queued as a
+# runs on every poll in an apprentice home; a delivery failure is already queued as a
 # notice and never fails the scan.
 ledger_pass() {
   local meta id lock
@@ -595,11 +595,11 @@ ledger_pass() {
     [ -f "$meta" ] || continue
     id=$(basename "$meta" .meta)
     valid_id "$id" || continue
-    [ "$(meta_field "$meta" kind)" != secondmate ] || continue
+    [ "$(meta_field "$meta" kind)" != apprentice ] || continue
     lock=$(fm_meta_lock_path "$meta") || continue
     fm_lock_try_acquire "$lock" || continue
     if [ ! -f "$meta" ] || [ -L "$meta" ] \
-      || [ "$(meta_field "$meta" kind)" = secondmate ]; then
+      || [ "$(meta_field "$meta" kind)" = apprentice ]; then
       fm_lock_release "$lock"
       continue
     fi
@@ -613,10 +613,10 @@ report_child() { # <id>
   local id=$1 meta rc=0
   mkdir -p "$STATE" "$OUTCOME_DIR" || return 1
   [ ! -L "$OUTCOME_DIR" ] || return 1
-  home_secondmate_id >/dev/null || { rc=$?; [ "$rc" -eq 1 ] && return 0; return 1; }
+  home_apprentice_id >/dev/null || { rc=$?; [ "$rc" -eq 1 ] && return 0; return 1; }
   meta="$STATE/$id.meta"
   [ -f "$meta" ] && [ ! -L "$meta" ] || return 0
-  [ "$(meta_field "$meta" kind)" != secondmate ] || return 0
+  [ "$(meta_field "$meta" kind)" != apprentice ] || return 0
   report_child_ledger_locked "$id" "$meta"
 }
 
@@ -647,15 +647,15 @@ task_holds_live_work() { # <id> <meta> <timeout> <last-status-line>; 0 when the 
   esac
 }
 
-reconcile_direct_child_locked() { # <id> <meta> <secondmate-id-or-empty> <timeout>
+reconcile_direct_child_locked() { # <id> <meta> <apprentice-id-or-empty> <timeout>
   local id=$1 meta=$2 self=${3:-} timeout=$4 status turn last age state_line state pr incarnation fingerprint outcome_key payload kind state_rc=0 started left
   [ -f "$meta" ] && [ ! -L "$meta" ] || return 0
   kind=$(meta_field "$meta" kind)
-  [ "$kind" = secondmate ] && return 0
+  [ "$kind" = apprentice ] && return 0
   status="$STATE/$id.status"
   turn="$STATE/$id.turn-ended"
   last=$(last_status_line "$status")
-  status_line_verb "$last" | grep -Fx captain-held >/dev/null 2>&1 && return 0
+  status_line_verb "$last" | grep -Fx wizard-held >/dev/null 2>&1 && return 0
   # A ledger that states its own outcome is the ledger-first path's to deliver.
   if [ -n "$self" ]; then
     child_terminal_ledger_line "$status" >/dev/null
@@ -664,8 +664,8 @@ reconcile_direct_child_locked() { # <id> <meta> <secondmate-id-or-empty> <timeou
   age=$(last_activity_age "$meta" "$status" "$turn")
   [ "$age" -ge "$FM_INACTIVE_RECONCILE_SECS" ] || return 0
   started=$(date +%s)
-  state_line=$(fm_run_timed "$timeout" env FM_HOME="$FM_HOME" FM_STATE_OVERRIDE="$STATE" FM_CREW_STATE_NO_FORGE=1 \
-    "$CREW_STATE_BIN" "$id" 2>/dev/null) || state_rc=$?
+  state_line=$(fm_run_timed "$timeout" env FM_HOME="$FM_HOME" FM_STATE_OVERRIDE="$STATE" FM_COVEN_STATE_NO_FORGE=1 \
+    "$COVEN_STATE_BIN" "$id" 2>/dev/null) || state_rc=$?
   [ "$state_rc" -ne 124 ] || return 3
   last=$(last_status_line "$status")
   if [ -n "$self" ]; then
@@ -706,12 +706,12 @@ reconcile_direct_child_locked() { # <id> <meta> <secondmate-id-or-empty> <timeou
     return 0
   fi
   record_phase_set "$RECORD_PENDING" presentation || return 1
-  payload="inactive terminal outcome awaiting captain presentation: child=$id state=$state"
+  payload="inactive terminal outcome awaiting wizard presentation: child=$id state=$state"
   [ -z "$pr" ] || payload="$payload pr=$pr"
   queue_presentation "$RECORD_PENDING" "$fingerprint" "$payload" || true
 }
 
-reconcile_direct_child() { # <id> <meta> <secondmate-id-or-empty> <timeout>
+reconcile_direct_child() { # <id> <meta> <apprentice-id-or-empty> <timeout>
   local id=$1 meta=$2 self=${3:-} timeout=$4 lock rc=0
   lock=$(fm_meta_lock_path "$meta") || return 1
   fm_lock_acquire_wait "$lock" || return 1
@@ -725,7 +725,7 @@ reconcile_direct_child() { # <id> <meta> <secondmate-id-or-empty> <timeout>
 # between the deadline computation and these checks; without the guaranteed
 # first visit, such a scan would return 3 having examined no child at all while
 # write_scan_marker had already advanced the cursor past the skipped child.
-scan_pass() { # <cursor> <after|through> <deadline> <secondmate-id-or-empty>
+scan_pass() { # <cursor> <after|through> <deadline> <apprentice-id-or-empty>
   local cursor=$1 range=$2 deadline=$3 self=${4:-} meta id remaining rc first
   for meta in "$STATE"/*.meta; do
     [ -f "$meta" ] || continue
@@ -761,7 +761,7 @@ scan() {
   local startup=${1:-0} self='' cursor deadline rc=0 marker_rc=0
   mkdir -p "$STATE" "$OUTCOME_DIR" || return 1
   [ ! -L "$OUTCOME_DIR" ] || return 1
-  if self=$(home_secondmate_id); then
+  if self=$(home_apprentice_id); then
     # The ledger-first delivery is per poll, not per cadence.
     ledger_pass
   else
@@ -775,8 +775,8 @@ scan() {
   valid_id "$cursor" || cursor=''
   write_scan_marker "$cursor" || return 1
   if [ -z "$self" ] && [ "$marker_rc" -ne 1 ]; then
-    publish_actionable "inactive-reconcile-diagnostic:invalid-secondmate-home" \
-      "inactive terminal outcomes remain unreconciled: invalid .fm-secondmate-home marker" || true
+    publish_actionable "inactive-reconcile-diagnostic:invalid-apprentice-home" \
+      "inactive terminal outcomes remain unreconciled: invalid .fm-apprentice-home marker" || true
     return 0
   fi
   deadline=$(( $(date +%s) + FM_INACTIVE_RECONCILE_BUDGET_SECS ))

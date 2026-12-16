@@ -51,9 +51,9 @@ DAEMON_STATE=$(fm_backend_paseo_daemon_state)
   exit 0
 }
 
-# The test owns a throwaway project directory so the shared `firstmate`
+# The test owns a throwaway project directory so the shared `pondorb`
 # workspace it creates (and the Paseo project registered for that path) can
-# be reclaimed without touching any real project in the captain's sidebar.
+# be reclaimed without touching any real project in the wizard's sidebar.
 PROJ_DIR=$(cd "$(mktemp -d "${TMPDIR:-/tmp}/fm-paseo-smoke.XXXXXX")" && pwd)
 WS1=""
 CLEANED=""
@@ -100,9 +100,9 @@ fi
 pass "real paseo: create_task creates a terminal/workspace and refuses a duplicate name"
 
 WS_NAME=$(fm_backend_paseo_cli workspace ls --json 2>/dev/null | jq -r --arg id "$WS1" '.[]? | select(.workspaceId == $id) | .name' 2>/dev/null)
-[ "$WS_NAME" = firstmate ] || fail "the task's workspace should be the shared 'firstmate' workspace, got title '$WS_NAME'"
+[ "$WS_NAME" = pondorb ] || fail "the task's workspace should be the shared 'pondorb' workspace, got title '$WS_NAME'"
 PROJECT_COUNT=$(fm_backend_paseo_cli project ls --json 2>/dev/null | jq -r 'length' 2>/dev/null)
-pass "real paseo: the task tab lives in the project's shared 'firstmate' workspace"
+pass "real paseo: the task tab lives in the project's shared 'pondorb' workspace"
 
 # Label verification sends Enter (a no-op on an empty prompt), not Escape: a
 # bare Escape has no binding of its own in zsh's emacs keymap, so the shell
@@ -118,26 +118,26 @@ pass "real paseo: expected task label verification accepts the matching terminal
 
 # --- send_literal + send_key(Enter), the two-step submit form ---------------
 
-fm_backend_paseo_send_literal "$TARGET" 'echo literal-then-key-captain' \
+fm_backend_paseo_send_literal "$TARGET" 'echo literal-then-key-wizard' \
   || fail "send_literal failed"
 sleep 0.3
 fm_backend_paseo_send_key "$TARGET" Enter || fail "send_key Enter failed"
 sleep 0.5
 out=$(fm_backend_paseo_capture "$TARGET" 20) || fail "capture failed after send_literal+send_key"
 case "$out" in
-*literal-then-key-captain*) : ;;
+*literal-then-key-wizard*) : ;;
 *) fail "real paseo: send_literal + send_key(Enter) did not submit and echo the line"$'\n'"$out" ;;
 esac
 pass "real paseo: send_literal (unsubmitted) + send_key Enter submit as two steps and the output is capturable"
 
 # --- send_text_line (the composed form) --------------------------------------
 
-fm_backend_paseo_send_text_line "$TARGET" "echo captain-on-deck-line" \
+fm_backend_paseo_send_text_line "$TARGET" "echo wizard-on-deck-line" \
   || fail "send_text_line failed"
 sleep 0.5
 out=$(fm_backend_paseo_capture "$TARGET" 20) || fail "capture failed after send_text_line"
 case "$out" in
-*captain-on-deck-line*) : ;;
+*wizard-on-deck-line*) : ;;
 *) fail "real paseo: send_text_line did not run and echo the line"$'\n'"$out" ;;
 esac
 pass "real paseo: send_text_line composes send-keys+Enter and its output is capturable"

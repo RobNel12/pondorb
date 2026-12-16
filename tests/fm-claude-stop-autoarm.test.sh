@@ -7,7 +7,7 @@
 # written into the fixture home's state/.lock for ordinary owned-lock cases.
 # Stale-owner cases instead leave a dead recorded pid for the hook to reclaim
 # through the real fm-lock.sh path. The arm wrapper is a per-test fixture, so no
-# real watcher, model, or fleet state is touched.
+# real watcher, model, or tower state is touched.
 # shellcheck disable=SC2016 # single quotes are deliberate: $FM_HOME expands inside the fake harness child, and grep needles are literal strings
 set -u
 
@@ -59,16 +59,16 @@ make_primary_dir() {
   printf '%s\n' "$dir"
 }
 
-make_secondmate_dir() {
+make_apprentice_dir() {
   local dir=$1
   make_primary_dir "$dir" >/dev/null
-  printf 'sm-autoarm-1\n' > "$dir/.fm-secondmate-home"
+  printf 'sm-autoarm-1\n' > "$dir/.fm-apprentice-home"
   printf '%s\n' "$dir"
 }
 
-# A genuine linked git worktree: the shape every crewmate/scout task worktree
+# A genuine linked git worktree: the shape every homunculus/scout task worktree
 # has (git-dir != git-common-dir), which must keep the hook inert.
-make_crewmate_worktree_dir() {
+make_homunculus_worktree_dir() {
   local base=$1 dir=$2
   fm_git_worktree "$base" "$dir" fm/autoarm-test-branch
   mkdir -p "$dir/state"
@@ -295,9 +295,9 @@ record_watcher_lock() {
 
 test_inert_in_child_worktree() {
   local base dir out status
-  base="$TMP_ROOT/crew-base"
-  dir="$TMP_ROOT/crew-wt"
-  make_crewmate_worktree_dir "$base" "$dir" >/dev/null
+  base="$TMP_ROOT/coven-base"
+  dir="$TMP_ROOT/coven-wt"
+  make_homunculus_worktree_dir "$base" "$dir" >/dev/null
   : > "$dir/state/task.meta"
   write_arm_fixture "$dir" actionable
   out=$(run_autoarm "$dir" 2>/dev/null); status=$?
@@ -429,7 +429,7 @@ test_resolves_outermost_claude_pid_in_nested_bgspare_chain() {
   pass "auto-arm: resolves the outermost pid of a nested contiguous claude ancestry (bg-spare chain)"
 }
 
-test_inert_when_fleet_idle() {
+test_inert_when_tower_idle() {
   local dir out status
   dir=$(make_primary_dir "$TMP_ROOT/idle")
   : > "$dir/state/.claude-autoarm-failure-notified"
@@ -452,7 +452,7 @@ test_actionable_close_rewakes_with_reason() {
   write_arm_fixture "$dir" actionable
   out=$(run_autoarm "$dir" 2>/dev/null); status=$?
   expect_code 2 "$status" "an actionable arm close must exit 2 so Claude rewakes"
-  assert_contains "$out" "firstmate watcher wake" "rewake must carry the wake banner"
+  assert_contains "$out" "pondorb watcher wake" "rewake must carry the wake banner"
   assert_contains "$out" "stale: fixture-win actionable" "rewake must carry the arm's reason line"
   assert_contains "$out" "bin/fm-wake-drain.sh" "rewake must direct the drain-first protocol"
   assert_contains "$out" "do NOT run bin/fm-watch-arm.sh" "rewake must forbid a duplicate model re-arm"
@@ -518,7 +518,7 @@ test_actionable_close_with_live_successor_rewakes_once() {
 
   expect_code 2 "$status" "an actionable close must rewake when a live successor already exists"
   expect_code 0 "$status2" "a repeated non-actionable close with the live successor must stay quiet"
-  [ "$(printf '%s\n' "$out" | grep -c '^firstmate watcher wake')" -eq 1 ] \
+  [ "$(printf '%s\n' "$out" | grep -c '^pondorb watcher wake')" -eq 1 ] \
     || fail "actionable close with a live successor did not emit exactly one wake banner: $out"
   [ "$(printf '%s\n' "$out" | grep -c '^stale: fixture-win actionable')" -eq 1 ] \
     || fail "actionable close with a live successor did not surface its reason exactly once: $out"
@@ -681,7 +681,7 @@ test_attached_cycle_end_starts_handling_successor() {
     sleep 0.05
     i=$((i + 1))
   done
-  [ "$(printf '%s\n' "$out" | grep -c '^firstmate watcher wake')" -eq 1 ] \
+  [ "$(printf '%s\n' "$out" | grep -c '^pondorb watcher wake')" -eq 1 ] \
     || fail "the successor start must not change the single wake banner: $out"
   assert_not_contains "$out" "did not confirm" "a confirmed successor adds nothing to the rewake"
   [ "$(epoch_outcome "$dir")" = rewake ] || fail "epoch must record outcome=rewake, got: $(epoch_outcome "$dir")"
@@ -985,7 +985,7 @@ test_term_mid_arm_commits_failure_and_rewakes() {
   assert_present "$dir/state/.claude-autoarm-failure-notified" "TERM mid-arm left no durable failure marker"
   [ "$(epoch_outcome "$dir")" = failed ] \
     || fail "TERM mid-arm left a nonterminal ledger outcome: $(sed -n '1p' "$dir/state/.claude-autoarm-epoch")"
-  assert_contains "$(cat "$out")" "firstmate watcher auto-arm INTERRUPTED" \
+  assert_contains "$(cat "$out")" "pondorb watcher auto-arm INTERRUPTED" \
     "TERM mid-arm omitted the rewake failure banner"
   pass "auto-arm: TERM mid-arm commits a durable failure and exits 2 for rewake"
 }
@@ -1262,7 +1262,7 @@ test_abandoned_owner_claim_is_reclaimed_and_rearms() {
   wait "$pid" 2>/dev/null || true
   expect_code 2 "$status" "a claim whose ledger outcome is already terminal must be reclaimed, not deferred to forever"
   [ -e "$dir/state/arm-ran" ] || fail "abandoned claim left the home unarmed with work in flight"
-  assert_contains "$out" "firstmate watcher wake" "the reclaimed cycle must still translate its wake"
+  assert_contains "$out" "pondorb watcher wake" "the reclaimed cycle must still translate its wake"
   [ "$(epoch_field "$dir" epoch)" -gt 464 ] || fail "reclaimed cycle did not advance the frozen ledger: $(epoch_field "$dir" epoch)"
   [ "$(epoch_outcome "$dir")" = rewake ] || fail "reclaimed cycle did not record its own outcome: $(epoch_outcome "$dir")"
   [ "$(epoch_field "$dir" owner_pid)" != "$pid" ] || fail "reclaimed ledger still names the abandoned owner"
@@ -1415,7 +1415,7 @@ test_pid_reused_arming_claim_is_reclaimed_and_rearms() {
   wait "$pid" 2>/dev/null || true
   expect_code 2 "$status" "a claim whose recorded identity no longer matches its live pid must be reclaimed, arming entry or not"
   [ -e "$dir/state/arm-ran" ] || fail "a reused-pid claim left the home unarmed with work in flight"
-  assert_contains "$out" "firstmate watcher wake" "the reclaimed cycle must still translate its wake"
+  assert_contains "$out" "pondorb watcher wake" "the reclaimed cycle must still translate its wake"
   [ "$(epoch_field "$dir" epoch)" -gt 464 ] || fail "reclaimed cycle did not advance the frozen ledger: $(epoch_field "$dir" epoch)"
   assert_absent "$dir/state/.claude-autoarm.lock" "reclaimed cycle left an owner lock behind"
   assert_absent "$dir/state/.claude-autoarm.lock.steal" "reclaim left its serialization mutex behind"
@@ -1440,7 +1440,7 @@ test_pid_reused_claim_with_no_ledger_is_reclaimed_and_rearms() {
   wait "$pid" 2>/dev/null || true
   expect_code 2 "$status" "a reused-pid claim with no ledger to consult must still be reclaimed"
   [ -e "$dir/state/arm-ran" ] || fail "a reused-pid claim with no ledger left the home unarmed"
-  assert_contains "$out" "firstmate watcher wake" "the reclaimed cycle must still translate its wake"
+  assert_contains "$out" "pondorb watcher wake" "the reclaimed cycle must still translate its wake"
   [ "$(epoch_outcome "$dir")" = rewake ] || fail "reclaimed cycle did not record its own outcome: $(epoch_outcome "$dir")"
   assert_absent "$dir/state/.claude-autoarm.lock" "reclaimed cycle left an owner lock behind"
   pass "auto-arm: a reused-pid claim is reclaimed even with no ledger entry to prove it"
@@ -1512,7 +1512,7 @@ test_stuck_live_legacy_owner_is_retired_and_reclaimed() {
   kill -0 "$pid" 2>/dev/null && fail "the stuck legacy owner was reclaimed without being retired"
   wait "$pid" 2>/dev/null || true
   [ -e "$dir/state/arm-ran" ] || fail "the reclaimed home did not re-arm"
-  assert_contains "$out" "firstmate watcher wake" "the reclaimed cycle must still translate its wake"
+  assert_contains "$out" "pondorb watcher wake" "the reclaimed cycle must still translate its wake"
   assert_absent "$dir/state/.claude-autoarm.lock" "reclaim left the legacy owner lock behind"
   pass "auto-arm: a stuck live legacy owner is retired via TERM and its lock reclaimed"
 }
@@ -1619,7 +1619,7 @@ test_stuck_generation_claim_is_superseded_and_rearms() {
   wait "$pid" 2>/dev/null || true
   expect_code 2 "$status" "a live owner stuck arming past grace with a beacon just as stale must be superseded, not deferred to forever"
   [ -e "$dir/state/arm-ran" ] || fail "a stuck generation claim left the home unarmed with work in flight"
-  assert_contains "$out" "firstmate watcher wake" "the superseding generation must still translate its wake"
+  assert_contains "$out" "pondorb watcher wake" "the superseding generation must still translate its wake"
   [ "$(epoch_field "$dir" epoch)" -gt 464 ] || fail "superseding claim did not advance the frozen ledger: $(epoch_field "$dir" epoch)"
   [ "$(epoch_field "$dir" owner_pid)" != "$pid" ] || fail "superseding claim left the stuck owner on the ledger"
   assert_absent "$dir/state/.claude-autoarm.lock" "the generation claim left a lock held after finishing"
@@ -1633,7 +1633,7 @@ test_stuck_generation_claim_is_superseded_and_rearms() {
 # the pid in state/.lock, so the replacement takes the next generation, attaches
 # to the same cycle, and is the hook that delivers the actionable close. The
 # orphan is superseded and goes silent. Without this the home stays deaf until a
-# captain turn, and the orphan's banner write into its dead parent's pipe leaves
+# wizard turn, and the orphan's banner write into its dead parent's pipe leaves
 # a stranded state/.claude-autoarm-output.* holding the reason line.
 test_orphaned_claim_from_dead_session_is_superseded_by_replacement() {
   local dir out status orphan_pid orphan_out lock_pid dead_lock_pid i
@@ -1680,7 +1680,7 @@ test_orphaned_claim_from_dead_session_is_superseded_by_replacement() {
   kill -0 "$orphan_pid" 2>/dev/null && { kill "$orphan_pid" 2>/dev/null; fail "the orphaned hook never finished after its cycle closed"; }
 
   expect_code 2 "$status" "the replacement session's first Stop must supersede the dead session's orphaned claim and rewake, not defer to it"
-  assert_contains "$out" "firstmate watcher wake" "the replacement's rewake must carry the wake banner"
+  assert_contains "$out" "pondorb watcher wake" "the replacement's rewake must carry the wake banner"
   assert_contains "$out" "signal: $dir/state/tfmut-116.turn-ended" "the replacement's rewake must carry the cycle's reason line"
   # Three arms: the orphan's foreground arm, the replacement's foreground arm,
   # and the handling successor the hook starts after its actionable close
@@ -1691,7 +1691,7 @@ test_orphaned_claim_from_dead_session_is_superseded_by_replacement() {
   [ "$(epoch_field "$dir" owner_pid)" != "$orphan_pid" ] || fail "the orphaned hook still owns the ledger"
   [ "$(epoch_field "$dir" session_pid)" = "$lock_pid" ] || fail "the rewake must bind the replacement session's lock pid"
   [ "$lock_pid" != "$dead_lock_pid" ] || fail "fm-lock.sh recovery left the dead session's pid on lock line 1: $lock_pid"
-  ! grep -q 'firstmate watcher wake' "$orphan_out" || fail "the superseded orphan still delivered a banner: $(cat "$orphan_out")"
+  ! grep -q 'pondorb watcher wake' "$orphan_out" || fail "the superseded orphan still delivered a banner: $(cat "$orphan_out")"
   [ -z "$(find "$dir/state" -maxdepth 1 -name '.claude-autoarm-output.*')" ] \
     || fail "a stranded arm output survived the cycle: $(find "$dir/state" -maxdepth 1 -name '.claude-autoarm-output.*')"
   pass "auto-arm: a dead session's orphaned open claim is superseded so the replacement session delivers the wake"
@@ -1752,13 +1752,13 @@ test_resumed_same_id_session_supersedes_the_orphan() {
   unset CLAUDE_CODE_SESSION_ID
 
   expect_code 2 "$status" "a resumed session sharing the dead session's id must supersede its orphaned claim and rewake, not defer to it"
-  assert_contains "$out" "firstmate watcher wake" "the resumed session's rewake must carry the wake banner"
+  assert_contains "$out" "pondorb watcher wake" "the resumed session's rewake must carry the wake banner"
   [ "$(sed -n 1p "$dir/state/.lock-session")" = sess-resumed ] \
     || fail "the resumed session's lock recovery rewrote the sidecar, so the test no longer reproduces the same-id path"
   [ "$(epoch_field "$dir" owner_pid)" != "$orphan_pid" ] || fail "the orphaned hook still owns the ledger"
   [ "$(epoch_field "$dir" session_pid)" = "$lock_pid" ] || fail "the rewake must bind the resumed session's lock pid"
   [ "$lock_pid" != "$dead_lock_pid" ] || fail "fm-lock.sh recovery left the dead session's pid on lock line 1: $lock_pid"
-  ! grep -q 'firstmate watcher wake' "$orphan_out" || fail "the superseded orphan still delivered a banner: $(cat "$orphan_out")"
+  ! grep -q 'pondorb watcher wake' "$orphan_out" || fail "the superseded orphan still delivered a banner: $(cat "$orphan_out")"
   pass "auto-arm: a resumed session with the dead session's id still supersedes its orphaned claim"
 }
 
@@ -1958,7 +1958,7 @@ test_superseded_owner_goes_silent_and_never_double_translates() {
   count=$(wc -l < "$dir/state/arm-ran.after-b" | tr -d ' ')
   [ "$count" -eq 1 ] || fail "deferring firing must not arm, saw $count arms"
   expect_code 2 "$c_status" "the superseding generation must translate its own close"
-  assert_contains "$c_out" "firstmate watcher wake" "the superseding generation must carry the rewake banner"
+  assert_contains "$c_out" "pondorb watcher wake" "the superseding generation must carry the rewake banner"
   expect_code 0 "$a_status" "the superseded owner must exit 0 instead of double-translating"
   [ ! -s "$a_out" ] || fail "the superseded owner emitted output after losing its generation: $(cat "$a_out")"
   [ "$(epoch_field "$dir" epoch)" = 2 ] || fail "the superseded owner advanced the ledger past its successor: $(epoch_field "$dir" epoch)"
@@ -2009,7 +2009,7 @@ test_open_claim_from_an_earlier_session_is_superseded() {
   count=$(wc -l < "$dir/state/arm-ran.after-b" | tr -d ' ')
   [ "$count" -eq 1 ] || fail "same-session deferring firing must not arm, saw $count arms"
   expect_code 2 "$c_status" "a firing from the continued session must take over and translate its own close"
-  assert_contains "$c_out" "firstmate watcher wake" "the continued session's generation must carry the rewake banner"
+  assert_contains "$c_out" "pondorb watcher wake" "the continued session's generation must carry the rewake banner"
   expect_code 0 "$a_status" "the earlier session's owner must exit 0 instead of translating into the abandoned session"
   [ ! -s "$a_out" ] || fail "the earlier session's owner emitted output after losing its generation: $(cat "$a_out")"
   [ "$(epoch_field "$dir" epoch)" = 2 ] || fail "expected the continued session's generation on the ledger: $(epoch_field "$dir" epoch)"
@@ -2027,7 +2027,7 @@ test_need_vanished_mid_cycle_closes_quietly() {
   : > "$dir/state/task.meta"
   write_arm_fixture "$dir" meta-vanishes
   out=$(run_autoarm "$dir" 2>/dev/null); status=$?
-  expect_code 0 "$status" "an actionable close after the fleet went idle must not rewake"
+  expect_code 0 "$status" "an actionable close after the tower went idle must not rewake"
   [ -z "$out" ] || fail "vanished-need close produced output: $out"
   [ "$(epoch_outcome "$dir")" = clean ] || fail "epoch must record outcome=clean, got: $(epoch_outcome "$dir")"
   pass "auto-arm: need vanishing mid-cycle closes without a rewake"
@@ -2045,16 +2045,16 @@ test_afk_mid_cycle_suppresses_rewake() {
   pass "auto-arm: mid-cycle AFK hands triage to the daemon with no rewake"
 }
 
-test_active_in_marked_secondmate_home() {
+test_active_in_marked_apprentice_home() {
   local dir out status
-  dir=$(make_secondmate_dir "$TMP_ROOT/secondmate")
+  dir=$(make_apprentice_dir "$TMP_ROOT/apprentice")
   : > "$dir/state/task.meta"
   write_arm_fixture "$dir" actionable
   out=$(run_autoarm "$dir" 2>/dev/null); status=$?
-  expect_code 2 "$status" "a marked secondmate home must get the same active auto-arm as the main primary"
-  [ -e "$dir/state/arm-ran" ] || fail "hook did not arm in a marked secondmate home"
-  [ "$(epoch_outcome "$dir")" = rewake ] || fail "secondmate epoch must record outcome=rewake"
-  pass "auto-arm: active in a marked secondmate home"
+  expect_code 2 "$status" "a marked apprentice home must get the same active auto-arm as the main primary"
+  [ -e "$dir/state/arm-ran" ] || fail "hook did not arm in a marked apprentice home"
+  [ "$(epoch_outcome "$dir")" = rewake ] || fail "apprentice epoch must record outcome=rewake"
+  pass "auto-arm: active in a marked apprentice home"
 }
 
 test_long_poll_grace_reaches_arm_wrapper() {
@@ -2111,12 +2111,12 @@ printf 'signal: fixture.status\n'
 printf 'supervision-host: branch-outcome: fixture\n'
 SH
         ;;
-      outcome-ended-fleet|boundary-ended-fleet)
+      outcome-ended-tower|boundary-ended-tower)
         cat <<'SH'
 printf 'pending:downtime:fixture-generation\n' > "$FM_HOME/state/.watcher-down"
 rm -f "$FM_HOME/state/task.meta"
 SH
-        if [ "$kind" = outcome-ended-fleet ]; then
+        if [ "$kind" = outcome-ended-tower ]; then
           printf "printf 'supervision-host: branch-outcome: fixture\\\\n'\\n"
         else
           printf "printf 'supervision-host: cycle boundary - fixture\\\\n'\\n"
@@ -2183,7 +2183,7 @@ test_host_boundary_rewakes_with_the_host_line() {
   write_host_fixture "$dir" boundary
   out=$(run_autoarm "$dir" 2>/dev/null); status=$?
   expect_code 2 "$status" "a host cycle boundary must rewake main"
-  assert_contains "$out" "firstmate watcher wake" "the host close must carry the wake banner"
+  assert_contains "$out" "pondorb watcher wake" "the host close must carry the wake banner"
   assert_contains "$out" "supervision-host: cycle boundary - fixture" "the rewake must carry the host's line"
   [ ! -e "$dir/state/arm-ran" ] || fail "an opted-in home ran the plain arm instead of the host"
   [ "$(epoch_outcome "$dir")" = rewake ] || fail "a host boundary must record outcome=rewake, got: $(epoch_outcome "$dir")"
@@ -2209,11 +2209,11 @@ test_host_handback_under_away_record_is_not_a_return() {
   expect_code 2 "$status" "a wake the host hands back must rewake main"
   assert_contains "$out" "signal: fixture.status" "the handed-back wake must carry its reason line"
   assert_contains "$out" "supervision-host: the away session could not take this wake" "the handed-back wake must say why"
-  assert_contains "$out" "not from the captain: it is not a return" "an away-posture handback must say it is not the captain's return"
+  assert_contains "$out" "not from the wizard: it is not a return" "an away-posture handback must say it is not the wizard's return"
   pass "auto-arm: a wake the host hands back under the away record says it is automatic supervision, not a return"
 }
 
-# Quiet mode's record is a present captain (bin/fm-afk-contract.sh AWAY OR
+# Quiet mode's record is a present wizard (bin/fm-afk-contract.sh AWAY OR
 # QUIET), so a wake the host hands back beside it carries no away note.
 test_host_handback_beside_a_quiet_record_carries_no_away_note() {
   local dir out status
@@ -2227,7 +2227,7 @@ test_host_handback_beside_a_quiet_record_carries_no_away_note() {
   out=$(run_autoarm "$dir" 2>/dev/null); status=$?
   expect_code 2 "$status" "a wake the host hands back must rewake main"
   assert_contains "$out" "signal: fixture.status" "the handed-back wake must carry its reason line"
-  assert_not_contains "$out" "not a return" "a present captain's rewake must not call itself away-posture supervision"
+  assert_not_contains "$out" "not a return" "a present wizard's rewake must not call itself away-posture supervision"
   pass "auto-arm: a wake the host hands back beside a quiet record carries no away note"
 }
 
@@ -2238,7 +2238,7 @@ test_plain_arm_banner_keeps_its_wake_line_cap() {
   write_arm_fixture "$dir" actionable-many
   out=$(run_autoarm "$dir" 2>/dev/null)
   expected=$(
-    printf 'firstmate watcher wake - one supervision event needs a handling turn now.\n'
+    printf 'pondorb watcher wake - one supervision event needs a handling turn now.\n'
     for i in 1 2 3 4 5 6 7 8; do printf 'stale: fixture-%s actionable\n' "$i"; done
     printf 'Run bin/fm-wake-drain.sh first, handle the wake, then run its exact WAKE_ACK_REQUIRED --ack-through command. Until that post-handling acknowledgement, interruption leaves the wake durable for idempotent re-handling. This Stop hook owns watcher continuity: when the handling turn ends, the next needed cycle arms automatically - do NOT run bin/fm-watch-arm.sh after an ordinary wake.\n'
   )
@@ -2281,24 +2281,24 @@ test_host_stand_down_is_silent() {
   pass "auto-arm: a host that stood down closes silently without a retry"
 }
 
-# The handled turn that recorded a captain outcome is often the one that cleaned
+# The handled turn that recorded a wizard outcome is often the one that cleaned
 # up the last task, so the host's branch-outcome hand-back still rewakes main
 # after the need vanished, through a paced StopFailure wait too. Any other host
 # close whose need vanished still closes quietly.
 test_host_branch_outcome_rewakes_after_the_need_vanished() {
   local case_name dir out status payload kind
   for case_name in stop stopfailure boundary; do
-    dir=$(make_primary_dir "$TMP_ROOT/host-ended-fleet-$case_name")
+    dir=$(make_primary_dir "$TMP_ROOT/host-ended-tower-$case_name")
     rm -f "$dir/config/supervision-host-off"
     : > "$dir/state/task.meta"
     payload='{"session_id":"sess-autoarm","stop_hook_active":false}'
-    kind='outcome-ended-fleet'
+    kind='outcome-ended-tower'
     case "$case_name" in
       stopfailure)
         payload='{"session_id":"sess-autoarm","hook_event_name":"StopFailure","error":"connection_failed","transcript_path":"/tmp/sess.jsonl"}'
         : > "$dir/state/.claude-autoarm-stopfailure-rewake"
         ;;
-      boundary) kind='boundary-ended-fleet' ;;
+      boundary) kind='boundary-ended-tower' ;;
     esac
     write_host_fixture "$dir" "$kind"
     out=$(FM_CLAUDE_STOPFAILURE_REWAKE_COOLDOWN=2 run_autoarm "$dir" "$payload" 2>/dev/null); status=$?
@@ -2443,7 +2443,7 @@ test_inert_when_lock_held_by_other_harness
 test_inert_when_afk
 test_stale_lock_recovery_preserves_afk_and_need_gates
 test_resolves_outermost_claude_pid_in_nested_bgspare_chain
-test_inert_when_fleet_idle
+test_inert_when_tower_idle
 test_actionable_close_rewakes_with_reason
 test_actionable_close_with_live_successor_rewakes_once
 test_stopfailure_close_rewakes_paced_per_cooldown
@@ -2491,7 +2491,7 @@ test_superseded_owner_goes_silent_and_never_double_translates
 test_open_claim_from_an_earlier_session_is_superseded
 test_need_vanished_mid_cycle_closes_quietly
 test_afk_mid_cycle_suppresses_rewake
-test_active_in_marked_secondmate_home
+test_active_in_marked_apprentice_home
 test_long_poll_grace_reaches_arm_wrapper
 test_host_off_flag_keeps_the_arm
 test_host_absent_flag_runs_the_host

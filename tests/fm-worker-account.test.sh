@@ -88,7 +88,7 @@ SH
   cp "$fakebin/pi" "$fakebin/pi-signed"
 }
 
-# new_case <name> <crew-harness> -> sets CASE HOME_DIR PROJ WT FAKEBIN
+# new_case <name> <coven-harness> -> sets CASE HOME_DIR PROJ WT FAKEBIN
 new_case() {
   CASE="$TMP_ROOT/$1"
   HOME_DIR="$CASE/home"
@@ -382,48 +382,48 @@ test_raw_claude_account_override_is_kept_without_a_pin() {
   pass "an unpinned home keeps a raw Claude account override"
 }
 
-test_local_secondmate_reads_the_launching_home_pin() {
+test_local_apprentice_reads_the_launching_home_pin() {
   local out rc id=acct-sm sm
-  new_case secondmate claude
+  new_case apprentice claude
   signed_in_claude_root "$CASE/work"
   printf '%s\n' "$CASE/work" > "$HOME_DIR/config/claude-account"
-  sm="$CASE/secondmate-home"
+  sm="$CASE/apprentice-home"
   mkdir -p "$sm/bin" "$sm/data" "$sm/config" "$CASE/sm-own"
   git init -q -b main "$sm"
-  printf '# Firstmate\n' > "$sm/AGENTS.md"
-  printf '%s\n' "$id" > "$sm/.fm-secondmate-home"
+  printf '# Pondorb\n' > "$sm/AGENTS.md"
+  printf '%s\n' "$id" > "$sm/.fm-apprentice-home"
   printf 'charter for %s\n' "$id" > "$sm/data/charter.md"
   printf '%s\n' "$CASE/sm-own" > "$sm/config/claude-account"
   signed_in_claude_root "$CASE/ambient-claude"
   out=$(FM_FAKE_LAUNCH_LOG="$CASE/launch.log" FM_TEST_CLAUDE_CONFIG_DIR="$CASE/ambient-claude" \
-    fm_test_run_spawn "$HOME_DIR" "$WT" "$FAKEBIN" "$id" "$sm" --secondmate); rc=$?
-  expect_code 0 "$rc" "a local secondmate spawn under the launching home's pin should succeed: $out"
-  assert_contains "$out" "account=$CASE/work" "the secondmate spawn should report the launching home's pin"
+    fm_test_run_spawn "$HOME_DIR" "$WT" "$FAKEBIN" "$id" "$sm" --apprentice); rc=$?
+  expect_code 0 "$rc" "a local apprentice spawn under the launching home's pin should succeed: $out"
+  assert_contains "$out" "account=$CASE/work" "the apprentice spawn should report the launching home's pin"
   [ "$(cat "$sm/config/claude-account")" = "$CASE/sm-own" ] \
-    || fail "the launching home's pin must not be inherited over the secondmate home's own file"
+    || fail "the launching home's pin must not be inherited over the apprentice home's own file"
   run_pane
   assert_grep "CLAUDE_CONFIG_DIR=$CASE/work" "$CASE/claude-worker" \
-    "the secondmate agent should run under the launching home's pinned root"
-  pass "a local secondmate reads the launching home's pin and its own home's file is never inherited over"
+    "the apprentice agent should run under the launching home's pinned root"
+  pass "a local apprentice reads the launching home's pin and its own home's file is never inherited over"
 }
 
-spawn_account_secondmate() {
+spawn_account_apprentice() {
   local id=$1 sm="$CASE/$1-home"
   shift
   mkdir -p "$sm/bin" "$sm/data" "$sm/config"
   git init -q -b main "$sm"
-  printf '# Firstmate\n' > "$sm/AGENTS.md"
-  printf '%s\n' "$id" > "$sm/.fm-secondmate-home"
+  printf '# Pondorb\n' > "$sm/AGENTS.md"
+  printf '%s\n' "$id" > "$sm/.fm-apprentice-home"
   printf 'charter for %s\n' "$id" > "$sm/data/charter.md"
   : > "$CASE/launch.log"
   FM_FAKE_LAUNCH_LOG="$CASE/launch.log" \
-    fm_test_run_spawn "$HOME_DIR" "$WT" "$FAKEBIN" "$id" "$sm" --secondmate "$@"
+    fm_test_run_spawn "$HOME_DIR" "$WT" "$FAKEBIN" "$id" "$sm" --apprentice "$@"
 }
 
-test_secondmate_account_override() {
+test_apprentice_account_override() {
   local out rc id=acct-sm-override harness file variable worker
   for harness in claude pi pi-signed; do
-    new_case "secondmate-override-$harness" "$harness"
+    new_case "apprentice-override-$harness" "$harness"
     case "$harness" in
     claude) file=claude-account; variable=CLAUDE_CONFIG_DIR; worker=claude ;;
     *) file=pi-account; variable=PI_CODING_AGENT_DIR; worker=pi ;;
@@ -433,23 +433,23 @@ test_secondmate_account_override() {
     printf 'openai-codex\n' > "$CASE/primary/signed-in"
     printf 'openai-codex\n' > "$CASE/mate/signed-in"
     printf '%s\n' "$CASE/primary" > "$HOME_DIR/config/$file"
-    mkdir -p "$HOME_DIR/config/secondmate-accounts/$id" "$HOME_DIR/config/secondmate-accounts/acct-ship"
-    printf '%s\n' "$CASE/mate" > "$HOME_DIR/config/secondmate-accounts/$id/$file"
+    mkdir -p "$HOME_DIR/config/apprentice-accounts/$id" "$HOME_DIR/config/apprentice-accounts/acct-ship"
+    printf '%s\n' "$CASE/mate" > "$HOME_DIR/config/apprentice-accounts/$id/$file"
     if [ "$harness" != claude ]; then
       printf 'openai-codex\n' >> "$HOME_DIR/config/$file"
-      printf 'openai-codex\n' >> "$HOME_DIR/config/secondmate-accounts/$id/$file"
+      printf 'openai-codex\n' >> "$HOME_DIR/config/apprentice-accounts/$id/$file"
     fi
-    cp "$HOME_DIR/config/secondmate-accounts/$id/$file" "$HOME_DIR/config/secondmate-accounts/acct-ship/$file"
-    out=$(spawn_account_secondmate "$id" --model openai-codex/gpt-5.5); rc=$?
-    expect_code 0 "$rc" "a $harness secondmate with its own account should launch: $out"
+    cp "$HOME_DIR/config/apprentice-accounts/$id/$file" "$HOME_DIR/config/apprentice-accounts/acct-ship/$file"
+    out=$(spawn_account_apprentice "$id" --model openai-codex/gpt-5.5); rc=$?
+    expect_code 0 "$rc" "a $harness apprentice with its own account should launch: $out"
     assert_contains "$out" "account=$CASE/mate" "the per-mate pin must override the primary's pin"
     run_pane
     assert_grep "$variable=$CASE/mate" "$CASE/$worker-worker" "the mate must receive its own account"
     if [ "$harness" != claude ]; then
       assert_grep '--provider openai-codex' "$CASE/$worker-worker" "the mate must receive its pinned provider"
     fi
-    out=$(spawn_account_secondmate acct-other --model openai-codex/gpt-5.5); rc=$?
-    expect_code 0 "$rc" "an unconfigured secondmate should keep the primary's pin: $out"
+    out=$(spawn_account_apprentice acct-other --model openai-codex/gpt-5.5); rc=$?
+    expect_code 0 "$rc" "an unconfigured apprentice should keep the primary's pin: $out"
     run_pane
     assert_grep "$variable=$CASE/primary" "$CASE/$worker-worker" "another mate must not receive the override"
     out=$(spawn_ship acct-ship --model openai-codex/gpt-5.5); rc=$?
@@ -457,68 +457,68 @@ test_secondmate_account_override() {
     run_pane
     assert_grep "$variable=$CASE/primary" "$CASE/$worker-worker" "per-mate configuration must not pin ordinary workers"
   done
-  pass "Claude, Pi, and pi-signed secondmates use their own pins without changing other launches"
+  pass "Claude, Pi, and pi-signed apprentices use their own pins without changing other launches"
 }
 
-test_secondmate_account_refusals() {
+test_apprentice_account_refusals() {
   local out rc id=acct-sm-refuse file harness body pin
   for harness in claude pi; do
-    new_case "secondmate-refuse-$harness" "$harness"
+    new_case "apprentice-refuse-$harness" "$harness"
     file=claude-account
     [ "$harness" = claude ] || file=pi-account
     signed_in_claude_root "$CASE/primary"
     printf 'openai-codex\n' > "$CASE/primary/signed-in"
     printf '%s\n' "$CASE/primary" > "$HOME_DIR/config/$file"
     [ "$harness" = claude ] || printf 'openai-codex\n' >> "$HOME_DIR/config/$file"
-    mkdir -p "$HOME_DIR/config/secondmate-accounts/$id" "$CASE/signed-out"
-    pin="$HOME_DIR/config/secondmate-accounts/$id/$file"
+    mkdir -p "$HOME_DIR/config/apprentice-accounts/$id" "$CASE/signed-out"
+    pin="$HOME_DIR/config/apprentice-accounts/$id/$file"
     for body in '' relative "$CASE/missing" "$CASE/signed-out"; do
       printf '%s\n' "$body" > "$pin"
       [ "$harness" = claude ] || printf 'openai-codex\n' >> "$pin"
-      out=$(spawn_account_secondmate "$id" --model openai-codex/gpt-5.5); rc=$?
+      out=$(spawn_account_apprentice "$id" --model openai-codex/gpt-5.5); rc=$?
       expect_code 1 "$rc" "an unusable per-mate $harness pin must refuse: $out"
       assert_refused_before_launch "$id" "$out" "$pin"
     done
     rm "$pin"
     ln -s "$CASE/no-file" "$pin"
-    out=$(spawn_account_secondmate "$id" --model openai-codex/gpt-5.5); rc=$?
+    out=$(spawn_account_apprentice "$id" --model openai-codex/gpt-5.5); rc=$?
     expect_code 1 "$rc" "a broken per-mate pin link must not fall back"
     assert_refused_before_launch "$id" "$out" "$pin"
     rm "$pin"
     mkdir "$pin"
-    out=$(spawn_account_secondmate "$id" --model openai-codex/gpt-5.5); rc=$?
+    out=$(spawn_account_apprentice "$id" --model openai-codex/gpt-5.5); rc=$?
     expect_code 1 "$rc" "a non-file per-mate pin must not fall back"
     assert_refused_before_launch "$id" "$out" "$pin"
   done
   pass "unusable per-mate pins name the setting and refuse rather than use the primary's usable account"
 }
 
-test_remote_secondmate_account_override_refuses_locally() {
+test_remote_apprentice_account_override_refuses_locally() {
   local out rc id=acct-remote
   new_case remote-account claude
-  mkdir -p "$HOME_DIR/config/secondmate-accounts/$id"
-  printf 'ordinary\n' > "$HOME_DIR/config/secondmate-accounts/$id/claude-account"
-  printf -- '- %s - Remote fixture (host: account-test.invalid; root: /srv/firstmate; home: /srv/mate; scope: tests; projects: none; added 2026-10-17)\n' \
-    "$id" > "$HOME_DIR/data/secondmates.md"
-  out=$(fm_test_run_spawn "$HOME_DIR" "$WT" "$FAKEBIN" "$id" --secondmate); rc=$?
+  mkdir -p "$HOME_DIR/config/apprentice-accounts/$id"
+  printf 'ordinary\n' > "$HOME_DIR/config/apprentice-accounts/$id/claude-account"
+  printf -- '- %s - Remote fixture (host: account-test.invalid; root: /srv/pondorb; home: /srv/mate; scope: tests; projects: none; added 2026-10-17)\n' \
+    "$id" > "$HOME_DIR/data/apprentices.md"
+  out=$(fm_test_run_spawn "$HOME_DIR" "$WT" "$FAKEBIN" "$id" --apprentice); rc=$?
   expect_code 1 "$rc" "a primary-side remote account override must refuse"
-  assert_refused_before_launch "$id" "$out" "$HOME_DIR/config/secondmate-accounts/$id/claude-account cannot pin remote secondmate"
+  assert_refused_before_launch "$id" "$out" "$HOME_DIR/config/apprentice-accounts/$id/claude-account cannot pin remote apprentice"
   assert_absent "$CASE/claude-checks" "a remote refusal must not inspect a local login"
   pass "a remote route refuses a primary-side account override instead of silently ignoring it"
 }
 
-test_remote_secondmate_refuses_account() {
+test_remote_apprentice_refuses_account() {
   local out rc id=acct-remote-flag
   new_case remote-account-flag claude
   signed_in_claude_root "$CASE/first"
   declare_accounts "$CASE/first"
-  printf -- '- %s - Remote fixture (host: account-test.invalid; root: /srv/firstmate; home: /srv/mate; scope: tests; projects: none; added 2026-10-17)\n' \
-    "$id" > "$HOME_DIR/data/secondmates.md"
-  out=$(fm_test_run_spawn "$HOME_DIR" "$WT" "$FAKEBIN" "$id" --secondmate --account "$CASE/first"); rc=$?
-  expect_code 1 "$rc" "--account on a remote secondmate must refuse"
+  printf -- '- %s - Remote fixture (host: account-test.invalid; root: /srv/pondorb; home: /srv/mate; scope: tests; projects: none; added 2026-10-17)\n' \
+    "$id" > "$HOME_DIR/data/apprentices.md"
+  out=$(fm_test_run_spawn "$HOME_DIR" "$WT" "$FAKEBIN" "$id" --apprentice --account "$CASE/first"); rc=$?
+  expect_code 1 "$rc" "--account on a remote apprentice must refuse"
   assert_refused_before_launch "$id" "$out" "--account applies to ships and scouts"
   assert_absent "$CASE/claude-checks" "a refused remote launch must not inspect a local login"
-  pass "a remote secondmate refuses --account instead of launching on the remote home's account"
+  pass "a remote apprentice refuses --account instead of launching on the remote home's account"
 }
 
 # declare_accounts <entry>...: the home's config/claude-accounts list.
@@ -632,24 +632,24 @@ test_account_list_refusals() {
   pass "a list refuses a missing, undeclared, signed-out, wrong-runner, raw-override, doubled, or malformed choice"
 }
 
-test_account_list_secondmate_needs_its_own_pin() {
+test_account_list_apprentice_needs_its_own_pin() {
   local out rc id=acct-list-sm
-  new_case list-secondmate claude
+  new_case list-apprentice claude
   signed_in_claude_root "$CASE/first"
   signed_in_claude_root "$CASE/mate"
   declare_accounts "$CASE/first"
-  out=$(spawn_account_secondmate "$id"); rc=$?
-  expect_code 1 "$rc" "a secondmate without its own pin must refuse under a list: $out"
-  assert_refused_before_launch "$id" "$out" "secondmate $id needs its own pin in config/secondmate-accounts/$id/claude-account"
-  out=$(spawn_account_secondmate "$id" --account "$CASE/first"); rc=$?
-  expect_code 1 "$rc" "--account on a secondmate must refuse"
+  out=$(spawn_account_apprentice "$id"); rc=$?
+  expect_code 1 "$rc" "an apprentice without its own pin must refuse under a list: $out"
+  assert_refused_before_launch "$id" "$out" "apprentice $id needs its own pin in config/apprentice-accounts/$id/claude-account"
+  out=$(spawn_account_apprentice "$id" --account "$CASE/first"); rc=$?
+  expect_code 1 "$rc" "--account on an apprentice must refuse"
   assert_refused_before_launch "$id" "$out" "--account applies to ships and scouts"
-  mkdir -p "$HOME_DIR/config/secondmate-accounts/$id"
-  printf '%s\n' "$CASE/mate" > "$HOME_DIR/config/secondmate-accounts/$id/claude-account"
-  out=$(spawn_account_secondmate "$id"); rc=$?
-  expect_code 0 "$rc" "a secondmate with its own pin should launch under a list: $out"
-  assert_contains "$out" "account=$CASE/mate" "the secondmate should launch on its own pin"
-  pass "a list never chooses a secondmate's account: it needs its own pin and refuses --account"
+  mkdir -p "$HOME_DIR/config/apprentice-accounts/$id"
+  printf '%s\n' "$CASE/mate" > "$HOME_DIR/config/apprentice-accounts/$id/claude-account"
+  out=$(spawn_account_apprentice "$id"); rc=$?
+  expect_code 0 "$rc" "an apprentice with its own pin should launch under a list: $out"
+  assert_contains "$out" "account=$CASE/mate" "the apprentice should launch on its own pin"
+  pass "a list never chooses an apprentice's account: it needs its own pin and refuses --account"
 }
 
 # declare_codex_accounts <entry>...: the home's config/codex-accounts list.
@@ -738,29 +738,29 @@ test_codex_account_list_refusals() {
   pass "a Codex list refuses a missing, undeclared, newline, signed-out, raw-override, or malformed choice"
 }
 
-test_codex_account_list_leaves_secondmates_alone() {
+test_codex_account_list_leaves_apprentices_alone() {
   local out rc id=codex-list-sm
-  new_case codex-list-secondmate codex
+  new_case codex-list-apprentice codex
   signed_in_codex_home "$CASE/first"
   declare_codex_accounts "$CASE/first"
-  out=$(spawn_account_secondmate "$id" --account "$CASE/first"); rc=$?
-  expect_code 1 "$rc" "--account on a Codex secondmate must refuse"
+  out=$(spawn_account_apprentice "$id" --account "$CASE/first"); rc=$?
+  expect_code 1 "$rc" "--account on a Codex apprentice must refuse"
   assert_refused_before_launch "$id" "$out" "--account applies to ships and scouts"
-  out=$(spawn_account_secondmate "$id"); rc=$?
-  expect_code 0 "$rc" "a Codex secondmate should launch unchanged under a list: $out"
-  assert_not_contains "$out" "account=" "a Codex secondmate never launches on a declared account"
-  assert_absent "$CASE/codex-checks" "a Codex secondmate must not be sign-in checked against the list"
+  out=$(spawn_account_apprentice "$id"); rc=$?
+  expect_code 0 "$rc" "a Codex apprentice should launch unchanged under a list: $out"
+  assert_not_contains "$out" "account=" "a Codex apprentice never launches on a declared account"
+  assert_absent "$CASE/codex-checks" "a Codex apprentice must not be sign-in checked against the list"
   printf 'relative\n' > "$HOME_DIR/config/codex-accounts"
-  out=$(spawn_account_secondmate "$id-bad"); rc=$?
-  expect_code 0 "$rc" "a malformed Codex list must not block a Codex secondmate: $out"
-  assert_not_contains "$out" "account=" "a Codex secondmate under a malformed list launches unchanged"
-  pass "a Codex list never chooses a secondmate's account and refuses --account for one"
+  out=$(spawn_account_apprentice "$id-bad"); rc=$?
+  expect_code 0 "$rc" "a malformed Codex list must not block a Codex apprentice: $out"
+  assert_not_contains "$out" "account=" "a Codex apprentice under a malformed list launches unchanged"
+  pass "a Codex list never chooses an apprentice's account and refuses --account for one"
 }
 
-test_secondmate_account_override
-test_secondmate_account_refusals
-test_remote_secondmate_account_override_refuses_locally
-test_remote_secondmate_refuses_account
+test_apprentice_account_override
+test_apprentice_account_refusals
+test_remote_apprentice_account_override_refuses_locally
+test_remote_apprentice_refuses_account
 test_absent_pin_keeps_the_launch_unchanged
 test_claude_pin_selects_the_root_and_sheds_ambient_credentials
 test_claude_pin_refuses_a_signed_out_root_despite_an_ambient_login
@@ -773,14 +773,14 @@ test_a_pin_governs_only_its_own_runner
 test_raw_claude_command_receives_the_pin
 test_raw_claude_account_override_refuses_under_a_pin
 test_raw_claude_account_override_is_kept_without_a_pin
-test_local_secondmate_reads_the_launching_home_pin
+test_local_apprentice_reads_the_launching_home_pin
 test_no_account_list_keeps_today_and_refuses_account
 test_account_list_launches_the_named_entry
 test_account_list_refusals
-test_account_list_secondmate_needs_its_own_pin
+test_account_list_apprentice_needs_its_own_pin
 test_no_codex_account_list_keeps_today
 test_codex_account_list_launches_the_named_entry
 test_codex_account_list_refusals
-test_codex_account_list_leaves_secondmates_alone
+test_codex_account_list_leaves_apprentices_alone
 
 echo "# all fm-worker-account tests passed"

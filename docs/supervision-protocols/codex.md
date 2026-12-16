@@ -8,7 +8,7 @@ When this session owns supervision:
    Handle every presented wake, open decision and unread status, then run the exact `WAKE_ACK_REQUIRED` acknowledgement command.
 2. End the turn when handling is complete.
    The asynchronous Stop hook owns one home-scoped watcher arm outside the model; never poll or manually re-arm a healthy park.
-3. A real event arrives through Codex's native thread queue as a `Firstmate watcher wake` message.
+3. A real event arrives through Codex's native thread queue as a `Pondorb watcher wake` message.
    Drain first, handle the event and acknowledge it; the next Stop re-arms automatically.
    Quiet watcher polls and supervision-host cycle boundaries remain inside the hook and cost no model calls.
    When the last supervision source finishes with a final result still queued, the hook delivers that result once more with a message saying supervision has ended; drain, handle and acknowledge it, and do not run a foreground checkpoint.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cursor `stop` hook adapter for a firstmate PRIMARY session: the park model.
+# Cursor `stop` hook adapter for a pondorb PRIMARY session: the park model.
 #
 # Registered in tracked .cursor/hooks.json. Cursor runs this hook SYNCHRONOUSLY
 # and awaits it at every turn boundary, so one script owns both halves of Cursor
@@ -43,7 +43,7 @@
 #     loop_count reaches it Cursor stops INVOKING this hook at all, so it is the
 #     only bound that still holds if this script is broken or replaced.
 #   - FM_CURSOR_TURNEND_LOOP_CEILING bounds the payload's own loop_count from
-#     inside, deliberately BELOW the registered loop_limit, so firstmate's bound
+#     inside, deliberately BELOW the registered loop_limit, so pondorb's bound
 #     bites first and can emit one final loud notice instead of going silently
 #     dark at Cursor's ceiling.
 # `loop_count` is Cursor's richer analogue of Claude/Codex `stop_hook_active`:
@@ -52,7 +52,7 @@
 # message. A genuine wake is productive work, so it does not consume the
 # separate repair budget; only consecutive unproductive repair nags do.
 #
-# SUPERSESSION. A captain message typed while this hook is parked is accepted
+# SUPERSESSION. A wizard message typed while this hook is parked is accepted
 # and runs its turn immediately, and Cursor does NOT terminate the parked hook
 # (verified live). Until that turn ends and the next stop claims the baton, an
 # actionable close can still produce one real, durable-queue-backed follow-up
@@ -108,7 +108,7 @@ PAYLOAD=$(cat 2>/dev/null || true)
 command -v jq >/dev/null 2>&1 || exit 0
 
 # A malformed payload is uncertainty, not a reason to park: fail open and let
-# the pull guard report the problem on the next fleet command.
+# the pull guard report the problem on the next tower command.
 LOOP_COUNT=$(printf '%s' "$PAYLOAD" | jq -r '
   if type != "object" then error("payload")
   elif has("loop_count") then
@@ -285,7 +285,7 @@ claim_park || exit 0
 if [ "$LOOP_COUNT" -ge "$LOOP_CEILING" ]; then
   [ "$LOOP_COUNT" -eq "$LOOP_CEILING" ] || exit 0
   fm_supervision_needed "$STATE" "$GRACE" || exit 0
-  emit_followup turn-end-guard "FIRSTMATE SUPERVISION FOLLOW-UP CEILING REACHED - this session has taken $LOOP_COUNT consecutive hook-driven turns without a captain message, so automatic wake delivery stops here to bound the loop. Queued wakes stay durable: run bin/fm-wake-drain.sh, handle them, and run its exact WAKE_ACK_REQUIRED command. Supervision resumes automatically at the next turn end after the captain's next message."
+  emit_followup turn-end-guard "PONDORB SUPERVISION FOLLOW-UP CEILING REACHED - this session has taken $LOOP_COUNT consecutive hook-driven turns without a wizard message, so automatic wake delivery stops here to bound the loop. Queued wakes stay durable: run bin/fm-wake-drain.sh, handle them, and run its exact WAKE_ACK_REQUIRED command. Supervision resumes automatically at the next turn end after the wizard's next message."
 fi
 
 # Away mode owns the watcher and its own triage; never park and never wake.
@@ -390,7 +390,7 @@ while [ "$attempt" -lt "$ARM_ATTEMPTS" ]; do
   ARM_OUT=
 done
 
-# The need may have vanished while parked - the fleet was torn down, or Relay
+# The need may have vanished while parked - the tower was torn down, or Relay
 # was opted out. Nothing left to supervise, so end the turn quietly.
 if ! fm_supervision_needed "$STATE" "$GRACE"; then
   budget_reset_if_ours
@@ -403,12 +403,12 @@ if [ "$ACTIONABLE" -eq 1 ]; then
     if [ -e "$STATE/.afk-contract" ] \
       && [ "$(FM_STATE_OVERRIDE="$STATE" "$SCRIPT_DIR/fm-afk-contract.sh" mode 2>/dev/null)" != quiet ]; then
       WAKE="$WAKE
-This wake comes from automatic supervision under the away-posture record, not from the captain: it is not a return, so handle it under the away posture."
+This wake comes from automatic supervision under the away-posture record, not from the wizard: it is not a return, so handle it under the away posture."
     fi
   else
     WAKE=$(grep -E '^(signal:|stale:|check:|heartbeat)' "$ARM_OUT" 2>/dev/null | head -8)
   fi
-  emit_followup watcher "firstmate watcher wake - one supervision event needs a handling turn now.
+  emit_followup watcher "pondorb watcher wake - one supervision event needs a handling turn now.
 $WAKE
 
 Run bin/fm-wake-drain.sh first, handle the wake, then run its exact WAKE_ACK_REQUIRED --ack-through command. Until that post-handling acknowledgement, interruption leaves the wake durable for idempotent re-handling. This stop hook owns watcher continuity: when the handling turn ends, the next needed cycle parks automatically - do NOT run bin/fm-watch-arm.sh after an ordinary wake." reset-budget

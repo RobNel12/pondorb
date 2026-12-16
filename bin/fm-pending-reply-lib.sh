@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# fm-pending-reply-lib.sh - parent-owned secondmate missed-report guards.
+# fm-pending-reply-lib.sh - parent-owned apprentice missed-report guards.
 #
-# When the main firstmate delivers a reply-bearing marked from-firstmate request
-# to a secondmate, this library records a durable parent-owned pending-reply
+# When the main pondorb delivers a reply-bearing marked from-pondorb request
+# to an apprentice, this library records a durable parent-owned pending-reply
 # expectation BEFORE delivery, embeds a privacy-safe correlation id in the
 # outbound message, and later resolves that expectation only from a correlated
 # line in the asked task's own parent status log, or a document it points to -
 # never from transport success, chat content, unrelated status activity, or
 # another task's line that echoes or quotes the token.
 #
-# Safety property (captain direction 2026-07-22): a secondmate agent may ignore
+# Safety property (wizard direction 2026-07-22): an apprentice agent may ignore
 # the marker and answer only in its visible conversation. The parent must notice
 # the missing correlated report without scraping that conversation, send exactly
 # one automatic recovery request asking for a repost through the parent channel
@@ -30,7 +30,7 @@
 # Each record is a key=value file owned by this library. Schema:
 #   schema=fm-pending-reply.v1
 #   corr_id=                privacy-safe correlation token
-#   task_id=                secondmate task id in the parent home
+#   task_id=                apprentice task id in the parent home
 #   parent_home=            absolute parent FM_HOME
 #   parent_status=          absolute path of parent state/<task_id>.status
 #   parent_status_scan_signature=
@@ -64,12 +64,12 @@
 #   resolved_epoch=
 #   resolved_via=           status | document | helper | empty
 #   reply_child_id=         opt-in resolving child's task id, or "-"
-#   reply_child_state=      that child's fm-crew-state verdict as the reply
+#   reply_child_state=      that child's fm-coven-state verdict as the reply
 #                           recorded it, or "unknown" (see the child result
 #                           note below)
 #   reply_overall=          finished | unfinished | unknown, derived once from
 #                           reply_child_state at resolve time
-#   wrong_home_hits=        count of corr sightings under the secondmate home
+#   wrong_home_hits=        count of corr sightings under the apprentice home
 #   wrong_home_first_sighting= encoded path:line identity of the first sighting
 #   wrong_home_sightings=   comma-separated encoded path:line identities
 #   wrong_home_scan_signature=
@@ -83,7 +83,7 @@
 # is not finishing the work behind it. A mate may report a completed
 # investigation or a passing test while the child task is
 # still unfinished, so the reply verb says only that the request was answered.
-# bin/fm-secondmate-report.sh --task <child> appends the child's bin/fm-crew-state.sh
+# bin/fm-apprentice-report.sh --task <child> appends the child's bin/fm-coven-state.sh
 # verdict as a trailing marker (fm_pending_reply_child_marker), and the resolve
 # records it beside the request outcome together with the overall label
 # fm_pending_reply_overall_label derives from that verdict alone: a reply with
@@ -126,7 +126,7 @@
 # (bin/fm-backlog-handoff.sh's receiver wake) stayed refused forever once the
 # watcher escalated between the lost transport and the next resume.
 #
-# Sourced by bin/fm-send.sh, bin/fm-watch.sh, bin/fm-secondmate-report.sh, and
+# Sourced by bin/fm-send.sh, bin/fm-watch.sh, bin/fm-apprentice-report.sh, and
 # tests. No side effects on source. set -u / set -e safe.
 #
 # Tunables (env):
@@ -329,7 +329,7 @@ fm_pending_reply_set() {  # <record-path> <key> <value>
   mv -f "$tmp" "$rec"
 }
 
-# Embed or replace a correlation token after the from-firstmate marker.
+# Embed or replace a correlation token after the from-pondorb marker.
 # Idempotent for the same corr; replaces a different leading corr token.
 # Result is assigned to <result-var>.
 # Trailing newlines in the request body are preserved: never strip via bare
@@ -338,7 +338,7 @@ fm_pending_reply_embed_corr() {  # <message> <corr_id> <result-var>
   local message=$1 corr=$2 result_var=$3 body token marked existing
   [ -n "$result_var" ] || return 2
   token=$(fm_pending_reply_corr_token "$corr")
-  fm_message_mark_from_firstmate "$message" marked
+  fm_message_mark_from_pondorb "$message" marked
   body=${marked#"$FM_FROMFIRST_MARK"}
   # Strip a leading corr=<16hex> plus following blanks (space/tab only).
   existing=${body:0:21}
@@ -679,7 +679,7 @@ fm_pending_reply_resolve_via_of_line() {  # <line>
     *data/*report*|*report.md*|*document*|*pointer*)
       printf 'document'
       ;;
-    *via-helper*|*fm-secondmate-report*)
+    *via-helper*|*fm-apprentice-report*)
       printf 'helper'
       ;;
     *)
@@ -699,7 +699,7 @@ fm_pending_reply_child_id_valid() {  # <id>
 }
 
 # The marker the helper appends for a valid child id, as
-# "child=<id> child-state=<verdict>". The verdict word is fm-crew-state.sh's
+# "child=<id> child-state=<verdict>". The verdict word is fm-coven-state.sh's
 # own, and fm_pending_reply_overall_label alone decides what it means.
 fm_pending_reply_child_marker() {  # <child-id> <state>
   printf 'child=%s child-state=%s' "$1" "$2"
@@ -883,11 +883,11 @@ fm_pending_reply_fallback_idle_eligible() {  # <record-path>
 }
 
 # fm_pending_reply_backend_observation: one busy/idle observation of a
-# SECONDMATE endpoint, without ever reading its conversation.
+# APPRENTICE endpoint, without ever reading its conversation.
 #
 # Deliberately NOT the semantic busy-state contract (bin/fm-busy-lib.sh).
-# That contract covers ordinary task workers, whose turn lifecycle firstmate
-# wires at spawn; a secondmate has no such wiring because an idle secondmate
+# That contract covers ordinary task workers, whose turn lifecycle pondorb
+# wires at spawn; an apprentice has no such wiring because an idle apprentice
 # pane is healthy and it runs no supervised turn sequence of its own. This
 # observation exists only to notice a busy-then-idle transition around one
 # delivered request, so it is a delivery-confirmation signal in the same
@@ -955,7 +955,7 @@ fm_pending_reply_mark_turn_completed() {  # <state-dir> <corr_id> [which: reques
 
 # --- remote reply-channel freshness -----------------------------------------
 #
-# A LOCAL secondmate appends its report straight into the parent's
+# A LOCAL apprentice appends its report straight into the parent's
 # state/<id>.status, so an absent correlated line there is immediate evidence
 # that no report was written. A REMOTE mate's reports reach that same file only
 # through the asynchronous mirror in bin/fm-procevent-remote-reply.sh, so the
@@ -1002,7 +1002,7 @@ fm_pending_reply_remote_channel_epoch() {  # <state-dir> <task_id>
   printf '%s' "$epoch"
 }
 
-# 0 when <task_id> is a secondmate whose reports cross a machine boundary.
+# 0 when <task_id> is an apprentice whose reports cross a machine boundary.
 fm_pending_reply_target_is_remote() {  # <state-dir> <task_id>
   local meta="$1/$2.meta"
   [ -f "$meta" ] || return 1
@@ -1446,10 +1446,10 @@ _fm_pending_reply_maybe_escalate_locked() {  # <state-dir> <corr_id>
   return 0
 }
 
-# Detect a correlated report written under the secondmate home (wrong home)
+# Detect a correlated report written under the apprentice home (wrong home)
 # without treating it as acknowledgement. A remote route's
 # parent-replies.status is its parent channel, not a stranded self-home file.
-fm_pending_reply_detect_wrong_home() {  # <state-dir> <corr_id> <secondmate-home>
+fm_pending_reply_detect_wrong_home() {  # <state-dir> <corr_id> <apprentice-home>
   local state=$1 corr=$2 sm_home=$3
   local rec delivered hits first sightings snapshot previous status_file line line_no sighting_base sighting_id phase changed=0
   local remote_parent_channel=0
@@ -1515,7 +1515,7 @@ fm_pending_reply_detect_wrong_home() {  # <state-dir> <corr_id> <secondmate-home
 # Restatement-copy a same-basename self-home corr= line onto the parent channel.
 # Only $sm_home/state/<task_id>.status is copied; arbitrary child status files
 # stay evidence, not acknowledgement.
-fm_pending_reply_restatement_copy_same_basename() {  # <state-dir> <corr_id> <secondmate-home>
+fm_pending_reply_restatement_copy_same_basename() {  # <state-dir> <corr_id> <apprentice-home>
   local state=$1 corr=$2 sm_home=$3
   local rec task_id parent_status stranded line
   rec=$(fm_pending_reply_path "$state" "$corr")
@@ -1538,9 +1538,9 @@ fm_pending_reply_restatement_copy_same_basename() {  # <state-dir> <corr_id> <se
 }
 
 # One reconciliation tick for a single record: resolve, observe, recover, escalate.
-# busy_state is busy|idle|unknown for the secondmate endpoint.
-# secondmate_home may be empty when unknown.
-fm_pending_reply_tick_one() {  # <state-dir> <corr_id> <busy_state> [secondmate-home]
+# busy_state is busy|idle|unknown for the apprentice endpoint.
+# apprentice_home may be empty when unknown.
+fm_pending_reply_tick_one() {  # <state-dir> <corr_id> <busy_state> [apprentice-home]
   local state=$1 corr=$2 busy_state=$3 sm_home=${4-}
   local rec phase delivered
   rec=$(fm_pending_reply_path "$state" "$corr")
@@ -1637,8 +1637,8 @@ _fm_pending_reply_select_needing_work() {  # <record-path>...
 }
 
 # Scan every pending record for this parent state. Safe to call every poll.
-# Never scrapes secondmate conversation; uses only parent status, backend busy
-# state, and optional secondmate-home wrong-home path checks. Records are
+# Never scrapes apprentice conversation; uses only parent status, backend busy
+# state, and optional apprentice-home wrong-home path checks. Records are
 # selected in one pass first (_fm_pending_reply_select_needing_work), so a
 # settled record costs no lock and no fork, and the per-record path below runs,
 # unchanged, only for the records that selection returns.
@@ -1754,7 +1754,7 @@ fm_pending_reply_tick() {  # <state-dir> [checkpoint-command]
         if [ "$found" = 0 ]; then
           if [ -n "$remote_host" ]; then
             observation=$("$_FM_PENDING_REPLY_LIB_DIR/fm-on.sh" "$task_id" \
-              fm-remote-secondmate-control.sh observe "$task_id" < /dev/null 2>/dev/null || printf 'unknown')
+              fm-remote-apprentice-control.sh observe "$task_id" < /dev/null 2>/dev/null || printf 'unknown')
             case "$observation" in busy|idle|fallback-idle|unknown) ;; *) observation=unknown ;; esac
           else
             observation=$(fm_pending_reply_backend_observation "$backend" "$target" "$label" "$harness")

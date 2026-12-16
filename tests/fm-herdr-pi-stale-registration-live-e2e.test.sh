@@ -4,7 +4,7 @@
 #
 # The defect: Herdr keeps a Pi registration (`agent get` -> agent=pi,
 # agent_status=idle) after the Pi process has exited to a plain shell whenever
-# a nested interactive shell sits under the pane's top shell - the crew shape,
+# a nested interactive shell sits under the pane's top shell - the coven shape,
 # where `treehouse get` leaves a worktree shell under the pane's login shell.
 # The adapter now proves an agent at process level before trusting a
 # registration, and this guard measures the two vendor facts that proof rests
@@ -96,7 +96,7 @@ registered_status() {
   herdr agent get "$PANE_ID" --session "$SESSION" 2>/dev/null | jq -r '.result.agent.agent_status // empty'
 }
 
-# The crew shape: a nested interactive shell under the pane's top shell, then
+# The coven shape: a nested interactive shell under the pane's top shell, then
 # the real Pi TUI with no prompt.
 lab pane run "$PANE_ID" zsh >/dev/null 2>&1 || fail "could not start the nested shell in the pane"
 sleep 1

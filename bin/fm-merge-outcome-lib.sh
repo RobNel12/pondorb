@@ -8,10 +8,10 @@
 # path.
 #
 # The destination is the home's role, never the caller's choice:
-#   - a secondmate home reports upward on its parent channel, resolved and
+#   - an apprentice home reports upward on its parent channel, resolved and
 #     appended through bin/fm-parent-channel-lib.sh under its channel contract;
-#   - a main home reports to the captain through the durable wake queue.
-# A poll observed in a secondmate home also receives a local durable wake after
+#   - a main home reports to the wizard through the durable wake queue.
+# A poll observed in an apprentice home also receives a local durable wake after
 # the upward write, so the mate can handle its own poll observation.
 # No new state file and no new transport are involved.
 #
@@ -40,7 +40,7 @@ FM_MERGE_OUTCOME_ALREADY_RECORDED=false
 # existing poll path also needs a local wake:
 #   self - this home performed the merge.
 #   poll - this home's merge poll detected the merge, so the canonical outcome
-#          also wakes this home after any upward hop needed by a secondmate.
+#          also wakes this home after any upward hop needed by an apprentice.
 # Optional <authority> is away, attended, or external (the retired yolo and
 # away-grant values are still accepted for a persisted authority written before
 # the words model landed). Away, external, and the retired tags are appended to
@@ -109,7 +109,7 @@ fm_merge_outcome_report() {  # <home> <state> <task-id> <pr-url> <origin> [autho
       "$provider" "$host" "$path" "$number" || status=1
   fi
   fm_lock_release "$lock"
-  # Opt-in fleet activity ledger (docs/fleet-ledger.md); off costs one file test.
-  [ ! -e "${FM_CONFIG_OVERRIDE:-$home/config}/fleet-ledger" ] || [ "$status" -ne 0 ] || FM_HOME=$home FM_STATE_OVERRIDE=$state "$_FM_MERGE_OUTCOME_LIB_DIR/fm-fleet-ledger.sh" merged "$id" pr "$FM_PR_URL" || true
+  # Opt-in tower activity ledger (docs/tower-ledger.md); off costs one file test.
+  [ ! -e "${FM_CONFIG_OVERRIDE:-$home/config}/tower-ledger" ] || [ "$status" -ne 0 ] || FM_HOME=$home FM_STATE_OVERRIDE=$state "$_FM_MERGE_OUTCOME_LIB_DIR/fm-tower-ledger.sh" merged "$id" pr "$FM_PR_URL" || true
   return "$status"
 }

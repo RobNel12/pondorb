@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""fm-voice-client.py - the captain's laptop end of the spoken interface.
+"""fm-voice-client.py - the wizard's laptop end of the spoken interface.
 
-Captures audio on the laptop, streams it over the SSH connection the captain
+Captures audio on the laptop, streams it over the SSH connection the wizard
 already has to the desktop, plays back the spoken reply, and reports how long
 the round trip took. The desktop holds the Bedrock session and the AWS
 credentials; this client needs neither. It needs Python and a microphone.
@@ -16,7 +16,7 @@ WHAT IS VERIFIED AND WHAT IS NOT. Read this before trusting a number from it.
 
   NOT verified, and cannot be from here: the audio DEVICES. The desktop this was
   written on has neither a microphone nor a speaker, and no worker can reach the
-  captain's laptop. The sounddevice calls below are written from its documented
+  wizard's laptop. The sounddevice calls below are written from its documented
   interface and have never been run against a real device. Treat the first live
   run as the test.
 
@@ -28,11 +28,11 @@ WHAT IS VERIFIED AND WHAT IS NOT. Read this before trusting a number from it.
   behaves.
 
 TWO KINDS OF LISTENING, one of them built. --listen push-to-talk is the default
-and the only mode that runs: the captain says when they are talking, the model is
+and the only mode that runs: the wizard says when they are talking, the model is
 only paid for that audio, and nothing is streamed while they are thinking.
 
 --listen open-mic is accepted as a setting and REFUSES at startup. Streaming
-continuously needs something to decide when the captain stopped speaking, and
+continuously needs something to decide when the wizard stopped speaking, and
 this client has no end-of-speech detection: it would open a turn, stream audio
 forever and never mark a boundary, so the relay would keep appending to a session
 that had already answered. That detection belongs with session continuity across
@@ -139,7 +139,7 @@ def say(message):
 def sync_magic(stream, verbose=False):
     """Discard anything ahead of the relay's magic preamble.
 
-    `ssh host command` runs the command through the captain's login shell, so a
+    `ssh host command` runs the command through the wizard's login shell, so a
     shell startup file that prints a banner lands in front of the first frame.
     Skipping to the preamble turns that from a baffling protocol error into a
     warning naming the offending text.
@@ -198,7 +198,7 @@ class FilePlayback:
 
     Every chunk carries the turn it belongs to, and turn_reset names the turn
     being measured. A chunk from a turn that has already been recorded is still
-    written, because it is the tail of an answer the captain is still listening
+    written, because it is the tail of an answer the wizard is still listening
     to, but it stamps no clock and is counted toward nobody: attributed to the
     turn that happens to be open, it would hand that turn a first-audio figure
     measured from somebody else's reply and report it answered when it was not.
@@ -310,7 +310,7 @@ class SpeakerPlayback:
         self.turn_bytes = 0
         # The same diagnostic the file path keeps, for the same reason. A counter
         # that can only ever read zero is indistinguishable from one that measured
-        # zero, and this is the path the captain will actually use, so the write
+        # zero, and this is the path the wizard will actually use, so the write
         # after close that the counter exists to catch has to be visible here too.
         self.discarded = 0
         self._turn = None
@@ -344,7 +344,7 @@ class SpeakerPlayback:
             # buffer, so a chunk arriving here was never going to be heard however
             # it is stored. Discarded and counted rather than queued and credited
             # to the turn, which is what the file path does: queued, it is a
-            # measurement the captain never heard, and silent, the write after
+            # measurement the wizard never heard, and silent, the write after
             # close outside teardown that this counts for would be invisible on the
             # one path they use. Counted and nothing more, so it stamps no clock
             # and reaches neither answered, first_audio_s nor the exit code.
@@ -506,7 +506,7 @@ def open_device_end(flag, build):
 
     sounddevice raises its own error types and is an optional import, so neither
     shape reaches main as an OSError on its own and a traceback is what the
-    captain would otherwise get. Whether this refusal ever fires, and what a real
+    wizard would otherwise get. Whether this refusal ever fires, and what a real
     device says when it does, is unverified for the reason the module docstring
     gives.
     """
@@ -542,7 +542,7 @@ class Client:
         # Set the moment this end asks the relay to stop. It is the only thing
         # that tells an expected goodbye from the relay stopping on its own,
         # because the frame is the same one either way, and reading a clean end as
-        # a fault would train the captain to ignore the line that means it.
+        # a fault would train the wizard to ignore the line that means it.
         self.quitting = threading.Event()
         self.ready_notice = {}
         self.turn = {}
@@ -556,7 +556,7 @@ class Client:
         # downlink takes a copy of this when a frame arrives and applies nothing
         # once it no longer matches.
         self.turn_id = 0
-        # What run() tells the captain when no further turn can be taken. Every
+        # What run() tells the wizard when no further turn can be taken. Every
         # path that makes the connection unusable names itself here, so the line
         # about the runs that were lost restates the cause that was recorded
         # rather than asserting one; a line naming the wrong cause sends them
@@ -627,7 +627,7 @@ class Client:
         A relay that dies after the handshake is the likely first-run failure:
         the Bedrock SDK is imported inside the model session, so a forgotten
         --relay-python exits the relay after the handshake and before ready. Its
-        own one-line error is already on the captain's terminal, because stderr is
+        own one-line error is already on the wizard's terminal, because stderr is
         inherited rather than piped, so waiting out the full timeout after that
         just leaves them watching nothing.
         """
@@ -724,7 +724,7 @@ class Client:
         finishing with the session - returns as soon as it is told, while the last
         chunk and the talk end may still be here. The next talk start would then
         overtake them, the relay would open a fresh session and apply the previous
-        turn's talk end to it, and the captain's entire next question was dropped
+        turn's talk end to it, and the wizard's entire next question was dropped
         as audio arriving with no turn open. It answered a question nobody had
         finished asking.
 
@@ -758,7 +758,7 @@ class Client:
 
         A relay dies mid-turn in two shapes and they are not the same fault. With
         no reply audio yet, the turn went unanswered. With some already played,
-        the captain heard the start of an answer and the rest was cut off, so the
+        the wizard heard the start of an answer and the rest was cut off, so the
         turn WAS answered and first_audio_s is a real measurement of when: saying
         nothing arrived would contradict the answered field two lines below it in
         the same record, and a reader who believes the wrong one goes looking in
@@ -814,7 +814,7 @@ class Client:
                 # puts every audioOutput chunk and the reply_end mark on one
                 # ordered queue, so by the time this end sets reply_done every byte
                 # of that answer has already reached the playback, and a fault
-                # after it cannot have cost the captain any part of what they were
+                # after it cannot have cost the wizard any part of what they were
                 # given. What it can still cost is a LATER turn, and that is
                 # reported with no per-turn reason at all by the remaining-runs
                 # check, which exits non-zero whenever the connection is known gone
@@ -859,7 +859,7 @@ class Client:
                             self.turn.setdefault("first_frame", now)
                             self.turn["last_frame"] = now
                     # Played whichever turn it belongs to, and told which that is.
-                    # Late audio is the tail of an answer the captain is still
+                    # Late audio is the tail of an answer the wizard is still
                     # listening to, so dropping it would cut them off, but three
                     # figures are read off what this call does - first_played, the
                     # reply's own duration and whether the turn was answered at all
@@ -880,7 +880,7 @@ class Client:
                         self.ready_notice = obj
                         self.ready.set()
                     elif event == "queued":
-                        say("  handed to the first mate: {}".format(
+                        say("  handed to the familiar: {}".format(
                             obj.get("request", "")))
                         with self.lock:
                             if arrived_in == self.turn_id:
@@ -915,7 +915,7 @@ class Client:
                         # relay, and the next talk key still gets a working one. A
                         # turn released by it nevertheless has no answer, and
                         # relay_error is where the reason for that is read from
-                        # later, so it carries what the captain was just told. The
+                        # later, so it carries what the wizard was just told. The
                         # reply_done test and the setdefault are the tail's, for
                         # the tail's reasons.
                         with self.lock:
@@ -944,7 +944,7 @@ class Client:
                     # its own and whether we asked is the whole discriminator.
                     # Both speak, because a session that ended should say so, and
                     # neither borrows the other's words: a line that also appears
-                    # when everything worked is a line the captain learns to skip,
+                    # when everything worked is a line the wizard learns to skip,
                     # and then the one that means trouble is invisible too.
                     if self.quitting.is_set():
                         say("client: the relay signed off")
@@ -966,11 +966,11 @@ class Client:
                 # fault costs the session instead of one turn.
                 #
                 # Deliberately not worded as a lost connection. The connection is
-                # fine and naming it would send the captain to the wrong end.
+                # fine and naming it would send the wizard to the wrong end.
                 fault = ("this end could not handle the relay's reply: {}: {}"
                          .format(type(exc).__name__, exc))
                 say("client: {}".format(fault))
-                # The one line is for the captain and the record; the traceback is
+                # The one line is for the wizard and the record; the traceback is
                 # for whoever has to find the bug behind it. Before this guard
                 # existed the thread died and threading.excepthook printed one, so
                 # a programming error in here would otherwise be strictly harder to
@@ -1090,7 +1090,7 @@ class Client:
             # A results file that only says answered: false invites the reader to
             # average an infrastructure failure into a latency figure.
             "relay_error": turn.get("failed"),
-            # The number this build exists to produce: the captain stopped
+            # The number this build exists to produce: the wizard stopped
             # talking, and this many seconds later sound came out.
             "first_audio_s": since(played if played is not None else first_frame),
             "first_frame_s": since(first_frame),
@@ -1145,10 +1145,10 @@ class Client:
             time.sleep(0.05)
 
     def _push_to_talk(self, index):
-        """Open the gate, close it, and return the moment the captain stopped.
+        """Open the gate, close it, and return the moment the wizard stopped.
 
         That instant, not the moment the last byte reaches the wire, is what the
-        captain experiences as the end of their own speech. Every headline number
+        wizard experiences as the end of their own speech. Every headline number
         is measured from it, and uplink_drain_s reports the difference so a slow
         connection stays visible rather than hiding inside the total.
         """
@@ -1196,7 +1196,7 @@ class Client:
         opened at first-frame plus six seconds was still interrupted, while
         last-frame plus six seconds was not. So the wait is the reply's own
         duration measured from the last frame, plus a beat. In conversation that
-        costs nothing: it is exactly the pause a captain takes anyway, because
+        costs nothing: it is exactly the pause a wizard takes anyway, because
         they are listening to the answer.
 
         Barge-in is step three of the design, so until it is built a turn waits.
@@ -1221,7 +1221,7 @@ class Client:
 
         The cause is whatever the path that closed the connection recorded, not an
         assertion made here: a fault on this end leaves the connection open, and a
-        line blaming the connection for it sends the captain to the wrong end.
+        line blaming the connection for it sends the wizard to the wrong end.
         """
         with self.lock:
             because = self.closed_because
@@ -1234,7 +1234,7 @@ class Client:
             record = self.take_turn(index)
             # take_turn refusing is the one place a closed connection stops the
             # session, so the outcome is the same wherever the connection went:
-            # nothing more can be taken over it, the runs the captain asked for
+            # nothing more can be taken over it, the runs the wizard asked for
             # were not, and the exit code says so, because a session that stops
             # early while reporting success is read later as a complete
             # measurement. A second check here, on a flag read before the turn
@@ -1261,7 +1261,7 @@ class Client:
                 # Checked after the record and before the wait, because that wait
                 # is seconds long and exists only to avoid interrupting the model's
                 # own speech, which a relay that is already gone cannot be doing.
-                # Waiting it out here left the captain sitting through the last
+                # Waiting it out here left the wizard sitting through the last
                 # reply's whole spoken duration before being told the session had
                 # stopped. The exit code is still the unhappy one: the runs asked
                 # for were not taken, whatever the last one reported.
@@ -1279,7 +1279,7 @@ def device_selector(value):
     sounddevice reads an int as an index into its device list and a str as a
     substring to match against device names, so an index left as text is looked
     up as a device literally called "3" and raises. docs/voice-relay.md tells the
-    captain these flags take a name or an index, so both have to arrive typed.
+    wizard these flags take a name or an index, so both have to arrive typed.
     """
     return int(value) if value.strip().isdigit() else value
 

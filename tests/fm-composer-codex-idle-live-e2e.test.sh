@@ -8,7 +8,7 @@
 # status footer beneath it. The shared classifier (bin/fm-composer-lib.sh)
 # must read those rows as furniture, not typed input, or every steering
 # doorbell into an idle codex pane is deferred as "pending text". Those rows
-# are vendor-rendered, so per .agents/skills/firstmate-coding-guidelines the
+# are vendor-rendered, so per .agents/skills/pondorb-coding-guidelines the
 # byte fixture in tests/fm-composer-lib.test.sh is not enough on its own: this
 # guard launches the INSTALLED codex idle in an isolated tmux server, captures
 # its screen with styling preserved, and requires the classifier to reach
@@ -54,7 +54,7 @@ cleanup() {
 trap cleanup EXIT
 
 # The library under test, driven against the private socket through a PATH
-# shim so its bare `tmux` calls stay isolated from any live fleet.
+# shim so its bare `tmux` calls stay isolated from any live tower.
 SHIM_DIR=$(mktemp -d "${TMPDIR:-/tmp}/fm-codex-idle-live.XXXXXX")
 REAL_TMUX=$(command -v tmux)
 cat > "$SHIM_DIR/tmux" <<SH

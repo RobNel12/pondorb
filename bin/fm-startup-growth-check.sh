@@ -13,18 +13,18 @@
 #
 # A due evaluation uses metadata only: regular-file safety checks plus stat(1)
 # byte sizes.  It does not run the startup digest, bootstrap, network checks,
-# model calls, repository refreshes, /stow, or full preference/learning
-# rereads.  The budget total, its verdict, and its secondmate exception come
+# model calls, repository refreshes, /inscribe, or full preference/learning
+# rereads.  The budget total, its verdict, and its apprentice exception come
 # from `bin/fm-startup-memory-budget.sh report`, the single owner of
 # config/startup-memory-budget, and are never re-derived here.  data/projects.md
-# and data/secondmates.md are printed in full by every session start too, so
+# and data/apprentices.md are printed in full by every session start too, so
 # they are watched for prompt growth without entering that budget total.
 # The tracked set is the startup entrypoints session start executes directly
 # plus the agent instruction files, not every script and library the startup
 # path reaches; those bytes are code/instruction size, not LLM prompt cost.
 #
-# A secondmate home is never notified about the primary-owned
-# data/captain-shared.md it cannot edit: the owner suppresses the budget overrun
+# An apprentice home is never notified about the primary-owned
+# data/wizard-shared.md it cannot edit: the owner suppresses the budget overrun
 # it causes alone, and this check suppresses its per-file growth there while
 # still recording the observation.
 #
@@ -95,8 +95,8 @@ MAX_LINE=1000
 ORPHAN_GRACE=3600
 ORPHAN_SWEEP_LIMIT=64
 PRIMARY_OWNED_MEMORY=
-if [ -e "$FM_HOME/.fm-secondmate-home" ] || [ -L "$FM_HOME/.fm-secondmate-home" ]; then
-  PRIMARY_OWNED_MEMORY=data/captain-shared.md
+if [ -e "$FM_HOME/.fm-apprentice-home" ] || [ -L "$FM_HOME/.fm-apprentice-home" ]; then
+  PRIMARY_OWNED_MEMORY=data/wizard-shared.md
 fi
 
 file_size() {
@@ -292,9 +292,9 @@ run_check() {
   stat_surface tracked bin/fm-bootstrap.sh "$FM_ROOT/bin/fm-bootstrap.sh" no
   stat_surface tracked bin/fm-supervision-instructions.sh "$FM_ROOT/bin/fm-supervision-instructions.sh" no
   stat_surface printed-memory data/projects.md "$DATA_DIR/projects.md" yes
-  stat_surface printed-memory data/secondmates.md "$DATA_DIR/secondmates.md" yes
-  stat_surface memory data/captain.md "$DATA_DIR/captain.md" yes
-  stat_surface memory data/captain-shared.md "$DATA_DIR/captain-shared.md" yes
+  stat_surface printed-memory data/apprentices.md "$DATA_DIR/apprentices.md" yes
+  stat_surface memory data/wizard.md "$DATA_DIR/wizard.md" yes
+  stat_surface memory data/wizard-shared.md "$DATA_DIR/wizard-shared.md" yes
   stat_surface memory data/learnings.md "$DATA_DIR/learnings.md" yes
 
   evaluate_budget

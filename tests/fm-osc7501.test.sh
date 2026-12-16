@@ -3,7 +3,7 @@
 # reporter (bin/fm-osc7501.sh). Every assertion is on observable terminal
 # behavior: the bytes a real terminal would receive across a pty, the
 # presence or absence of the watcher process, and the records emitted as
-# firstmate's durable signals (status file, busy-state, inbox) change. The
+# pondorb's durable signals (status file, busy-state, inbox) change. The
 # pty fake-terminal captures output without sending capability replies.
 set -u
 
@@ -145,8 +145,8 @@ t_ghostty_arms_watcher() {
   assert_present "$(echo "$d/state"/.osc7501watch-* | head -1)" "aware: watcher pidfile recorded"
   busy_rec "$d/state" t2 busy
   wait_cap 'state=working' "$d/cap" 60 || fail "aware: no working record emitted"
-  grep -F -- 'state=working:app=firstmate-opencode' "$d/cap" >/dev/null \
-    || fail "aware: working record missing app=firstmate-opencode"
+  grep -F -- 'state=working:app=pondorb-opencode' "$d/cap" >/dev/null \
+    || fail "aware: working record missing app=pondorb-opencode"
   wait_cap "$(printf 'title=%s' "$(printf 'fm-t2' | base64 | tr -d '\n')")" "$d/cap" 10 \
     || fail "aware: working record missing title=fm-t2"
   stop_term
@@ -527,7 +527,7 @@ t_rovo_reports_through_unknown() {
     bash "$SCRIPT" watch --task t31 --kind ship --state "$d/state" --harness rovo \
     --backend tmux --target '%9' --parent "$holder" &
   local wpid=$!
-  wait_cap 'state=working:app=firstmate-rovo' "$d/cap" 60 \
+  wait_cap 'state=working:app=pondorb-rovo' "$d/cap" 60 \
     || fail "rovo: the busy marker did not read as working"
   : >"$d/pane"
   wait_cap 'state=idle' "$d/cap" 60 || fail "rovo: working outlived the marker while activity read unknown"
@@ -569,7 +569,7 @@ t_agy_reports_through_unknown() {
     bash "$SCRIPT" watch --task t33 --kind ship --state "$d/state" --harness agy \
     --backend tmux --target '%9' --parent "$holder" &
   local wpid=$!
-  wait_cap 'state=working:app=firstmate-agy' "$d/cap" 60 \
+  wait_cap 'state=working:app=pondorb-agy' "$d/cap" 60 \
     || fail "agy: the busy status row did not read as working"
   : >"$d/pane"
   wait_cap 'state=idle' "$d/cap" 60 || fail "agy: working outlived the status row while activity read unknown"
@@ -606,7 +606,7 @@ t_arm_clears_stale_record() {
   env "${CLEAN_UNSET[@]}" HC_TERMINAL_ID=x FM_OSC7501_TTY="$TERM_SLAVE" FM_OSC7501_INTERVAL=1 \
     bash "$SCRIPT" arm --task t32 --harness opencode --agent-bin opencode --backend tmux \
     --kind ship --state "$d/state" --config "$d/config"
-  wait_cap 'state=idle:app=firstmate-opencode' "$d/cap" 60 || fail "clear: arm left the stale record on the pane"
+  wait_cap 'state=idle:app=pondorb-opencode' "$d/cap" 60 || fail "clear: arm left the stale record on the pane"
   sleep 2
   assert_equals "state=idle state=idle " "$(grep -o 'state=[a-z]*' "$d/cap" | tr '\n' ' ')" \
     "clear: only the retirement and arm-time writes land - the fresh watcher does not repeat them while unknown"
@@ -627,7 +627,7 @@ t_initial_unknown_launch_reports() {
     --kind ship --state "$d/state" --config "$d/config"
   local wpid
   wpid=$(watcher_pid "$d/state") || fail "initial unknown: no watcher armed"
-  wait_cap 'state=idle:app=firstmate-opencode' "$d/cap" 60 || fail "initial unknown: no arm-time record"
+  wait_cap 'state=idle:app=pondorb-opencode' "$d/cap" 60 || fail "initial unknown: no arm-time record"
   printf 'needs-decision [at=1] [key=k1]: pick one\n' >"$d/state/t34.status"
   wait_cap 'state=blocked:kind=question' "$d/cap" 60 \
     || fail "initial unknown: an open decision did not report"
@@ -962,7 +962,7 @@ t_disarm_after_agent_exit_parks_idle() {
 
 # A relaunch on the same pane retires the old reporter before any gate: a
 # same-task relaunch rebinds a fresh reporter, and a natively reporting agent
-# gets the pane with no firstmate writer left.
+# gets the pane with no pondorb writer left.
 t_rearm_retires_previous_reporter() {
   local d=$TMP_ROOT/rearm
   mkhome "$d"; mkfake "$d" claude 'claude 2.1.295'
@@ -981,7 +981,7 @@ t_rearm_retires_previous_reporter() {
   env "${CLEAN_UNSET[@]}" FM_OSC7501_TTY="$TERM_SLAVE" HC_TERMINAL_ID=x PATH="$d/bin:$PATH" \
     bash "$SCRIPT" arm --task t11 --harness claude --backend tmux --kind ship \
     --state "$d/state" --config "$d/config" --agent-bin claude
-  wait_gone "$second" || fail "rearm: native relaunch left the firstmate reporter running"
+  wait_gone "$second" || fail "rearm: native relaunch left the pondorb reporter running"
   [ -z "$(ls "$d/state"/.osc7501watch-* 2>/dev/null)" ] || fail "rearm: native relaunch armed a watcher"
   stop_term
   pass "lifecycle: relaunch retires the previous reporter before native/off gates"
@@ -1005,7 +1005,7 @@ t_cursor_transcript_drives_activity() {
     bash "$SCRIPT" watch --task t16 --kind ship --state "$d/state" --harness cursor \
     --parent "$holder" &
   local wpid=$!
-  wait_cap "state=working:app=firstmate-cursor" "$d/cap" 60 \
+  wait_cap "state=working:app=pondorb-cursor" "$d/cap" 60 \
     || fail "cursor: an open transcript turn did not read as working"
   printf '{"type":"turn_ended"}\n' >>"$conv"
   wait_cap 'state=idle' "$d/cap" 60 || fail "cursor: a closed transcript turn did not read as idle"
@@ -1035,7 +1035,7 @@ t_grok_pane_drives_activity() {
     bash "$SCRIPT" watch --task t25 --kind ship --state "$d/state" --harness grok \
     --backend tmux --target '%9' --parent "$holder" &
   local wpid=$!
-  wait_cap 'state=working:app=firstmate-grok' "$d/cap" 300 \
+  wait_cap 'state=working:app=pondorb-grok' "$d/cap" 300 \
     || fail "grok: a pane showing the busy footer did not read as working"
   printf 'ready\n> \n' >"$d/pane"
   wait_cap 'state=done' "$d/cap" 300 || fail "grok: done did not return once the footer cleared"
@@ -1073,35 +1073,35 @@ t_turn_then_terminal_line() {
   pass "mapping: working while a turn runs, done after it, done as the final record"
 }
 
-# Contract: a standing captain hold waits on the captain even though its
+# Contract: a standing wizard hold waits on the wizard even though its
 # keyed decision is closed. Observable OSC records must stay question-blocked
 # for idle and busy activity, then return to activity once the hold is superseded.
 # This rejects treating the closed decision as permission to report idle/working.
-t_captain_hold_stays_question_blocked() {
-  local d=$TMP_ROOT/captainhold act wpid
+t_wizard_hold_stays_question_blocked() {
+  local d=$TMP_ROOT/wizardhold act wpid
   mkhome "$d"
   for act in idle busy; do
     : >"$d/cap"
     busy_rec "$d/state" t26 "$act"
-    printf 'needs-decision [key=choice]: choose\ncaptain-held [key=choice]: captain will decide\n' >"$d/state/t26.status"
+    printf 'needs-decision [key=choice]: choose\nwizard-held [key=choice]: wizard will decide\n' >"$d/state/t26.status"
     env "${CLEAN_UNSET[@]}" FM_OSC7501_TTY="$d/cap" FM_OSC7501_INTERVAL=1 \
       bash "$SCRIPT" watch --task t26 --kind ship --state "$d/state" --harness opencode \
       --parent "$$" &
     wpid=$!
-    if ! wait_cap 'state=blocked:kind=question:app=firstmate-opencode' "$d/cap" 100; then
+    if ! wait_cap 'state=blocked:kind=question:app=pondorb-opencode' "$d/cap" 100; then
       kill "$wpid" 2>/dev/null; wait "$wpid" 2>/dev/null || true
-      fail "captain hold: $act activity did not report question-blocked"
+      fail "wizard hold: $act activity did not report question-blocked"
     fi
     printf 'working: continuing\n' >>"$d/state/t26.status"
     local expected=idle
     [ "$act" != busy ] || expected=working
-    if ! wait_cap "state=$expected:app=firstmate-opencode" "$d/cap" 100; then
+    if ! wait_cap "state=$expected:app=pondorb-opencode" "$d/cap" 100; then
       kill "$wpid" 2>/dev/null; wait "$wpid" 2>/dev/null || true
-      fail "captain hold: superseding status did not restore $expected"
+      fail "wizard hold: superseding status did not restore $expected"
     fi
     kill "$wpid" 2>/dev/null; wait "$wpid" 2>/dev/null || true
   done
-  pass "mapping: captain-held stays question-blocked until superseded"
+  pass "mapping: wizard-held stays question-blocked until superseded"
 }
 
 # A paused worker reports from its busy state like any other worker.
@@ -1209,6 +1209,6 @@ fm_test_run \
   t_grok_pane_drives_activity \
   t_turn_then_terminal_line \
   t_paused_reads_from_busy_state \
-  t_captain_hold_stays_question_blocked \
+  t_wizard_hold_stays_question_blocked \
   t_retire_waits_for_slow_reporter \
   t_hc_terminal_with_inherited_herdr_markers

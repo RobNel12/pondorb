@@ -14,9 +14,9 @@
 # outlives the worker: the open PR whose head is a live task copy's current
 # branch (fm_pr_number_from_branch). Drafts and adopted branches count. A PR
 # URL that merely appears in a status line is not owned, and a record the
-# captain retired is never re-enrolled, so retirement ends the monitor's
-# ownership even while the copy stays on that branch. A secondmate row's
-# copy is never looked up, because its PR belongs to the secondmate's own home.
+# wizard retired is never re-enrolled, so retirement ends the monitor's
+# ownership even while the copy stays on that branch. An apprentice row's
+# copy is never looked up, because its PR belongs to the apprentice's own home.
 # No PR outside that set is ever read, so another home's PR is dropped without
 # a forge read or a wake.
 #
@@ -36,7 +36,7 @@
 # notification on a PR this home does not own is ignored without a read.
 # It prints one line per new author action, conflict, or failing check, so one
 # wake. Maintainer-gated CI and missing required reviews are recorded in
-# state/pr-health.json for fleet review, but never printed to the wake channel.
+# state/pr-health.json for tower review, but never printed to the wake channel.
 # Four further reports stay off unless their own config file exists. None of
 # them is implied by config/pr-health-monitor. With all four absent, the lines
 # above are unchanged. Docs/configuration.md owns the file names.
@@ -168,13 +168,13 @@ load_health_opts() {
 
 meta_value() { sed -n "s/^$2=//p" "$1" | tail -n 1; }
 
-live_tasks() { # id <TAB> worktree, for each task that is not a secondmate
+live_tasks() { # id <TAB> worktree, for each task that is not an apprentice
   local meta id
   for meta in "$STATE"/*.meta; do
     [ -f "$meta" ] && [ ! -L "$meta" ] || continue
     id=$(basename "$meta" .meta)
     fm_pr_task_id_valid "$id" || continue
-    [ "$(meta_value "$meta" kind)" != secondmate ] || continue
+    [ "$(meta_value "$meta" kind)" != apprentice ] || continue
     printf '%s\t%s\n' "$id" "$(meta_value "$meta" worktree)"
   done
 }

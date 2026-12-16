@@ -1,4 +1,4 @@
-# Firstmate CI portable timing hints.
+# Pondorb CI portable timing hints.
 # Each duration_ms is the median successful sample of that tests/*.test.sh
 # script across the listed green main CI runs, taking one sample per run.
 # Failed scripts are ignored so a timeout does not become a packing weight.
@@ -62,10 +62,10 @@ tests/fm-backend.test.sh	27329
 tests/fm-backlog-atomicity.test.sh	212647
 tests/fm-backlog-handoff.test.sh	75529
 tests/fm-backlog-read-bound.test.sh	24546
-tests/fm-bearings-board-lavish-live-e2e.test.sh	142
-tests/fm-bearings-board-render.test.sh	32009
-tests/fm-bearings-board.test.sh	35539
-tests/fm-bearings-snapshot.test.sh	152241
+tests/fm-scry-board-lavish-live-e2e.test.sh	142
+tests/fm-scry-board-render.test.sh	32009
+tests/fm-scry-board.test.sh	35539
+tests/fm-scry-snapshot.test.sh	152241
 tests/fm-bootstrap-network-parallel.test.sh	72864
 tests/fm-bootstrap.test.sh	128406
 tests/fm-branch-supervision.test.sh	23137
@@ -79,8 +79,8 @@ tests/fm-calm-pi-extension.test.sh	71484
 tests/fm-calm-pi-queue-retention-live-e2e.test.sh	1145
 tests/fm-capacity-auto.test.sh	14321
 tests/fm-capacity.test.sh	6106
-tests/fm-captain-hold-lifecycle.test.sh	349238
-tests/fm-captain-hold-teardown.test.sh	370909
+tests/fm-wizard-hold-lifecycle.test.sh	349238
+tests/fm-wizard-hold-teardown.test.sh	370909
 tests/fm-cd-pretool-check.test.sh	22763
 tests/fm-check-unregister.test.sh	411
 tests/fm-ci-workflow.test.sh	12720
@@ -108,7 +108,7 @@ tests/fm-control-relaunch.test.sh	226252
 tests/fm-control.test.sh	88371
 tests/fm-cortex-harness.test.sh	7890
 tests/fm-cortex-signals-live-e2e.test.sh	145
-tests/fm-crew-state.test.sh	113038
+tests/fm-coven-state.test.sh	113038
 tests/fm-cursor-harness.test.sh	30098
 tests/fm-cursor-primary-live-e2e.test.sh	97
 tests/fm-cursor-primary.test.sh	72442
@@ -120,10 +120,10 @@ tests/fm-documentation-audiences.test.sh	1966
 tests/fm-dod-lib.test.sh	10805
 tests/fm-ensure-agents-md.test.sh	972
 tests/fm-extension-binding.test.sh	23853
-tests/fm-fleet-ledger.test.sh	20536
-tests/fm-fleet-snapshot-contribution-input.test.sh	217
-tests/fm-fleet-snapshot-view.test.sh	16734
-tests/fm-fleet-sync.test.sh	37803
+tests/fm-tower-ledger.test.sh	20536
+tests/fm-tower-snapshot-contribution-input.test.sh	217
+tests/fm-tower-snapshot-view.test.sh	16734
+tests/fm-tower-sync.test.sh	37803
 tests/fm-forge-detect.test.sh	224
 tests/fm-fork-free-helpers.test.sh	705
 tests/fm-gate-refuse.test.sh	10678
@@ -245,24 +245,24 @@ tests/fm-remote-job-orphan-reap.test.sh	2812
 tests/fm-remote-job-process-start.test.sh	3100
 tests/fm-remote-job.test.sh	133296
 tests/fm-remote-reply.test.sh	177674
-tests/fm-remote-secondmate-lifecycle-e2e.test.sh	959433
-tests/fm-remote-secondmate-omp.test.sh	4097
-tests/fm-remote-secondmate-parent-binding.test.sh	83674
-tests/fm-remote-secondmate-relaunch.test.sh	783
-tests/fm-remote-secondmate-trace-context.test.sh	141287
+tests/fm-remote-apprentice-lifecycle-e2e.test.sh	959433
+tests/fm-remote-apprentice-omp.test.sh	4097
+tests/fm-remote-apprentice-parent-binding.test.sh	83674
+tests/fm-remote-apprentice-relaunch.test.sh	783
+tests/fm-remote-apprentice-trace-context.test.sh	141287
 tests/fm-remote-transport-lanes.test.sh	72632
 tests/fm-review-check.test.sh	1569
 tests/fm-review-diff.test.sh	28704
 tests/fm-rovo-harness.test.sh	16355
 tests/fm-rovo-signals-live-e2e.test.sh	88
-tests/fm-secondmate-busy-contract-live-e2e.test.sh	5731
-tests/fm-secondmate-harness.test.sh	225567
-tests/fm-secondmate-lifecycle-e2e.test.sh	13027
-tests/fm-secondmate-liveness.test.sh	45144
-tests/fm-secondmate-reconcile.test.sh	77790
-tests/fm-secondmate-restart.test.sh	64000
-tests/fm-secondmate-safety.test.sh	75904
-tests/fm-secondmate-sync.test.sh	58302
+tests/fm-apprentice-busy-contract-live-e2e.test.sh	5731
+tests/fm-apprentice-harness.test.sh	225567
+tests/fm-apprentice-lifecycle-e2e.test.sh	13027
+tests/fm-apprentice-liveness.test.sh	45144
+tests/fm-apprentice-reconcile.test.sh	77790
+tests/fm-apprentice-restart.test.sh	64000
+tests/fm-apprentice-safety.test.sh	75904
+tests/fm-apprentice-sync.test.sh	58302
 tests/fm-self-repo-role.test.sh	7323
 tests/fm-send-agy-confirm.test.sh	7314
 tests/fm-send-inbox-doorbell-live-e2e.test.sh	155
@@ -271,8 +271,8 @@ tests/fm-send-kiro-confirm.test.sh	1009
 tests/fm-send-popup-settle.test.sh	11535
 tests/fm-send-remote-delivery.test.sh	32148
 tests/fm-send-resolve-key.test.sh	65267
-tests/fm-send-secondmate-marker-herdr-e2e.test.sh	127
-tests/fm-send-secondmate-marker.test.sh	8347
+tests/fm-send-apprentice-marker-herdr-e2e.test.sh	127
+tests/fm-send-apprentice-marker.test.sh	8347
 tests/fm-send-settle.test.sh	3498
 tests/fm-send-strict.test.sh	7018
 tests/fm-session-lock-ancestry.test.sh	69240
@@ -282,7 +282,7 @@ tests/fm-session-start.test.sh	225236
 tests/fm-sessionstart-hook-live-e2e.test.sh	120
 tests/fm-sessionstart-instruction-refresh-live-e2e.test.sh	97
 tests/fm-sessionstart-nudge.test.sh	66726
-tests/fm-shared-captain-inheritance.test.sh	10520
+tests/fm-shared-wizard-inheritance.test.sh	10520
 tests/fm-spawn-batch.test.sh	4448
 tests/fm-spawn-compact-adviser-disable-remote.test.sh	71801
 tests/fm-spawn-compact-adviser-disable.test.sh	43157
@@ -292,14 +292,14 @@ tests/fm-spawn-herdr-lease.test.sh	32302
 tests/fm-spawn-manual-pr-text.test.sh	6857
 tests/fm-spawn-orca-worktree.test.sh	51085
 tests/fm-spawn-pool-base-freshen.test.sh	149178
-tests/fm-spawn-secondmate-pool.test.sh	3560
+tests/fm-spawn-apprentice-pool.test.sh	3560
 tests/fm-spawn-worktree-settle.test.sh	9871
 tests/fm-startup-growth-check.test.sh	5106
 tests/fm-startup-memory-budget.test.sh	11451
 tests/fm-startup-network.test.sh	73553
 tests/fm-stat-shadowing.test.sh	102
-tests/fm-stow-cascade.test.sh	2955
-tests/fm-stow-guard.test.sh	4238
+tests/fm-inscribe-cascade.test.sh	2955
+tests/fm-inscribe-guard.test.sh	4238
 tests/fm-subagent-pretool-check.test.sh	778
 tests/fm-supervision-events.test.sh	1320
 tests/fm-supervision-host-attended-live-e2e.test.sh	101

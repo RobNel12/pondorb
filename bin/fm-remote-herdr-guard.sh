@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# launchd exec target for a Firstmate-owned remote Herdr agent: make the
+# launchd exec target for a Pondorb-owned remote Herdr agent: make the
 # Aqua login session own its configured Herdr server session.
-# The primary root uses dev.firstmate.herdr.fm-remote and fm-remote; additional
+# The primary root uses dev.pondorb.herdr.fm-remote and fm-remote; additional
 # roots receive root-derived labels and session names.
 #
 # Usage:
@@ -38,7 +38,7 @@
 #   readiness repair) over a foreign server -> exit 0, leave it alone
 # A takeover closes every pane in that session, so it happens only on the
 # operator's explicit request: that --fix writes its pid and process-start identity to
-# ~/.firstmate/remote-herdr-takeover-<s>, and this guard consumes that one-shot
+# ~/.pondorb/remote-herdr-takeover-<s>, and this guard consumes that one-shot
 # marker and honors it only while the authorizing doctor is still running.
 # bin/fm-remote-herdr-owner-lib.sh owns the owner discovery and the birth
 # markers; FM_REMOTE_HERDR_GUARD_STOP_WAIT_TENTHS (default 50) bounds the
@@ -103,7 +103,7 @@ if fm_remote_herdr_birth_is_aqua "$BIRTH"; then
 fi
 
 takeover_authorized() {
-  local marker="${HOME:-}/.firstmate/remote-herdr-takeover-$SESSION" claimed pid='' start='' actual
+  local marker="${HOME:-}/.pondorb/remote-herdr-takeover-$SESSION" claimed pid='' start='' actual
   claimed="$marker.claimed.$$"
   mv -- "$marker" "$claimed" 2>/dev/null || return 1
   { IFS= read -r pid; IFS= read -r start; } < "$claimed" || true

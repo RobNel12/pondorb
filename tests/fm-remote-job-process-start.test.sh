@@ -25,7 +25,7 @@ printf 'fixture\n' > "$FIXTURE_ROOT/AGENTS.md"
 WORKER="$FIXTURE_ROOT/bin/fm-remote-job-worker.sh"
 
 # The disposable state root keeps every case away from a production
-# ~/.firstmate/remote-job.
+# ~/.pondorb/remote-job.
 export FM_REMOTE_JOB_STATE_ROOT="$TMP_ROOT/state"
 export FM_REMOTE_JOB_PLATFORM_OVERRIDE=Linux
 # shellcheck source=bin/fm-remote-job-lib.sh

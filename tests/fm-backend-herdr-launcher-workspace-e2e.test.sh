@@ -3,11 +3,11 @@
 # end-to-end real-Herdr test for worker PLACEMENT with presentation spaces
 # disabled.
 #
-# The guarantee under test: a crewmate or scout is created in the exact Herdr
-# workspace of the firstmate or secondmate process that launched it, identified
+# The guarantee under test: a homunculus or scout is created in the exact Herdr
+# workspace of the pondorb or apprentice process that launched it, identified
 # from that process's own Herdr pane rather than from a workspace label. Herdr
 # enforces no workspace-label uniqueness, so two workspaces can both be labeled
-# "firstmate", and the previous label-first-match resolution put the worker in
+# "pondorb", and the previous label-first-match resolution put the worker in
 # whichever one sorted first - visibly the wrong space whenever the launcher was
 # not in it.
 #
@@ -21,7 +21,7 @@
 #
 # Safety (2026-07-02 incident, see tests/herdr-test-safety.sh): every lifecycle
 # operation goes through bin/fm-herdr-lab.sh, which appends the named session
-# flag and verifies the configured fleet session is unchanged after teardown.
+# flag and verifies the configured tower session is unchanged after teardown.
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -58,7 +58,7 @@ export HERDR_SESSION="$HERDR_LAB_SESSION"
 WORKTREES=()
 CLEANED=0
 # Idempotent: fail() cleans up before exiting and the EXIT trap fires after it,
-# so a second teardown would otherwise report the already-consumed fleet-state
+# so a second teardown would otherwise report the already-consumed tower-state
 # tripwire as if the lab had gone wrong.
 cleanup_all() {
   local wt status=0
@@ -87,7 +87,7 @@ make_scratch_project() {  # <dir>
   git -C "$dir" init -q
   printf '# scratch\n' > "$dir/README.md"
   git -C "$dir" add README.md
-  git -C "$dir" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qm initial
+  git -C "$dir" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm initial
   git clone --quiet --bare "$dir" "$dir.origin.git"
   git -C "$dir" remote add origin "file://$dir.origin.git"
 }
@@ -121,7 +121,7 @@ journal_field() {  # <presentation-journal> <key>
 
 # spawn_from_launcher <launcher-pane|""> <home> <task-id> <project> [extra fm-spawn args...]
 # Composes exactly the Herdr identity Herdr itself injects into a pane's
-# processes. An empty launcher pane means "this firstmate is not running inside
+# processes. An empty launcher pane means "this pondorb is not running inside
 # Herdr at all".
 SPAWN_OUT=; SPAWN_ERR=; SPAWN_RC=
 spawn_from_launcher() {
@@ -163,20 +163,20 @@ PRIMARY_HOME="$TMP_ROOT/primary-home"
 mkdir -p "$PRIMARY_HOME/state" "$PRIMARY_HOME/config"
 printf 'off\n' > "$PRIMARY_HOME/config/herdr-presentation-spaces"
 SM_ID="lwsm1"
-SM_HOME="$TMP_ROOT/secondmate-home"
+SM_HOME="$TMP_ROOT/apprentice-home"
 mkdir -p "$SM_HOME/state" "$SM_HOME/config" "$SM_HOME/projects" "$SM_HOME/bin" "$SM_HOME/data"
 printf 'off\n' > "$SM_HOME/config/herdr-presentation-spaces"
-printf '# scratch secondmate home AGENTS.md placeholder\n' > "$SM_HOME/AGENTS.md"
-printf '%s\n' "$SM_ID" > "$SM_HOME/.fm-secondmate-home"
-printf 'trivial e2e secondmate charter: nothing to do.\n' > "$SM_HOME/data/charter.md"
+printf '# scratch apprentice home AGENTS.md placeholder\n' > "$SM_HOME/AGENTS.md"
+printf '%s\n' "$SM_ID" > "$SM_HOME/.fm-apprentice-home"
+printf 'trivial e2e apprentice charter: nothing to do.\n' > "$SM_HOME/data/charter.md"
 
 SM2_ID="lwsm2"
-SM2_HOME="$TMP_ROOT/secondmate-home-2"
+SM2_HOME="$TMP_ROOT/apprentice-home-2"
 mkdir -p "$SM2_HOME/state" "$SM2_HOME/config" "$SM2_HOME/projects" "$SM2_HOME/bin" "$SM2_HOME/data"
 printf 'off\n' > "$SM2_HOME/config/herdr-presentation-spaces"
-printf '# scratch secondmate home AGENTS.md placeholder\n' > "$SM2_HOME/AGENTS.md"
-printf '%s\n' "$SM2_ID" > "$SM2_HOME/.fm-secondmate-home"
-printf 'trivial e2e secondmate charter: nothing to do.\n' > "$SM2_HOME/data/charter.md"
+printf '# scratch apprentice home AGENTS.md placeholder\n' > "$SM2_HOME/AGENTS.md"
+printf '%s\n' "$SM2_ID" > "$SM2_HOME/.fm-apprentice-home"
+printf 'trivial e2e apprentice charter: nothing to do.\n' > "$SM2_HOME/data/charter.md"
 printf '%s\n' 'projects/' 'state/' 'data/' 'config/' '.no-mistakes/' > "$SM2_HOME/.gitignore"
 git -C "$SM2_HOME" init -q -b main
 
@@ -190,10 +190,10 @@ mkdir -p "$PRES_HOME/state" "$PRES_HOME/config"
 write_ship_brief() {  # <file> <id>
   cat > "$1" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise Herdr launcher placement for $2.
 
-## Firstmate spec
+## Pondorb spec
 Verify the worker is placed in the correct workspace.
 EOF
 }
@@ -205,22 +205,22 @@ for id in uniqA uniqB dupC dupD staleF smE presU presD; do
   write_ship_brief "$PRES_HOME/data/$id/brief.md" "$id"
 done
 mkdir -p "$PRIMARY_HOME/data/$SM2_ID"
-printf 'trivial secondmate charter brief: nothing to do.\n' > "$PRIMARY_HOME/data/$SM2_ID/brief.md"
+printf 'trivial apprentice charter brief: nothing to do.\n' > "$PRIMARY_HOME/data/$SM2_ID/brief.md"
 
 PROJ="$TMP_ROOT/scratch-project"; make_scratch_project "$PROJ"
 
 # One unrelated workspace, kept FOCUSED throughout, so every placement result
 # below is also evidence that the globally focused workspace is never the target.
 read -r WS_OTHER WS_OTHER_TAB _ <<EOF
-$(make_workspace captain-other)
+$(make_workspace wizard-other)
 EOF
-[ -n "$WS_OTHER" ] || fail "could not create the unrelated captain workspace"
-lab tab focus "$WS_OTHER_TAB" >/dev/null 2>&1 || fail "could not focus the unrelated captain workspace"
+[ -n "$WS_OTHER" ] || fail "could not create the unrelated wizard workspace"
+lab tab focus "$WS_OTHER_TAB" >/dev/null 2>&1 || fail "could not focus the unrelated wizard workspace"
 
 focused_workspace() {
   lab workspace list 2>/dev/null | jq -r '[.result.workspaces[]? | select(.focused == true) | .workspace_id][0] // empty' 2>/dev/null
 }
-[ "$(focused_workspace)" = "$WS_OTHER" ] || fail "the unrelated captain workspace did not take focus"
+[ "$(focused_workspace)" = "$WS_OTHER" ] || fail "the unrelated wizard workspace did not take focus"
 
 # --- 1. unique label, no herdr ancestry: the per-home container still works --
 
@@ -232,17 +232,17 @@ UNIQA_PANE=$(grep '^herdr_pane_id=' "$UNIQA_META" | cut -d= -f2-)
 [ -n "$UNIQA_PANE" ] || fail "uniqA meta is missing herdr_pane_id"
 WS_PRIMARY=$(workspace_of_pane "$UNIQA_PANE")
 [ -n "$WS_PRIMARY" ] || fail "could not read uniqA's workspace"
-[ "$(label_of_workspace "$WS_PRIMARY")" = firstmate ] || fail "uniqA did not land in a 'firstmate' workspace"
-[ "$(focused_workspace)" = "$WS_OTHER" ] || fail "the spawn stole focus from the captain's workspace"
-pass "real herdr E2E: with one 'firstmate' workspace and no herdr parent, a crewmate still lands in this home's own workspace without stealing focus"
+[ "$(label_of_workspace "$WS_PRIMARY")" = pondorb ] || fail "uniqA did not land in a 'pondorb' workspace"
+[ "$(focused_workspace)" = "$WS_OTHER" ] || fail "the spawn stole focus from the wizard's workspace"
+pass "real herdr E2E: with one 'pondorb' workspace and no herdr parent, a homunculus still lands in this home's own workspace without stealing focus"
 
 # --- 2. unique label, WITH a launcher pane: same workspace, now by identity --
 
 read -r _ _ LAUNCH_PRIMARY_PANE <<EOF
-$(lab tab create --workspace "$WS_PRIMARY" --cwd "$TMP_ROOT" --label captain-shell --no-focus 2>/dev/null \
+$(lab tab create --workspace "$WS_PRIMARY" --cwd "$TMP_ROOT" --label wizard-shell --no-focus 2>/dev/null \
   | jq -r '["x","x", .result.root_pane.pane_id] | @tsv' | tr '\t' ' ')
 EOF
-[ -n "$LAUNCH_PRIMARY_PANE" ] || fail "could not create a launcher pane inside the 'firstmate' workspace"
+[ -n "$LAUNCH_PRIMARY_PANE" ] || fail "could not create a launcher pane inside the 'pondorb' workspace"
 
 spawn_from_launcher "$LAUNCH_PRIMARY_PANE" "$PRIMARY_HOME" uniqB "$PROJ" --mode no-mistakes --yolo off
 [ "$SPAWN_RC" -eq 0 ] || fail "a primary spawn from a launcher pane failed"$'\n'"$(cat "$SPAWN_ERR")"
@@ -250,7 +250,7 @@ UNIQB_META="$PRIMARY_HOME/state/uniqB.meta"
 record_worktree "$UNIQB_META"
 UNIQB_PANE=$(grep '^herdr_pane_id=' "$UNIQB_META" | cut -d= -f2-)
 [ "$(workspace_of_pane "$UNIQB_PANE")" = "$WS_PRIMARY" ] \
-  || fail "a crewmate launched from the 'firstmate' workspace must stay in it"
+  || fail "a homunculus launched from the 'pondorb' workspace must stay in it"
 pass "real herdr E2E: the normal unique-label path is unchanged when the launcher's own pane identifies the workspace"
 
 # --- 2b. presentation spaces ON: the projected child is created and bound
@@ -277,19 +277,19 @@ PRESU_JOURNAL="$PRES_HOME/state/presU.herdr-presentation"
   || fail "the projection bound a parent other than the launcher's own workspace ($WS_PRIMARY)"
 [ "$(journal_field "$PRESU_JOURNAL" workspace_id)" = "$PRESU_WS" ] \
   || fail "the projection journal does not name its own workspace"
-[ "$(focused_workspace)" = "$WS_OTHER" ] || fail "a projected spawn stole focus from the captain's workspace"
+[ "$(focused_workspace)" = "$WS_OTHER" ] || fail "a projected spawn stole focus from the wizard's workspace"
 pass "real herdr E2E: presentation spaces still create the isolated child workspace and bind it under the launcher's exact parent, without stealing focus"
 
 # --- 3. duplicate label, launcher in the NON-first match, driven from a real
 #        Herdr pane so the identity comes from Herdr's own injection ----------
 
 read -r WS_PRIMARY_DUP _ LAUNCH_DUP_PANE <<EOF
-$(make_workspace firstmate)
+$(make_workspace pondorb)
 EOF
-[ -n "$WS_PRIMARY_DUP" ] || fail "could not create the second 'firstmate' workspace"
-[ "$WS_PRIMARY_DUP" != "$WS_PRIMARY" ] || fail "the two 'firstmate' workspaces must be distinct"
-DUP_COUNT=$(lab workspace list 2>/dev/null | jq -r '[.result.workspaces[]? | select(.label == "firstmate")] | length')
-[ "$DUP_COUNT" = 2 ] || fail "expected exactly two 'firstmate' workspaces, got $DUP_COUNT"
+[ -n "$WS_PRIMARY_DUP" ] || fail "could not create the second 'pondorb' workspace"
+[ "$WS_PRIMARY_DUP" != "$WS_PRIMARY" ] || fail "the two 'pondorb' workspaces must be distinct"
+DUP_COUNT=$(lab workspace list 2>/dev/null | jq -r '[.result.workspaces[]? | select(.label == "pondorb")] | length')
+[ "$DUP_COUNT" = 2 ] || fail "expected exactly two 'pondorb' workspaces, got $DUP_COUNT"
 WS_PRIMARY_TABS_BEFORE=$(tab_labels_of_workspace "$WS_PRIMARY")
 
 cat > "$TMP_ROOT/spawn-in-pane.sh" <<SPAWN
@@ -314,18 +314,18 @@ record_worktree "$DUPC_META"
 DUPC_PANE=$(grep '^herdr_pane_id=' "$DUPC_META" | cut -d= -f2-)
 DUPC_WS=$(workspace_of_pane "$DUPC_PANE")
 [ "$DUPC_WS" = "$WS_PRIMARY_DUP" ] \
-  || fail "a worker launched from the second 'firstmate' workspace ($WS_PRIMARY_DUP) landed in '$DUPC_WS' instead"
+  || fail "a worker launched from the second 'pondorb' workspace ($WS_PRIMARY_DUP) landed in '$DUPC_WS' instead"
 [ "$DUPC_WS" != "$WS_PRIMARY" ] || fail "the worker was placed in the first label match, the defect under test"
 [ "$DUPC_WS" != "$WS_OTHER" ] || fail "the worker was placed in the globally focused workspace"
 [ "$(grep '^herdr_workspace_id=' "$DUPC_META" | cut -d= -f2-)" = "$WS_PRIMARY_DUP" ] \
   || fail "the recorded endpoint workspace does not match the launcher's workspace"
-pass "real herdr E2E: with two 'firstmate' workspaces, a worker spawned from inside the second one lands in that exact workspace"
+pass "real herdr E2E: with two 'pondorb' workspaces, a worker spawned from inside the second one lands in that exact workspace"
 
 [ "$(tab_labels_of_workspace "$WS_PRIMARY")" = "$WS_PRIMARY_TABS_BEFORE" ] \
   || fail "the other same-labeled workspace's tabs changed; it must never be adopted or mutated"
-[ "$(label_of_workspace "$WS_PRIMARY")" = firstmate ] \
+[ "$(label_of_workspace "$WS_PRIMARY")" = pondorb ] \
   || fail "the other same-labeled workspace was renamed"
-[ "$(focused_workspace)" = "$WS_OTHER" ] || fail "the in-pane spawn stole focus from the captain's workspace"
+[ "$(focused_workspace)" = "$WS_OTHER" ] || fail "the in-pane spawn stole focus from the wizard's workspace"
 pass "real herdr E2E: the duplicate-labeled sibling workspace is left entirely untouched and focus is preserved"
 
 # --- 3b. presentation spaces ON with a duplicated parent label: the projection
@@ -353,14 +353,14 @@ PRESD_ORDER=$(lab workspace list 2>/dev/null | jq -r --arg dup "$WS_PRIMARY_DUP"
   || fail "the projected child should sit immediately after the launcher's own workspace, offset was '$PRESD_ORDER'"
 [ "$(tab_labels_of_workspace "$WS_PRIMARY")" = "$WS_PRIMARY_TABS_BEFORE" ] \
   || fail "the other same-labeled workspace was mutated by a projected spawn"
-[ "$(focused_workspace)" = "$WS_OTHER" ] || fail "a projected spawn stole focus from the captain's workspace"
+[ "$(focused_workspace)" = "$WS_OTHER" ] || fail "a projected spawn stole focus from the wizard's workspace"
 pass "real herdr E2E: with a duplicated home label, a projected worker still hangs off the launcher's exact workspace and the sibling stays untouched"
 
 # --- 4. duplicate label with NO launcher identity refuses before publishing --
 
 spawn_from_launcher "" "$PRIMARY_HOME" dupD "$PROJ" --mode no-mistakes --yolo off
 [ "$SPAWN_RC" -ne 0 ] || fail "a duplicate-labeled home workspace with no herdr parent must refuse, not guess"
-assert_contains_local "$(cat "$SPAWN_ERR")" "labeled 'firstmate'" \
+assert_contains_local "$(cat "$SPAWN_ERR")" "labeled 'pondorb'" \
   "the refusal did not name the duplicated home label"
 [ ! -e "$PRIMARY_HOME/state/dupD.meta" ] || fail "a refused spawn must not publish task metadata"
 DUP_TABS=$(lab tab list --workspace "$WS_PRIMARY" 2>/dev/null | jq -r '[.result.tabs[]? | select(.label == "fm-dupD")] | length')
@@ -370,7 +370,7 @@ pass "real herdr E2E: an ambiguous home label with no launcher identity refuses 
 
 # --- 5. a STALE launcher pane refuses, even though the home label is
 #        unambiguous from the launcher's own (now closed) workspace -----------
-# A firstmate whose own pane was closed under it has an identity that no longer
+# A pondorb whose own pane was closed under it has an identity that no longer
 # resolves. Guessing a workspace from the label is exactly what must not happen.
 
 read -r _ _ STALE_PANE <<EOF
@@ -391,7 +391,7 @@ STALE_TABS=$(lab tab list --workspace "$WS_PRIMARY_DUP" 2>/dev/null | jq -r '[.r
 [ "$STALE_TABS" = 0 ] || fail "a refused spawn created a worker endpoint anyway"
 pass "real herdr E2E: a launcher pane that no longer exists refuses before any worker endpoint exists"
 
-# --- 6. a secondmate launching its own worker gets the same guarantee -------
+# --- 6. an apprentice launching its own worker gets the same guarantee -------
 
 read -r WS_SM_DECOY _ _ <<EOF
 $(make_workspace "2ndmate-$SM_ID")
@@ -399,33 +399,33 @@ EOF
 read -r WS_SM_LAUNCH _ LAUNCH_SM_PANE <<EOF
 $(make_workspace "2ndmate-$SM_ID")
 EOF
-[ -n "$WS_SM_DECOY" ] && [ -n "$WS_SM_LAUNCH" ] || fail "could not create the two secondmate-labeled workspaces"
+[ -n "$WS_SM_DECOY" ] && [ -n "$WS_SM_LAUNCH" ] || fail "could not create the two apprentice-labeled workspaces"
 WS_SM_DECOY_TABS_BEFORE=$(tab_labels_of_workspace "$WS_SM_DECOY")
 
 spawn_from_launcher "$LAUNCH_SM_PANE" "$SM_HOME" smE "$PROJ" --mode no-mistakes --yolo off
-[ "$SPAWN_RC" -eq 0 ] || fail "a secondmate-owned crewmate spawn failed"$'\n'"$(cat "$SPAWN_ERR")"
+[ "$SPAWN_RC" -eq 0 ] || fail "an apprentice-owned homunculus spawn failed"$'\n'"$(cat "$SPAWN_ERR")"
 SME_META="$SM_HOME/state/smE.meta"
 record_worktree "$SME_META"
 SME_PANE=$(grep '^herdr_pane_id=' "$SME_META" | cut -d= -f2-)
 SME_WS=$(workspace_of_pane "$SME_PANE")
 [ "$SME_WS" = "$WS_SM_LAUNCH" ] \
-  || fail "a secondmate's own worker must land in the secondmate's exact workspace ($WS_SM_LAUNCH), got '$SME_WS'"
+  || fail "an apprentice's own worker must land in the apprentice's exact workspace ($WS_SM_LAUNCH), got '$SME_WS'"
 [ "$(tab_labels_of_workspace "$WS_SM_DECOY")" = "$WS_SM_DECOY_TABS_BEFORE" ] \
-  || fail "the duplicate secondmate-labeled workspace was mutated"
-pass "real herdr E2E: a secondmate launching its own worker gets the same exact-workspace guarantee, and its same-labeled sibling is untouched"
+  || fail "the duplicate apprentice-labeled workspace was mutated"
+pass "real herdr E2E: an apprentice launching its own worker gets the same exact-workspace guarantee, and its same-labeled sibling is untouched"
 
-# --- 7. a --secondmate launch is NOT collapsed into the launcher's workspace -
+# --- 7. a --apprentice launch is NOT collapsed into the launcher's workspace -
 
-spawn_from_launcher "$LAUNCH_DUP_PANE" "$PRIMARY_HOME" "$SM2_ID" "$SM2_HOME" --secondmate
-[ "$SPAWN_RC" -eq 0 ] || fail "the primary's --secondmate launch failed"$'\n'"$(cat "$SPAWN_ERR")"
+spawn_from_launcher "$LAUNCH_DUP_PANE" "$PRIMARY_HOME" "$SM2_ID" "$SM2_HOME" --apprentice
+[ "$SPAWN_RC" -eq 0 ] || fail "the primary's --apprentice launch failed"$'\n'"$(cat "$SPAWN_ERR")"
 SM2_META="$PRIMARY_HOME/state/$SM2_ID.meta"
 SM2_PANE=$(grep '^herdr_pane_id=' "$SM2_META" | cut -d= -f2-)
 SM2_WS=$(workspace_of_pane "$SM2_PANE")
 [ "$SM2_WS" != "$WS_PRIMARY_DUP" ] \
-  || fail "a --secondmate launch must stand up the secondmate's own workspace, not join the launcher's"
+  || fail "a --apprentice launch must stand up the apprentice's own workspace, not join the launcher's"
 [ "$(label_of_workspace "$SM2_WS")" = "2ndmate-$SM2_ID" ] \
-  || fail "a --secondmate launch should land in '2ndmate-$SM2_ID', got '$(label_of_workspace "$SM2_WS")'"
-pass "real herdr E2E: a --secondmate launch still stands up that secondmate's own workspace instead of inheriting the launcher's"
+  || fail "a --apprentice launch should land in '2ndmate-$SM2_ID', got '$(label_of_workspace "$SM2_WS")'"
+pass "real herdr E2E: a --apprentice launch still stands up that apprentice's own workspace instead of inheriting the launcher's"
 
 # --- 8. teardown closes only the worker's own pane --------------------------
 
@@ -440,13 +440,13 @@ if lab pane get "$DUPC_PANE" >/dev/null 2>&1; then
 fi
 lab pane get "$LAUNCH_DUP_PANE" >/dev/null 2>&1 || fail "teardown closed the launcher's own pane"
 lab pane get "$UNIQB_PANE" >/dev/null 2>&1 || fail "teardown closed an unrelated worker's pane in the other same-labeled workspace"
-[ "$(label_of_workspace "$WS_PRIMARY_DUP")" = firstmate ] || fail "teardown removed or renamed the launcher's workspace"
+[ "$(label_of_workspace "$WS_PRIMARY_DUP")" = pondorb ] || fail "teardown removed or renamed the launcher's workspace"
 pass "real herdr E2E: teardown closes only the worker's own pane and leaves the launcher, its workspace, and the same-labeled sibling intact"
 
 if ! cleanup_all; then
   trap - EXIT
-  printf 'not ok - isolated Herdr lab teardown failed or the configured fleet session changed\n' >&2
+  printf 'not ok - isolated Herdr lab teardown failed or the configured tower session changed\n' >&2
   exit 1
 fi
 trap - EXIT
-pass "real herdr E2E: isolated lab session removed and configured fleet session unchanged"
+pass "real herdr E2E: isolated lab session removed and configured tower session unchanged"

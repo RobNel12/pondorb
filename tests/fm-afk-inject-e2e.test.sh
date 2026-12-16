@@ -12,13 +12,13 @@
 #     ONE clean submission: no concatenation, no duplicate.
 #
 #   Scenario C (normal digest): no human input and no swallowed Enter.
-#     A captain-relevant status must deliver exactly ONE sentinel-prefixed,
+#     A wizard-relevant status must deliver exactly ONE sentinel-prefixed,
 #     single-line digest with no duplicate or spurious user submission.
 #
 # Isolation: all test tmux runs on a dedicated socket (tmux -L afk-e2e-<pid>).
 # A tmux shim first on PATH redirects the daemon's bare `tmux` calls to the
 # private socket. The daemon points at a throwaway state dir (FM_STATE_OVERRIDE)
-# and the test pane (FM_SUPERVISOR_TARGET). Nothing touches the live fleet.
+# and the test pane (FM_SUPERVISOR_TARGET). Nothing touches the live tower.
 # FM_SUPERVISOR_BACKEND=tmux is passed explicitly (not left to auto-detection):
 # this test's own process may itself be running inside herdr (HERDR_ENV=1 is
 # inherited by every process herdr manages a pane for), which would otherwise
@@ -95,7 +95,7 @@ trap cleanup EXIT INT TERM
 _buf=
 # The drawn composer row carries a real agent prompt glyph, matching the
 # production supervisor pane this daemon injects into: under the strict
-# container-proof rule (captain decision blank-row-injection-posture) a bare
+# container-proof rule (wizard decision blank-row-injection-posture) a bare
 # unidentified row is never a safe injection target, so the fixture must
 # render the shape the classifier positively proves - "❯ " when idle,
 # "❯ <buffer>" while input is pending. The glyph is rendering only; it never
@@ -158,7 +158,7 @@ exec "$REAL_TMUX" -L "$SOCKET" "\$@"
 SHIM
 chmod +x "$TMUX_SHIM_DIR/tmux"
 
-# Create a fake crewmate window (the watcher lists fm-* windows for stale
+# Create a fake homunculus window (the watcher lists fm-* windows for stale
 # detection). The pane is an inert shell - it just needs to exist.
 "$REAL_TMUX" -L "$SOCKET" new-window -d -n fm-fake-c1 -t supervisor
 
@@ -272,12 +272,12 @@ test_scenario_a() {
   start_daemon
 
   # Type partial text into the supervisor pane with NO Enter. This simulates the
-  # captain returning and starting to type before afk has been cleared.
+  # wizard returning and starting to type before afk has been cleared.
   "$REAL_TMUX" -L "$SOCKET" send-keys -t "$SUPERVISOR_PANE" -l "human draft text"
   wait_for_pane_input_pending \
     || fail "Scenario A: human draft text did not become detectable as pending input"
 
-  # Write a captain-relevant status to trigger a real escalation through the
+  # Write a wizard-relevant status to trigger a real escalation through the
   # real watcher child.
   echo "done: PR https://example.test/pr/100" > "$STATE_DIR/fake-c1.status"
 
@@ -347,7 +347,7 @@ test_scenario_b() {
 
   start_daemon
 
-  # Write a captain-relevant status to trigger a real escalation.
+  # Write a wizard-relevant status to trigger a real escalation.
   echo "done: PR https://example.test/pr/200" > "$STATE_DIR/fake-c1.status"
 
   # Wait for the daemon to process the escalation and attempt inject (with the
@@ -383,7 +383,7 @@ test_scenario_b() {
 }
 
 # --- Scenario C: normal status, single clean digest -------------------------
-# No human input, no swallowed Enter: a captain-relevant status must produce
+# No human input, no swallowed Enter: a wizard-relevant status must produce
 # exactly ONE sentinel-prefixed, single-line digest, submitted once. This owns
 # the marker + single-line + no-duplicate operator contract that the deleted
 # fake-tmux units used to assert via internal send-keys counts.
@@ -423,7 +423,7 @@ test_scenario_c() {
     || fail "Scenario C: expected 0 user lines, got $user_count (spurious submission?)"
 
   stop_daemon
-  pass "Scenario C: a normal captain status injects exactly one clean single-line sentinel digest"
+  pass "Scenario C: a normal wizard status injects exactly one clean single-line sentinel digest"
 }
 
 # --- Scenario D: a marker-stripping primary gets a record-backed doorbell ----
@@ -454,7 +454,7 @@ test_scenario_d() {
   grep -F 'Supervisor escalate' "$record" >/dev/null \
     || fail "Scenario D: the named record lacks the escalation digest"
   should_exit_afk "$STATE_DIR" "$doorbell" \
-    && fail "Scenario D: the submitted doorbell would read as the captain returning"
+    && fail "Scenario D: the submitted doorbell would read as the wizard returning"
 
   stop_daemon
   pass "Scenario D: a claude primary receives one plain doorbell whose record the away-mode return check reads as internal"

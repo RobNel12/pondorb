@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """fm_voice_records.py - what the voice agent is allowed to know, and how it hands work over.
 
-The voice agent answers status questions from firstmate's durable records and
+The voice agent answers status questions from pondorb's durable records and
 queues everything else. This module owns both halves, because both halves are
-where a mistake is expensive: one sends the captain's records to a model in
-another region, and the other writes to firstmate's wake queue.
+where a mistake is expensive: one sends the wizard's records to a model in
+another region, and the other writes to pondorb's wake queue.
 
 WHAT IS NEVER READ. Two whole classes of record are excluded at every scope,
 not filtered at the end:
@@ -17,7 +17,7 @@ not filtered at the end:
 
 Only open task lines and this home's own runtime records are ever assembled.
 That is a confidentiality boundary as much as a brevity one. Verified on the
-captain's live records on 2026-08-21: every occurrence of the one engagement
+wizard's live records on 2026-08-21: every occurrence of the one engagement
 identifier those records contain sits in Done history or a note body, so
 nothing in a full status answer named a customer. tests/fm-voice-relay.test.sh
 holds that boundary as an executable check, so widening the reader later fails
@@ -54,7 +54,7 @@ READ SCOPE. config/voice-read-scope selects what a status answer may contain:
   full
       Counts plus the identifiers, titles and pull request links of open work.
       A home widens to this by writing `full` into config/voice-read-scope,
-      which is the access being granted deliberately by the captain whose
+      which is the access being granted deliberately by the wizard whose
       records they are.
 
 DENY LIST. config/voice-read-deny holds anything that must never leave this
@@ -73,7 +73,7 @@ than by turning the whole feature down.
 
 WORKER STATE. This module reports the last recorded event verb, which is
 history rather than a live check, and labels it that way in its own output so
-the model cannot present it as current truth. bin/fm-crew-state.sh remains the
+the model cannot present it as current truth. bin/fm-coven-state.sh remains the
 owner of real current-state reconciliation and is far too slow for a spoken
 answer. The verb is folded through the closed STATE_VERBS vocabulary below, and
 anything outside it becomes "note": a status line is free text, and this verb is
@@ -124,18 +124,18 @@ DATE_TAG = re.compile(r"\((?:since|done) [0-9-]+\)")
 READ_SECTIONS = ("in flight", "queued")
 
 # The states a worker is asked to report, and the two more that close a decision.
-# bin/fm-brief.sh states the first six to every crewmate and bin/fm-classify-lib.sh
-# owns resolved and captain-held; this module only recognises them.
+# bin/fm-brief.sh states the first six to every homunculus and bin/fm-classify-lib.sh
+# owns resolved and wizard-held; this module only recognises them.
 #
-# A CLOSED set, not a shape. A status line is free text appended by a crewmate,
+# A CLOSED set, not a shape. A status line is free text appended by a homunculus,
 # and the verb taken off the front of it is the one record-derived string that
 # reaches a counts-scope answer, where there are no titles or links for a deny
 # list to filter. So an unrecognised token is reported as a note instead of being
-# spoken, exactly as a malformed one already was; otherwise a crewmate writing
+# spoken, exactly as a malformed one already was; otherwise a homunculus writing
 # "acmecorp-migration: waiting on their review" would put that word in front of a
 # model in another region, with nothing in config/voice-read-deny able to stop it.
 STATE_VERBS = ("working", "needs-decision", "blocked", "paused", "done",
-               "failed", "resolved", "captain-held")
+               "failed", "resolved", "wizard-held")
 NOTE_VERB = "note"
 
 # A status EVENT's prefix is a single lowercase word: letters and internal
@@ -169,7 +169,7 @@ def state_dir(home):
     fm-inbox.sh reads ${FM_STATE_OVERRIDE:-$FM_HOME/state}, and the handover
     below queues through fm-inbox.sh with the ambient environment. A reader that
     ignored the override would count notes in one directory while the queue wrote
-    them to another, so the agent would tell the captain their request was queued
+    them to another, so the agent would tell the wizard their request was queued
     and then, asked what is waiting, report nothing.
     """
     override = os.environ.get("FM_STATE_OVERRIDE")
@@ -388,7 +388,7 @@ def _workers(state_dir):
     return out
 
 
-def fleet_status(home=None, scope=None):
+def tower_status(home=None, scope=None):
     """Return the status answer the voice agent is allowed to give."""
     home = home or default_home()
     scope = scope or read_scope(home)
@@ -403,20 +403,20 @@ def fleet_status(home=None, scope=None):
     open_items = [i for i in items if not i["done"]]
     in_flight = [i for i in open_items if i["section"] == "in flight"]
     queued = [i for i in open_items if i["section"] == "queued"]
-    # "What is waiting on me" is the union of decisions filed for the captain
+    # "What is waiting on me" is the union of decisions filed for the wizard
     # and anything explicitly held for them. The two overlap but neither
     # contains the other, because a decision can be filed before it is held.
-    held_for_captain = [
+    held_for_wizard = [
         i for i in open_items
         if i["tags"].get("hold-kind") == "captain"
-        or i["tags"].get("kind") == "captain"
+        or i["tags"].get("kind") == "wizard"
     ]
     # OPEN work only. _workers lists every state/*.meta in the home, and a task
     # keeps its meta after it is marked done until teardown removes it, so taking
     # every worker with a pull request would count and name finished tasks. That
     # breaks the promise at the top of this file twice over: it reads finished
     # work, and the deny decision below cannot reach those items, because their
-    # ids have no open item to supply a title, so a captain substring matching a
+    # ids have no open item to supply a title, so a wizard substring matching a
     # title would silently fail for exactly them. Losing the count of a pull
     # request on a task already marked done is the accepted cost.
     open_ids = {i["id"] for i in open_items}
@@ -439,9 +439,9 @@ def fleet_status(home=None, scope=None):
         "worker_states": states,
         "in_flight": len(in_flight),
         "queued": len(queued),
-        "awaiting_captain": len(held_for_captain),
+        "awaiting_wizard": len(held_for_wizard),
         "open_pull_requests": len(with_pr),
-        "captain_notes_waiting": waiting,
+        "wizard_notes_waiting": waiting,
     }
     if scope == SCOPE_COUNTS:
         answer["detail"] = (
@@ -455,22 +455,22 @@ def fleet_status(home=None, scope=None):
     # ONE deny decision per item, taken over everything known about that item
     # before any list is built, and then shared by every list it could appear
     # in. The lists overlap by design: a task can be in flight, waiting on the
-    # captain and carrying a pull request at once. Deciding per list, from the
+    # wizard and carrying a pull request at once. Deciding per list, from the
     # fields that list happens to use, would withhold an item from one list and
     # name it in another, which is not a narrower answer but a leak with a
     # reassuring count beside it. It also makes the count what it says it is,
     # distinct items rather than refusals.
     #
     # The fields come from every OPEN item, not only the ones a list iterates. A
-    # queued item that is not held for the captain still reaches the answer
+    # queued item that is not held for the wizard still reaches the answer
     # through its pull request link, and assembling its fields only where a list
     # walks past it is how a title match gets missed on exactly that item. What
     # is COUNTED is narrower: an item that no list could have named is not
-    # something the captain is having withheld.
+    # something the wizard is having withheld.
     known = {}
     for item in open_items:
         known.setdefault(item["id"], item)
-    nameable = ({i["id"] for i in in_flight} | {i["id"] for i in held_for_captain}
+    nameable = ({i["id"] for i in in_flight} | {i["id"] for i in held_for_wizard}
                 | {w["id"] for w in with_pr})
 
     withheld_ids = set()
@@ -498,15 +498,15 @@ def fleet_status(home=None, scope=None):
             "id": item["id"],
             "title": item["title"],
             # The state word only, never the raw event line. The agent speaks to
-            # the captain and must not read internal record text aloud.
+            # the wizard and must not read internal record text aloud.
             "state": worker["verb"] if worker else "not started",
         })
 
-    detail_captain = []
-    for item in held_for_captain:
+    detail_wizard = []
+    for item in held_for_wizard:
         if not keep(item["id"]):
             continue
-        detail_captain.append({"id": item["id"], "title": item["title"]})
+        detail_wizard.append({"id": item["id"], "title": item["title"]})
 
     detail_prs = []
     for worker in with_pr:
@@ -520,18 +520,18 @@ def fleet_status(home=None, scope=None):
             answer[key + "_not_listed"] = len(rows) - DETAIL_LIMIT
 
     capped(detail_in_flight, "in_flight_detail")
-    capped(detail_captain, "awaiting_captain_detail")
+    capped(detail_wizard, "awaiting_wizard_detail")
     capped(detail_prs, "pull_request_detail")
     answer["withheld_as_confidential"] = len(withheld_ids)
     answer["detail"] = (
         "The lists name at most {} items each; the counts above are the whole "
-        "picture. Give the captain the counts and a couple of names, not every "
+        "picture. Give the wizard the counts and a couple of names, not every "
         "row.".format(DETAIL_LIMIT))
     return answer
 
 
 def queue_request(text, home=None, root=None):
-    """Hand real work to firstmate through bin/fm-inbox.sh note."""
+    """Hand real work to pondorb through bin/fm-inbox.sh note."""
     home = home or default_home()
     root = root or os.path.dirname(os.path.abspath(__file__))
     body = (text or "").strip()
@@ -543,7 +543,7 @@ def queue_request(text, home=None, root=None):
     env = dict(os.environ, FM_HOME=home)
     done = subprocess.run(
         [inbox, "note", body],
-        # The relay's stdin is the captain's audio when this runs under
+        # The relay's stdin is the wizard's audio when this runs under
         # --serve, and fm-inbox.sh reads a body from stdin for an argument of
         # "-", so no child of the relay is given that stream to consume.
         stdin=subprocess.DEVNULL,
@@ -560,7 +560,7 @@ def queue_request(text, home=None, root=None):
         "queued": True,
         "note_id": note_id,
         "queued_text": body,
-        "handover": "Firstmate now owns this request and will pick it up at "
+        "handover": "Pondorb now owns this request and will pick it up at "
                     "its next check. You did not do the work yourself.",
     }
 
@@ -575,14 +575,14 @@ def main(argv):
     status.add_argument("--home")
     status.add_argument("--scope", choices=SCOPES)
 
-    queue = sub.add_parser("queue", help="hand a request to firstmate")
+    queue = sub.add_parser("queue", help="hand a request to pondorb")
     queue.add_argument("text", nargs="+")
     queue.add_argument("--home")
 
     args = parser.parse_args(argv)
     try:
         if args.command == "status":
-            result = fleet_status(home=args.home, scope=args.scope)
+            result = tower_status(home=args.home, scope=args.scope)
         else:
             result = queue_request(" ".join(args.text), home=args.home)
     except RecordError as exc:

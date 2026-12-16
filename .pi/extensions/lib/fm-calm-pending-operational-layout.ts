@@ -1,7 +1,7 @@
 // Verified against Pi 0.87.1 (docs/calm-mode-feasibility.md), which draws queued
 // "Steering:"/"Follow-up:" rows, their spacer, and the dequeue hint in
 // InteractiveMode.updatePendingMessagesDisplay from InteractiveMode.getAllQueuedMessages.
-// A Firstmate notification sent while a turn runs waits there before it is ever a chat row,
+// A Pondorb notification sent while a turn runs waits there before it is ever a chat row,
 // so ./fm-calm-operational-user-layout.ts never sees it. This adapter filters only what that
 // one listing reads; the queue Pi delivers from and persists is untouched.
 //
@@ -28,7 +28,7 @@
 // it neither counts toward that turn nor announces one.
 import * as PiCodingAgent from "@earendil-works/pi-coding-agent";
 import { calmPresentationHides } from "./fm-calm-visibility.ts";
-import { isFirstmateOperationalPresentationText } from "./fm-operational-input.ts";
+import { isPondorbOperationalPresentationText } from "./fm-operational-input.ts";
 
 type QueuedMessages = {
   steering: string[];
@@ -88,14 +88,14 @@ export const CALM_QUEUE_RETENTION_SESSION_METHODS = [
 
 // Generic by design: no notification text, marker, kind, path, or identifier.
 export const CALM_QUEUED_ROWS_UNSUPPORTED_WARNING =
-  "Firstmate Calm: this Pi session cannot keep queued messages across Escape, so queued Firstmate rows stay visible.";
+  "Pondorb Calm: this Pi session cannot keep queued messages across Escape, so queued Pondorb rows stay visible.";
 export const CALM_SUPERVISION_CONTINUES_NOTICE =
-  "Firstmate supervision continues in a new turn.";
+  "Pondorb supervision continues in a new turn.";
 
 // Keep the introduction-version symbol stable so a compatible upgrade cannot
 // double-patch a live process.
 const CALM_PENDING_OPERATIONAL_LAYOUT_PATCH = Symbol.for(
-  "firstmate:calm-pending-operational-layout:pi-0.87.1",
+  "pondorb:calm-pending-operational-layout:pi-0.87.1",
 );
 
 function settle(queued: unknown): void {
@@ -110,13 +110,13 @@ export function installCalmPendingOperationalLayout(): void {
   const installed = registry[CALM_PENDING_OPERATIONAL_LAYOUT_PATCH];
   if (installed) {
     installed.hidesOperationalInput = hidesOperationalInput;
-    installed.isOperationalInput = isFirstmateOperationalPresentationText;
+    installed.isOperationalInput = isPondorbOperationalPresentationText;
     return;
   }
 
   const InteractiveMode = PiCodingAgent.InteractiveMode;
   if (typeof InteractiveMode !== "function") {
-    throw new Error("Firstmate Calm requires Pi InteractiveMode");
+    throw new Error("Pondorb Calm requires Pi InteractiveMode");
   }
   const prototype = InteractiveMode.prototype as unknown as InteractiveModePendingPrototype;
   const originalGetAllQueuedMessages = prototype.getAllQueuedMessages;
@@ -130,7 +130,7 @@ export function installCalmPendingOperationalLayout(): void {
     ["restoreQueuedMessagesToEditor", originalRestoreQueuedMessagesToEditor],
   ] as const) {
     if (typeof method !== "function") {
-      throw new Error(`Firstmate Calm requires Pi InteractiveMode.${name}`);
+      throw new Error(`Pondorb Calm requires Pi InteractiveMode.${name}`);
     }
   }
 
@@ -138,7 +138,7 @@ export function installCalmPendingOperationalLayout(): void {
   let lastHost: PendingRowsHost | undefined;
   const patch: CalmPendingOperationalLayoutPatch = {
     hidesOperationalInput,
-    isOperationalInput: isFirstmateOperationalPresentationText,
+    isOperationalInput: isPondorbOperationalPresentationText,
     refresh: () => lastHost?.updatePendingMessagesDisplay(),
   };
 
@@ -167,7 +167,7 @@ export function installCalmPendingOperationalLayout(): void {
 
   // What the latest draw of the queued listing actually hid, and for which session. The
   // restore retains from this record rather than a fresh classification, so a row the
-  // captain never saw stays hidden even if the classifier cannot answer a second time.
+  // wizard never saw stays hidden even if the classifier cannot answer a second time.
   let hidden: { session: object; texts: Set<string> } | undefined;
   // Set only for the synchronous draw below, so every other reader of the queue still
   // sees exactly what Pi queued.

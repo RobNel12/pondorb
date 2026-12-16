@@ -155,7 +155,7 @@ test_any_of_several_entry_points_turns_a_guard_on() {
   assert_contains "$result" ran "a secondary entry point must also turn the guard on"
 }
 
-test_gate_lets_a_guard_drive_the_real_fleet_scripts_under_a_gate_marker() {
+test_gate_lets_a_guard_drive_the_real_tower_scripts_under_a_gate_marker() {
   # The nine live guards that never sourced the shared helpers used to be
   # refused by bin/fm-gate-refuse-lib.sh whenever the pipeline ran them, because
   # the gate marker is set for every no-mistakes gate agent. Opening with the
@@ -176,7 +176,7 @@ test_gate_lets_a_guard_drive_the_real_fleet_scripts_under_a_gate_marker() {
   set -e
   expect_code 0 "$rc" "a guard opened with the shared gate must not be refused"
   assert_contains "$out" allowed \
-    "the shared gate must carry the test-suite bypass so a live guard can drive the real fleet scripts"
+    "the shared gate must carry the test-suite bypass so a live guard can drive the real tower scripts"
 }
 
 test_gate_exports_disable_autoupdater_for_a_proceeding_run() {
@@ -320,7 +320,7 @@ test_a_guards_own_variable_wins_over_fm_live
 pass "a guard's own setting wins over FM_LIVE"
 test_any_of_several_entry_points_turns_a_guard_on
 pass "any entry point of a multi-mode guard turns it on"
-test_gate_lets_a_guard_drive_the_real_fleet_scripts_under_a_gate_marker
+test_gate_lets_a_guard_drive_the_real_tower_scripts_under_a_gate_marker
 pass "the shared gate carries the gate-refusal bypass into every live guard"
 test_gate_exports_disable_autoupdater_for_a_proceeding_run
 pass "a proceeding live run exports DISABLE_AUTOUPDATER=1"

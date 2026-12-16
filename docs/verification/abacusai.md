@@ -1,6 +1,6 @@
-# Abacus AI CLI worker adapter verification
+# Abacus AI CLI homunculus adapter verification
 
-This record backs the crewmate and scout adapter for the Abacus AI CLI (`abacusai`).
+This record backs the homunculus and scout adapter for the Abacus AI CLI (`abacusai`).
 The adapter reference is [`abacusai.md`](../../.agents/skills/harness-adapters/references/harness/abacusai.md), the owned pieces are [`fm-abacusai-lib.sh`](../../bin/fm-abacusai-lib.sh) and [`fm-abacusai-exec.sh`](../../bin/fm-abacusai-exec.sh), and the portable regression is [`fm-abacusai-harness.test.sh`](../../tests/fm-abacusai-harness.test.sh).
 [`fm-abacusai-signals-live-e2e.test.sh`](../../tests/fm-abacusai-signals-live-e2e.test.sh) is the opt-in credentialed guard (`FM_ABACUSAI_SIGNALS_LIVE=1`, model display name in `FM_ABACUSAI_MODEL`) that refreshes the vendor facts below through the real spawn and control plane, on tmux by default and on Herdr with `FM_ABACUSAI_BACKEND=herdr`.
 
@@ -11,7 +11,7 @@ The adapter reference is [`abacusai.md`](../../.agents/skills/harness-adapters/r
 - macOS on arm64, with a logged-in Abacus account and the caller's ordinary environment; no run used `env -i` or any scrubbed environment.
 - Runs 1 to 5 drove the real interactive CLI on a Python pseudo-terminal (140 by 45) with a small terminal renderer, the way the earlier trials did.
 - The tmux runs used tmux 3.8 on a private socket per run (never the default socket) and a scratch `FM_HOME`, and went through the real `fm-spawn`, `fm-send`, `fm-control`, and `fm-teardown`.
-- The Herdr runs used Herdr 0.9.5 (protocol 22) in a named `fm-lab-` session provisioned and torn down by [`fm-herdr-lab.sh`](../../bin/fm-herdr-lab.sh), never the fleet's session; every Herdr call, the spawn's own included, went through that helper's `run`, the scratch home selected Herdr with `config/backend` and the lab session with `HERDR_SESSION`, and a stub `treehouse` handed out scratch worktrees so no real pool was touched.
+- The Herdr runs used Herdr 0.9.5 (protocol 22) in a named `fm-lab-` session provisioned and torn down by [`fm-herdr-lab.sh`](../../bin/fm-herdr-lab.sh), never the tower's session; every Herdr call, the spawn's own included, went through that helper's `run`, the scratch home selected Herdr with `config/backend` and the lab session with `HERDR_SESSION`, and a stub `treehouse` handed out scratch worktrees so no real pool was touched.
 - Each pseudo-terminal run used a fresh `mktemp -d` directory, deleted afterwards, holding a new git repository as the working directory, a busy record armed with `bin/fm-busy-event.sh arm`, the adapter's own settings file written by `fm_abacusai_write_settings`, and a second probe settings file that logged each hook's event name, payload keys, and the names of any `CLAUDECODE` or `CLAUDE_CODE_*` variables.
 - Every pseudo-terminal run launched through the adapter boundary with a leaked `CLAUDECODE=1` and an extra `CLAUDE_CODE_*` variable in the environment, and the tmux guard ran from a shell holding `CLAUDECODE=1` and `CLAUDE_CODE_ENTRYPOINT`:
 
@@ -172,7 +172,7 @@ On tmux's styled capture the classifier read the idle composer `empty`, a typed 
 
 ### Sample-app scenarios
 
-Scripted scenarios on throwaway repositories from `mktemp -d` ran a scout and a local-only ship task on tmux, then on Herdr, through the real `fm-spawn`, `fm-send`, `fm-control`, `fm-captain-hold`, and `fm-teardown`.
+Scripted scenarios on throwaway repositories from `mktemp -d` ran a scout and a local-only ship task on tmux, then on Herdr, through the real `fm-spawn`, `fm-send`, `fm-control`, `fm-wizard-hold`, and `fm-teardown`.
 On Herdr:
 
 ```text
@@ -192,8 +192,8 @@ ship: fm-teardown before landing refused (merge into local main first); after an
 end: workspaces=[] panes=[]; abacusai processes still running: 0
 ```
 
-The worker moved the steering message to `handled/` itself.
-Two spawns started at the same moment for one home are serialized by Firstmate: the second refused with `this home's task set is locked by another spawn`, so the two workers were spawned one after the other and then ran together.
+The homunculus moved the steering message to `handled/` itself.
+Two spawns started at the same moment for one home are serialized by Pondorb: the second refused with `this home's task set is locked by another spawn`, so the two homunculi were spawned one after the other and then ran together.
 The tmux scenario recorded the same scout and ship facts before this one, apart from the inbox acknowledgement (the interrupt landed first) and a teardown after landing.
 
 ### A project that ships Claude Code hooks
@@ -230,7 +230,7 @@ The cause was not reproduced, so the adapter treats `env -i` and any scrubbed en
 
 ### Portable regression
 
-`bash tests/fm-abacusai-harness.test.sh` passed every case on macOS with bash 3.2, using sanitized copies of the screens above: identity, the launch boundary, lifecycle capabilities, launch verdicts, the interrupt read (two anchored working signals driven apart, quoted signal text, a narrow pane, truncated rows, and a typed draft, none of which read idle), the Herdr placeholder and cursorless composer, the tmux submit check (a submit to a pane recorded as abacusai reads both working signals, while the idle screen, quoted signal text, and a read with no harness named read none), the titled-rule bullet read only for a pane recorded as abacusai, the settings hooks (including a resumed turn through `PostToolUse`), Herdr self-registration, the scout launch shape with all four `--add-dir` grants, readiness from the positional brief, model refusal, the unpinned launch shape, a gate failure whose pane cannot be closed (record kept), the unverified-version warning (and none for 2.10.23), a missing executable refused before anything is typed, relaunch (fresh generation, doorbell, version, its own readiness hook), teardown removing the settings file, trust refusal, and the backend, secondmate, and `env -i` refusals.
+`bash tests/fm-abacusai-harness.test.sh` passed every case on macOS with bash 3.2, using sanitized copies of the screens above: identity, the launch boundary, lifecycle capabilities, launch verdicts, the interrupt read (two anchored working signals driven apart, quoted signal text, a narrow pane, truncated rows, and a typed draft, none of which read idle), the Herdr placeholder and cursorless composer, the tmux submit check (a submit to a pane recorded as abacusai reads both working signals, while the idle screen, quoted signal text, and a read with no harness named read none), the titled-rule bullet read only for a pane recorded as abacusai, the settings hooks (including a resumed turn through `PostToolUse`), Herdr self-registration, the scout launch shape with all four `--add-dir` grants, readiness from the positional brief, model refusal, the unpinned launch shape, a gate failure whose pane cannot be closed (record kept), the unverified-version warning (and none for 2.10.23), a missing executable refused before anything is typed, relaunch (fresh generation, doorbell, version, its own readiness hook), teardown removing the settings file, trust refusal, and the backend, apprentice, and `env -i` refusals.
 `tests/fm-control.test.sh` covers the control plane's screen settle: one Escape, `screen=idle` closing the record as `abacusai-screen`, `unknown` for a still-running screen or an unverified version, `screen=superseded` when a `Stop` lands with the Escape, a newer busy record landing after the Escape (a late `PostToolUse`) closed idle only when a fresh screen read against the fresh sequence still reads idle, while a `UserPromptSubmit` or a non-interrupted `PostToolUse` landing between that read and the write is left busy as `screen=superseded`, `record=kept` for a record its own `Stop` already closed, and the Rewind picker closed by one more Escape.
 `tests/fm-busy-state.test.sh` covers `fm-busy-event.sh apply --if-seq`, which applies the screen reading only over the sequence it read, under the writer lock.
 On 2026-12-01 those four scripts also passed under bash 5.3 (control 51, abacusai 17, busy state 41, composer 56 cases).
@@ -253,7 +253,7 @@ This branch adds only the two abacusai tests and their timing hints to the runne
 - The window at the start of a resumed turn, before its first tool finishes, during which the record reads idle.
 - Whether the `--add-dir` grants are needed or sufficient for unsupervised writes to the task's status file and data directory; run 1 wrote only inside its granted directory, and the Herdr scout wrote its report and moved its inbox message inside them.
 - A Treehouse pool return in teardown: every live teardown called a stub `treehouse return --force`.
-- Commit attribution without the spawn's commit-msg strip: every worker commit carried no trailer, with the strip installed as usual.
+- Commit attribution without the spawn's commit-msg strip: every homunculus commit carried no trailer, with the strip installed as usual.
 - Whether abacusai keeps an invisible operational-input marker in a positional prompt; the launch sends the printable doorbell instead.
 - A pane narrower than the 140-column pseudo-terminal and the default tmux and Herdr sizes; the interrupt read reads such rows `unknown`, by the portable test only.
 - Any abacusai version other than 2.10.23, any account other than this one, any Herdr version other than 0.9.5, any tmux version other than 3.8, and any platform other than macOS arm64.
@@ -266,5 +266,5 @@ It reads two independent working signals, each anchored to its row: a spinner ro
 It calls a turn idle only when neither is on screen and the row directly under the status line is the bare `❯` of an empty composer, so a layout that hides both signals reads `unknown`, not idle.
 Only `bin/fm-control.sh` calls it, only after its own Escape, and only on the pinned version; on any other version, or when the read is not idle within the settle window, the record becomes `unknown`, unless the agent's own `Stop` already closed it.
 The write carries `--if-seq`, so a non-busy hook event that lands after the Escape keeps its place; a newer busy event over an idle screen is checked once more: the fresh sequence is read, the screen is read again against it, and idle is written against that sequence only when the second read is still idle and no later event has landed; otherwise the newer event wins and prints `screen=superseded`.
-The spawn's model confirmation also reads the status line, but it only refuses, so a changed status line stops spawns rather than misreading a worker.
+The spawn's model confirmation also reads the status line, but it only refuses, so a changed status line stops spawns rather than misreading a homunculus.
 Retire the debt when abacusai emits a hook for an interrupted turn, and refresh the pin only after rerunning the interrupt checks above, or the live guard, on the new version.

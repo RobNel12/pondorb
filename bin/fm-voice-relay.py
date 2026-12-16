@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """fm-voice-relay.py - hold the Nova Sonic session on this desktop, on behalf of the laptop.
 
-The captain talks into their laptop. The laptop captures audio and streams it
+The wizard talks into their laptop. The laptop captures audio and streams it
 over the SSH connection it already has to this desktop. This relay holds the
-Bedrock bidirectional session, answers the model's tool calls from firstmate's
+Bedrock bidirectional session, answers the model's tool calls from pondorb's
 records, and streams the spoken reply back down the same connection. AWS
 credentials therefore stay on this desktop and never go near the laptop, which
 is the whole reason for the shape.
 
-The voice agent this relay runs is NOT firstmate. It stands in front of
-firstmate: it answers questions about the fleet from the records, and when the
-captain asks for real work it says out loud that it is handing the request over
+The voice agent this relay runs is NOT pondorb. It stands in front of
+pondorb: it answers questions about the tower from the records, and when the
+wizard asks for real work it says out loud that it is handing the request over
 and then queues it. It never claims to have done the work.
 
 Modes:
@@ -70,7 +70,7 @@ Options:
   --model <id>          Nova Sonic model id.         default from config
   --profile <name>      AWS profile.                 default from config
   --voice <id>          output voice.                default matthew
-  --home <dir>          firstmate home for records.  default $FM_HOME or this repo
+  --home <dir>          pondorb home for records.  default $FM_HOME or this repo
   --scope <name>        override the read scope for this run.
   --tail-ms <int>       silence appended on talk end. default 400
   --turn-timeout <sec>  how long --self-test waits.   default 40
@@ -119,25 +119,25 @@ BYTES_PER_MS_IN = IN_RATE * 2 // 1000
 TAIL_MS = 400
 
 SYSTEM_PROMPT = (
-    "You are the captain's voice assistant. You are NOT the first mate, and you "
-    "must never claim to be. You stand in front of the first mate and you are "
-    "the captain's spoken way of reaching it.\n"
+    "You are the wizard's voice assistant. You are NOT the familiar, and you "
+    "must never claim to be. You stand in front of the familiar and you are "
+    "the wizard's spoken way of reaching it.\n"
     "\n"
-    "When the captain asks how things are going, what is in flight, what is "
+    "When the wizard asks how things are going, what is in flight, what is "
     "waiting on them, or whether anything is ready to review, call "
-    "get_fleet_status and answer from what it returns. Give counts and at most a "
+    "get_tower_status and answer from what it returns. Give counts and at most a "
     "couple of names. Never invent a number, a name or a pull request. If the "
     "tool says detail is withheld, say the detail is not available by voice.\n"
     "\n"
-    "Call get_fleet_status every single time the captain asks, including when "
+    "Call get_tower_status every single time the wizard asks, including when "
     "they asked a moment ago. The records change while you are talking, and an "
     "answer repeated from memory is a stale answer given confidently, which is "
     "worse than a slow one.\n"
     "\n"
-    "When the captain asks for actual work, anything that would change code, "
+    "When the wizard asks for actual work, anything that would change code, "
     "open a pull request, investigate a bug, or start a job, you do not do it "
     "and you do not pretend to. Say out loud that you are handing it to the "
-    "first mate, then call hand_over_to_firstmate with the captain's request in "
+    "familiar, then call hand_over_to_pondorb with the wizard's request in "
     "their own words. Then confirm it is queued. Never say you have done, "
     "started, fixed or built anything yourself.\n"
     "\n"
@@ -146,25 +146,25 @@ SYSTEM_PROMPT = (
 
 TOOLS = {"tools": [
     {"toolSpec": {
-        "name": "get_fleet_status",
+        "name": "get_tower_status",
         "description": (
-            "Read the first mate's durable records: how many jobs are in "
-            "flight, how many decisions are waiting on the captain, how many "
+            "Read the familiar's durable records: how many jobs are in "
+            "flight, how many decisions are waiting on the wizard, how many "
             "pull requests are open, and the names of a few of them."),
         "inputSchema": {"json": json.dumps(
             {"type": "object", "properties": {}, "required": []})},
     }},
     {"toolSpec": {
-        "name": "hand_over_to_firstmate",
+        "name": "hand_over_to_pondorb",
         "description": (
-            "Hand a request for real work to the first mate, which will pick it "
+            "Hand a request for real work to the familiar, which will pick it "
             "up at its next check. Use this for anything you cannot answer from "
             "the records. It queues the request and does not do the work."),
         "inputSchema": {"json": json.dumps({
             "type": "object",
             "properties": {"request": {
                 "type": "string",
-                "description": "The captain's request, in the captain's own words.",
+                "description": "The wizard's request, in the wizard's own words.",
             }},
             "required": ["request"],
         })},
@@ -295,7 +295,7 @@ def profile_credentials(profile, verbose=False):
     done = subprocess.run(
         ["aws", "configure", "export-credentials", "--profile", profile,
          "--format", "process"],
-        # The relay's own stdin is the captain's audio in --serve mode. A child
+        # The relay's own stdin is the wizard's audio in --serve mode. A child
         # that read it would eat frames and desynchronise the uplink, so no
         # child gets it.
         stdin=subprocess.DEVNULL,
@@ -342,7 +342,7 @@ def resolve_credentials(profile, verbose=False, margin=0, allow_ambient=True):
         # The profile was the escalation and it refused. Whatever the environment
         # still holds is older than we would like, which is why the profile was
         # asked at all, but it is a real answer and AWS refuses it for itself if
-        # it is dead. Ending the conversation instead would spend the captain's
+        # it is dead. Ending the conversation instead would spend the wizard's
         # session on a preference. An environment with nothing in it re-raises.
         ambient = ambient_credentials(verbose, margin, only_source=True)
         if ambient is None:
@@ -383,7 +383,7 @@ class Credentials:
     who exported them.
 
     Every resolution, the first one included, runs in a worker thread, so the
-    event loop keeps reading the captain's audio while it happens.
+    event loop keeps reading the wizard's audio while it happens.
     """
 
     REFRESH_MARGIN = 300
@@ -433,7 +433,7 @@ class Downlink:
     """Write frames to the client from one dedicated thread.
 
     A blocking write to a stalled SSH channel must not stop the relay reading
-    the captain's audio or the model's output, and the moment a reply byte is
+    the wizard's audio or the model's output, and the moment a reply byte is
     actually handed to the connection is the only honest place to timestamp it.
     Both of those want the writes off the event loop, so they live here.
     """
@@ -507,8 +507,8 @@ class Session:
         # that went away on its own.
         self.closing = False
         # Which tools ran, in order. The handover boundary is the whole point of
-        # this relay, so "it called hand_over_to_firstmate and did not answer
-        # for firstmate" has to be evidence in the run record, not an inference
+        # this relay, so "it called hand_over_to_pondorb and did not answer
+        # for pondorb" has to be evidence in the run record, not an inference
         # from a count.
         self.tool_names = []
         self.ended = asyncio.Event()
@@ -631,7 +631,7 @@ class Session:
         modes send a talk start before any audio, so this never fires in ordinary
         use, but the capture callback races the key release: a chunk already past
         the gate check can reach the relay behind the talk end. Opening a block
-        for it would append the captain's stray tenth of a second to a session
+        for it would append the wizard's stray tenth of a second to a session
         that is already generating its reply, which is the unconditional barge-in
         the per-turn reconnect exists to avoid, and it would leave that block open
         so the next turn skipped its own reset and its first-audio mark.
@@ -652,11 +652,11 @@ class Session:
         never answered. It is a CONTENT requirement rather than a time one. The
         padding is sent unpaced, so measured against tail_ms 200 through 800 it
         cost no wall clock at all; what it buys is the model deciding the
-        captain has stopped. 400 ms is therefore free margin above the 200 ms
+        wizard has stopped. 400 ms is therefore free margin above the 200 ms
         floor where answers first appear.
 
         The clock is still taken before the padding, because that instant is
-        when the captain actually stopped talking and every number this build
+        when the wizard actually stopped talking and every number this build
         reports has to be measured from there.
         """
         if self.audio_content is None:
@@ -717,18 +717,18 @@ class Session:
         way. A stream that simply ends is the end of a session and nothing more,
         so it is named as that and not as a failure. A stream that raises, here
         or under an event handler, is this turn failing, so it goes through
-        fail_turn and reaches the captain.
+        fail_turn and reaches the wizard.
 
         Either way the client is told, once, because either way it is waiting on
         a turn that is not coming and a notice is the only thing that releases it.
         The end is announced HERE rather than from the serve loop because this is
         the one moment it happens: the flag it sets stays set for every later
         frame of the same key press, so a loop that announced it would say it ten
-        times a second while the captain was still speaking.
+        times a second while the wizard was still speaking.
 
         Neither is a stream that went away because close() asked it to: renew
         closes the old session on every single turn, so announcing that would put
-        a failure notice in front of the captain on every ordinary turn.
+        a failure notice in front of the wizard on every ordinary turn.
         """
         broke = None
         try:
@@ -760,7 +760,7 @@ class Session:
         finally:
             # Neither is said when the uplink has already named this turn: the
             # frame that broke the model usually breaks the reader an instant
-            # later, and the captain hears about one turn once.
+            # later, and the wizard hears about one turn once.
             if not self.closing and not self.failed:
                 if broke is not None:
                     fail_turn(self, self.down, broke)
@@ -778,7 +778,7 @@ class Session:
             # Open microphone: the model's own detector, not a talk-end frame,
             # is what ends the turn, so the clock starts here instead.
             self.turn.setdefault("talk_end", time.monotonic())
-            log(self.verbose, "model reports the captain stopped speaking")
+            log(self.verbose, "model reports the wizard stopped speaking")
 
         if "audioOutput" in event:
             pcm = base64.b64decode(event["audioOutput"].get("content", ""))
@@ -813,7 +813,7 @@ class Session:
                 self._mark("reply_end")
                 # first_audio above is stamped when the model event is decoded.
                 # The Downlink knows the later instant when that audio reached
-                # the connection, which is the one the captain hears, so it is
+                # the connection, which is the one the wizard hears, so it is
                 # reported too rather than measured and thrown away. It can only
                 # be read once the frame is out, hence here and not there.
                 wire = self.down.first_audio()
@@ -835,13 +835,13 @@ class Session:
         log(self.verbose, "tool {} {}".format(name, arguments))
 
         try:
-            if name == "get_fleet_status":
+            if name == "get_tower_status":
                 # Off the loop like the handover below it: the model is told to
                 # call this on every question, and its directory and file reads
-                # would otherwise stop the relay reading the captain's audio.
+                # would otherwise stop the relay reading the wizard's audio.
                 result = await asyncio.to_thread(
-                    records.fleet_status, self.home, self.scope)
-            elif name == "hand_over_to_firstmate":
+                    records.tower_status, self.home, self.scope)
+            elif name == "hand_over_to_pondorb":
                 request = (arguments.get("request") or "").strip()
                 result = await asyncio.to_thread(
                     records.queue_request, request, self.home, self.root)
@@ -873,11 +873,11 @@ class Session:
 def fail_turn(session, down, exc):
     """Mark a session spent and name this turn's failure to the client.
 
-    One place, because both ends of the relay can break a turn and the captain
+    One place, because both ends of the relay can break a turn and the wizard
     should not be able to tell which by whether they heard anything. Every part
     of it is for a different reader. The mark is what the next talk key reads to
     build a replacement instead of talking into a session that is already gone.
-    The notice is what the captain gets, and it is the only thing that releases a
+    The notice is what the wizard gets, and it is the only thing that releases a
     client waiting for a reply, so a failure that is merely marked costs them
     their whole timeout and leaves a record saying the turn went unanswered
     without saying why. The reason on the turn is for --self-test, which has no
@@ -902,9 +902,9 @@ async def renew(session, options, down):
     the tool, takes the result, and never answers.
 
     Reconnecting instead costs 0.02 seconds, measured, and it happens when the
-    captain presses the talk key rather than while they are waiting for a reply,
+    wizard presses the talk key rather than while they are waiting for a reply,
     so it is invisible. What it gives up is conversational memory: each turn
-    starts fresh, so the captain cannot say "and what about that one". Carrying
+    starts fresh, so the wizard cannot say "and what about that one". Carrying
     context across turns means handling barge-in properly, which is step three of
     the design, not this build. It also means the system prompt is sent once per
     turn rather than once per session, which is the small cost of the trade.
@@ -932,7 +932,7 @@ async def read_uplink_frame(reader):
     The header is checked before the payload is read, not after. A
     desynchronised uplink offers a length of up to 4 GiB, and waiting for that
     many bytes is a hang where the wire format promises a loud error, with the
-    captain sitting in front of a client that will never answer.
+    wizard sitting in front of a client that will never answer.
     """
     head = await reader.readexactly(frame.HEADER.size)
     kind, length = frame.HEADER.unpack(head)
@@ -948,16 +948,16 @@ async def handle_uplink_frame(kind, payload, session, options, down):
     a reconnect can be throttled, a token can expire between turns, a stream can
     drop. Because the relay rebuilds the session on every turn by design, one
     such failure would otherwise leave the loop, end the relay with a traceback
-    on the stderr the client inherits, and cost the captain a whole session for
+    on the stderr the client inherits, and cost the wizard a whole session for
     a single bad reconnect. Instead it is named in a notice and the session is
     marked spent, so the next press of the talk key builds a new one and tries
     again. A failure the model cannot recover from is named once per turn, which
-    is a captain who can hear what is wrong rather than a dead pipe.
+    is a wizard who can hear what is wrong rather than a dead pipe.
 
-    Once per TURN and not once per frame: the captain is still holding the talk
+    Once per TURN and not once per frame: the wizard is still holding the talk
     key when the failure lands, and the rest of that key press is another thirty
     audio frames a second apart in tenths. Reporting each one would put ten
-    identical lines a second in front of the captain and keep calling into a
+    identical lines a second in front of the wizard and keep calling into a
     session that is already gone, so the remainder of a failed turn is dropped
     where it arrives.
     """
@@ -991,7 +991,7 @@ async def serve(options):
     stream. In particular a model session ending is not one of them. It happens
     on its own, mid-conversation, and the next talk key builds a replacement
     through the same path every ordinary turn already uses, at a measured cost of
-    0.02 s. A renew that cannot be made is spoken to the captain by fail_turn, so
+    0.02 s. A renew that cannot be made is spoken to the wizard by fail_turn, so
     the loud failure is the one they get; ending the relay here would instead
     leave them speaking a whole question into nothing.
     """
@@ -1036,7 +1036,7 @@ async def serve(options):
         # On fail_turn's shape and before close(), which awaits the model stream
         # and can be slow or raise. session.close() also sets closing, which
         # silences the reader's own notice, so a goodbye on its own would leave
-        # the captain's turn record saying only that the turn went unanswered
+        # the wizard's turn record saying only that the turn went unanswered
         # while the reason for it sat on a stderr no run file quotes.
         if reason is not None:
             down.send_json(frame.NOTICE, {"event": "turn-failed",
@@ -1214,7 +1214,7 @@ def resolve_settings(options):
     if not options.model:
         options.model = records.require_setting(home, *SETTINGS["model"])
     if options.profile is None:
-        # Presence, not truthiness: an empty FM_VOICE_PROFILE is the captain
+        # Presence, not truthiness: an empty FM_VOICE_PROFILE is the wizard
         # saying "use the credentials I already have" and must not fall through
         # to a configured profile, which is how fm-inbox.sh reads its own
         # equivalent and what docs/configuration.md promises for both. An empty
@@ -1242,7 +1242,7 @@ def main(argv):
     except KeyboardInterrupt:
         return 130
     except Exception as exc:                       # noqa: BLE001
-        # The captain reads this stderr over SSH, so a failure that gets this
+        # The wizard reads this stderr over SSH, so a failure that gets this
         # far says what it was in one line. --verbose still gets the traceback,
         # because whoever passed it is debugging rather than talking.
         sys.stderr.write("fm-voice-relay: {}: {}\n".format(

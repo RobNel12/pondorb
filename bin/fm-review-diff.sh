@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Review a crewmate branch against the authoritative base.
+# Review a homunculus branch against the authoritative base.
 #
 # Pooled project clones do not keep their local default branch current, so this
 # helper compares remote-backed projects against origin/<default> after fetching

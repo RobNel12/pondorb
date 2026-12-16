@@ -1,7 +1,7 @@
 # Abacus AI CLI
 
 Verified on 2026-11-30 with the Abacus AI CLI 2.10.23 (`abacusai`, installed from its npm package) on macOS arm64, on a pseudo-terminal and through the real spawn, steering, control, and teardown scripts on tmux 3.8 and in a Herdr 0.9.5 lab session.
-The router owns the crewmate/scout-only boundary; primary and secondmate integration is unsupported.
+The router owns the homunculus/scout-only boundary; primary and apprentice integration is unsupported.
 [Verification evidence](../../../../../docs/verification/abacusai.md) records what was and was not verified, including the standing screen-reading debt.
 
 ## Operating facts
@@ -21,22 +21,22 @@ The router owns the crewmate/scout-only boundary; primary and secondmate integra
 | Model discovery | `/model` in the composer; there is no listing subcommand. |
 | Marker | None; anchored `abacusai` ancestry identifies the adapter, and the launch boundary clears inherited `CLAUDECODE` and `CLAUDE_CODE_*`, which abacusai otherwise passes through. |
 | Trust dialogs | A repository whose own abacusai config widens permissions or redirects requests shows `Trust the files in this folder?` with `No, exit` selected, even under `--permission-mode unsupervised`; the spawn fails and closes the pane without answering it. |
-| Imported config | A project's `.claude/settings.json` hooks did not run in a worker; a start banner offers `/import`, which is never typed. |
-| Commit attribution | Worker commits carried no trailer, with the spawn-owned commit-msg strip installed as usual. |
+| Imported config | A project's `.claude/settings.json` hooks did not run in a homunculus; a start banner offers `/import`, which is never typed. |
+| Commit attribution | Homunculus commits carried no trailer, with the spawn-owned commit-msg strip installed as usual. |
 | Login | Kept in an encrypted keystore under `~/.abacusai`; a scrubbed environment is not verified safe for it, so the launch never runs under `env -i`. |
 
-## Worker lifecycle limits
+## Homunculus lifecycle limits
 
-The interrupt read in `../../../../../bin/fm-abacusai-lib.sh` is the one place Firstmate reads the abacusai screen for the busy record, pinned to the verified version recorded as `abacusai_version=` at spawn; on any other version an interrupt invalidates the record to `unknown`.
+The interrupt read in `../../../../../bin/fm-abacusai-lib.sh` is the one place Pondorb reads the abacusai screen for the busy record, pinned to the verified version recorded as `abacusai_version=` at spawn; on any other version an interrupt invalidates the record to `unknown`.
 It reads idle only from the bare `❯` composer directly under the status line, so a narrow pane that cuts the working signals short reads `unknown`.
-The busy spinner can stay on screen for a few seconds after `Stop`, so the screen is never read for state except after Firstmate's own interrupt.
+The busy spinner can stay on screen for a few seconds after `Stop`, so the screen is never read for state except after Pondorb's own interrupt.
 Whether server-side tools on Abacus models (web search, fetch, subagent starts) fire hooks is not verified; if they do not, that work is invisible to the busy record.
 `../../../../../bin/fm-spawn.sh` owns autonomy (`--permission-mode unsupervised`), the task-channel `--add-dir` grants, the positional brief doorbell, the backend and `env -i` refusals, and the launch gate.
 `../../../../../bin/fm-abacusai-exec.sh` owns the in-pane environment: the Claude-marker clearing, `ABACUS_ORCHESTRATOR_MODE=false` so the pinned model does all of the work, `ABACUS_AUTO_UPDATE=off` so the binary cannot change under the version pin, and unsetting `ABACUS_TRUST_WORKSPACE`.
 
 ## Herdr
 
-abacusai is not in Herdr's detection manifest, so the per-task hooks report the pane as an `abacusai` agent from source `firstmate:abacusai` (working on a prompt or tool, idle on `SessionStart`, `Stop`, and `StopFailure`, released on exit).
+abacusai is not in Herdr's detection manifest, so the per-task hooks report the pane as an `abacusai` agent from source `pondorb:abacusai` (working on a prompt or tool, idle on `SessionStart`, `Stop`, and `StopFailure`, released on exit).
 Until the first hook Herdr sees no agent, but the launch gate waits for the brief's own `UserPromptSubmit`, so the pane is registered and reads `alive` by the time the spawn returns, and reads `dead` after `/exit`.
 
 ## Composer and steering
@@ -50,4 +50,4 @@ A typed message is text then a carriage return, and multi-line text needs bracke
 ## Primary integration
 
 No primary Stop guard, watcher protocol, pre-tool protection, or session-start contract was verified for abacusai.
-Do not launch a primary or secondmate with this adapter.
+Do not launch a primary or apprentice with this adapter.

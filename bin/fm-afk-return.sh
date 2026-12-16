@@ -15,28 +15,28 @@
 # (bin/fm-afk-contract.sh), the supervision outcome store
 # (bin/fm-branch-outcome.sh), the held set in the backlog (tasks-axi), and the
 # status logs. Its order is fixed: supervisor health across the away window
-# first, then the captain's away instructions - their words verbatim, including
+# first, then the wizard's away instructions - their words verbatim, including
 # superseded in-session mandates - followed by the away session's account of
 # every visible action it took under them (each non-silent outcome-store row
 # from the window whose summary opens with the "per your away instructions:"
 # marker the branch prompt in bin/fm-branch-prompt.sh requires), then what is
-# waiting on the captain,
+# waiting on the wizard,
 # then what was tried and failed or could not be fixed (a supervision-host
 # latch or engine errors inside the window lead it), then landed work whose
 # task record is still live (the recorded PR carries the
 # merge-notification marker bin/fm-pr-lib.sh owns, read from durable records
 # only, never the forge - finished work that owes an ordinary teardown, which
-# is fleet work and so waits for the gate rather than holding it), then what
+# is tower work and so waits for the gate rather than holding it), then what
 # the away session handled, then cost. The health snapshot is taken BEFORE the
 # daemon shutdown so the shutdown itself cannot read as a gap.
 #
-# THE GATE. `blocked:` is the crewmate protocol's firstmate-actionable verb. A
+# THE GATE. `blocked:` is the homunculus protocol's pondorb-actionable verb. A
 # live task's open blocked event must be remediated and closed with
 # `resolved [key=...]`, or explicitly reclassified in the status stream with a
-# durable reason, before an ordinary captain request may proceed.
+# durable reason, before an ordinary wizard request may proceed.
 # `needs-decision:` is deliberately not part of this blocker gate. The gate
 # keeps every open blocker until that blocker's own resolution is proven.
-# Captain-verdict outcomes are listed under "waiting on you", but cannot exempt
+# Wizard-verdict outcomes are listed under "waiting on you", but cannot exempt
 # a blocker: per-blocker decision-key provenance is deferred, with no owner,
 # because the gate fails safe by keeping every open blocker. Away-window
 # attribution uses second-resolution epochs; a durable sequence boundary and
@@ -50,7 +50,7 @@
 # health, and posture-record evidence until every live open blocker is closed
 # and `check` succeeds. Repeated begin/check calls are idempotent. `guard` and
 # `catchup-summary` never mutate state and are suitable for ordinary read
-# entrypoints such as fm-bearings-snapshot.sh. `guard` separates its two
+# entrypoints such as fm-scry-snapshot.sh. `guard` separates its two
 # refusal branches by exit status so a reporting surface can keep refusing
 # during an active away window while still rendering the catch-up posture as
 # content; this file owns the gate format both branches read.
@@ -254,7 +254,7 @@ print_blockers() {  # <file>
   local file=$1 tag id key summary
   while IFS="$(printf '\t')" read -r tag id key summary; do
     [ "$tag" = blocker ] || continue
-    printf 'firstmate-actionable blocker: %s [key=%s] %s\n' "$id" "$key" "$summary"
+    printf 'pondorb-actionable blocker: %s [key=%s] %s\n' "$id" "$key" "$summary"
   done < "$file"
 }
 
@@ -281,7 +281,7 @@ gate_has_blockers() {  # <file>
 }
 
 # Read-only catch-up projection for a reporting surface such as
-# fm-bearings-snapshot.sh: one tab-separated line
+# fm-scry-snapshot.sh: one tab-separated line
 # `<open-blocker-count><TAB><first-retention-reason>`, and exit 1 when no gate
 # is open. The reason field is empty when open blockers alone hold the gate.
 catchup_summary() {
@@ -296,7 +296,7 @@ catchup_summary() {
 return_guard() {
   local reasons
   if [ -e "$STATE/.afk" ] || fm_afk_contract_present "$STATE"; then
-    printf 'fm-afk-return: away mode is still active; run bin/fm-afk-return.sh before ordinary captain work\n' >&2
+    printf 'fm-afk-return: away mode is still active; run bin/fm-afk-return.sh before ordinary wizard work\n' >&2
     return 3
   fi
   if [ -e "$GATE" ]; then
@@ -475,7 +475,7 @@ strip_axi_help() {
 }
 
 # The branch prompt (bin/fm-branch-prompt.sh "Postures") requires every action
-# taken under the captain's words to open its outcome summary with this marker
+# taken under the wizard's words to open its outcome summary with this marker
 # exactly; the brief's account includes visible rows from the window that carry it.
 AWAY_ACTION_MARKER='per your away instructions:'
 
@@ -521,9 +521,9 @@ scan_landed_awaiting_cleanup() {  # -> <task>\t<url> rows
   for meta in "$STATE"/*.meta; do
     [ -f "$meta" ] || continue
     task=$(basename "$meta"); task=${task%.meta}
-    # A secondmate is a persistent worker, never landed work: its teardown is
+    # An apprentice is a persistent worker, never landed work: its teardown is
     # retirement, which is never an ordinary cleanup this section may offer.
-    [ "$(grep '^kind=' "$meta" | tail -1 | cut -d= -f2- || true)" = secondmate ] && continue
+    [ "$(grep '^kind=' "$meta" | tail -1 | cut -d= -f2- || true)" = apprentice ] && continue
     fm_pr_metadata_identity_parse "$meta" || continue
     fm_pr_poll_merge_already_notified "$STATE" "$task" \
       "$FM_PR_META_PROVIDER" "$FM_PR_META_HOST" "$FM_PR_META_PATH" "$FM_PR_META_NUMBER" \
@@ -534,10 +534,10 @@ scan_landed_awaiting_cleanup() {  # -> <task>\t<url> rows
 
 render_return_brief() {  # <evidence-file> <blockers-file> <since-epoch> <drain-ok>
   local evidence=$1 blockers=$2 since=$3 drain_ok=$4 now record superseded superseded_at archive_dir stamp
-  local tag task key summary count routine routine_visible captain visible_outcomes live held_err last verb rows status url drained=0 pointer
+  local tag task key summary count routine routine_visible wizard visible_outcomes live held_err last verb rows status url drained=0 pointer
   now=$(date +%s)
   # Where main processes outcomes through the drain's BRANCH OUTCOMES section
-  # (the supervision host off Pi, docs/supervision-host.md "Captain outcomes"),
+  # (the supervision host off Pi, docs/supervision-host.md "Wizard outcomes"),
   # the drain alone presents the window's visible notes and owns their read
   # cursor, so the brief points there only when visible outcomes exist, or says
   # they await a successful drain when this return's drain failed.
@@ -561,7 +561,7 @@ render_return_brief() {  # <evidence-file> <blockers-file> <since-epoch> <drain-
   printf 'Supervisor health:\n'
   awk -F '\t' '$1 == "evidence" && ($2 == "health" || ($2 == "lifecycle" && ($3 ~ /^outcome store unreadable/ || $3 ~ /^status file unreadable:/ || $3 ~ /^away-posture record (unreadable|missing):/ || $3 ~ /^archived away-posture record/ || $3 ~ /^superseded away-posture record/))) { print "  - " $3 }' "$evidence"
 
-  # 2. the captain's instructions, verbatim, then the session's account.
+  # 2. the wizard's instructions, verbatim, then the session's account.
   printf 'Your instructions:\n'
   record=""
   MANDATE_COUNT=0
@@ -583,7 +583,7 @@ render_return_brief() {  # <evidence-file> <blockers-file> <since-epoch> <drain-
     printf '  (no away-posture record for this window; legacy away flag only)\n'
   fi
 
-  # 3. waiting on the captain.
+  # 3. waiting on the wizard.
   printf 'Waiting on you:\n'
   count=0
   HELD_READ_FAILED=0
@@ -616,10 +616,10 @@ render_return_brief() {  # <evidence-file> <blockers-file> <since-epoch> <drain-
 $(status_open_decisions "$status")
 EOF
   done
-  rows=$(printf '%s\n' "$STORE_ROWS" | awk -F '\t' '$3 == "captain" && $6 != "true" { printf "  - %s: %s\n", $2, $5 }')
+  rows=$(printf '%s\n' "$STORE_ROWS" | awk -F '\t' '$3 == "wizard" && $6 != "true" { printf "  - %s: %s\n", $2, $5 }')
   if [ -n "$rows" ] && [ "$drained" -eq 1 ]; then
     count=$((count + 1))
-    printf '  %s captain outcome(s) escalated by the away session, %s\n' \
+    printf '  %s wizard outcome(s) escalated by the away session, %s\n' \
       "$(printf '%s\n' "$rows" | wc -l | tr -d ' ')" "$pointer"
   elif [ -n "$rows" ]; then
     count=$((count + 1))
@@ -639,7 +639,7 @@ EOF
   while IFS="$(printf '\t')" read -r tag task key summary; do
     [ "$tag" = blocker ] || continue
     count=$((count + 1))
-    printf '  - %s [key=%s] still blocked, firstmate remediates before ordinary work: %s\n' "$task" "$key" "$summary"
+    printf '  - %s [key=%s] still blocked, pondorb remediates before ordinary work: %s\n' "$task" "$key" "$summary"
   done < "$blockers"
   for meta in "$STATE"/*.meta; do
     [ -f "$meta" ] || continue
@@ -655,7 +655,7 @@ EOF
 
   # 5. landed, cleanup due: finished work whose task record is still live.
   # Listing it keeps a landed task that remains live past the return from being
-  # overlooked. The cleanup itself is ordinary fleet work and waits for the gate.
+  # overlooked. The cleanup itself is ordinary tower work and waits for the gate.
   printf 'Landed, cleanup due:\n'
   count=0
   while IFS="$(printf '\t')" read -r task url; do
@@ -671,15 +671,15 @@ EOF
   # store during the window counts as handled. On Pi the supervision branch,
   # and on a home that runs it the supervision host (docs/supervision-host.md), took
   # every safe actionable wake it could while main was parked; wakes it
-  # declined still fell back to main. The captain rows are listed above.
+  # declined still fell back to main. The wizard rows are listed above.
   printf 'Handled while away:\n'
   routine=$(printf '%s\n' "$STORE_ROWS" | awk -F '\t' '$3 == "routine" { n++ } END { print n + 0 }')
   routine_visible=$(printf '%s\n' "$STORE_ROWS" | awk -F '\t' '$3 == "routine" && $6 != "true" { n++ } END { print n + 0 }')
-  captain=$(printf '%s\n' "$STORE_ROWS" | awk -F '\t' '$3 == "captain" { n++ } END { print n + 0 }')
-  visible_outcomes=$((routine_visible + captain))
-  printf '  %s outcome(s) handled by the away session (%s routine, %s escalated above)\n' "$((routine + captain))" "$routine" "$captain"
+  wizard=$(printf '%s\n' "$STORE_ROWS" | awk -F '\t' '$3 == "wizard" { n++ } END { print n + 0 }')
+  visible_outcomes=$((routine_visible + wizard))
+  printf '  %s outcome(s) handled by the away session (%s routine, %s escalated above)\n' "$((routine + wizard))" "$routine" "$wizard"
   if [ "$drained" -eq 1 ] && [ "$visible_outcomes" -gt 0 ] && [ "$drain_ok" -eq 1 ]; then
-    printf '  the drain'"'"'s BRANCH OUTCOMES section presents the visible outcomes: each task'"'"'s captain outcomes on one line until you acknowledge them, visible routine notes once, past its limit as a count\n'
+    printf '  the drain'"'"'s BRANCH OUTCOMES section presents the visible outcomes: each task'"'"'s wizard outcomes on one line until you acknowledge them, visible routine notes once, past its limit as a count\n'
   elif [ "$drained" -eq 1 ] && [ "$visible_outcomes" -gt 0 ]; then
     printf '  visible outcomes %s\n' "$pointer"
   elif [ "$routine_visible" -gt 0 ]; then
@@ -694,8 +694,8 @@ EOF
   # 7. cost.
   live=0
   for meta in "$STATE"/*.meta; do [ -f "$meta" ] && live=$((live + 1)); done
-  printf 'Cost: %s supervision outcome(s) recorded (%s routine, %s captain); %s task(s) live at return.\n' \
-    "$((routine + captain))" "$routine" "$captain" "$live"
+  printf 'Cost: %s supervision outcome(s) recorded (%s routine, %s wizard); %s task(s) live at return.\n' \
+    "$((routine + wizard))" "$routine" "$wizard" "$live"
 }
 
 return_reconcile() {
@@ -858,7 +858,7 @@ EOF
   fi
   if [ "$lifecycle_ok" -ne 1 ] || grep -q "^blocker$(printf '\t')" "$blockers"; then
     write_gate "$evidence" "$blockers" || { rm -f "$evidence" "$blockers" "$drain_err"; return 1; }
-    printf 'fm-afk-return: catch-up must finish before the captain request\n' >&2
+    printf 'fm-afk-return: catch-up must finish before the wizard request\n' >&2
     print_evidence "$GATE" >&2
     print_blockers "$GATE" >&2
     printf 'fm-afk-return: handle each blocker now, or close it with resolved [key=...] and append a durable reclassification reason, then run bin/fm-afk-return.sh check\n' >&2
@@ -884,7 +884,7 @@ EOF
   rm -f "$GATE"
   clear_delivery_artifacts
   rm -f "$evidence" "$blockers" "$drain_err"
-  printf 'fm-afk-return: catch-up clear; ordinary captain work may proceed\n'
+  printf 'fm-afk-return: catch-up clear; ordinary wizard work may proceed\n'
   return 0
 }
 

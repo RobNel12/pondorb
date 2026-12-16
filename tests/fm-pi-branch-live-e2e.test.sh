@@ -108,7 +108,7 @@ import { pathToFileURL } from "node:url";
 
 const home = resolve(process.env.FM_HOME);
 // Supervision is default-on: the live guard exercises the branch with no
-// captain grant file present at all.
+// wizard grant file present at all.
 const approvedProject = `${home}/projects/live-probe`;
 mkdirSync(approvedProject, { recursive: true });
 writeFileSync(`${home}/state/live-probe.meta`, `project=${approvedProject}\nwindow=fm-live-probe\n`);
@@ -223,7 +223,7 @@ if (!(offerFailure instanceof Error)) {
 // must fail fast. The rejected settlement proves ownership returned to the
 // watcher, and this consumed main delivery proves the watcher kept the wake.
 const fallback = mainUserMessages[0].content;
-if (!fallback.includes("FIRSTMATE WATCHER WAKE: signal: live-sdk probe")) {
+if (!fallback.includes("PONDORB WATCHER WAKE: signal: live-sdk probe")) {
   throw new Error(`watcher-owned fallback lost the wake reason: ${fallback}`);
 }
 if (!existsSync(`${home}/state/.branch-session`)) {
@@ -266,7 +266,7 @@ if (!(pinFailure instanceof Error) ||
   throw new Error(`the rejected real-SDK settlement did not name the unusable pin: ${String(pinFailure)}`);
 }
 const pinFallback = mainUserMessages[1].content;
-if (!pinFallback.includes("FIRSTMATE WATCHER WAKE: signal: live pin probe")) {
+if (!pinFallback.includes("PONDORB WATCHER WAKE: signal: live pin probe")) {
   throw new Error(`pinned watcher-owned fallback lost the wake reason: ${pinFallback}`);
 }
 const confirmations = readFileSync(process.env.FM_LIVE_WATCH_LOG, "utf8")
@@ -282,7 +282,7 @@ if (requests.length !== 2 || mainInputs.length !== 2 || mainInputs.some((event) 
   throw new Error(`real fallback request ownership failed: ${JSON.stringify({ requests, mainInputs, settled })}`);
 }
 for (const [index, reason] of ["signal: live-sdk probe", "signal: live pin probe"].entries()) {
-  if (!JSON.stringify(requests[index].messages).includes(`FIRSTMATE WATCHER WAKE: ${reason}`)) {
+  if (!JSON.stringify(requests[index].messages).includes(`PONDORB WATCHER WAKE: ${reason}`)) {
     throw new Error(`real main provider did not receive fallback ${index}`);
   }
 }
@@ -436,7 +436,7 @@ if (!(offerFailure instanceof Error) ||
   throw new Error(`real-SDK provider-error settlement lost the normally settled 429 turn: ${String(offerFailure)}`);
 }
 const fallback = mainUserMessages[0].content;
-if (!fallback.includes("FIRSTMATE WATCHER WAKE: signal: c1 429 probe")) {
+if (!fallback.includes("PONDORB WATCHER WAKE: signal: c1 429 probe")) {
   throw new Error(`real-SDK watcher-owned fallback lost the 429 wake: ${fallback}`);
 }
 if (mainUserMessages[0].options.deliverAs !== "followUp") {
@@ -637,7 +637,7 @@ if (JSON.stringify(deepLevels) !== JSON.stringify(vocabulary)) {
 }
 // A reasoning model that maps no extended levels stops below them, and a
 // non-reasoning model offers only "off" - so the picker's menu really does
-// narrow with the model the captain just chose.
+// narrow with the model the wizard just chose.
 const shallowLevels = getSupportedThinkingLevels(shallow);
 if (shallowLevels.includes("xhigh") || shallowLevels.includes("max") || !shallowLevels.includes("high")) {
   throw new Error(`Pi no longer narrows the level list for an unmapped model: ${JSON.stringify(shallowLevels)}`);
@@ -732,7 +732,7 @@ if [ "$status" -ne 0 ] || [ "$out" != "EFFORT_OK" ]; then
 fi
 pass "real Pi SDK $PI_VERSION reports its own supported effort levels and applies an explicit branch effort over a reopened session's recorded level"
 
-# Fifth probe: the real SDK contract deterministic captain delivery rests on.
+# Fifth probe: the real SDK contract deterministic wizard delivery rests on.
 # ExtensionAPI.appendEntry must synchronously insert the registered custom entry
 # into an active InteractiveMode transcript, persist it across SessionManager
 # reopen, and keep it out of model context. No model is selected or prompted.
@@ -802,14 +802,14 @@ const record = {
   version: 1,
   seq: 234,
   task: "email-intake-canary-next-page-diagnosis-v1",
-  verdict: "captain",
+  verdict: "wizard",
   summary: "Completed diagnosis proves the prior assistant response was unrelated.",
   silent: false,
 };
 capturedApi.appendEntry("fm-branch-visible-outcome", record);
 
 const rendered = interactive.chatContainer.render(240).join("\n");
-if (!rendered.includes("⚓") || !rendered.includes(`[seq ${record.seq}]`) || !rendered.includes(record.task) || !rendered.includes(record.summary)) {
+if (!rendered.includes("📜") || !rendered.includes(`[seq ${record.seq}]`) || !rendered.includes(record.task) || !rendered.includes(record.summary)) {
   throw new Error(`active Pi transcript did not immediately render the exact outcome: ${rendered}`);
 }
 if (rendered.split(record.summary).length !== 2) {
@@ -1068,7 +1068,7 @@ const outcome = (...args) => {
   return result.stdout.trim();
 };
 outcome("processed-init");
-const seq = Number(outcome("append", "--task", "example", "--verdict", "captain", "--summary", "A decision is needed"));
+const seq = Number(outcome("append", "--task", "example", "--verdict", "wizard", "--summary", "A decision is needed"));
 const original = "The requested result is complete and verified.";
 const handled = process.env.RETRY_CASE === "first-empty" ? "" : "The example task needs a decision.";
 const retryReply = process.env.RETRY_CASE === "repeated" ? handled : process.env.RETRY_CASE === "empty" ? "" : original;
@@ -1164,7 +1164,7 @@ const sdk = await import(pathToFileURL(`${pkg}/dist/index.js`).href);
 const branchMod = await import(pathToFileURL(process.env.BRANCH_PLUGIN).href);
 const version = JSON.parse(readFileSync(`${pkg}/package.json`, "utf8")).version;
 const currentPrompt = "Please include the current startup request in the branch context.";
-const customText = "Unrelated custom startup context must not become captain dialog.";
+const customText = "Unrelated custom startup context must not become wizard dialog.";
 const project = `${home}/projects/staging-probe`;
 mkdirSync(project, { recursive: true });
 writeFileSync(`${home}/state/.lock`, `${process.pid}\n`);
@@ -1213,13 +1213,13 @@ const loader = new sdk.DefaultResourceLoader({
       if (failure?.message !== "supervision branch prompt settled but produced no durable outcome for its claimed wake rows") {
         throw new Error(`unexpected context-probe settlement: ${failure}`);
       }
-      const branchRequests = requests.slice(requestOffset).filter((request) => textOf(request.messages).includes("FIRSTMATE SUPERVISION WAKE:"));
+      const branchRequests = requests.slice(requestOffset).filter((request) => textOf(request.messages).includes("PONDORB SUPERVISION WAKE:"));
       if (branchRequests.length !== 1) throw new Error(`expected one actual branch request during startup, got ${branchRequests.length}`);
       const branchText = textOf(branchRequests[0].messages);
       observations.push({ isUser, event, branchRequests, persisted: manager.buildSessionContext().messages });
       if (textOf(manager.buildSessionContext().messages).includes(currentPrompt)) throw new Error("main persisted current prompt while its later handler awaited the branch");
-      if (isUser && !branchText.includes(`[captain] ${currentPrompt}`)) throw new Error("actual branch provider request lost the current startup user prompt");
-      if (branchText.includes(`[captain] ${customText}`)) throw new Error("no-prompt custom trigger entered captain dialog");
+      if (isUser && !branchText.includes(`[wizard] ${currentPrompt}`)) throw new Error("actual branch provider request lost the current startup user prompt");
+      if (branchText.includes(`[wizard] ${customText}`)) throw new Error("no-prompt custom trigger entered wizard dialog");
     });
   }],
 });
@@ -1348,7 +1348,7 @@ const outcome = (...args) => {
   return result.stdout.trim();
 };
 outcome("processed-init");
-const seq = Number(outcome("append", "--task", "example", "--verdict", "captain", "--summary", "A decision is needed"));
+const seq = Number(outcome("append", "--task", "example", "--verdict", "wizard", "--summary", "A decision is needed"));
 let completions = 0;
 let settled = 0;
 const triggers = [];

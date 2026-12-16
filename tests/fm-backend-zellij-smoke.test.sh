@@ -4,14 +4,14 @@
 # data/fm-backend-design-d7 (report.md "Zellij Backend"). Mirrors
 # tests/fm-backend-herdr-smoke.test.sh's structure: every other suite fakes
 # the CLI, this one talks to a REAL zellij server - but ALWAYS on a private,
-# named, throwaway session (via FM_ZELLIJ_SESSION, never the real "firstmate"
-# session name), so it never touches a captain's real zellij usage. Skips
+# named, throwaway session (via FM_ZELLIJ_SESSION, never the real "pondorb"
+# session name), so it never touches a wizard's real zellij usage. Skips
 # cleanly when zellij (or jq) is not installed, so CI/dev machines without
 # zellij are unaffected.
 #
 # Safety: cleanup uses ONLY zellij_safe_delete (tests/zellij-test-safety.sh),
 # never a bare kill-session/delete-session and never kill-all-sessions /
-# delete-all-sessions - the same fleet-safety discipline PR #199 established
+# delete-all-sessions - the same tower-safety discipline PR #199 established
 # for herdr.
 set -u
 
@@ -87,38 +87,38 @@ pass "real zellij: expected task label verification accepts the matching tab and
 
 # --- send_literal + send_key(Enter), the two-step submit form ---------------
 
-fm_backend_zellij_send_literal "$TARGET" 'echo literal-then-key-captain' \
+fm_backend_zellij_send_literal "$TARGET" 'echo literal-then-key-wizard' \
   || fail "send_literal failed"
 sleep 0.3
 fm_backend_zellij_send_key "$TARGET" Enter || fail "send_key Enter failed"
 sleep 0.5
 out=$(fm_backend_zellij_capture "$TARGET" 20) || fail "capture failed after send_literal+send_key"
 case "$out" in
-  *literal-then-key-captain*) : ;;
+  *literal-then-key-wizard*) : ;;
   *) fail "real zellij: send_literal + send_key(Enter) did not submit and echo the line"$'\n'"$out" ;;
 esac
 pass "real zellij: send_literal (paste) + send_key Enter submit as two steps and the output is capturable"
 
 # --- send_text_line (the composed atomic-run form) ---------------------------
 
-fm_backend_zellij_send_text_line "$TARGET" "echo captain-on-deck-line" \
+fm_backend_zellij_send_text_line "$TARGET" "echo wizard-on-deck-line" \
   || fail "send_text_line failed"
 sleep 0.5
 out=$(fm_backend_zellij_capture "$TARGET" 20) || fail "capture failed after send_text_line"
 case "$out" in
-  *captain-on-deck-line*) : ;;
+  *wizard-on-deck-line*) : ;;
   *) fail "real zellij: send_text_line did not run and echo the line"$'\n'"$out" ;;
 esac
 pass "real zellij: send_text_line composes paste+Enter and its output is capturable"
 
 out=$(fm_backend_zellij_capture "$TARGET" 40) || fail "viewport capture failed"
 case "$out" in
-  *captain-on-deck-line*) : ;;
+  *wizard-on-deck-line*) : ;;
   *) fail "real zellij: viewport-sized capture did not include recent output"$'\n'"$out" ;;
 esac
 out=$(fm_backend_zellij_capture "$TARGET" 80) || fail "full-scrollback capture failed"
 case "$out" in
-  *captain-on-deck-line*) : ;;
+  *wizard-on-deck-line*) : ;;
   *) fail "real zellij: full-scrollback capture did not include recent output"$'\n'"$out" ;;
 esac
 pass "real zellij: capture supports viewport-sized reads and larger full-scrollback reads"

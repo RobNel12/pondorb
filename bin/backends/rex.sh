@@ -11,9 +11,9 @@
 # docs/verification/runtime-backends.md#rex the live evidence.
 #
 # Container shape: ONE window (tab) PER TASK, created focus-safe with
-# `window new --focus=false`. When Firstmate itself runs directly inside a Rex
+# `window new --focus=false`. When Pondorb itself runs directly inside a Rex
 # block (TERM_PROGRAM=rex with REX_BLOCK, resolved by the server), every task
-# tab goes into that launcher session. Otherwise, and for a secondmate's own
+# tab goes into that launcher session. Otherwise, and for an apprentice's own
 # home, the tab goes into ONE session per home labeled with the home tag
 # (bin/fm-backend-hometag-lib.sh), adopted when exactly one session carries
 # that label, created once when none does, and refused when several do. A
@@ -114,8 +114,8 @@ fm_backend_rex_tool_check() {
 }
 
 # fm_backend_rex_cli: one CLI call that may start a missing personal server,
-# unless FM_BACKEND_REX_NO_AUTOSTART=1 prevents calls from starting one. A remote second mate's host-local control plane sets it
-# (bin/fm-remote-secondmate-control.sh): there an automatic start creates an
+# unless FM_BACKEND_REX_NO_AUTOSTART=1 prevents calls from starting one. A remote apprentice's host-local control plane sets it
+# (bin/fm-remote-apprentice-control.sh): there an automatic start creates an
 # exit-empty server, and only remote readiness may start the persistent one.
 fm_backend_rex_cli() {  # <rex-args...>
   local bin
@@ -192,19 +192,19 @@ fm_backend_rex_version_check() {  # [start|read]
 }
 
 # fm_backend_rex_local_server_ensure: Rex's process and cwd views are only
-# authoritative on the machine running Firstmate. A Unix socket endpoint is
+# authoritative on the machine running Pondorb. A Unix socket endpoint is
 # local to this machine; other endpoint transports do not prove locality and
 # are refused conservatively before spawn leases a worktree or opens a tab.
 fm_backend_rex_local_server_ensure() {
   local endpoint
   endpoint=$(fm_backend_rex_server_endpoint) || {
-    echo "error: could not determine the Rex server endpoint; Rex workers need a Rex server on this machine. For work on another host, use remote second mates (docs/remote-secondmates.md)" >&2
+    echo "error: could not determine the Rex server endpoint; Rex workers need a Rex server on this machine. For work on another host, use remote apprentices (docs/remote-apprentices.md)" >&2
     return 1
   }
   case "$endpoint" in
     unix://*) return 0 ;;
   esac
-  echo "error: Rex server endpoint '$endpoint' is not proven to be on this machine; Rex workers need a Rex server on this machine. For work on another host, use remote second mates (docs/remote-secondmates.md)" >&2
+  echo "error: Rex server endpoint '$endpoint' is not proven to be on this machine; Rex workers need a Rex server on this machine. For work on another host, use remote apprentices (docs/remote-apprentices.md)" >&2
   return 1
 }
 
@@ -266,7 +266,7 @@ fm_backend_rex_target() {  # <session-id> <block-id>
 }
 
 # fm_backend_rex_home_label: the per-home session label, home-scoped so two
-# Firstmate homes sharing one Rex server never adopt each other's session.
+# Pondorb homes sharing one Rex server never adopt each other's session.
 fm_backend_rex_home_label() {
   fm_backend_hometag
 }
@@ -326,7 +326,7 @@ fm_backend_rex_sessions_holding_block() {  # <block-id>
 # fm_backend_rex_launcher_refusal: the one refusal for an unresolved launcher
 # block, naming the reason and what to do next.
 fm_backend_rex_launcher_refusal() {  # <reason>
-  echo "error: could not resolve Rex block '$REX_BLOCK' to its launcher session: $1. Firstmate places nothing in Rex without that proof. Next: check that this terminal's Rex server answers ('rex whoami') and that REX_SESSION, when set, names the session holding this terminal; or unset TERM_PROGRAM to run Firstmate with the default backend instead (an expected fallback, not a bug)" >&2
+  echo "error: could not resolve Rex block '$REX_BLOCK' to its launcher session: $1. Pondorb places nothing in Rex without that proof. Next: check that this terminal's Rex server answers ('rex whoami') and that REX_SESSION, when set, names the session holding this terminal; or unset TERM_PROGRAM to run Pondorb with the default backend instead (an expected fallback, not a bug)" >&2
 }
 
 # fm_backend_rex_launcher_session: the Rex session this process runs directly
@@ -436,11 +436,11 @@ fm_backend_rex_home_sessions() {  # <label>
 
 # fm_backend_rex_create_task: open the task's tab and print
 # "<session-id> <window-id> <block-id>". <relationship> is launcher-home for a
-# crewmate or scout of THIS home (the launcher's own Rex session when there is
-# one) and other-home for a --secondmate launch, which always uses that other
+# homunculus or scout of THIS home (the launcher's own Rex session when there is
+# one) and other-home for a --apprentice launch, which always uses that other
 # home's own per-home session (the caller shadows FM_HOME, FM_ROOT, and STATE).
 # The window label
-# is the task label the captain reads in the tab bar; the block label is the
+# is the task label the wizard reads in the tab bar; the block label is the
 # home-scoped name. <mode> is spawn or reclaim and decides what a block
 # already carrying that name in the chosen session means
 # (fm_backend_rex_open_tab_locked).
@@ -485,7 +485,7 @@ fm_backend_rex_create_task() {  # <label> <cwd> [launcher-home|other-home] [spaw
           launcher_sid=$(fm_backend_rex_launcher_session 2>/dev/null) || launcher_rc=$?
           if [ "$launcher_rc" -eq 1 ] \
             || { [ "$launcher_rc" -eq 0 ] && ! fm_backend_rex_cli session move "$sid" --after "$launcher_sid" >/dev/null 2>&1; }; then
-            echo "warning: could not place Rex secondmate session $sid after its launcher session" >&2
+            echo "warning: could not place Rex apprentice session $sid after its launcher session" >&2
           fi
         fi
         ;;
@@ -507,7 +507,7 @@ fm_backend_rex_create_task() {  # <label> <cwd> [launcher-home|other-home] [spaw
     bid=$FM_BACKEND_REX_NEW_BLOCK
     if [ "$relationship" = other-home ] && [ "$count" -ne 0 ]; then
       fm_backend_rex_cli window move -s "$sid" "$wid" --index 1 >/dev/null 2>&1 \
-        || echo "warning: could not move the respawned Rex secondmate tab $wid to the first position" >&2
+        || echo "warning: could not move the respawned Rex apprentice tab $wid to the first position" >&2
     fi
   fi
   fm_backend_rex_session_unlock
@@ -643,7 +643,7 @@ fm_backend_rex_send_literal() {  # <target> <text> [expected-label]
   fm_backend_rex_read send -s "$FM_BACKEND_REX_SESSION" -b "$FM_BACKEND_REX_BLOCK" -- "$2" >/dev/null 2>&1
 }
 
-# fm_backend_rex_key_name: Firstmate's key vocabulary in Rex's binding syntax
+# fm_backend_rex_key_name: Pondorb's key vocabulary in Rex's binding syntax
 # (each verified live). Anything else is refused rather than guessed.
 fm_backend_rex_key_name() {  # <key>
   case "$1" in
@@ -1343,8 +1343,8 @@ fm_backend_rex_wait_transition() {  # <session> <timeout_secs> <state_dir> <wind
     owner=$(printf '%s' "$line" | cut -f5)
     msg=$(printf '%s' "$line" | cut -f6)
     fm_backend_rex_id_valid block "$block" || continue
-    # Firstmate's own records (bin/fm-rex-marks.sh, the wedge alarm, and the
-    # bin/fm-osc7501.sh bridge's app=firstmate-<harness> root record) are
+    # Pondorb's own records (bin/fm-rex-marks.sh, the wedge alarm, and the
+    # bin/fm-osc7501.sh bridge's app=pondorb-<harness> root record) are
     # never the worker's state; rex-eventwait.lua drops them too.
     case "$app" in "$FM_BACKEND_REX_MARK_APP" | "$FM_BACKEND_REX_MARK_APP"-*) continue ;; esac
     case "$(fm_transition_policy "$to")" in
@@ -1393,10 +1393,10 @@ fm_backend_rex_wait_transition() {  # <session> <timeout_secs> <state_dir> <wind
 # notifications, and streams every change as `program_status_changed`. A
 # record is `ESC ] 7501 ; state=<s>[:kind=<k>][:app=<a>][:id=<i>][:msg=<b64>]
 # ESC \`; a record with an id is independent of the pane's root record, so
-# Firstmate's own records (app=firstmate, id=fm and its validation-progress
+# Pondorb's own records (app=pondorb, id=fm and its validation-progress
 # child id=fm/validate on a worker pane, id=fm-wedge on the supervisor pane)
 # never overwrite a harness's report and a harness never overwrites them.
-# Those records, and the worker-side bridge's app=firstmate-<harness> root
+# Those records, and the worker-side bridge's app=pondorb-<harness> root
 # record (bin/fm-osc7501.sh), never count as the worker's own state.
 # Clearing id=fm also removes id=fm/validate. A worker record's title is the
 # task's tab label, which Rex shows as the record's label. Rex drops a `working` or `blocked` record when its
@@ -1409,7 +1409,7 @@ fm_backend_rex_wait_transition() {  # <session> <timeout_secs> <state_dir> <wind
 # `desktop_notification` and the app shows as a notification that returns to
 # the pane. No API sets a record: it is written to the pane's tty as one small
 # write, so it cannot split inside the program's own output.
-FM_BACKEND_REX_MARK_APP=firstmate
+FM_BACKEND_REX_MARK_APP=pondorb
 FM_BACKEND_REX_MARK_ID=fm
 FM_BACKEND_REX_PROGRESS_ID=fm/validate
 FM_BACKEND_REX_ALERT_ID=fm-wedge
@@ -1484,7 +1484,7 @@ fm_backend_rex_tty_write() { # <target> <bytes>
   { printf '%s' "$2" >>"$dev"; } 2>/dev/null
 }
 
-# fm_backend_rex_mark: set (or with state `clear`, remove) Firstmate's own
+# fm_backend_rex_mark: set (or with state `clear`, remove) Pondorb's own
 # attention record on a task pane. <state> is blocked|error|done|clear; <kind>
 # is permission|question|auth for blocked; <title> is the record's label (the
 # task's tab label). Refuses a block that does not carry the task's scoped
@@ -1498,7 +1498,7 @@ fm_backend_rex_mark() { # <target> <state> [kind] [msg] [expected-label] [notify
   fm_backend_rex_tty_write "$1" "$bytes"
 }
 
-# fm_backend_rex_progress: set Firstmate's validation-progress record
+# fm_backend_rex_progress: set Pondorb's validation-progress record
 # (id=fm/validate, state working) on a task pane, or with <percent> `clear`
 # remove it. An empty <percent> is indeterminate. Rex shows the record's
 # progress and message in the tab and pane hover cards. Same label check as
@@ -1520,7 +1520,7 @@ fm_backend_rex_progress() { # <target> <percent|clear> [msg] [expected-label] [t
 # pane's default background and OSC 111 restores the theme's. The tint only
 # changes cells the program leaves at the default background, a harness that
 # chose its theme from the background at startup keeps that theme, and it
-# persists until reset. Firstmate never sends an OSC 11 query: the terminal
+# persists until reset. Pondorb never sends an OSC 11 query: the terminal
 # answers it on the pane's input, which the harness would read as typed text.
 
 # fm_backend_rex_tint_sequence: OSC 11 for <#rrggbb>, or OSC 111 for `reset`.
@@ -1550,7 +1550,7 @@ fm_backend_rex_status_records() { # <target>
 }
 
 # fm_backend_rex_mark_read: "<state>\t<kind>\t<msg>\t<title>\t<progress>" of
-# Firstmate's own record <id> (default the attention mark, id=fm) on the pane
+# Pondorb's own record <id> (default the attention mark, id=fm) on the pane
 # (empty fields when it has none, which reads as `clear`); fails when the pane
 # cannot be read.
 fm_backend_rex_mark_read() { # <target> [id]
@@ -1562,7 +1562,7 @@ fm_backend_rex_mark_read() { # <target> [id]
       else "\($r.state // "")\t\($r.kind // "")\t\($r.msg // "")\t\($r.title // "")\t\($r.progress // "")" end' 2>/dev/null
 }
 
-# fm_backend_rex_alert: the away daemon's wedge alarm on Firstmate's own pane:
+# fm_backend_rex_alert: the away daemon's wedge alarm on Pondorb's own pane:
 # a blocked record (id=fm-wedge, kind permission) plus an OSC 777 desktop
 # notification, in one write. fm_backend_rex_alert_clear removes the record.
 fm_backend_rex_alert() { # <target> <title> <body>

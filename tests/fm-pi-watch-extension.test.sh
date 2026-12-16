@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for the tracked Pi primary watcher extension and Pi secondmate wiring.
+# Tests for the tracked Pi primary watcher extension and Pi apprentice wiring.
 set -u
 
 # shellcheck source=tests/lib.sh
@@ -221,11 +221,11 @@ if (!notification.includes("started Pi extension arm child")) {
 for (const end = performance.now() + Number(process.env.FM_PI_TEST_WAIT_MS); !prompt && performance.now() < end;) {
   await new Promise((resolve) => setTimeout(resolve, 20));
 }
-if (!prompt.startsWith("\u2063FIRSTMATE_OP: v1 watcher: ")) {
+if (!prompt.startsWith("\u2063PONDORB_OP: v1 watcher: ")) {
   console.error(`untyped operational follow-up: ${prompt}`);
   process.exit(1);
 }
-if (!prompt.includes("FIRSTMATE WATCHER WAKE")) {
+if (!prompt.includes("PONDORB WATCHER WAKE")) {
   console.error(`missing follow-up prompt: ${prompt}`);
   process.exit(1);
 }
@@ -274,7 +274,7 @@ writeFileSync(`${process.env.FM_HOME}/state/.lock`, `${process.pid}\n`);
 const mod = await import(pathToFileURL(process.env.PLUGIN).href);
 mod.default(pi);
 if (!tool) throw new Error("Pi watch tool was not registered");
-if (tool.label !== "Arm firstmate watcher") throw new Error(`unexpected label: ${tool.label}`);
+if (tool.label !== "Arm pondorb watcher") throw new Error(`unexpected label: ${tool.label}`);
 if (tool.parameters?.type !== "object") throw new Error("tool parameters are not a TypeBox object schema");
 const metadata = [tool.description, tool.promptSnippet, ...(tool.promptGuidelines ?? [])].join("\n");
 if (metadata.includes("Always use this tool")) throw new Error(`broad tool-selection metadata remained visible: ${metadata}`);
@@ -930,11 +930,11 @@ for (let i = 0; i < 150 && prompts.length === 0; i += 1) await sleep(20);
 // The split tail and the drained line both land 300ms after exit; wait well
 // past that so a second delivery has time to show up.
 await sleep(1000);
-const wakes = prompts.filter((prompt) => prompt.includes("FIRSTMATE WATCHER WAKE"));
+const wakes = prompts.filter((prompt) => prompt.includes("PONDORB WATCHER WAKE"));
 let failure = "";
 if (wakes.length !== 1) {
   failure = `expected one wake, got ${wakes.length}: ${JSON.stringify(wakes)}`;
-} else if (!/FIRSTMATE WATCHER WAKE: signal: \/some\/path(\n|$)/.test(wakes[0])) {
+} else if (!/PONDORB WATCHER WAKE: signal: \/some\/path(\n|$)/.test(wakes[0])) {
   failure = `wake did not carry the full line: ${JSON.stringify(wakes[0])}`;
 } else if (armRows().length !== 2) {
   failure = `expected two arms, got: ${armRows().join(" | ")}`;
@@ -1047,7 +1047,7 @@ if (!accepted.rows.some((row) => row.startsWith("confirmed generation=fixture-ge
 }
 const declined = await runScenario(false);
 if (declined.offers.length !== 0) throw new Error("no-acceptor scenario recorded an offer");
-if (!declined.mainPrompt.includes("FIRSTMATE WATCHER WAKE")) {
+if (!declined.mainPrompt.includes("PONDORB WATCHER WAKE")) {
   throw new Error(`unaccepted offer did not fall back to main: ${declined.mainPrompt}`);
 }
 if (!declined.mainPrompt.includes("signal: branch-offer synthetic wake")) {
@@ -1091,7 +1091,7 @@ while [ ! -e "$FM_STOP_FILE" ] && [ -e "$0" ]; do sleep 0.02; done
 SH
   chmod +x "$repo/bin/fm-watch-arm.sh"
   # A bare heartbeat is the real wake emitted after the cheap bash scan flags
-  # a fleet pass as possibly captain-relevant. It has no task-scoped queue row,
+  # a tower pass as possibly wizard-relevant. It has no task-scoped queue row,
   # so branch eligibility must remain independent of project resolution.
   out=$(PLUGIN="$plugin" FM_HOME="$home" FM_ROOT_OVERRIDE="$repo" FM_ARM_LOG="$log" FM_STOP_FILE="$stop" node --input-type=module 2>&1 <<'EOF'
 import { writeFileSync } from "node:fs";
@@ -1145,7 +1145,7 @@ EOF
   status=$?
   expect_code 0 "$status" "Pi dispatcher must flag a heartbeat offer independent of task scoping"
   [ -z "$out" ] || fail "Pi branch-heartbeat test printed output: $out"
-  pass "Pi dispatcher flags a fleet-wide heartbeat offer as branch-eligible"
+  pass "Pi dispatcher flags a tower-wide heartbeat offer as branch-eligible"
 }
 
 test_pi_heartbeat_is_not_ridden_into_main_by_a_co_present_check() {
@@ -1318,7 +1318,7 @@ for (const end = performance.now() + Number(process.env.FM_PI_TEST_WAIT_MS); !pr
 if (offers.length !== 1 || offers[0].eligible !== false) {
   throw new Error(`a main-only check was offered to the branch: ${JSON.stringify(offers)}`);
 }
-if (!prompt.includes(`FIRSTMATE WATCHER WAKE: ${process.env.FM_TEST_REASON}`)) {
+if (!prompt.includes(`PONDORB WATCHER WAKE: ${process.env.FM_TEST_REASON}`)) {
   throw new Error(`a main-only check did not reach main: ${prompt}`);
 }
 writeFileSync(process.env.FM_STOP_FILE, "stop\n");
@@ -1337,19 +1337,19 @@ CLASSES
   pass "every main-only check class still reaches main, never the supervision branch"
 }
 
-# A surfaced captain-held signal uses the existing decision-owned payload, so a
+# A surfaced wizard-held signal uses the existing decision-owned payload, so a
 # co-present routine row cannot take the signal close away from main.
-test_pi_captain_held_signal_stays_on_main() {
+test_pi_wizard_held_signal_stays_on_main() {
   local repo home plugin log stop out status
-  repo="$TMP_ROOT/pi-captain-held-whitespace-root"
-  home="$TMP_ROOT/pi-captain-held-whitespace-home"
-  log="$TMP_ROOT/pi-captain-held-whitespace.log"
-  stop="$TMP_ROOT/pi-captain-held-whitespace.stop"
+  repo="$TMP_ROOT/pi-wizard-held-whitespace-root"
+  home="$TMP_ROOT/pi-wizard-held-whitespace-home"
+  log="$TMP_ROOT/pi-wizard-held-whitespace.log"
+  stop="$TMP_ROOT/pi-wizard-held-whitespace.stop"
   mkdir -p "$repo/bin" "$home/state" "$home/config" "$home/projects/approved"
   install_pi_watch_extension_fixture "$repo"
   plugin="$repo/.pi/extensions/fm-primary-pi-watch.ts"
   printf 'project=%s/projects/approved\nwindow=fm-window\n' "$home" > "$home/state/task-a.meta"
-  printf 'captain-held [key=route]: awaiting the captain\n \t \n' > "$home/state/task-a.status"
+  printf 'wizard-held [key=route]: awaiting the wizard\n \t \n' > "$home/state/task-a.status"
   cat > "$repo/bin/fm-watch-arm.sh" <<'SH'
 #!/usr/bin/env bash
 if [ "${1:-}" = --handling-delivered ]; then exit 0; fi
@@ -1406,27 +1406,27 @@ writeFileSync(
 );
 const mod = await import(pathToFileURL(process.env.PLUGIN).href);
 mod.default(pi);
-await tool.execute("tool-call-captain-held-signal", {}, undefined, undefined, {});
+await tool.execute("tool-call-wizard-held-signal", {}, undefined, undefined, {});
 for (const end = performance.now() + Number(process.env.FM_PI_TEST_WAIT_MS); !prompt && performance.now() < end;) {
   await new Promise((resolve) => setTimeout(resolve, 10));
 }
 if (offers.length !== 1 || offers[0].eligible !== false) {
-  throw new Error(`a captain-held signal trigger was offered to the branch: ${JSON.stringify(offers)}`);
+  throw new Error(`a wizard-held signal trigger was offered to the branch: ${JSON.stringify(offers)}`);
 }
-if (!prompt.includes("FIRSTMATE WATCHER WAKE: signal: task-a.status")) {
-  throw new Error(`a captain-held signal trigger did not reach main: ${prompt}`);
+if (!prompt.includes("PONDORB WATCHER WAKE: signal: task-a.status")) {
+  throw new Error(`a wizard-held signal trigger did not reach main: ${prompt}`);
 }
 writeFileSync(process.env.FM_STOP_FILE, "stop\n");
 process.exit(0);
 EOF
   )
   status=$?
-  expect_code 0 "$status" "a captain-held signal trigger must stay on main: $out"
-  [ -z "$out" ] || fail "Pi captain-held signal test printed output: $out"
-  pass "a captain-held signal trigger reaches main with routine rows present"
+  expect_code 0 "$status" "a wizard-held signal trigger must stay on main: $out"
+  [ -z "$out" ] || fail "Pi wizard-held signal test printed output: $out"
+  pass "a wizard-held signal trigger reaches main with routine rows present"
 }
 
-# An unread second-mate pending-reply escalation keeps a later stale reminder
+# An unread apprentice pending-reply escalation keeps a later stale reminder
 # under the same task's window alias on main until the decision row is read.
 test_pi_unread_pending_reply_forces_later_stale_alias_to_main() {
   local repo home plugin log stop out status
@@ -1506,7 +1506,7 @@ for (const end = performance.now() + Number(process.env.FM_PI_TEST_WAIT_MS); !pr
 if (offers.length !== 1 || offers[0].eligible !== false) {
   throw new Error(`a later stale alias bypassed its unread decision: ${JSON.stringify(offers)}`);
 }
-if (!prompt.includes("FIRSTMATE WATCHER WAKE: stale: fm-a")) {
+if (!prompt.includes("PONDORB WATCHER WAKE: stale: fm-a")) {
   throw new Error(`a later stale alias with an unread decision did not wake main: ${prompt}`);
 }
 writeFileSync(process.env.FM_STOP_FILE, "stop\n");
@@ -1519,7 +1519,7 @@ EOF
   pass "an unread pending-reply escalation keeps later stale aliases on main"
 }
 
-# The captain's accepted rule names ONE coalesced trigger batch, not only a
+# The wizard's accepted rule names ONE coalesced trigger batch, not only a
 # single status file with two rows: when a watcher poll bundles a routine
 # signal for one task and a needs-decision signal for a DIFFERENT task into
 # one "signal: <files>" close, the whole batch - both files - must reach main
@@ -1604,7 +1604,7 @@ for (const end = performance.now() + Number(process.env.FM_PI_TEST_WAIT_MS); !pr
 if (offers.length !== 1 || offers[0].eligible !== false) {
   throw new Error(`a distinct-file mixed batch was split, offering the routine file to the branch: ${JSON.stringify(offers)}`);
 }
-if (!prompt.includes("FIRSTMATE WATCHER WAKE: signal: task-a.status task-b.status")) {
+if (!prompt.includes("PONDORB WATCHER WAKE: signal: task-a.status task-b.status")) {
   throw new Error(`the distinct-file mixed batch did not reach main as one whole close: ${prompt}`);
 }
 writeFileSync(process.env.FM_STOP_FILE, "stop\n");
@@ -1770,7 +1770,7 @@ for (const end = performance.now() + Number(process.env.FM_PI_TEST_WAIT_MS); !pr
 if (offers.length !== 0) {
   throw new Error(`heartbeat restoration failure was offered to the branch: ${JSON.stringify(offers)}`);
 }
-if (!prompt.includes("FIRSTMATE WATCHER WAKE: heartbeat\n\nwatcher: FAILED")) {
+if (!prompt.includes("PONDORB WATCHER WAKE: heartbeat\n\nwatcher: FAILED")) {
   throw new Error(`main wake lost the bare heartbeat reason: ${prompt}`);
 }
 if (!prompt.includes("watcher: FAILED - Pi extension could not restore watcher continuity after 2 retries")) {
@@ -1946,7 +1946,7 @@ if (process.env.FM_TEST_EXPECT === "branch") {
   if (offers.length !== 1 || offers[0].eligible !== false) {
     throw new Error(`a broken-queue wake was offered to the branch under the record: ${JSON.stringify(offers)}`);
   }
-  if (!prompt.includes(`FIRSTMATE WATCHER WAKE: ${process.env.FM_TEST_REASON}`)) {
+  if (!prompt.includes(`PONDORB WATCHER WAKE: ${process.env.FM_TEST_REASON}`)) {
     throw new Error(`a wake the branch cannot take did not fall back to main: ${prompt}`);
   }
 }
@@ -2079,11 +2079,11 @@ await tool.execute("tool-call-handling-fail", {}, undefined, undefined, {});
 for (const end = performance.now() + Number(process.env.FM_PI_TEST_WAIT_MS); !prompt.includes("handling delivery confirmation was rejected") && performance.now() < end;) {
   await new Promise((resolve) => setTimeout(resolve, 20));
 }
-if (!prompt.includes("FIRSTMATE WATCHER WAKE")) throw new Error(`missing follow-up: ${prompt}`);
+if (!prompt.includes("PONDORB WATCHER WAKE")) throw new Error(`missing follow-up: ${prompt}`);
 if (!prompt.includes("handling delivery confirmation was rejected")) {
   throw new Error(`failed handshake was swallowed: ${prompt}`);
 }
-if ((prompt.match(/FIRSTMATE WATCHER WAKE/g) || []).length !== 1) {
+if ((prompt.match(/PONDORB WATCHER WAKE/g) || []).length !== 1) {
   throw new Error(`failed handshake was not a single typed message: ${prompt}`);
 }
 const rows = existsSync(process.env.FM_ARM_LOG)
@@ -2349,14 +2349,14 @@ writeFileSync(`${process.env.FM_HOME}/state/.lock`, `${process.pid}\n`);
 const mod = await import(pathToFileURL(process.env.PLUGIN).href);
 mod.default(pi);
 await tool.execute("tool-call-handling-superseded", {}, undefined, undefined, {});
-for (const end = performance.now() + Number(process.env.FM_PI_TEST_WAIT_MS); !prompt.includes("FIRSTMATE WATCHER WAKE") && performance.now() < end;) {
+for (const end = performance.now() + Number(process.env.FM_PI_TEST_WAIT_MS); !prompt.includes("PONDORB WATCHER WAKE") && performance.now() < end;) {
   await new Promise((resolve) => setTimeout(resolve, 20));
 }
-if (!prompt.includes("FIRSTMATE WATCHER WAKE")) throw new Error(`missing follow-up: ${prompt}`);
+if (!prompt.includes("PONDORB WATCHER WAKE")) throw new Error(`missing follow-up: ${prompt}`);
 if (prompt.includes("handling delivery confirmation was rejected")) {
   throw new Error(`a superseded delivery carried a rejection appendix: ${prompt}`);
 }
-if ((prompt.match(/FIRSTMATE WATCHER WAKE/g) || []).length !== 1) {
+if ((prompt.match(/PONDORB WATCHER WAKE/g) || []).length !== 1) {
   throw new Error(`a superseded delivery was not a single plain message: ${prompt}`);
 }
 const rows = existsSync(process.env.FM_ARM_LOG)
@@ -2537,14 +2537,14 @@ writeFileSync(`${process.env.FM_HOME}/state/.lock`, `${process.pid}\n`);
 const mod = await import(pathToFileURL(process.env.PLUGIN).href);
 mod.default(pi);
 await tool.execute("tool-call-handling-superseded", {}, undefined, undefined, {});
-for (const end = performance.now() + Number(process.env.FM_PI_TEST_WAIT_MS); !prompt.includes("FIRSTMATE WATCHER WAKE") && performance.now() < end;) {
+for (const end = performance.now() + Number(process.env.FM_PI_TEST_WAIT_MS); !prompt.includes("PONDORB WATCHER WAKE") && performance.now() < end;) {
   await new Promise((resolve) => setTimeout(resolve, 20));
 }
-if (!prompt.includes("FIRSTMATE WATCHER WAKE")) throw new Error(`missing follow-up: ${prompt}`);
+if (!prompt.includes("PONDORB WATCHER WAKE")) throw new Error(`missing follow-up: ${prompt}`);
 if (prompt.includes("handling delivery confirmation was rejected")) {
   throw new Error(`a superseded delivery carried a rejection appendix: ${prompt}`);
 }
-if ((prompt.match(/FIRSTMATE WATCHER WAKE/g) || []).length !== 1) {
+if ((prompt.match(/PONDORB WATCHER WAKE/g) || []).length !== 1) {
   throw new Error(`a superseded delivery was not a single plain message: ${prompt}`);
 }
 const rows = existsSync(process.env.FM_ARM_LOG)
@@ -3407,7 +3407,7 @@ const assertMissingLock = (result, label) => {
   if (!result.details.message.includes("bin/fm-session-start.sh") || !result.details.message.includes("re-arm")) {
     throw new Error(`${label} missing reclaim and re-arm guidance: ${result.details.message}`);
   }
-  if (result.details.message.includes("held by another firstmate session")) {
+  if (result.details.message.includes("held by another pondorb session")) {
     throw new Error(`${label} was misreported as a live other holder: ${result.details.message}`);
   }
 };
@@ -3429,7 +3429,7 @@ try {
   writeFileSync(lock, `${other.pid}\n`);
   const liveOther = await callArm();
   if (liveOther.details?.ok !== false) throw new Error(`live other holder unexpectedly armed: ${JSON.stringify(liveOther.details)}`);
-  if (liveOther.details.message !== "watcher: read-only - session lock is held by another firstmate session") {
+  if (liveOther.details.message !== "watcher: read-only - session lock is held by another pondorb session") {
     throw new Error(`unexpected live-other response: ${liveOther.details.message}`);
   }
 } finally {
@@ -3500,7 +3500,7 @@ async function armOn(name, value) {
     Object.defineProperty(process, "platform", platform);
   }
 }
-const otherHolder = "watcher: read-only - session lock is held by another firstmate session";
+const otherHolder = "watcher: read-only - session lock is held by another pondorb session";
 const expectRefused = (result, label, message) => {
   if (result.details?.ok !== false) throw new Error(`${label} unexpectedly armed: ${JSON.stringify(result.details)}`);
   if (!result.details.message.includes(message)) throw new Error(`${label} gave the wrong refusal: ${result.details.message}`);
@@ -4311,7 +4311,7 @@ await handlers.get("before_agent_start")?.({
   systemPrompt: "fixture", systemPromptOptions: {},
 }, {});
 // The run reaches the first queued follow-up; the second is still queued when
-// the captain replaces the session, so only the second rides the handoff.
+// the wizard replaces the session, so only the second rides the handoff.
 consumeQueued(prompts[0]);
 await handlers.get("session_shutdown")?.({ type: "session_shutdown", reason: "new" }, {});
 const handoffPath = `${process.env.FM_HOME}/state/extensions/pi-primary-watch/session-replacement-actionable.json`;
@@ -5538,7 +5538,7 @@ await hooks.event(event);
 // coordinator rather than waiting a fixed span: refusing an unowned lock walks
 // git and ps probes that can outlast any such span, and the owned-lock event
 // below would then be answered from the refusal instead of arming.
-const refusal = await globalThis.__firstmateOpenCodeWatchArm.ensureArmed("session-test", client);
+const refusal = await globalThis.__pondorbOpenCodeWatchArm.ensureArmed("session-test", client);
 if (refusal !== "read-only") {
   console.error(`expected a read-only refusal without the session lock, got ${refusal}`);
   process.exit(1);
@@ -5559,7 +5559,7 @@ if (!existsSync(process.env.FM_ARM_LOG)) {
 EOF
 )
   status=$?
-  expect_code 0 "$status" "OpenCode watch plugin must arm only when this session owns the fleet lock"
+  expect_code 0 "$status" "OpenCode watch plugin must arm only when this session owns the tower lock"
   [ -z "$out" ] || fail "OpenCode session-lock test printed output: $out"
   pass "OpenCode watcher plugin requires session lock ownership"
 }
@@ -5593,7 +5593,7 @@ await mod.FmPrimaryWatchArm({
   worktree: process.env.WORKTREE,
 });
 writeFileSync(`${process.env.FM_HOME}/state/.lock`, `${process.pid}\n`);
-const status = await globalThis.__firstmateOpenCodeWatchArm.ensureArmed("session-test", client);
+const status = await globalThis.__pondorbOpenCodeWatchArm.ensureArmed("session-test", client);
 await new Promise((resolve) => setTimeout(resolve, 120));
 if (status !== "not-primary") {
   console.error(`expected not-primary, got ${status}`);
@@ -5721,7 +5721,7 @@ test_opencode_primary_watch_plugin_runs_the_supervision_host() {  # [away|quiet]
   cp "$ROOT/bin/fm-supervision-lib.sh" "$repo/bin/fm-supervision-lib.sh"
   : > "$home/state/task.meta"
   if [ "$kind" = quiet ]; then
-    # Quiet mode's record is a present captain (bin/fm-afk-contract.sh AWAY OR
+    # Quiet mode's record is a present wizard (bin/fm-afk-contract.sh AWAY OR
     # QUIET): the plugin asks the record owner, so the same handback carries no
     # away note.
     for f in fm-afk-contract.sh fm-classify-lib.sh fm-timeout-lib.sh; do cp "$ROOT/bin/$f" "$repo/bin/$f"; done
@@ -5749,7 +5749,7 @@ count=$(grep -c '^host=' "$FM_ARM_LOG")
 if [ "$count" -eq 1 ]; then
   printf 'watcher: started pid=%s (beacon fresh)\n' "$$"
   sleep 0.3
-  printf 'signal: synthetic wake\nsupervision-host: the away session could not take this wake: fixture; this wake is yours\nsupervision-host: outcome 1 for demo [captain]: fixture\n'
+  printf 'signal: synthetic wake\nsupervision-host: the away session could not take this wake: fixture; this wake is yours\nsupervision-host: outcome 1 for demo [wizard]: fixture\n'
   exit 0
 fi
 printf 'watcher: started pid=%s (beacon fresh) recovery-generation=fixture-generation\n' "$$"
@@ -5782,11 +5782,11 @@ if (prompts.length !== 1) throw new Error(`expected one wake prompt, got ${promp
 for (const needle of [
   "signal: synthetic wake",
   "supervision-host: the away session could not take this wake: fixture; this wake is yours",
-  "supervision-host: outcome 1 for demo [captain]: fixture",
+  "supervision-host: outcome 1 for demo [wizard]: fixture",
 ]) {
   if (!prompts[0].includes(needle)) throw new Error(`the wake prompt lacks '${needle}': ${prompts[0]}`);
 }
-const awayNote = prompts[0].includes("not from the captain: it is not a return");
+const awayNote = prompts[0].includes("not from the wizard: it is not a return");
 if (process.env.RECORD_KIND === "quiet" ? awayNote : !awayNote) {
   throw new Error(`the away note must appear exactly under an away record (${process.env.RECORD_KIND}): ${prompts[0]}`);
 }
@@ -6568,7 +6568,7 @@ test_pi_branch_offer_owns_actionable_wake
 test_pi_branch_offer_flags_heartbeat
 test_pi_heartbeat_is_not_ridden_into_main_by_a_co_present_check
 test_pi_main_only_check_classes_stay_on_main
-test_pi_captain_held_signal_stays_on_main
+test_pi_wizard_held_signal_stays_on_main
 test_pi_unread_pending_reply_forces_later_stale_alias_to_main
 test_pi_distinct_files_mixed_batch_routes_whole_batch_to_main
 test_pi_heartbeat_is_not_ridden_into_main_by_a_co_present_needs_decision

@@ -7,7 +7,7 @@
 #   fm-remote-inherit.sh generation
 #
 # Only the inherited-material allowlist is writable or removable. Writes are
-# atomic ordinary-file replacements. data/captain-shared.md is read-only and is
+# atomic ordinary-file replacements. data/wizard-shared.md is read-only and is
 # quarantined before removal or before replacing bytes not last published here.
 # The generation query prints the maximum committed generation across this code
 # root's allowlist, or zero when no records exist. It locks and validates each
@@ -120,7 +120,7 @@ case "$GENERATION" in ''|*[!0-9]*) die "generation must be a positive integer" ;
 [ "${#GENERATION}" -le 18 ] && [ "$GENERATION" -ge 1 ] || die "generation is outside the supported range"
 HOME_REAL=$(CDPATH='' cd -- "$FM_HOME" 2>/dev/null && pwd -P) || die "FM_HOME is unavailable"
 PARENT="$HOME_REAL/$(dirname "$REL")"
-# The captain accepts this config/data parent TOCTOU within Firstmate's single-user trust boundary.
+# The wizard accepts this config/data parent TOCTOU within Pondorb's single-user trust boundary.
 [ ! -L "$PARENT" ] || die "inherited destination parent is a symlink"
 mkdir -p "$PARENT" || die "cannot create inherited destination parent"
 PARENT_REAL=$(CDPATH='' cd -- "$PARENT" && pwd -P)
@@ -184,15 +184,15 @@ dest_matches_last_published() {
 
 quarantine_shared() {
   local reason=$1 quarantine stamp base n=0
-  [ "$REL" = data/captain-shared.md ] && [ -f "$DEST" ] || return 0
+  [ "$REL" = data/wizard-shared.md ] && [ -f "$DEST" ] || return 0
   stamp=$(date -u +%Y%m%dT%H%M%SZ)
-  base="$HOME_REAL/data/captain-shared.md.remote-quarantine-$stamp-$$"
+  base="$HOME_REAL/data/wizard-shared.md.remote-quarantine-$stamp-$$"
   quarantine=$base
   while [ -e "$quarantine" ] || [ -L "$quarantine" ]; do
     n=$((n + 1))
     quarantine="$base.$n"
   done
-  cp -p -- "$DEST" "$quarantine" || die "cannot quarantine divergent shared captain preferences"
+  cp -p -- "$DEST" "$quarantine" || die "cannot quarantine divergent shared wizard preferences"
   chmod 600 "$quarantine" || die "cannot secure shared-preference quarantine"
   printf 'quarantined: %s (%s)\n' "${quarantine#"$HOME_REAL/"}" "$reason" >&2
 }
@@ -208,7 +208,7 @@ case "$COMMAND" in
     [ "$ACTUAL_HASH" = "$EXPECTED_HASH" ] || die "inherited material digest does not match its commitment"
     commit_generation
     if [ -f "$DEST" ] && cmp -s "$TMP" "$DEST"; then
-      [ "$REL" != data/captain-shared.md ] || chmod 444 "$DEST"
+      [ "$REL" != data/wizard-shared.md ] || chmod 444 "$DEST"
       printf 'unchanged: %s\n' "$REL"
       exit 0
     fi
@@ -216,7 +216,7 @@ case "$COMMAND" in
     chmod 600 "$TMP" || die "cannot secure inherited material"
     mv -f -- "$TMP" "$DEST" || die "cannot publish inherited material"
     TMP=
-    [ "$REL" != data/captain-shared.md ] || chmod 444 "$DEST"
+    [ "$REL" != data/wizard-shared.md ] || chmod 444 "$DEST"
     printf 'pushed: %s\n' "$REL"
     ;;
   absent)

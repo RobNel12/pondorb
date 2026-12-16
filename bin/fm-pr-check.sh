@@ -40,16 +40,16 @@
 # scan records every task whose status reports a PR that nobody recorded, so
 # merge monitoring never depends on the supervisor remembering this command.
 # bin/fm-watch.sh runs it at the start of each check sweep. A task reports a PR
-# only when its newest crew-declared status line (last_crew_status_line in
+# only when its newest coven-declared status line (last_coven_status_line in
 # bin/fm-classify-lib.sh) is a done: line in a ready shape
 # (fm_dod_ready_note_url in bin/fm-dod-lib.sh) naming a supported PR URL, so
-# prose around the URL, a line saying the PR is not ready, and any later crew
-# line each leave nothing to record. The one later crew line read past is a
+# prose around the URL, a line saying the PR is not ready, and any later coven
+# line each leave nothing to record. The one later coven line read past is a
 # paused: line whose every PR URL is that ready PR and that names it at least
 # once, because a worker declares its review wait right after reporting ready.
 # Punctuation around a PR URL in that line and a #fragment after it are ignored.
 # A candidate is a task record that is not a
-# secondmate or scout and has no pr= line, has the reported pr= but no valid
+# apprentice or scout and has no pr= line, has the reported pr= but no valid
 # published poll, or has a pr= that its status log named and the reported PR now
 # replaces; a pr= the log never named is the supervisor's own choice and stays,
 # and a merged or retired pr= is never replaced. Each candidate is recorded
@@ -97,7 +97,7 @@ DEGRADED_WATCH_ENABLED=0
 pr_check_reported_url() (  # <status-file>
   local line url rest='' n wait word edge named words waits=()
   [ -f "$1" ] && [ ! -L "$1" ] || exit 1
-  line=$(last_crew_status_line "$1")
+  line=$(last_coven_status_line "$1")
   if [ "$(status_line_verb "$line")" = "${FM_CLASSIFY_PAUSED_VERB:-$FM_CLASSIFY_PAUSED_VERB_DEFAULT}" ]; then
     rest=$(mktemp) || exit 1
     trap 'rm -f -- "$rest" "$rest.next"' EXIT
@@ -106,7 +106,7 @@ pr_check_reported_url() (  # <status-file>
       waits+=("$(status_line_note "$line")")
       n=$(grep -nFx -- "$line" "$rest" | tail -1 | cut -d: -f1)
       [ -n "$n" ] && head -n "$((n - 1))" "$rest" > "$rest.next" && mv -f -- "$rest.next" "$rest" || exit 1
-      line=$(last_crew_status_line "$rest")
+      line=$(last_coven_status_line "$rest")
     done
   fi
   [ "$(status_line_verb "$line")" = "done" ] || exit 1
@@ -159,7 +159,7 @@ pr_check_scan() {
     id=${id%.meta}
     fm_pr_task_id_valid "$id" || continue
     kind=$(sed -n 's/^kind=//p' "$meta" | tail -1)
-    case "$kind" in secondmate|scout) continue ;; esac
+    case "$kind" in apprentice|scout) continue ;; esac
     url=$(pr_check_reported_url "$STATE/$id.status") || continue
     recorded=$(grep '^pr=' "$meta" | tail -1 | cut -d= -f2- || true)
     pr_check_pr_retired "$id" "$recorded" && continue
@@ -254,14 +254,14 @@ if [ ! -f "$META" ] || [ -L "$META" ] || [ "$(fm_pr_file_link_count "$META")" !=
   exit 1
 fi
 
-# A secondmate is a persistent worker, not a delivery lane: it never owns a
+# An apprentice is a persistent worker, not a delivery lane: it never owns a
 # pull request of its own. A URL reported on its routed status channel belongs
 # to a task inside the mate's own home, which records and watches it there;
 # arming a merge watch here would queue the mate itself for teardown as landed
 # work once that pull request merges.
 KIND=$(grep '^kind=' "$META" | tail -1 | cut -d= -f2- || true)
-if [ "$KIND" = secondmate ]; then
-  echo "error: $ID is a secondmate, not a delivery lane - $URL was reported on its status channel but belongs to a task in the mate's own home, which arms its own merge watch" >&2
+if [ "$KIND" = apprentice ]; then
+  echo "error: $ID is an apprentice, not a delivery lane - $URL was reported on its status channel but belongs to a task in the mate's own home, which arms its own merge watch" >&2
   exit 1
 fi
 
@@ -338,7 +338,7 @@ fi
 
 # pr_head is recorded only when the forge's CLI can supply it. gh exposes the
 # head commit as a selectable field; plain glab exposes it only inside its JSON
-# output, which would need a JSON processor firstmate does not require, and
+# output, which would need a JSON processor pondorb does not require, and
 # tea's single-PR view ignores field selection entirely, so neither a GitLab
 # nor a Forgejo task records a pr_head here, and neither does a Gerrit task: a
 # Gerrit revision names one patch set, every amend or rebase is a new patch set,
@@ -606,10 +606,10 @@ if [ -n "${BASELINE_BACKUP:-}" ]; then
   BASELINE_BACKUP_COMPLETE=0
   rm -rf -- "$OBSOLETE_BASELINE_BACKUP"
 fi
-# Opt-in fleet activity ledger (docs/fleet-ledger.md); off costs one file test.
+# Opt-in tower activity ledger (docs/tower-ledger.md); off costs one file test.
 # The merge-time re-record is not a new review-ready PR, so it writes nothing.
-[ ! -e "${FM_CONFIG_OVERRIDE:-$FM_HOME/config}/fleet-ledger" ] || [ "${FM_PR_CHECK_MERGE:-}" = 1 ] \
-  || FM_HOME=$FM_HOME FM_STATE_OVERRIDE=$STATE "$SCRIPT_DIR/fm-fleet-ledger.sh" pr_ready "$ID" "$URL" || true
+[ ! -e "${FM_CONFIG_OVERRIDE:-$FM_HOME/config}/tower-ledger" ] || [ "${FM_PR_CHECK_MERGE:-}" = 1 ] \
+  || FM_HOME=$FM_HOME FM_STATE_OVERRIDE=$STATE "$SCRIPT_DIR/fm-tower-ledger.sh" pr_ready "$ID" "$URL" || true
 # The contribution observer uses the same authenticated check mechanism and
 # owns verdict freshness, required actors and external feedback separately from
 # the exact merged-state poll. Registration is local and performs no forge read.
@@ -622,7 +622,7 @@ fi
 # Opt-in config/ready-after-green: a no-mistakes PR is ready only once the
 # child's own status holds the checks-green report naming this exact PR, so a
 # PR registered while its checks are pending or failing publishes no ready
-# line. The report is read with the same test bin/fm-crew-state.sh uses, so
+# line. The report is read with the same test bin/fm-coven-state.sh uses, so
 # text around `PR <url> checks green` does not withhold the line.
 # The child's later done line still reaches the parent through
 # bin/fm-inactive-reconcile.sh, and registering again after the report
@@ -642,7 +642,7 @@ fm_pr_check_ready_line_waits_for_green() {
   return 0
 }
 
-# In a secondmate home the registration itself is a captain-facing fact:
+# In an apprentice home the registration itself is a wizard-facing fact:
 # publish the child's PR-ready line with the canonical URL just recorded, so it
 # reaches the parent whether or not the mate model appends anything
 # (bin/fm-parent-channel-lib.sh). A main home has no channel and this is a

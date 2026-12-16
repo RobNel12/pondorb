@@ -6,10 +6,10 @@ It provides task tabs and their terminal blocks while Treehouse continues to pro
 
 ## Setup
 
-Pick Rex when you already run Firstmate inside Rex and want each task as its own tab next to your session.
-The Rex server must run on the same machine as Firstmate because spawn and liveness checks compare Rex-reported process and filesystem data with local machine state.
+Pick Rex when you already run Pondorb inside Rex and want each task as its own tab next to your session.
+The Rex server must run on the same machine as Pondorb because spawn and liveness checks compare Rex-reported process and filesystem data with local machine state.
 For a new spawn, only a `unix://` endpoint reported by `rex whoami --json` is accepted as proof of locality; other transports, including local TCP endpoints, or an unreadable endpoint are refused before a tab is created or a worktree is leased.
-Use [remote second mates](remote-secondmates.md) to run workers on another host; that page owns remote backend selection and server-readiness requirements.
+Use [remote apprentices](remote-apprentices.md) to run homunculi on another host; that page owns remote backend selection and server-readiness requirements.
 See [Active limits](#active-limits) for server-stop behavior.
 
 Prerequisites:
@@ -21,7 +21,7 @@ Prerequisites:
 Rex ships its CLI inside the server bundle and exports `REX_BIN_DIR` into every block, but shell startup files commonly reset `PATH`.
 The adapter therefore prefers `$REX_BIN_DIR/rex`, then `rex` on `PATH`, then the server bundle path under `~/Library/Application Support/com.superlogical.rex/`.
 
-Select Rex by running Firstmate directly inside a Rex block (see "Auto-detection"), with local `config/backend` containing `rex`, with `FM_BACKEND=rex` for one launch, or with an explicit request to Firstmate.
+Select Rex by running Pondorb directly inside a Rex block (see "Auto-detection"), with local `config/backend` containing `rex`, with `FM_BACKEND=rex` for one launch, or with an explicit request to Pondorb.
 A spawn stops with an actionable setup message when the CLI, `jq`, the API revision, or the server is unavailable.
 
 Routine supervision uses `bin/fm-peek.sh <id>` and `FM_HOME=<home> bin/fm-send.sh <id> '<text>'` without bringing any tab forward.
@@ -34,21 +34,21 @@ Rex exports `TERM_PROGRAM=rex` with `REX_BLOCK`, `REX_SERVER`, and `REX_BIN_DIR`
 `TERM_PROGRAM=rex` together with `REX_BLOCK` selects Rex, checked after `$TMUX` and `HERDR_ENV=1` and before cmux.
 A tmux or Herdr started inside a Rex block rewrites `TERM_PROGRAM` but inherits the `REX_*` variables, so a nested multiplexer is detected as itself and `REX_BLOCK` alone never selects Rex.
 Auto-detected Rex stays silent, and explicit `--backend`, `FM_BACKEND`, or `config/backend` always win.
-Spawned workers keep the `REX_*` variables and `TERM_PROGRAM`, so a secondmate launched from a Rex-hosted home stays on Rex too.
+Spawned homunculi keep the `REX_*` variables and `TERM_PROGRAM`, so an apprentice launched from a Rex-hosted home stays on Rex too.
 
 ## Task shape and metadata
 
 Rex's hierarchy is server > session > window (a tab) > block (a pane), and each task is one window holding one block.
-When Firstmate runs directly inside Rex, it opens task tabs in the session that holds `REX_BLOCK`, and only after the server's view of that session shows the block exactly once.
+When Pondorb runs directly inside Rex, it opens task tabs in the session that holds `REX_BLOCK`, and only after the server's view of that session shows the block exactly once.
 When `REX_SESSION` is set, that session alone is checked, and a session that does not hold the block refuses the launch without searching further.
-Otherwise Firstmate walks the session list and uses the single session holding the block; no match or several matches refuse.
+Otherwise Pondorb walks the session list and uses the single session holding the block; no match or several matches refuse.
 Only when the session list cannot be read does it fall back to asking the server to resolve the block ID as a session target, which Rex build 1758 (commit `d018d2d`) rejects and earlier 0.1.0 previews and build 2181 (`0.1.0-preview.25`, commit `b070aae`) accept.
-A refusal names its reason and the next step; unsetting `TERM_PROGRAM` in that terminal runs Firstmate on the default backend instead, which is the expected fallback rather than a bug.
-When Firstmate is not running directly inside Rex, and always for a secondmate's own home, the tab opens in one session per home labeled with the home tag (`firstmate-<hash>` or `2ndmate-<id>-<hash>`), adopted when exactly one session carries that label, created once when none does, and refused when several do.
-Firstmate places a new local secondmate session immediately after the resolved launcher session.
-It moves a respawned secondmate tab in an adopted session to the first position ahead of its crews.
+A refusal names its reason and the next step; unsetting `TERM_PROGRAM` in that terminal runs Pondorb on the default backend instead, which is the expected fallback rather than a bug.
+When Pondorb is not running directly inside Rex, and always for an apprentice's own home, the tab opens in one session per home labeled with the home tag (`pondorb-<hash>` or `2ndmate-<id>-<hash>`), adopted when exactly one session carries that label, created once when none does, and refused when several do.
+Pondorb places a new local apprentice session immediately after the resolved launcher session.
+It moves a respawned apprentice tab in an adopted session to the first position ahead of its covens.
 Both ordering steps are best-effort: a failure warns without failing the launch.
-The secondmate session label's hash is based on the secondmate home, not the launching home's code root.
+The apprentice session label's hash is based on the apprentice home, not the launching home's code root.
 
 Tabs in an existing session are created with `window new --focus=false`; when a per-home session must be created, its initial window becomes the first task's tab.
 An unviewed block starts at 80x24, so the adapter attempts to resize each new task block to 200x50 and warns if resizing fails; a client that later views it takes ownership and applies its own size.
@@ -114,9 +114,9 @@ Task tabs in a second Rex session stay on polling, because one reader covers one
 Cleanup closes only the task's block, which closes its tab, and then proves it gone: only an exact not-found after the close counts, so a close that failed or left the block alive keeps the task's records.
 An already-gone block counts as closed.
 A per-home session left with no tabs is then killed, but only the exact recorded session carrying this home's label, never the launcher session, and never when its view cannot be read.
-A Firstmate running inside Rex that cannot resolve its launcher session skips that retirement and prints the same refusal as a launch.
-An omitted `windows` field is treated as an empty session for both retirement and adoption, so a crewless secondmate can relaunch into its emptied session.
-When main retires a local secondmate, it checks and retires that secondmate's session using the secondmate home's identity; sessions with tabs or renamed labels are preserved.
+A Pondorb running inside Rex that cannot resolve its launcher session skips that retirement and prints the same refusal as a launch.
+An omitted `windows` field is treated as an empty session for both retirement and adoption, so a covenless apprentice can relaunch into its emptied session.
+When main retires a local apprentice, it checks and retires that apprentice's session using the apprentice home's identity; sessions with tabs or renamed labels are preserved.
 Spawning, reclaiming, and that retirement share one home-wide lock (`state/.rex-session.lock`), so a new tab can never land in a session between its empty check and its kill.
 
 `bin/fm-control.sh` `exit` and `relaunch` work on Rex; [`agent-control.md`](agent-control.md#reclaiming-a-task-whose-endpoint-is-gone) owns the recorded-server absence proof, stopped-server recovery, reclaim placement, and reclaim-only shell-husk cleanup.
@@ -124,12 +124,12 @@ An ordinary spawn refuses any block carrying the task's scoped label.
 
 ## Attention marks
 
-Opt-in: with `config/rex-status-marks` set to `on`, the captain sees which worker needs them from Rex itself.
-`bin/fm-rex-marks.sh` turns each Rex task's latest status into one program-status record (OSC 7501, `app=firstmate`, `id=fm`) on that worker's pane, so Rex badges its tab, session, and Activity entry without replacing the pane's root status.
+Opt-in: with `config/rex-status-marks` set to `on`, the wizard sees which homunculus needs them from Rex itself.
+`bin/fm-rex-marks.sh` turns each Rex task's latest status into one program-status record (OSC 7501, `app=pondorb`, `id=fm`) on that homunculus's pane, so Rex badges its tab, session, and Activity entry without replacing the pane's root status.
 
-| Worker status | Record | Message |
+| Homunculus status | Record | Message |
 | --- | --- | --- |
-| `needs-decision`, or a captain hold | `blocked`, kind `question` | `Needs your decision: <note>` |
+| `needs-decision`, or a wizard hold | `blocked`, kind `question` | `Needs your decision: <note>` |
 | `blocked` naming a credential or login | `blocked`, kind `auth` | `Blocked: <note>` |
 | other `blocked` | `blocked`, kind `permission` | `Blocked: <note>` |
 | `failed` | `error` | `Failed: <note>` |
@@ -137,10 +137,10 @@ Opt-in: with `config/rex-status-marks` set to `on`, the captain sees which worke
 | other `done` | `done` | `Done: <note>` |
 | anything else | removed | |
 
-Each record's title is the task's tab label, `fm-<id>`, so Rex labels it with the name Firstmate gave the tab rather than a branch or the agent's terminal title.
-Each new record that needs the captain also carries an OSC 777 desktop notification titled with the tab label, because Rex sounds and notifications follow each pane's root program status, not a child record.
+Each record's title is the task's tab label, `fm-<id>`, so Rex labels it with the name Pondorb gave the tab rather than a branch or the agent's terminal title.
+Each new record that needs the wizard also carries an OSC 777 desktop notification titled with the tab label, because Rex sounds and notifications follow each pane's root program status, not a child record.
 The attention-mark writer never writes the root record: the harness or the [worker-side status bridge](configuration.md#osc-7501-worker-status-reporting) owns it, and a second root report for the same turn makes Rex notify twice.
-Firstmate's own records - attention marks and the bridge's `app=firstmate-<harness>` root record - never count as the worker's state, for busy detection or for push escalation.
+Pondorb's own records - attention marks and the bridge's `app=pondorb-<harness>` root record - never count as the homunculus's state, for busy detection or for push escalation.
 The notification fires once per change, never on a repeated sync.
 Rex has no API to set a record, so the mark is one small write to the pane's terminal device; a `working` or `blocked` record is dropped when the agent's shell prints its next prompt or exits, and the next sync writes it again.
 The watcher runs `fm-rex-marks.sh sync` once per poll only while `config/rex-status-marks` or `config/rex-tint` exists or a cached record remains, and cleanup clears a cached mark before closing the pane.
@@ -152,24 +152,24 @@ Every write addresses the task's recorded block id, so a mark never lands on ano
 ### Validation progress
 
 While marks are on and a ship validates through no-mistakes with no mark, its pane carries a second record, `id=fm/validate` in state `working`, whose progress is the share of pipeline steps done and whose message names the active step, for example `Validating: review 3/9, auto-fix 1/3`.
-Rex shows it in the tab and pane hover cards, so the captain can see how far each validation is without opening the worker.
+Rex shows it in the tab and pane hover cards, so the wizard can see how far each validation is without opening the homunculus.
 The sync reads the run on the task's branch with one bounded `no-mistakes axi status` at most every 30 seconds per task (`FM_REX_PROGRESS_INTERVAL`), and removes the record when the run ends or the task gets a mark; clearing the mark also removes the record beneath it.
 `state/.rex-progress-<id>` caches the last plan.
 
 ### State tint
 
-`config/rex-tint` opts in to a subtle background tint on a worker that waits on the captain or on help (a `blocked` mark) or has failed (an `error` mark): `off` (the default when the file is absent), `subtle` for a dark theme, or `subtle-light` for a light theme.
-A running or finished worker is never tinted, and the tint is reset when the mark leaves that state, at cleanup, and when the tint is turned off.
+`config/rex-tint` opts in to a subtle background tint on a homunculus that waits on the wizard or on help (a `blocked` mark) or has failed (an `error` mark): `off` (the default when the file is absent), `subtle` for a dark theme, or `subtle-light` for a light theme.
+A running or finished homunculus is never tinted, and the tint is reset when the mark leaves that state, at cleanup, and when the tint is turned off.
 Rex applies a theme set through its API only to a pane no client owns, and the app owns every pane it shows, so the tint is an in-band OSC 11 written to the pane's terminal and the reset is OSC 111.
 It changes only cells the program leaves at the default background, a harness that picked its colors from the background at startup keeps them, and a tint left by a stopped watcher stays until the next sync.
-Firstmate never sends an OSC 11 query, because the answer would arrive in the worker as typed text.
+Pondorb never sends an OSC 11 query, because the answer would arrive in the homunculus as typed text.
 `state/.rex-tint-<id>` records the tint written, since a tint cannot be read back.
 
 ## Away mode
 
 Away and quiet supervision use the Rex block ID and its resolved session as the supervisor target.
 The away daemon runs in a dedicated Rex session, and `/afk` exit closes it by its exact recorded ID.
-Naming `rex` in `config/wedge-alarm` adds an opt-in wedge alarm on Firstmate's own pane: a blocked `id=fm-wedge` record plus a desktop notification, removed after the next delivered digest; `auto` never adds it.
+Naming `rex` in `config/wedge-alarm` adds an opt-in wedge alarm on Pondorb's own pane: a blocked `id=fm-wedge` record plus a desktop notification, removed after the next delivered digest; `auto` never adds it.
 
 ## Active limits
 
@@ -177,9 +177,9 @@ Naming `rex` in `config/wedge-alarm` adds an opt-in wedge alarm on Firstmate's o
 - A Rex server stop kills every task's agent process.
   A restarted server restores the sessions themselves on the same endpoint and state directory, with each block returning as a fresh login shell preserving its working directory.
   Liveness relaunches the dead agent into the restored session.
-  When `config/rex-claude-resume` holds `on`, a Claude worker relaunched as Claude resumes with `claude --resume <session-id>` plus its normal launch line, so it keeps its conversation.
+  When `config/rex-claude-resume` holds `on`, a Claude homunculus relaunched as Claude resumes with `claude --resume <session-id>` plus its normal launch line, so it keeps its conversation.
   A relaunch from another harness never resumes, and every relaunch drops the old id from the record.
-  Spawn and relaunch record the live worker's id as `claude_session_id` in the task record, read from Claude's own `sessions/<pid>.json`.
+  Spawn and relaunch record the live homunculus's id as `claude_session_id` in the task record, read from Claude's own `sessions/<pid>.json`.
   When no id is recorded or Claude no longer holds the session transcript, the relaunch starts a fresh session as before.
   When a session genuinely does not come back, recovery proves the task gone and reclaims it into a fresh tab.
 - The viewport is derived, not read directly, as described above.
@@ -189,13 +189,13 @@ Naming `rex` in `config/wedge-alarm` adds an opt-in wedge alarm on Firstmate's o
 
 ## Deferred upstream asks
 
-These asks to Superlogical are deliberately unfiled, pending a later decision; each line names the Firstmate impact that would go away.
+These asks to Superlogical are deliberately unfiled, pending a later decision; each line names the Pondorb impact that would go away.
 
 - **Viewport-only capture**: the viewport would be read directly instead of derived from the last `size.rows` rows of a full capture, removing the resize skew.
 - **Cursor position as a JSON field**: the adapter would stop parsing the cursor out of the trailing escape sequence of the `format` read.
 - **Dropping `working` and `blocked` program-status records when their owner exits**: native busy state could be trusted without cross-checking every record against the live process view.
 - **A documented compatibility floor and machine-readable version output with the API revision**: the version gate would stop parsing `rex version` text.
-- **A per-session or per-block opt-out for the agent hook's automatic session rename**: a harness running in a task tab could not rename the session that holds the captain's or other tasks' tabs.
+- **A per-session or per-block opt-out for the agent hook's automatic session rename**: a harness running in a task tab could not rename the session that holds the wizard's or other tasks' tabs.
 - **A configurable default size for unviewed blocks**: spawn would no longer need to resize every new 80x24 task block to 200x50.
 - **`rex` on `PATH` inside blocks even when shell startup files reset it**: the adapter could drop its `REX_BIN_DIR` and server-bundle fallbacks.
 

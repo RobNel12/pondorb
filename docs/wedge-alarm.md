@@ -1,8 +1,8 @@
 # Away-mode injection wedge alarm
 
-The away-mode sub-supervisor (`bin/fm-supervise-daemon.sh`) buffers escalations and injects them into Firstmate's own supervisor endpoint.
+The away-mode sub-supervisor (`bin/fm-supervise-daemon.sh`) buffers escalations and injects them into Pondorb's own supervisor endpoint.
 When injection cannot confirm a submit past `FM_MAX_DEFER_SECS`, `inject_wedge_alarm` raises a rate-limited alarm so the stall never stays invisible.
-The active alert is pane-independent because a tmux status-line flash has no cross-backend equivalent and cannot reach an unattended captain reliably.
+The active alert is pane-independent because a tmux status-line flash has no cross-backend equivalent and cannot reach an unattended wizard reliably.
 The durable marker and tmux flash remain as additional signals.
 
 ## Channels
@@ -18,7 +18,7 @@ It lists channel directives, one per non-empty, non-comment line, and every list
 - `sound:off` silences the built-in macOS banner, including `auto`; without it the banner keeps `Basso`, the unchanged default.
   A `config/wedge-alarm` or `FM_WEDGE_ALARM_CHANNEL` holding only `sound:off` retains `auto`; `sound:off` does not affect custom commands or other channels.
 - `herdr` calls `herdr notification show` outside the supervised pane.
-- `rex` writes a blocked `id=fm-wedge` program-status record plus a desktop notification on Firstmate's own Rex pane, and removes the record after the next delivered digest; it needs a Rex supervisor pane, and `auto` never selects it.
+- `rex` writes a blocked `id=fm-wedge` program-status record plus a desktop notification on Pondorb's own Rex pane, and removes the record after the next delivered digest; it needs a Rex supervisor pane, and `auto` never selects it.
 - `command:<cmd>` runs `<cmd>` through `sh -c` with the alarm summary as `$1` and on stdin, allowing delivery to a phone or pager service.
 
 An absent `config/wedge-alarm` behaves as `auto`, which is default-on on macOS.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # End-to-end integration coverage for the auto lane budget through the real
-# firstmate paths: bin/fm-spawn.sh admitting and deferring real spawns on the
+# pondorb paths: bin/fm-spawn.sh admitting and deferring real spawns on the
 # verdict of bin/fm-capacity.sh (admit-spawns), the real bin/fm-watch.sh publish
 # cycle feeding the next spawn with damped growth, idle-lane reclaim judged from
 # real worker processes, and the fixed-cap path compared byte for byte against
@@ -59,11 +59,11 @@ write_brief() {  # <home> <id>
   cat > "$1/data/$2/brief.md" <<EOF
 # Task
 
-## Captain's intent
+## Wizard's intent
 
 Run a short task for $2.
 
-## Firstmate spec
+## Pondorb spec
 
 Exercise lane capacity admission.
 
@@ -97,7 +97,7 @@ case "$*" in
   *"#{pane_current_path}"*) printf '%s\n' "${FM_FAKE_PANE_PATH:-}"; exit 0 ;;
 esac
 case "${1:-}" in
-  display-message) printf 'firstmate\n' ;;
+  display-message) printf 'pondorb\n' ;;
   list-windows) [ ! -s "$window_file" ] || cat "$window_file" ;;
   new-window)
     name= previous=
@@ -127,7 +127,7 @@ SH
   fm_git_init_commit "$case_dir/project"
   fm_git_add_origin "$case_dir/project" "$case_dir/project.origin.git"
   touch "$home/state/.last-watcher-beat"
-  printf '%s\n' codex > "$home/config/crew-harness"
+  printf '%s\n' codex > "$home/config/coven-harness"
   if [ "$HAVE_TASKS_AXI" = 1 ]; then
     printf '%s\n' '# Backlog' '' '## In flight' '' '## Queued' '' '## Done' > "$home/data/backlog.md"
     printf 'backend = "markdown"\n\n[markdown]\npath = "data/backlog.md"\n' > "$home/.tasks.toml"

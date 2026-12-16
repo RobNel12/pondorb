@@ -122,61 +122,61 @@ test_wait_exemptions() {
   reset_case
   touch "$CONFIG/open-decision-reminders"
   printf 'needs-decision [at=1000] [key=api]: choose\npaused [at=1050]: validation in flight\n' > "$STATE/paused.status"
-  printf 'needs-decision [at=1000] [key=api]: choose\ncaptain-held [at=1050] [key=api]: transferred\n' > "$STATE/transferred.status"
+  printf 'needs-decision [at=1000] [key=api]: choose\nwizard-held [at=1050] [key=api]: transferred\n' > "$STATE/transferred.status"
   printf 'needs-decision [at=1000] [key=api]: choose\n' > "$STATE/backlog-held.status"
   # The watcher already delegates backlog ownership to this predicate.
-  task_captain_call_open() { [ "$1" = backlog-held ]; }
+  task_wizard_call_open() { [ "$1" = backlog-held ]; }
   open_decision_reminder_tick 1200
-  [ "$(count_wakes)" = 0 ] || fail "a declared wait or captain hold queued a reminder"
+  [ "$(count_wakes)" = 0 ] || fail "a declared wait or wizard hold queued a reminder"
   printf 'working [at=1201]: resumed\n' >> "$STATE/paused.status"
   open_decision_reminder_tick 1201
   [ "$(count_wakes)" = 1 ] || fail "ending a pause hid the still-open key"
-  pass "paused waits, verified transfers, and backlog captain holds are exempt"
+  pass "paused waits, verified transfers, and backlog wizard holds are exempt"
 }
 
-# A child home's captain hold relayed on its parent channel is already in the
-# captain's hands: the structured key prefix exempts it, never the note text.
-test_relayed_captain_hold_is_exempt_by_key() {
+# A child home's wizard hold relayed on its parent channel is already in the
+# wizard's hands: the structured key prefix exempts it, never the note text.
+test_relayed_wizard_hold_is_exempt_by_key() {
   reset_case
   touch "$CONFIG/open-decision-reminders"
-  printf 'needs-decision [key=captain-hold-api-1] [at=1000]: captain hold api: choose\n' > "$STATE/mate.status"
-  printf 'needs-decision [at=1000] [key=rollout]: captain-hold-api-1 is waiting on the captain\n' > "$STATE/prose.status"
-  printf 'needs-decision [at=1000] [key=x-captain-hold-1]: choose\n' > "$STATE/infix.status"
+  printf 'needs-decision [key=wizard-hold-api-1] [at=1000]: wizard hold api: choose\n' > "$STATE/mate.status"
+  printf 'needs-decision [at=1000] [key=rollout]: wizard-hold-api-1 is waiting on the wizard\n' > "$STATE/prose.status"
+  printf 'needs-decision [at=1000] [key=x-wizard-hold-1]: choose\n' > "$STATE/infix.status"
   printf 'blocked [at=1000] [key=api]: help\n' > "$STATE/worker.status"
   open_decision_reminder_tick 1200
   open_decision_reminder_tick 1200
   open_decision_reminder_tick 1200
   open_decision_reminder_tick 1200
   [ "$(count_wakes)" = 3 ] || fail "expected exactly the three non-hold keys to remind: $(cat "$FM_WAKE_QUEUE")"
-  grep -F 'mate key=captain-hold-api-1' "$FM_WAKE_QUEUE" >/dev/null \
-    && fail "a relayed captain-hold key queued a reminder"
+  grep -F 'mate key=wizard-hold-api-1' "$FM_WAKE_QUEUE" >/dev/null \
+    && fail "a relayed wizard-hold key queued a reminder"
   grep -F 'prose key=rollout' "$FM_WAKE_QUEUE" >/dev/null \
-    || fail "note prose naming a captain hold exempted an ordinary key"
-  grep -F 'infix key=x-captain-hold-1' "$FM_WAKE_QUEUE" >/dev/null \
-    || fail "a key merely containing captain-hold was exempted"
+    || fail "note prose naming a wizard hold exempted an ordinary key"
+  grep -F 'infix key=x-wizard-hold-1' "$FM_WAKE_QUEUE" >/dev/null \
+    || fail "a key merely containing wizard-hold was exempted"
   grep -F 'worker key=api' "$FM_WAKE_QUEUE" >/dev/null \
     || fail "an unrelated open key stopped reminding"
-  pass "captain-hold- keys are exempt by prefix while unrelated and prose-only keys still remind"
+  pass "wizard-hold- keys are exempt by prefix while unrelated and prose-only keys still remind"
 }
 
 # The structured [until=YYYY-MM-DD] field hold --until publishes re-arms the
 # relayed key from 00:00 UTC on that date; prose and malformed fields never
 # silence a key.
-test_relayed_captain_hold_until_rearms() {
+test_relayed_wizard_hold_until_rearms() {
   reset_case
   touch "$CONFIG/open-decision-reminders"
   # 1970-01-02T00:00:00Z is epoch 86400.
-  printf 'needs-decision [key=captain-hold-api-1] [until=1970-01-02] [at=1000]: captain hold api: choose\n' > "$STATE/dated.status"
-  printf 'needs-decision [key=captain-hold-api-2] [at=1000]: captain hold api: revisit [until=1970-01-01]\n' > "$STATE/prose.status"
+  printf 'needs-decision [key=wizard-hold-api-1] [until=1970-01-02] [at=1000]: wizard hold api: choose\n' > "$STATE/dated.status"
+  printf 'needs-decision [key=wizard-hold-api-2] [at=1000]: wizard hold api: revisit [until=1970-01-01]\n' > "$STATE/prose.status"
   open_decision_reminder_tick 86399
   [ "$(count_wakes)" = 0 ] || fail "a dated relayed hold reminded before its date: $(cat "$FM_WAKE_QUEUE")"
   open_decision_reminder_tick 86400
   [ "$(count_wakes)" = 1 ] || fail "a dated relayed hold did not re-arm on its date"
-  [ "$OPEN_DECISION_REMINDER" = 'check: open decision overdue: dated key=captain-hold-api-1 age=85400s' ] \
+  [ "$OPEN_DECISION_REMINDER" = 'check: open decision overdue: dated key=wizard-hold-api-1 age=85400s' ] \
     || fail "the re-armed reminder named the wrong key: $OPEN_DECISION_REMINDER"
   open_decision_reminder_tick 86400
   [ "$(count_wakes)" = 1 ] || fail "an [until=] date written in note prose re-armed a relayed hold"
-  printf 'needs-decision [key=captain-hold-api-3] [until=soon] [at=1000]: captain hold api: choose\n' > "$STATE/malformed.status"
+  printf 'needs-decision [key=wizard-hold-api-3] [until=soon] [at=1000]: wizard hold api: choose\n' > "$STATE/malformed.status"
   open_decision_reminder_tick 86400
   [ "$(count_wakes)" = 2 ] || fail "a malformed [until=] field silenced a relayed hold"
   pass "a structured [until=] date re-arms a relayed hold; prose never does and a malformed one re-arms at once"
@@ -252,13 +252,13 @@ test_republish_updates_until_date() {
   reset_case
   touch "$CONFIG/open-decision-reminders"
   # 1970-01-02T00:00:00Z is epoch 86400; 1970-01-03T00:00:00Z is 172800.
-  printf 'needs-decision [key=captain-hold-api-1] [until=1970-01-03] [at=1000]: captain hold api: choose\n' > "$STATE/mate.status"
+  printf 'needs-decision [key=wizard-hold-api-1] [until=1970-01-03] [at=1000]: wizard hold api: choose\n' > "$STATE/mate.status"
   open_decision_reminder_tick 86400
   [ "$(count_wakes)" = 0 ] || fail "a dated relayed hold reminded before its date"
-  printf 'needs-decision [key=captain-hold-api-1] [until=1970-01-02] [at=50000]: captain hold api: choose\n' >> "$STATE/mate.status"
+  printf 'needs-decision [key=wizard-hold-api-1] [until=1970-01-02] [at=50000]: wizard hold api: choose\n' >> "$STATE/mate.status"
   open_decision_reminder_tick 86400
   [ "$(count_wakes)" = 1 ] || fail "a republished earlier [until=] date did not re-arm the hold"
-  [ "$OPEN_DECISION_REMINDER" = 'check: open decision overdue: mate key=captain-hold-api-1 age=85400s' ] \
+  [ "$OPEN_DECISION_REMINDER" = 'check: open decision overdue: mate key=wizard-hold-api-1 age=85400s' ] \
     || fail "the republish lost its first opened time: $OPEN_DECISION_REMINDER"
   pass "a republish keeps its opened time and takes the newest deferral date"
 }
@@ -347,7 +347,7 @@ seed_hold_backlog() {  # <hold-line>...
   { printf '# Backlog\n\n## Queued\n'; printf '%s\n' "$@"; printf '## In flight\n\n## Done\n'; } > "$TMP_ROOT/data/backlog.md"
 }
 
-test_captain_hold_due_wakes_once() {
+test_wizard_hold_due_wakes_once() {
   command -v tasks-axi >/dev/null 2>&1 || { pass "skipped: tasks-axi not found"; return; }
   reset_case
   seed_hold_backlog \
@@ -355,55 +355,55 @@ test_captain_hold_due_wakes_once() {
     '- [ ] future-b - Future (since 2026-11-01) (hold: pick) (hold-kind: captain) (hold-until: 2026-11-15)' \
     '- [ ] undated-c - Undated (since 2026-11-01) (hold: pick) (hold-kind: captain)' \
     '- [ ] other-d - Other kind (since 2026-11-01) (hold: wait) (hold-kind: external) (hold-until: 2026-11-10)'
-  captain_hold_due_tick 1700000000
-  [ "$(count_wakes)" = 0 ] || fail "disabled flag queued a captain-hold wake"
+  wizard_hold_due_tick 1700000000
+  [ "$(count_wakes)" = 0 ] || fail "disabled flag queued a wizard-hold wake"
   touch "$CONFIG/open-decision-reminders"
-  captain_hold_due_tick 1794614400
+  wizard_hold_due_tick 1794614400
   [ "$(count_wakes)" = 1 ] || fail "arrived date did not queue exactly one wake: $(count_wakes)"
-  [ "$CAPTAIN_HOLD_DUE_REMINDER" = 'check: captain hold due-a recheck due 2026-11-14' ] \
-    || fail "unexpected wake reason: $CAPTAIN_HOLD_DUE_REMINDER"
-  captain_hold_due_tick 1794614400
-  captain_hold_due_tick 1794615000
+  [ "$WIZARD_HOLD_DUE_REMINDER" = 'check: wizard hold due-a recheck due 2026-11-14' ] \
+    || fail "unexpected wake reason: $WIZARD_HOLD_DUE_REMINDER"
+  wizard_hold_due_tick 1794614400
+  wizard_hold_due_tick 1794615000
   [ "$(count_wakes)" = 1 ] || fail "throttled or repeated read refired a pair"
-  rm -f -- "$STATE/.captain-hold-due-checked"
-  captain_hold_due_tick 1794700800
+  rm -f -- "$STATE/.wizard-hold-due-checked"
+  wizard_hold_due_tick 1794700800
   [ "$(count_wakes)" = 2 ] || fail "next day's date did not queue its wake"
-  [ "$CAPTAIN_HOLD_DUE_REMINDER" = 'check: captain hold future-b recheck due 2026-11-15' ] \
-    || fail "unexpected second reason: $CAPTAIN_HOLD_DUE_REMINDER"
-  rm -f -- "$STATE/.captain-hold-due-checked"
-  captain_hold_due_tick 1794700800
+  [ "$WIZARD_HOLD_DUE_REMINDER" = 'check: wizard hold future-b recheck due 2026-11-15' ] \
+    || fail "unexpected second reason: $WIZARD_HOLD_DUE_REMINDER"
+  rm -f -- "$STATE/.wizard-hold-due-checked"
+  wizard_hold_due_tick 1794700800
   [ "$(count_wakes)" = 2 ] || fail "a restart's fresh read refired a recorded pair"
-  pass "an arrived captain-hold date wakes once per task and date, undated and other kinds stay quiet"
+  pass "an arrived wizard-hold date wakes once per task and date, undated and other kinds stay quiet"
 }
 
-test_captain_hold_done_row_stays_quiet() {
+test_wizard_hold_done_row_stays_quiet() {
   command -v tasks-axi >/dev/null 2>&1 || { pass "skipped: tasks-axi not found"; return; }
   reset_case
   seed_hold_backlog
   printf -- '- [x] done-e - Answered (since 2026-11-01) (hold: pick) (hold-kind: captain) (hold-until: 2026-11-10)\n' >> "$TMP_ROOT/data/backlog.md"
   touch "$CONFIG/open-decision-reminders"
-  captain_hold_due_tick 1794614400
-  [ "$(count_wakes)" = 0 ] || fail "an answered (Done) captain hold queued a wake"
-  pass "a Done captain hold whose date has passed stays quiet"
+  wizard_hold_due_tick 1794614400
+  [ "$(count_wakes)" = 0 ] || fail "an answered (Done) wizard hold queued a wake"
+  pass "a Done wizard hold whose date has passed stays quiet"
 }
 
-test_captain_hold_redate_fires_again() {
+test_wizard_hold_redate_fires_again() {
   command -v tasks-axi >/dev/null 2>&1 || { pass "skipped: tasks-axi not found"; return; }
   reset_case
   touch "$CONFIG/open-decision-reminders"
   seed_hold_backlog '- [ ] due-a - Due (since 2026-11-01) (hold: pick) (hold-kind: captain) (hold-until: 2026-11-14)'
-  captain_hold_due_tick 1794614400
+  wizard_hold_due_tick 1794614400
   seed_hold_backlog '- [ ] due-a - Due (since 2026-11-01) (hold: pick) (hold-kind: captain) (hold-until: 2026-12-01)'
-  rm -f -- "$STATE/.captain-hold-due-checked"
-  captain_hold_due_tick 1794614400
+  rm -f -- "$STATE/.wizard-hold-due-checked"
+  wizard_hold_due_tick 1794614400
   [ "$(count_wakes)" = 1 ] || fail "a future re-date fired early"
-  rm -f -- "$STATE/.captain-hold-due-checked"
-  captain_hold_due_tick 1796083200
+  rm -f -- "$STATE/.wizard-hold-due-checked"
+  wizard_hold_due_tick 1796083200
   [ "$(count_wakes)" = 2 ] || fail "a re-dated hold did not fire on its new date"
   pass "a re-dated hold fires again on its new date"
 }
 
-test_captain_hold_failed_read_is_throttled() {
+test_wizard_hold_failed_read_is_throttled() {
   reset_case
   touch "$CONFIG/open-decision-reminders"
   local fake="$TMP_ROOT/fake-scripts" saved=$SCRIPT_DIR
@@ -412,15 +412,15 @@ test_captain_hold_failed_read_is_throttled() {
   chmod +x "$fake/fm-tasks-axi.sh"
   rm -f -- "$TMP_ROOT/calls"
   SCRIPT_DIR=$fake
-  captain_hold_due_tick 1794614400
-  captain_hold_due_tick 1794614500
+  wizard_hold_due_tick 1794614400
+  wizard_hold_due_tick 1794614500
   SCRIPT_DIR=$saved
   [ "$(wc -l < "$TMP_ROOT/calls" | tr -d ' ')" = 1 ] || fail "a failed read was retried inside the throttle window"
-  [ ! -e "$STATE/.captain-hold-due" ] || fail "a failed read rewrote the ledger"
+  [ ! -e "$STATE/.wizard-hold-due" ] || fail "a failed read rewrote the ledger"
   pass "a failed backlog read still counts as an attempt"
 }
 
-test_captain_hold_hung_read_is_bounded() {
+test_wizard_hold_hung_read_is_bounded() {
   reset_case
   touch "$CONFIG/open-decision-reminders"
   local fake="$TMP_ROOT/fake-scripts" saved=$SCRIPT_DIR start
@@ -428,9 +428,9 @@ test_captain_hold_hung_read_is_bounded() {
   printf '#!/bin/sh\nexec sleep 30\n' > "$fake/fm-tasks-axi.sh"
   chmod +x "$fake/fm-tasks-axi.sh"
   SCRIPT_DIR=$fake
-  CAPTAIN_HOLD_DUE_READ_TIMEOUT_SECS=1
+  WIZARD_HOLD_DUE_READ_TIMEOUT_SECS=1
   start=$SECONDS
-  captain_hold_due_tick 1794614400
+  wizard_hold_due_tick 1794614400
   SCRIPT_DIR=$saved
   [ "$((SECONDS - start))" -lt 10 ] || fail "a hung backlog read was not bounded"
   pass "a hung backlog read is cut off by the time limit"
@@ -438,10 +438,10 @@ test_captain_hold_hung_read_is_bounded() {
 
 fm_test_run test_disabled test_oldest_and_backoff test_numeric_keys_are_distinct \
   test_numeric_tasks_are_distinct test_resolution_and_reopen \
-  test_wait_exemptions test_relayed_captain_hold_is_exempt_by_key \
-  test_relayed_captain_hold_until_rearms test_unchanged_republish_keeps_backoff \
+  test_wait_exemptions test_relayed_wizard_hold_is_exempt_by_key \
+  test_relayed_wizard_hold_until_rearms test_unchanged_republish_keeps_backoff \
   test_resolved_same_text_reopen_starts_fresh test_republish_updates_until_date \
   test_unknown_times_and_keyless test_timed_fold_is_incremental \
   test_invalid_settings test_timed_cursor_retirement test_watcher_loop \
-  test_captain_hold_due_wakes_once test_captain_hold_done_row_stays_quiet test_captain_hold_redate_fires_again \
-  test_captain_hold_failed_read_is_throttled test_captain_hold_hung_read_is_bounded
+  test_wizard_hold_due_wakes_once test_wizard_hold_done_row_stays_quiet test_wizard_hold_redate_fires_again \
+  test_wizard_hold_failed_read_is_throttled test_wizard_hold_hung_read_is_bounded

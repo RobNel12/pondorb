@@ -83,7 +83,7 @@ for harness in pi pi-signed claude; do
   if [ "$harness" = claude ]; then
     # Claude Code writes tsconfig.json and types into a --plugin-dir, which would
     # dirty the checkout and fail the mod-shape test; load a private copy.
-    cp -R "$ROOT/.claude/mods/firstmate-calm" "$home/calm"
+    cp -R "$ROOT/.claude/mods/pondorb-calm" "$home/calm"
     session=$(node -e 'console.log(require("node:crypto").randomUUID())')
     printf '%s\n' "$session" > "$home/state/.lock-session"
     command="exec env -u CLAUDECODE -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CONFIG_DIR CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1 CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false claude --session-id '$session' --setting-sources project --strict-mcp-config --mcp-config '{\"mcpServers\":{}}' --plugin-dir '$home/calm' --debug-file '$home/debug.log'"

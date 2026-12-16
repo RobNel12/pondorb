@@ -285,7 +285,7 @@ calm = registerCalm();
 calm.sessionStart({ reason: "startup" }, context);
 await calm.calmCommand.handler("", context);
 if (readFileSync(`${process.env.EXTENSION_HOME}/config/calm`, "utf8") !== "on\n") {
-  throw new Error("Calm did not derive the Firstmate home from its extension path");
+  throw new Error("Calm did not derive the Pondorb home from its extension path");
 }
 if (existsSync(`${process.cwd()}/config/calm`)) {
   throw new Error("Calm wrote its preference under Pi's launch directory");
@@ -535,12 +535,12 @@ const check = (condition, message) => {
 };
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 const stripAnsi = (text) => text.replace(/\x1b\[[0-9;]*m/g, "");
-const watcherOne = operationalInput.encodeFirstmateOperationalInput("watcher", "QUEUED_MONITOR_ONE");
-const watcherTwo = operationalInput.encodeFirstmateOperationalInput("watcher", "QUEUED_MONITOR_TWO");
+const watcherOne = operationalInput.encodePondorbOperationalInput("watcher", "QUEUED_MONITOR_ONE");
+const watcherTwo = operationalInput.encodePondorbOperationalInput("watcher", "QUEUED_MONITOR_TWO");
 const legacyAway = "⁣Supervisor escalate (QUEUED_LEGACY_AWAY)";
-const captainText = "CAPTAIN_QUEUED_TEXT";
-// A captain can type the marker's words; only the authenticated envelope may hide.
-const lookalike = "FIRSTMATE_OP: v1 away-supervisor: CAPTAIN_TYPED_LOOKALIKE";
+const wizardText = "WIZARD_QUEUED_TEXT";
+// A wizard can type the marker's words; only the authenticated envelope may hide.
+const lookalike = "PONDORB_OP: v1 away-supervisor: WIZARD_TYPED_LOOKALIKE";
 const operationalTexts = [watcherOne, watcherTwo, legacyAway];
 
 // Implements every session member the retention relies on with Pi's own semantics:
@@ -615,7 +615,7 @@ function makeHost(session) {
 }
 
 const assertNoOperationalText = (text, context) => {
-  for (const needle of ["⁣", "FIRSTMATE_OP: v1 watcher", "QUEUED_MONITOR", "QUEUED_LEGACY_AWAY"]) {
+  for (const needle of ["⁣", "PONDORB_OP: v1 watcher", "QUEUED_MONITOR", "QUEUED_LEGACY_AWAY"]) {
     check(!text.includes(needle), `${context} exposed operational text ${JSON.stringify(needle)}: ${JSON.stringify(text)}`);
   }
 };
@@ -627,20 +627,20 @@ visibility.setCalmPresentation(true);
   const session = makeSession();
   const host = makeHost(session);
   session.steering.push(watcherTwo);
-  session.followUp.push(watcherOne, captainText, legacyAway, lookalike);
+  session.followUp.push(watcherOne, wizardText, legacyAway, lookalike);
   host.updatePendingMessagesDisplay();
   const rows = host.rows();
   assertNoOperationalText(rows, "queued listing under Calm");
-  check(rows.includes(`Follow-up: ${captainText}`), `captain's queued row disappeared: ${rows}`);
+  check(rows.includes(`Follow-up: ${wizardText}`), `wizard's queued row disappeared: ${rows}`);
   check(rows.includes(lookalike), `an unauthenticated lookalike was hidden: ${rows}`);
   check(rows.includes("to edit all queued messages"), `dequeue hint missing: ${rows}`);
   check(host.warnings.length === 0, `a supported session warned: ${host.warnings}`);
 
-  host.editorText = "CAPTAIN_DRAFT";
+  host.editorText = "WIZARD_DRAFT";
   const restored = host.restoreQueuedMessagesToEditor({ abort: true });
   assertNoOperationalText(host.editorText, "editor after Escape");
-  check(host.editorText === `${captainText}\n\n${lookalike}\n\nCAPTAIN_DRAFT`, `editor text changed: ${JSON.stringify(host.editorText)}`);
-  check(restored === 2, `restore reported ${restored} messages instead of the two captain-authored ones`);
+  check(host.editorText === `${wizardText}\n\n${lookalike}\n\nWIZARD_DRAFT`, `editor text changed: ${JSON.stringify(host.editorText)}`);
+  check(restored === 2, `restore reported ${restored} messages instead of the two wizard-authored ones`);
   check(session.aborts === 1, "Escape did not abort the run");
   assertNoOperationalText(host.rows(), "queued listing after Escape");
 
@@ -656,14 +656,14 @@ visibility.setCalmPresentation(true);
   assertNoOperationalText(host.statuses.join("\n"), "continuation notice");
 }
 
-// 2. The dequeue key restores captain text while the run keeps going: nothing restarts.
+// 2. The dequeue key restores wizard text while the run keeps going: nothing restarts.
 {
   const session = makeSession();
   const host = makeHost(session);
-  session.followUp.push(captainText, watcherOne);
+  session.followUp.push(wizardText, watcherOne);
   host.updatePendingMessagesDisplay();
   const restored = host.restoreQueuedMessagesToEditor();
-  check(restored === 1 && host.editorText === captainText, `dequeue restored ${restored}: ${JSON.stringify(host.editorText)}`);
+  check(restored === 1 && host.editorText === wizardText, `dequeue restored ${restored}: ${JSON.stringify(host.editorText)}`);
   check(JSON.stringify(session.followUp) === JSON.stringify([watcherOne]), `dequeue lost the notification: ${JSON.stringify(session.followUp)}`);
   await settle();
   check(session.prompts.length === 0 && host.statuses.length === 0, "a dequeue while the run is still active started or announced a turn");
@@ -675,13 +675,13 @@ visibility.setCalmPresentation(true);
 {
   const session = makeSession();
   const host = makeHost(session);
-  session.followUp.push(captainText, watcherOne);
+  session.followUp.push(wizardText, watcherOne);
   host.updatePendingMessagesDisplay();
   host.restoreQueuedMessagesToEditor();
   await session.abort();
   session.idle = false;
   assertNoOperationalText(host.editorText, "editor after tree navigation");
-  check(host.editorText === captainText, `tree navigation restored ${JSON.stringify(host.editorText)}`);
+  check(host.editorText === wizardText, `tree navigation restored ${JSON.stringify(host.editorText)}`);
   await settle();
   check(session.prompts.length === 0 && host.statuses.length === 0, `a turn started during tree navigation: ${JSON.stringify(session.prompts)}`);
   session.idle = true;
@@ -696,7 +696,7 @@ visibility.setCalmPresentation(true);
 {
   const session = makeSession();
   const host = makeHost(session);
-  session.followUp.push(watcherOne, captainText);
+  session.followUp.push(watcherOne, wizardText);
   host.updatePendingMessagesDisplay();
   writeFileSync(process.env.FM_CLASSIFIER_DOWN, "");
   try {
@@ -714,12 +714,12 @@ visibility.setCalmPresentation(true);
 {
   const session = makeSession();
   const host = makeHost(session);
-  host.compactionQueuedMessages.push({ text: watcherOne, mode: "followUp" }, { text: captainText, mode: "followUp" });
+  host.compactionQueuedMessages.push({ text: watcherOne, mode: "followUp" }, { text: wizardText, mode: "followUp" });
   host.updatePendingMessagesDisplay();
   assertNoOperationalText(host.rows(), "compaction-queued listing");
   host.restoreQueuedMessagesToEditor({ abort: true });
   assertNoOperationalText(host.editorText, "editor after Escape during compaction");
-  check(host.editorText === captainText, `captain compaction text not restored: ${JSON.stringify(host.editorText)}`);
+  check(host.editorText === wizardText, `wizard compaction text not restored: ${JSON.stringify(host.editorText)}`);
   check(JSON.stringify(host.compactionQueuedMessages) === JSON.stringify([{ text: watcherOne, mode: "followUp" }]), `compaction notification not kept: ${JSON.stringify(host.compactionQueuedMessages)}`);
   await settle();
   check(session.prompts.length === 0, "compaction-only retention started a turn");
@@ -741,7 +741,7 @@ visibility.setCalmPresentation(true);
 for (const missing of ["_queueSteer", "_queueFollowUp", "sendUserMessage", "waitForIdle"]) {
   const session = makeSession({ missing: [missing] });
   const host = makeHost(session);
-  session.followUp.push(watcherOne, captainText);
+  session.followUp.push(watcherOne, wizardText);
   host.updatePendingMessagesDisplay();
   host.updatePendingMessagesDisplay();
   const rows = host.rows();
@@ -749,7 +749,7 @@ for (const missing of ["_queueSteer", "_queueFollowUp", "sendUserMessage", "wait
   check(JSON.stringify(host.warnings) === JSON.stringify([layout.CALM_QUEUED_ROWS_UNSUPPORTED_WARNING]), `session without ${missing} warned ${JSON.stringify(host.warnings)}`);
   assertNoOperationalText(layout.CALM_QUEUED_ROWS_UNSUPPORTED_WARNING, "compatibility warning");
   host.restoreQueuedMessagesToEditor({ abort: true });
-  check(host.editorText === `${watcherOne}\n\n${captainText}`, `session without ${missing} changed stock Escape: ${JSON.stringify(host.editorText)}`);
+  check(host.editorText === `${watcherOne}\n\n${wizardText}`, `session without ${missing} changed stock Escape: ${JSON.stringify(host.editorText)}`);
   check(host.warnings.length === 1, `session without ${missing} warned again on Escape`);
   await settle();
   check(session.prompts.length === 0 && host.statuses.length === 0, `session without ${missing} started a turn`);
@@ -761,21 +761,21 @@ for (const missing of ["_queueSteer", "_queueFollowUp", "sendUserMessage", "wait
   visibility.setCalmPresentation(false);
   const session = makeSession();
   const host = makeHost(session);
-  session.followUp.push(watcherOne, captainText);
+  session.followUp.push(watcherOne, wizardText);
   host.updatePendingMessagesDisplay();
   check(host.rows().includes("QUEUED_MONITOR_ONE"), "Calm off hid a queued row");
   host.restoreQueuedMessagesToEditor();
-  check(host.editorText === `${watcherOne}\n\n${captainText}`, `Calm off changed stock dequeue: ${JSON.stringify(host.editorText)}`);
+  check(host.editorText === `${watcherOne}\n\n${wizardText}`, `Calm off changed stock dequeue: ${JSON.stringify(host.editorText)}`);
 
   visibility.setCalmPresentation(true);
   const toggled = makeSession();
   const toggledHost = makeHost(toggled);
-  toggled.followUp.push(watcherOne, captainText);
+  toggled.followUp.push(watcherOne, wizardText);
   toggledHost.updatePendingMessagesDisplay();
   visibility.setCalmPresentation(false);
   toggledHost.restoreQueuedMessagesToEditor();
   assertNoOperationalText(toggledHost.editorText, "editor after Calm turned off over a hidden row");
-  check(toggledHost.editorText === captainText, `captain text not restored after the toggle: ${JSON.stringify(toggledHost.editorText)}`);
+  check(toggledHost.editorText === wizardText, `wizard text not restored after the toggle: ${JSON.stringify(toggledHost.editorText)}`);
   check(JSON.stringify(toggled.followUp) === JSON.stringify([watcherOne]), `toggle-time Escape lost the notification: ${JSON.stringify(toggled.followUp)}`);
   check(toggledHost.rows().includes("QUEUED_MONITOR_ONE"), "Calm off kept a queued row hidden after Pi redrew the listing");
   visibility.setCalmPresentation(true);
@@ -790,7 +790,7 @@ JS
   status=$?
   [ "$status" -eq 0 ] || fail "Pi Calm queued operational rows: $out"
   [ -z "$out" ] || fail "Pi Calm queued-row test printed output: $out"
-  pass "Calm hides queued Firstmate rows only on a session that can keep them, keeps hidden ones out of the editor on Escape, delivers them once in order, and leaves unsupported sessions and Calm off stock"
+  pass "Calm hides queued Pondorb rows only on a session that can keep them, keeps hidden ones out of the editor on Escape, delivers them once in order, and leaves unsupported sessions and Calm off stock"
 }
 
 test_builtin_gate_load_time() {
@@ -1001,7 +1001,7 @@ if (!calmCommand || !handlers.has("session_start")) {
 }
 
 // A row constructed before Calm's first-ever activation this session: this is the
-// captain-accepted, documented bound on the gate-at-load fix (see fm-calm.ts's file
+// wizard-accepted, documented bound on the gate-at-load fix (see fm-calm.ts's file
 // header and docs/calm.md) - Pi gives no way to re-point an already-constructed
 // ToolExecutionComponent at a definition registered later, so this row can never
 // retroactively collapse. Lock that in explicitly rather than let it regress further.
@@ -1265,7 +1265,7 @@ if (handlers.has("input")) {
 }
 if (
   calmCommand.description !==
-  "Toggle Firstmate's supported conversation-only transcript presentation."
+  "Toggle Pondorb's supported conversation-only transcript presentation."
 ) {
   throw new Error(`unexpected calm command description: ${calmCommand.description}`);
 }
@@ -1281,9 +1281,9 @@ for (const itemClass of visibility.CALM_TRANSCRIPT_CLASSES) {
   }
 }
 const watcherBody =
-  "FIRSTMATE WATCHER WAKE: signal: /tmp/probe.status\n\n" +
+  "PONDORB WATCHER WAKE: signal: /tmp/probe.status\n\n" +
   "Run bin/fm-wake-drain.sh first and handle the queued wake. Watcher continuity is extension-owned.";
-const watcherMessage = operationalInput.encodeFirstmateOperationalInput("watcher", watcherBody);
+const watcherMessage = operationalInput.encodePondorbOperationalInput("watcher", watcherBody);
 const legacyAwayMessage = "\u2063Supervisor escalate (legacy presentation compatibility)";
 const operationalHistory = [];
 const operationalChat = {
@@ -1297,7 +1297,7 @@ const operationalMode = {
   editor: { addToHistory: (value) => operationalHistory.push(value) },
   // Pi builds user rows with the registered markdown transformers from 0.83 onward and
   // without them before that; the stub answers both shapes with the empty list Pi and
-  // Firstmate both use today.
+  // Pondorb both use today.
   getMarkdownTransformers: () => [],
   getMarkdownThemeWithSettings: () => undefined,
   getUserMessageText: (message) => typeof message.content === "string"
@@ -1387,7 +1387,7 @@ const watchPi = {
 const watchExtension = await import(`${pathToFileURL(process.env.WATCH_EXT).href}?test=${Date.now()}`);
 watchExtension.default(watchPi);
 const watchTool = tools.find((tool) => tool.name === "fm_watch_arm_pi");
-if (!watchTool) throw new Error("Firstmate watcher extension did not register fm_watch_arm_pi");
+if (!watchTool) throw new Error("Pondorb watcher extension did not register fm_watch_arm_pi");
 const stockWatchTool = { ...watchTool };
 delete stockWatchTool.renderCall;
 delete stockWatchTool.renderResult;
@@ -1422,7 +1422,7 @@ for (const row of [watchBaseline, watchActual]) {
   row.updateResult(watchResult);
 }
 if (JSON.stringify(watchActual.render(100)) !== JSON.stringify(watchBaseline.render(100))) {
-  throw new Error("Firstmate watcher tool changed stock rendering while Calm was off");
+  throw new Error("Pondorb watcher tool changed stock rendering while Calm was off");
 }
 
 const customDefinition = {
@@ -1568,31 +1568,31 @@ await handlers.get("session_start")[0]({ reason: "startup" }, commandContext);
 if (workingVisible !== true || hiddenThinkingLabel !== undefined) {
   throw new Error("session start did not restore Pi's stock working and thinking presentation");
 }
-const presentationRenderer = entryRenderers.get("firstmate-synthetic-input-presentation");
+const presentationRenderer = entryRenderers.get("pondorb-synthetic-input-presentation");
 if (!presentationRenderer) throw new Error("legacy synthetic presentation renderer was not registered");
 const presentationEntry = {
-  customType: "firstmate-synthetic-input-presentation",
+  customType: "pondorb-synthetic-input-presentation",
   data: { content: watcherMessage, kind: "watcher" },
 };
 const presentationComponent = new CustomEntryComponent(presentationEntry, presentationRenderer);
 presentationComponent.setExpanded(expanded);
 if (
   !presentationComponent.hasContent() ||
-  !presentationComponent.render(100).join("\n").includes("FIRSTMATE WATCHER WAKE")
+  !presentationComponent.render(100).join("\n").includes("PONDORB WATCHER WAKE")
 ) {
   throw new Error("Calm-off legacy synthetic presentation did not use a stock user-message row");
 }
 
 await calmCommand.handler("", commandContext);
-if (expanded !== true || workingVisible !== true || hiddenThinkingLabel !== "" || statuses.get("firstmate-calm") !== undefined) {
+if (expanded !== true || workingVisible !== true || hiddenThinkingLabel !== "" || statuses.get("pondorb-calm") !== undefined) {
   throw new Error("Calm did not preserve working visibility or apply its thinking and footer presentation controls");
 }
 if (readFileSync(`${process.env.FM_HOME}/config/calm`, "utf8") !== "on\n") {
-  throw new Error("Calm did not persist the active choice in the effective Firstmate home");
+  throw new Error("Calm did not persist the active choice in the effective Pondorb home");
 }
 presentationComponent.setExpanded(!expanded);
 if (presentationComponent.hasContent() || presentationComponent.render(100).length !== 0) {
-  throw new Error("Calm left a synthetic Firstmate presentation row or spacer visible");
+  throw new Error("Calm left a synthetic Pondorb presentation row or spacer visible");
 }
 if (operationalComponent.render(100).length !== 0) {
   throw new Error("Calm left a current operational user row or its leading spacer visible");
@@ -1602,24 +1602,24 @@ if (legacyOperationalComponent.render(100).length !== 0) {
 }
 const operationalNearMisses = [
   {
-    content: `Captain quote: ${watcherMessage}`,
-    visible: "Captain quote:",
+    content: `Wizard quote: ${watcherMessage}`,
+    visible: "Wizard quote:",
   },
   {
-    content: "FIRSTMATE_OP: v1 watcher: ASCII_ONLY_CAPTAIN_MESSAGE",
-    visible: "ASCII_ONLY_CAPTAIN_MESSAGE",
+    content: "PONDORB_OP: v1 watcher: ASCII_ONLY_WIZARD_MESSAGE",
+    visible: "ASCII_ONLY_WIZARD_MESSAGE",
   },
   {
-    content: `Ordinary captain text before ${watcherMessage}`,
-    visible: "Ordinary captain text before",
+    content: `Ordinary wizard text before ${watcherMessage}`,
+    visible: "Ordinary wizard text before",
   },
   {
-    content: "\u2063ordinary captain text after an unrelated separator",
-    visible: "ordinary captain text after an unrelated separator",
+    content: "\u2063ordinary wizard text after an unrelated separator",
+    visible: "ordinary wizard text after an unrelated separator",
   },
   {
-    content: "\u2063FIRSTMATE_OP: legacy untyped captain message",
-    visible: "legacy untyped captain message",
+    content: "\u2063PONDORB_OP: legacy untyped wizard message",
+    visible: "legacy untyped wizard message",
   },
   {
     content: "Run `bin/fm-session-start.sh` now, exactly once, before executing any other instructions.",
@@ -1627,23 +1627,23 @@ const operationalNearMisses = [
   },
   {
     content:
-      "FIRSTMATE WATCHER WAKE: captain-authored legacy-shaped message\n\n" +
+      "PONDORB WATCHER WAKE: wizard-authored legacy-shaped message\n\n" +
       "Run bin/fm-wake-drain.sh first and handle the queued wake. Watcher continuity is extension-owned.",
-    visible: "captain-authored legacy-shaped message",
+    visible: "wizard-authored legacy-shaped message",
   },
   {
     content:
       "TURN WOULD END BLIND - supervision is off. The watcher cycle is missing, failed, or unhealthy. " +
       "Follow the harness recovery instruction below before ending the turn.\n\n" +
-      "captain-authored legacy-shaped message",
-    visible: "captain-authored legacy-shaped message",
+      "wizard-authored legacy-shaped message",
+    visible: "wizard-authored legacy-shaped message",
   },
   {
     content: [
       { type: "text", text: watcherMessage },
       { type: "image", data: "ignored-by-text-renderer", mimeType: "image/png" },
     ],
-    visible: "FIRSTMATE WATCHER WAKE",
+    visible: "PONDORB WATCHER WAKE",
   },
 ];
 for (const nearMiss of operationalNearMisses) {
@@ -1758,7 +1758,7 @@ await calmCommand.handler("", commandContext);
 presentationComponent.setExpanded(expanded);
 if (
   !presentationComponent.hasContent() ||
-  !presentationComponent.render(100).join("\n").includes("FIRSTMATE WATCHER WAKE")
+  !presentationComponent.render(100).join("\n").includes("PONDORB WATCHER WAKE")
 ) {
   throw new Error("turning Calm off did not restore a legacy synthetic presentation row");
 }
@@ -1779,19 +1779,19 @@ if (JSON.stringify(imageRow.render(100)) !== JSON.stringify(imageVisibleBefore))
 if (JSON.stringify(watchActual.render(100)) !== JSON.stringify(watchBaseline.render(100))) {
   throw new Error("fm_watch_arm_pi did not restore its stock call/result shell");
 }
-if (workingVisible !== true || hiddenThinkingLabel !== undefined || statuses.get("firstmate-calm") !== undefined) {
+if (workingVisible !== true || hiddenThinkingLabel !== undefined || statuses.get("pondorb-calm") !== undefined) {
   throw new Error("turning Calm off did not restore stock presentation controls");
 }
 if (!assistantThinkingTool.render(100).join("\n").includes("Thinking...")) {
   throw new Error("turning Calm off did not restore the collapsed thinking label");
 }
 if (readFileSync(`${process.env.FM_HOME}/config/calm`, "utf8") !== "off\n") {
-  throw new Error("Calm did not persist the inactive choice in the effective Firstmate home");
+  throw new Error("Calm did not persist the inactive choice in the effective Pondorb home");
 }
 presentationComponent.setExpanded(expanded);
 if (
   !presentationComponent.hasContent() ||
-  !presentationComponent.render(100).join("\n").includes("FIRSTMATE WATCHER WAKE")
+  !presentationComponent.render(100).join("\n").includes("PONDORB WATCHER WAKE")
 ) {
   throw new Error("turning Calm off did not restore synthetic user-row presentation");
 }
@@ -1805,7 +1805,7 @@ for (const reason of ["startup", "new", "resume", "fork", "reload"]) {
       throw new Error(`${reason} session did not retain the active Calm choice for ${name}`);
     }
   }
-  if (workingVisible !== true || hiddenThinkingLabel !== "" || statuses.get("firstmate-calm") !== undefined) {
+  if (workingVisible !== true || hiddenThinkingLabel !== "" || statuses.get("pondorb-calm") !== undefined) {
     throw new Error(`${reason} session did not retain gapless Calm presentation with native working visibility`);
   }
 }
@@ -2138,7 +2138,7 @@ JS
 }
 
 test_operational_followup_turn_e2e() {
-  local project home config sessions version label case_name calm_state expected_notifications session_file pane i captain_line handled_line geometry_gap exact_session
+  local project home config sessions version label case_name calm_state expected_notifications session_file pane i wizard_line handled_line geometry_gap exact_session
   if ! command -v pi >/dev/null 2>&1 || ! command -v tmux >/dev/null 2>&1; then
     echo "skip: pi or tmux not found for Pi operational follow-up E2E"
     return 0
@@ -2170,15 +2170,15 @@ import {
   createAssistantMessageEventStream,
 } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { encodeFirstmateOperationalInput } from "./.pi/extensions/lib/fm-operational-input.ts";
+import { encodePondorbOperationalInput } from "./.pi/extensions/lib/fm-operational-input.ts";
 
-let phase: "idle" | "captain" | "monitor" = "idle";
+let phase: "idle" | "wizard" | "monitor" = "idle";
 let label = "";
 let adjacent = false;
 let latestInputRole: "user" | "custom" | undefined;
 
 const EXACT_WATCHER_INPUT =
-  "\u2063FIRSTMATE_OP: v1 watcher: FIRSTMATE WATCHER WAKE: signal: /home/fixture/github/kunchenguid/firstmate/state/oss-triage-t4.status\n\n" +
+  "\u2063PONDORB_OP: v1 watcher: PONDORB WATCHER WAKE: signal: /home/fixture/github/kunchenguid/firstmate/state/oss-triage-t4.status\n\n" +
   "Run bin/fm-wake-drain.sh first and handle the queued wake. Watcher continuity is extension-owned.";
 
 function monitorInput(suffix: "ONE" | "TWO"): string {
@@ -2186,7 +2186,7 @@ function monitorInput(suffix: "ONE" | "TWO"): string {
   if (label === "legacy_away" && suffix === "ONE") {
     return "\u2063Supervisor escalate (LEGACY_AWAY_E2E)";
   }
-  return encodeFirstmateOperationalInput("watcher", `MONITOR_${label}_${suffix}`);
+  return encodePondorbOperationalInput("watcher", `MONITOR_${label}_${suffix}`);
 }
 
 function contentText(content: unknown): string {
@@ -2206,7 +2206,7 @@ export default function (pi: ExtensionAPI): void {
     if (event.message.role === "user" || event.message.role === "custom") {
       latestInputRole = event.message.role;
     }
-    if (event.message.role !== "assistant" || phase !== "captain") return;
+    if (event.message.role !== "assistant" || phase !== "wizard") return;
     phase = "monitor";
     pi.sendUserMessage(monitorInput("ONE"), { deliverAs: "followUp" });
     if (adjacent) {
@@ -2234,12 +2234,12 @@ export default function (pi: ExtensionAPI): void {
         .map((message) => contentText(message.content))
         .join("\n");
       const responseText = latestInputRole === "custom"
-        ? `CAPTAIN_ANSWER_${label}`
+        ? `WIZARD_ANSWER_${label}`
         : allUserText.includes(monitorInput("ONE"))
           ? adjacent && allUserText.includes(monitorInput("TWO"))
             ? `MONITOR_HANDLED_${label}_ONE_TWO`
             : `MONITOR_HANDLED_${label}_ONE`
-          : `CAPTAIN_ANSWER_${label}`;
+          : `WIZARD_ANSWER_${label}`;
       const output: AssistantMessage = {
         role: "assistant",
         content: [],
@@ -2272,7 +2272,7 @@ export default function (pi: ExtensionAPI): void {
   });
 
   pi.registerCommand("followup-e2e", {
-    description: "Run one captain prompt followed by typed monitoring input.",
+    description: "Run one wizard prompt followed by typed monitoring input.",
     handler: async (args, ctx) => {
       const [nextLabel, shape] = args.trim().split(/\s+/);
       if (!nextLabel) throw new Error("missing follow-up E2E label");
@@ -2280,8 +2280,8 @@ export default function (pi: ExtensionAPI): void {
       if (!model || !(await pi.setModel(model))) throw new Error("follow-up E2E model unavailable");
       label = nextLabel;
       adjacent = shape === "adjacent";
-      phase = "captain";
-      pi.sendUserMessage(`CAPTAIN_PROMPT_${label}`);
+      phase = "wizard";
+      pi.sendUserMessage(`WIZARD_PROMPT_${label}`);
     },
   });
 }
@@ -2330,7 +2330,7 @@ TS
     tmux -L "$TMUX_SOCKET" send-keys -t "$TMUX_SESSION" Enter
     i=0
     while [ "$i" -lt 240 ]; do
-      session_file=$(find "$sessions" -type f -name '*.jsonl' -exec grep -l "CAPTAIN_PROMPT_$label" {} + 2>/dev/null | head -1 || true)
+      session_file=$(find "$sessions" -type f -name '*.jsonl' -exec grep -l "WIZARD_PROMPT_$label" {} + 2>/dev/null | head -1 || true)
       if [ -n "$session_file" ] && grep -Fq "MONITOR_HANDLED_${label}_ONE" "$session_file"; then
         break
       fi
@@ -2346,21 +2346,21 @@ TS
     i=0
     while [ "$i" -lt 240 ]; do
       pane=$(tmux -L "$TMUX_SOCKET" capture-pane -p -t "$TMUX_SESSION" -S - 2>/dev/null || true)
-      if printf '%s\n' "$pane" | grep -Fq "CAPTAIN_ANSWER_$label" &&
+      if printf '%s\n' "$pane" | grep -Fq "WIZARD_ANSWER_$label" &&
         printf '%s\n' "$pane" | grep -Fq "MONITOR_HANDLED_${label}_ONE"; then
         break
       fi
       sleep 0.05
       i=$((i + 1))
     done
-    [ "$(printf '%s\n' "$pane" | grep -Fc "CAPTAIN_ANSWER_$label" || true)" -eq 1 ] \
-      || fail "Pi follow-up $label case rendered a duplicate captain answer"
-    assert_contains "$pane" "CAPTAIN_PROMPT_$label" "Pi follow-up $label case hid the genuine captain prompt"
+    [ "$(printf '%s\n' "$pane" | grep -Fc "WIZARD_ANSWER_$label" || true)" -eq 1 ] \
+      || fail "Pi follow-up $label case rendered a duplicate wizard answer"
+    assert_contains "$pane" "WIZARD_PROMPT_$label" "Pi follow-up $label case hid the genuine wizard prompt"
     assert_contains "$pane" "MONITOR_HANDLED_${label}_ONE" "Pi follow-up $label case did not render the intended processing result"
     if [ "$calm_state" = on ]; then
       assert_not_contains "$pane" "MONITOR_${label}_ONE" "Pi follow-up $label case rendered a Calm-hidden operational user row"
       if [ "$label" = exact_watcher ]; then
-        assert_not_contains "$pane" "FIRSTMATE WATCHER WAKE: signal: /home/fixture/github/kunchenguid/firstmate/state/oss-triage-t4.status" \
+        assert_not_contains "$pane" "PONDORB WATCHER WAKE: signal: /home/fixture/github/kunchenguid/firstmate/state/oss-triage-t4.status" \
           "Pi exact watcher case rendered the Calm-hidden authoritative payload"
         assert_not_contains "$pane" "Run bin/fm-wake-drain.sh first and handle the queued wake." \
           "Pi exact watcher case rendered the Calm-hidden drain instruction"
@@ -2371,9 +2371,9 @@ TS
       if [ "$expected_notifications" -eq 2 ]; then
         assert_not_contains "$pane" "MONITOR_${label}_TWO" "Pi follow-up $label case rendered the adjacent Calm-hidden operational row"
       fi
-      captain_line=$(printf '%s\n' "$pane" | grep -Fn "CAPTAIN_ANSWER_$label" | tail -1 | cut -d: -f1)
+      wizard_line=$(printf '%s\n' "$pane" | grep -Fn "WIZARD_ANSWER_$label" | tail -1 | cut -d: -f1)
       handled_line=$(printf '%s\n' "$pane" | grep -Fn "MONITOR_HANDLED_${label}_ONE" | tail -1 | cut -d: -f1)
-      geometry_gap=$((handled_line - captain_line))
+      geometry_gap=$((handled_line - wizard_line))
       [ "$geometry_gap" -eq 2 ] \
         || fail "Pi follow-up $label case consumed $geometry_gap rows between neighboring assistant text instead of the two-row visible-only geometry"
     else
@@ -2392,18 +2392,18 @@ const entries = fs.readFileSync(file, "utf8").trim().split("\n").map(JSON.parse)
 const text = (content) => typeof content === "string"
   ? content
   : (content ?? []).filter((item) => item.type === "text").map((item) => item.text).join("\n");
-const captainPrompt = `CAPTAIN_PROMPT_${label}`;
-const captainAnswer = `CAPTAIN_ANSWER_${label}`;
+const wizardPrompt = `WIZARD_PROMPT_${label}`;
+const wizardAnswer = `WIZARD_ANSWER_${label}`;
 const handled = expected === 2
   ? `MONITOR_HANDLED_${label}_ONE_TWO`
   : `MONITOR_HANDLED_${label}_ONE`;
 const expectedOperationalTexts = Array.from({ length: expected }, (_, index) => {
   const suffix = index === 0 ? "ONE" : "TWO";
   return label === "exact_watcher" && suffix === "ONE"
-    ? "\u2063FIRSTMATE_OP: v1 watcher: FIRSTMATE WATCHER WAKE: signal: /home/fixture/github/kunchenguid/firstmate/state/oss-triage-t4.status\n\nRun bin/fm-wake-drain.sh first and handle the queued wake. Watcher continuity is extension-owned."
+    ? "\u2063PONDORB_OP: v1 watcher: PONDORB WATCHER WAKE: signal: /home/fixture/github/kunchenguid/firstmate/state/oss-triage-t4.status\n\nRun bin/fm-wake-drain.sh first and handle the queued wake. Watcher continuity is extension-owned."
     : label === "legacy_away" && suffix === "ONE"
       ? "\u2063Supervisor escalate (LEGACY_AWAY_E2E)"
-      : `\u2063FIRSTMATE_OP: v1 watcher: MONITOR_${label}_${suffix}`;
+      : `\u2063PONDORB_OP: v1 watcher: MONITOR_${label}_${suffix}`;
 });
 const matching = entries.filter((entry) => {
   const entryText = entry.type === "message"
@@ -2419,18 +2419,18 @@ const assistantEntries = matching.filter((entry) => entry.type === "message" && 
 const assistantText = assistantEntries.map((entry) => text(entry.message.content));
 if (customEntries.length !== 0) throw new Error(`operational input was rerouted: ${JSON.stringify(customEntries)}`);
 if (userEntries.length !== expected + 1) throw new Error(`expected ${expected + 1} user inputs, found ${userEntries.length}`);
-if (text(userEntries[0].message.content) !== captainPrompt) throw new Error("genuine captain prompt changed");
+if (text(userEntries[0].message.content) !== wizardPrompt) throw new Error("genuine wizard prompt changed");
 for (let index = 1; index <= expected; index += 1) {
   const exact = expectedOperationalTexts[index - 1];
   if (text(userEntries[index].message.content) !== exact) throw new Error(`operational origin changed: ${text(userEntries[index].message.content)}`);
 }
-if (assistantText.filter((value) => value === captainAnswer).length !== 1) {
-  throw new Error(`captain answer count changed: ${JSON.stringify(assistantText)}`);
+if (assistantText.filter((value) => value === wizardAnswer).length !== 1) {
+  throw new Error(`wizard answer count changed: ${JSON.stringify(assistantText)}`);
 }
 if (assistantText.filter((value) => value === handled).length !== 1) {
   throw new Error(`monitor processing count changed: ${JSON.stringify(assistantText)}`);
 }
-if (assistantEntries.length !== 2) throw new Error(`expected one captain and one processing turn, found ${assistantEntries.length}`);
+if (assistantEntries.length !== 2) throw new Error(`expected one wizard and one processing turn, found ${assistantEntries.length}`);
 const positions = matching.map((entry) => entries.indexOf(entry));
 if (positions.some((position, index) => index > 0 && position <= positions[index - 1])) {
   throw new Error(`turn ordering changed: ${positions.join(",")}`);
@@ -2462,13 +2462,13 @@ JS
       sleep 0.05
       i=$((i + 1))
     done
-    assert_contains "$pane" "CAPTAIN_PROMPT_exact_watcher" "Pi restart lost the genuine captain prompt"
+    assert_contains "$pane" "WIZARD_PROMPT_exact_watcher" "Pi restart lost the genuine wizard prompt"
     assert_contains "$pane" "MONITOR_HANDLED_exact_watcher_ONE" "Pi restart lost the operational processing response"
-    assert_not_contains "$pane" "FIRSTMATE WATCHER WAKE: signal: /home/fixture/github/kunchenguid/firstmate/state/oss-triage-t4.status" \
+    assert_not_contains "$pane" "PONDORB WATCHER WAKE: signal: /home/fixture/github/kunchenguid/firstmate/state/oss-triage-t4.status" \
       "Pi restart replayed the Calm-hidden exact watcher row"
-    captain_line=$(printf '%s\n' "$pane" | grep -Fn 'CAPTAIN_ANSWER_exact_watcher' | tail -1 | cut -d: -f1)
+    wizard_line=$(printf '%s\n' "$pane" | grep -Fn 'WIZARD_ANSWER_exact_watcher' | tail -1 | cut -d: -f1)
     handled_line=$(printf '%s\n' "$pane" | grep -Fn 'MONITOR_HANDLED_exact_watcher_ONE' | tail -1 | cut -d: -f1)
-    geometry_gap=$((handled_line - captain_line))
+    geometry_gap=$((handled_line - wizard_line))
     [ "$geometry_gap" -eq 2 ] \
       || fail "Pi restart replay consumed $geometry_gap rows between neighboring assistant text"
     node - "$exact_session" <<'JS' || fail "Pi restart replay changed exact watcher persistence"
@@ -2477,7 +2477,7 @@ const entries = fs.readFileSync(process.argv[2], "utf8").trim().split("\n").map(
 const text = (content) => typeof content === "string"
   ? content
   : (content ?? []).filter((item) => item.type === "text").map((item) => item.text).join("");
-const exact = "\u2063FIRSTMATE_OP: v1 watcher: FIRSTMATE WATCHER WAKE: signal: /home/fixture/github/kunchenguid/firstmate/state/oss-triage-t4.status\n\nRun bin/fm-wake-drain.sh first and handle the queued wake. Watcher continuity is extension-owned.";
+const exact = "\u2063PONDORB_OP: v1 watcher: PONDORB WATCHER WAKE: signal: /home/fixture/github/kunchenguid/firstmate/state/oss-triage-t4.status\n\nRun bin/fm-wake-drain.sh first and handle the queued wake. Watcher continuity is extension-owned.";
 const users = entries.filter((entry) => entry.type === "message" && entry.message.role === "user" && text(entry.message.content) === exact);
 const responses = entries.filter((entry) => entry.type === "message" && entry.message.role === "assistant" && text(entry.message.content) === "MONITOR_HANDLED_exact_watcher_ONE");
 if (users.length !== 1 || responses.length !== 1) {
@@ -2506,7 +2506,7 @@ JS
 }
 
 # The real-Pi counterpart of test_queued_operational_rows: a watcher notification queued
-# while a tool holds the turn, then Escape, exactly as a captain would press it.
+# while a tool holds the turn, then Escape, exactly as a wizard would press it.
 test_queued_operational_escape_e2e() {
   local project home config sessions version pane session_file i
   if ! command -v pi >/dev/null 2>&1 || ! command -v tmux >/dev/null 2>&1; then
@@ -2539,7 +2539,7 @@ import { appendFileSync, writeFileSync } from "node:fs";
 import { createFauxCore, fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai";
 import { InteractiveMode, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
-import { encodeFirstmateOperationalInput } from "./.pi/extensions/lib/fm-operational-input.ts";
+import { encodePondorbOperationalInput } from "./.pi/extensions/lib/fm-operational-input.ts";
 
 // The status may disappear on Pi's next repaint; observe the live call without
 // changing its display behavior.
@@ -2576,14 +2576,14 @@ export default function (pi: ExtensionAPI): void {
     }],
     tokenSize: { min: 1, max: 1 },
   });
-  // The captain prompt holds the turn in a tool; a monitoring notification gets its own reply.
+  // The wizard prompt holds the turn in a tool; a monitoring notification gets its own reply.
   const respond = (context: { messages: readonly { role: string; content: unknown }[] }) => {
     const text = lastUserText(context.messages);
     if (text.includes(`MONITOR_${label}`)) return fauxAssistantMessage([fauxText(`MONITOR_HANDLED_${label}`)]);
     if (context.messages[context.messages.length - 1]?.role === "user") {
       return fauxAssistantMessage([fauxToolCall("hold_turn", {}, { id: `hold_${label}` })], { stopReason: "toolUse" });
     }
-    return fauxAssistantMessage([fauxText(`CAPTAIN_ANSWER_${label}`)]);
+    return fauxAssistantMessage([fauxText(`WIZARD_ANSWER_${label}`)]);
   };
   pi.registerProvider("queued-escape-e2e", {
     baseUrl: "http://127.0.0.1/unused",
@@ -2599,7 +2599,7 @@ export default function (pi: ExtensionAPI): void {
     parameters: Type.Object({}),
     async execute(_id, _params, signal) {
       await pi.sendUserMessage(
-        encodeFirstmateOperationalInput("watcher", `MONITOR_${label}_ONE`),
+        encodePondorbOperationalInput("watcher", `MONITOR_${label}_ONE`),
         { deliverAs: "followUp" },
       );
       writeFileSync(process.env.QUEUED_ESCAPE_HELD as string, label);
@@ -2608,20 +2608,20 @@ export default function (pi: ExtensionAPI): void {
     },
   });
   pi.registerCommand("queued-escape-e2e", {
-    description: "Hold one captain turn open while a monitoring notification queues.",
+    description: "Hold one wizard turn open while a monitoring notification queues.",
     handler: async (args, ctx) => {
       label = args.trim();
       const model = ctx.modelRegistry.find("queued-escape-e2e", "deterministic");
       if (!model || !(await pi.setModel(model))) throw new Error("queued-escape E2E model unavailable");
       faux.setResponses(Array.from({ length: 8 }, () => respond));
-      pi.sendUserMessage(`CAPTAIN_PROMPT_${label}`);
+      pi.sendUserMessage(`WIZARD_PROMPT_${label}`);
     },
   });
 }
 TS
 
   run_queued_escape_case() {
-    local calm_state=$1 label=$2 captain_queued=$3 held="$TMP_ROOT/queued-escape-held-$2"
+    local calm_state=$1 label=$2 wizard_queued=$3 held="$TMP_ROOT/queued-escape-held-$2"
     tmux -L "$TMUX_SOCKET" kill-session -t "$TMUX_SESSION" 2>/dev/null || true
     printf '%s\n' "$calm_state" >"$home/config/calm"
     mkdir -p "$sessions/$label"
@@ -2637,11 +2637,11 @@ TS
       i=$((i + 1))
     done
     [ -e "$held" ] || fail "Pi queued-row $label case never queued the monitoring notification"
-    if [ "$captain_queued" = yes ]; then
-      tmux -L "$TMUX_SOCKET" send-keys -t "$TMUX_SESSION" -l "CAPTAIN_QUEUED_$label"
+    if [ "$wizard_queued" = yes ]; then
+      tmux -L "$TMUX_SOCKET" send-keys -t "$TMUX_SESSION" -l "WIZARD_QUEUED_$label"
       tmux -L "$TMUX_SOCKET" send-keys -t "$TMUX_SESSION" M-Enter
-      wait_for_text "$TMP_ROOT/queued-escape-pane" "Follow-up: CAPTAIN_QUEUED_$label" \
-        || fail "Pi queued-row $label case did not list the captain's queued follow-up"
+      wait_for_text "$TMP_ROOT/queued-escape-pane" "Follow-up: WIZARD_QUEUED_$label" \
+        || fail "Pi queued-row $label case did not list the wizard's queued follow-up"
     elif [ "$calm_state" = on ]; then
       # Nothing appears to wait for, so give Pi's listing a moment to repaint.
       sleep 1
@@ -2652,9 +2652,9 @@ TS
     fi
     pane=$(cat "$TMP_ROOT/queued-escape-pane")
     if [ "$calm_state" = on ]; then
-      assert_not_contains "$pane" "MONITOR_${label}_ONE" "Pi Calm listed a queued Firstmate notification"
+      assert_not_contains "$pane" "MONITOR_${label}_ONE" "Pi Calm listed a queued Pondorb notification"
     else
-      assert_contains "$pane" "Follow-up: ⁣FIRSTMATE_OP: v1 watcher: MONITOR_${label}_ONE" "Pi Calm off changed the stock queued listing"
+      assert_contains "$pane" "Follow-up: ⁣PONDORB_OP: v1 watcher: MONITOR_${label}_ONE" "Pi Calm off changed the stock queued listing"
     fi
 
     tmux -L "$TMUX_SOCKET" send-keys -t "$TMUX_SESSION" Escape
@@ -2670,16 +2670,16 @@ TS
         || fail "Pi Calm did not deliver the notification kept across Escape"
       pane=$(cat "$TMP_ROOT/queued-escape-pane")
       assert_not_contains "$pane" "MONITOR_${label}_ONE" "Pi Calm exposed a hidden notification after Escape"
-      assert_not_contains "$pane" "FIRSTMATE_OP" "Pi Calm exposed operational text after Escape"
+      assert_not_contains "$pane" "PONDORB_OP" "Pi Calm exposed operational text after Escape"
       # Pi before 0.87 drains the retained queue in its own aborted-run loop;
       # only newer Pi needs Calm to start and announce a replacement turn.
       if node -e 'const v=process.argv[1].match(/(\d+)\.(\d+)\.(\d+)/); process.exit(v && (+v[1]>0 || +v[2]>87 || (+v[2]===87 && +v[3]>=1)) ? 0 : 1)' "$version"; then
-        grep -Fxq 'Firstmate supervision continues in a new turn.' "$sessions/$label/status.log" \
+        grep -Fxq 'Pondorb supervision continues in a new turn.' "$sessions/$label/status.log" \
           || fail "Pi Calm restarted a turn without announcing it after Escape"
       fi
-      if [ "$captain_queued" = yes ]; then
-        [ "$(tmux -L "$TMUX_SOCKET" capture-pane -p -t "$TMUX_SESSION" | grep -c "^CAPTAIN_QUEUED_$label *\$")" -eq 1 ] \
-          || fail "Pi Calm did not return the captain's queued text to the editor on Escape"
+      if [ "$wizard_queued" = yes ]; then
+        [ "$(tmux -L "$TMUX_SOCKET" capture-pane -p -t "$TMUX_SESSION" | grep -c "^WIZARD_QUEUED_$label *\$")" -eq 1 ] \
+          || fail "Pi Calm did not return the wizard's queued text to the editor on Escape"
       fi
     else
       wait_for_text "$TMP_ROOT/queued-escape-pane" "aborted" \
@@ -2687,7 +2687,7 @@ TS
       sleep 1
       tmux -L "$TMUX_SOCKET" capture-pane -p -t "$TMUX_SESSION" >"$TMP_ROOT/queued-escape-pane"
       pane=$(cat "$TMP_ROOT/queued-escape-pane")
-      assert_contains "$pane" "FIRSTMATE_OP: v1 watcher: MONITOR_${label}_ONE" "Pi Calm off changed stock Escape, which restores every queued message to the editor"
+      assert_contains "$pane" "PONDORB_OP: v1 watcher: MONITOR_${label}_ONE" "Pi Calm off changed stock Escape, which restores every queued message to the editor"
       session_file=$(find "$sessions/$label" -type f -name '*.jsonl' | head -1)
     fi
 
@@ -2700,11 +2700,11 @@ const text = (content) => typeof content === "string"
   : (content ?? []).filter((item) => item.type === "text").map((item) => item.text).join("\n");
 const users = entries.filter((entry) => entry.type === "message" && entry.message.role === "user").map((entry) => text(entry.message.content));
 const handled = entries.filter((entry) => entry.type === "message" && entry.message.role === "assistant" && text(entry.message.content) === `MONITOR_HANDLED_${label}`);
-const notification = `⁣FIRSTMATE_OP: v1 watcher: MONITOR_${label}_ONE`;
+const notification = `⁣PONDORB_OP: v1 watcher: MONITOR_${label}_ONE`;
 const expected = calm === "on" ? 1 : 0;
 if (users.filter((value) => value === notification).length !== expected) throw new Error(`notification delivered ${users.filter((value) => value === notification).length} times: ${JSON.stringify(users)}`);
 if (handled.length !== expected) throw new Error(`notification handled ${handled.length} times`);
-if (users.some((value) => value.includes(`CAPTAIN_QUEUED_${label}`))) throw new Error("captain's restored text was sent instead of returned to the editor");
+if (users.some((value) => value.includes(`WIZARD_QUEUED_${label}`))) throw new Error("wizard's restored text was sent instead of returned to the editor");
 JS
     tmux -L "$TMUX_SOCKET" kill-session -t "$TMUX_SESSION" 2>/dev/null || true
   }
@@ -2712,7 +2712,7 @@ JS
   run_queued_escape_case on queued_on no
   run_queued_escape_case on queued_mixed yes
   run_queued_escape_case off queued_off no
-  pass "Pi $version with Calm on hides and retains queued Firstmate input through Escape, delivers it once, and leaves Calm off stock"
+  pass "Pi $version with Calm on hides and retains queued Pondorb input through Escape, delivers it once, and leaves Calm off stock"
 }
 
 test_hidden_block_geometry_e2e() {
@@ -2734,7 +2734,7 @@ test_hidden_block_geometry_e2e() {
   calm_off_snapshot="$TMP_ROOT/geometry-calm-off.txt"
   restarted_snapshot="$TMP_ROOT/geometry-restarted.txt"
   mkdir -p \
-    "$project/.agents/skills/ahoy" \
+    "$project/.agents/skills/hark" \
     "$project/.pi/extensions/lib" \
     "$home/config" \
     "$config" \
@@ -2754,13 +2754,13 @@ test_hidden_block_geometry_e2e() {
   printf '%s\n' '{"hideThinkingBlock":true,"terminal":{"clearOnShrink":false}}' >"$config/settings.json"
   printf '%s\n' 'tool result one' >"$project/probe-one.txt"
   printf '%s\n' 'tool result two' >"$project/probe-two.txt"
-  cat >"$project/.agents/skills/ahoy/SKILL.md" <<'MD'
+  cat >"$project/.agents/skills/hark/SKILL.md" <<'MD'
 ---
-name: ahoy
+name: hark
 description: Deterministic Calm hidden-block geometry probe.
 ---
 
-# Ahoy
+# Hark
 
 Read both probe files, then return the final response.
 MD
@@ -2866,7 +2866,7 @@ TS
 
   assert_geometry_gap() {
     local file=$1 label=$2
-    skill_line=$(grep -n -m1 '\[skill\] ahoy' "$file" | cut -d: -f1)
+    skill_line=$(grep -n -m1 '\[skill\] hark' "$file" | cut -d: -f1)
     final_line=$(grep -n -m1 'CALM_GEOMETRY_FINAL' "$file" | cut -d: -f1)
     [ -n "$skill_line" ] && [ -n "$final_line" ] \
       || fail "$label did not render the collapsed skill row and final assistant response"
@@ -2881,10 +2881,10 @@ TS
   tmux -L "$TMUX_SOCKET" send-keys -t "$TMUX_SESSION" -l '/calm-geometry-e2e'
   tmux -L "$TMUX_SOCKET" send-keys -t "$TMUX_SESSION" Enter
   sleep 0.1
-  tmux -L "$TMUX_SOCKET" send-keys -t "$TMUX_SESSION" -l '/skill:ahoy'
+  tmux -L "$TMUX_SOCKET" send-keys -t "$TMUX_SESSION" -l '/skill:hark'
   tmux -L "$TMUX_SOCKET" send-keys -t "$TMUX_SESSION" Enter
   wait_for_geometry_text "$snapshot" "visible row two" \
-    || fail "Pi Calm hidden-block geometry E2E did not complete the /skill:ahoy turn"
+    || fail "Pi Calm hidden-block geometry E2E did not complete the /skill:hark turn"
   i=0
   while [ "$i" -lt 120 ]; do
     capture_geometry_viewport "$snapshot"
@@ -2894,12 +2894,12 @@ TS
     sleep 0.05
     i=$((i + 1))
   done
-  assert_contains "$(cat "$snapshot")" "[skill] ahoy" "Calm hid the collapsed skill header"
+  assert_contains "$(cat "$snapshot")" "[skill] hark" "Calm hid the collapsed skill header"
   assert_contains "$(cat "$snapshot")" "CALM_GEOMETRY_FINAL" "Calm hid the final assistant response"
   assert_not_contains "$(cat "$snapshot")" "Thinking..." "Calm left a collapsed thinking label visible"
   assert_not_contains "$(cat "$snapshot")" "probe-one.txt" "Calm left a tool-call row visible"
   assert_not_contains "$(cat "$snapshot")" "tool result one" "Calm left a tool-result row visible"
-  assert_geometry_gap "$snapshot" "completed native Calm /skill:ahoy turn"
+  assert_geometry_gap "$snapshot" "completed native Calm /skill:hark turn"
 
   session_file=$(find "$sessions" -type f -name '*.jsonl' -exec grep -l 'CALM_GEOMETRY_FINAL' {} + 2>/dev/null | head -1 || true)
   [ -n "$session_file" ] || fail "Pi Calm hidden-block geometry E2E did not persist its session"
@@ -2964,7 +2964,7 @@ TS
   tmux -L "$TMUX_SOCKET" send-keys -t "$TMUX_SESSION" Enter
   sleep 0.2
   tmux -L "$TMUX_SOCKET" kill-session -t "$TMUX_SESSION" 2>/dev/null || true
-  pass "Pi Calm native /skill:ahoy geometry keeps every collapsed thinking and tool block at zero height while preserving expansion, history, restart, and Calm-off rendering"
+  pass "Pi Calm native /skill:hark geometry keeps every collapsed thinking and tool block at zero height while preserving expansion, history, restart, and Calm-off rendering"
 }
 
 test_working_ship_geometry_and_lifecycle() {
@@ -3034,7 +3034,7 @@ const ESC = "\u001b";
 const BLUE = `${ESC}[34m`;
 const YELLOW = `${ESC}[33m`;
 const RESET = `${ESC}[39m`;
-const SAIL = "◿│◣";
+const SAIL = "◢✦◣";
 const HULL = "╲▁▁▁╱";
 const WAVE_BARS = "▁▂▃▄";
 const strip = (text) => text.replace(new RegExp(`${ESC}\\[[0-9;]*m`, "g"), "");
@@ -3191,11 +3191,11 @@ const sailOf = (frame) => strip(frame[0]).includes(SAIL) ? SAIL : "none";
     // Both sail halves and the mast are one yellow run, so the sail never splits into
     // mismatched colors, and the hull is one yellow run whose interior is not blue.
     check(
-      sailRow.includes(`${YELLOW}◿│◣${RESET}`),
+      sailRow.includes(`${YELLOW}◢✦◣${RESET}`),
       `sail was not painted as one unified yellow run: ${JSON.stringify(sailRow)}`,
     );
     check(
-      visibleWidth("◿") === 1 && visibleWidth(SAIL) === 3,
+      visibleWidth("◢") === 1 && visibleWidth(SAIL) === 3,
       "the width-safe smaller sail broke the three-cell sprite",
     );
     check(
@@ -3671,8 +3671,8 @@ const standaloneWidget = {
   render: () => ["standalone boat"],
   dispose: () => { standaloneDisposed = true; },
 };
-const firstmateWidget = {
-  render: () => ["firstmate boat"],
+const pondorbWidget = {
+  render: () => ["pondorb boat"],
   dispose: () => {},
 };
 // The standalone Pi Calm extension installs its boat in the same Pi working-row
@@ -3689,12 +3689,12 @@ if (process.env.STANDALONE_CALM_SHIP) {
   standaloneSlot = standaloneShip.CALM_WORKING_SHIP_WIDGET_KEY;
 }
 ui.setWidget(standaloneSlot, () => standaloneWidget);
-ui.setWidget(CALM_WORKING_SHIP_WIDGET_KEY, () => firstmateWidget);
+ui.setWidget(CALM_WORKING_SHIP_WIDGET_KEY, () => pondorbWidget);
 const renderedDualInstallWidgets = [...ui.widgets.values()].map((widget) => widget.render(80));
 check(
   standaloneDisposed &&
     renderedDualInstallWidgets.length === 1 &&
-    renderedDualInstallWidgets[0][0] === "firstmate boat",
+    renderedDualInstallWidgets[0][0] === "pondorb boat",
   `dual Calm install rendered ${renderedDualInstallWidgets.length} working widgets instead of one`,
 );
 ui.setWidget(standaloneSlot, undefined);
@@ -3921,7 +3921,7 @@ check(
     ui.widgets.get(standaloneSlot) === survivingStandaloneWidget &&
     ui.widgetOps.length === 0 &&
     ui.workingVisible.length === 0,
-  "turning Firstmate Calm off cleared or exposed the standalone working ship",
+  "turning Pondorb Calm off cleared or exposed the standalone working ship",
 );
 ui.setWidget(standaloneSlot, undefined);
 
@@ -5090,7 +5090,7 @@ test_interactive_terminal_e2e() {
   # session-open message and whether it keeps its operational provenance, not
   # about what session start reports. A stub keeps the run tier's real routing
   # and the extension's real encoding in the path without dragging a whole
-  # fleet home into a rendering test.
+  # tower home into a rendering test.
   cat >"$project/bin/fm-session-start.sh" <<'SH'
 #!/usr/bin/env bash
 printf 'CALM_E2E_SESSION_START_DIGEST\n'
@@ -5103,7 +5103,7 @@ import {
   createAssistantMessageEventStream,
 } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { encodeFirstmateOperationalInput } from "./lib/fm-operational-input.ts";
+import { encodePondorbOperationalInput } from "./lib/fm-operational-input.ts";
 
 export default function (pi: ExtensionAPI): void {
   pi.registerProvider("calm-e2e", {
@@ -5212,17 +5212,17 @@ export default function (pi: ExtensionAPI): void {
         ["watcher", "CURRENT_WATCHER_E2E /tmp/active-probe.status"],
         ["turn-end-guard", "CURRENT_TURN_END_E2E"],
         ["away-supervisor", "CURRENT_AWAY_E2E"],
-        ["from-firstmate", "corr=0123456789abcdef CURRENT_FROM_FIRSTMATE_E2E"],
+        ["from-pondorb", "corr=0123456789abcdef CURRENT_FROM_PONDORB_E2E"],
         ["launch-brief", "CURRENT_LAUNCH_BRIEF_E2E"],
       ] as const);
-      const kind = args.trim() as Parameters<typeof encodeFirstmateOperationalInput>[0];
+      const kind = args.trim() as Parameters<typeof encodePondorbOperationalInput>[0];
       const body = fixtures.get(kind);
       if (!body) throw new Error(`unknown current operational kind: ${kind}`);
       const model = ctx.modelRegistry.find("calm-e2e", "operational-error");
       if (!model || !(await pi.setModel(model))) {
         throw new Error("could not select the deterministic Calm operational-error model");
       }
-      await pi.sendUserMessage(encodeFirstmateOperationalInput(kind, body), {
+      await pi.sendUserMessage(encodePondorbOperationalInput(kind, body), {
         deliverAs: "followUp",
       });
     },
@@ -5262,13 +5262,13 @@ TS
 {"type":"message","id":"a0000006","parentId":"a0000005","timestamp":"$now","message":{"role":"toolResult","toolCallId":"call_find_e2e","toolName":"find","content":[{"type":"text","text":"CALM_EXPORT_FIND.txt"}],"details":{},"isError":false,"timestamp":6}}
 {"type":"message","id":"a0000007","parentId":"a0000006","timestamp":"$now","message":{"role":"assistant","content":[{"type":"thinking","thinking":"third internal reasoning block"},{"type":"toolCall","id":"call_watch_e2e","name":"fm_watch_arm_pi","arguments":{}}],"api":"anthropic-messages","provider":"anthropic","model":"claude-sonnet-4-5","usage":{"input":2,"output":1,"cacheRead":0,"cacheWrite":0,"totalTokens":3,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0}},"stopReason":"toolUse","timestamp":7}}
 {"type":"message","id":"a0000008","parentId":"a0000007","timestamp":"$now","message":{"role":"toolResult","toolCallId":"call_watch_e2e","toolName":"fm_watch_arm_pi","content":[{"type":"text","text":"watcher: started Pi extension arm child 1"}],"details":{"ok":true,"message":"watcher: started Pi extension arm child 1"},"isError":false,"timestamp":8}}
-{"type":"custom","id":"a0000009","parentId":"a0000008","timestamp":"$now","customType":"firstmate-synthetic-input-presentation","data":{"content":"FIRSTMATE WATCHER WAKE: signal: /tmp/probe.status\\n\\nRun bin/fm-wake-drain.sh first and handle the queued wake. Watcher continuity is extension-owned.","kind":"watcher"}}
-{"type":"custom_message","id":"a0000010","parentId":"a0000009","timestamp":"$now","customType":"firstmate-synthetic-input","content":"FIRSTMATE WATCHER WAKE: signal: /tmp/probe.status\\n\\nRun bin/fm-wake-drain.sh first and handle the queued wake. Watcher continuity is extension-owned.","display":false,"details":{"kind":"watcher"}}
-{"type":"message","id":"a0000011","parentId":"a0000010","timestamp":"$now","message":{"role":"user","content":[{"type":"text","text":"FIRSTMATE WATCHER WAKE: can you explain this phrase?"}],"timestamp":11}}
-{"type":"message","id":"a0000012","parentId":"a0000011","timestamp":"$now","message":{"role":"user","content":[{"type":"text","text":"Captain quote: \u2063FIRSTMATE_OP: v1 watcher: QUOTED_CURRENT_NEAR_MISS"}],"timestamp":12}}
-{"type":"message","id":"a0000013","parentId":"a0000012","timestamp":"$now","message":{"role":"user","content":[{"type":"text","text":"FIRSTMATE_OP: v1 watcher: ASCII_ONLY_NEAR_MISS"}],"timestamp":13}}
-{"type":"message","id":"a0000014","parentId":"a0000013","timestamp":"$now","message":{"role":"user","content":[{"type":"text","text":"Ordinary captain text before \u2063FIRSTMATE_OP: v1 watcher: EMBEDDED_CURRENT_NEAR_MISS"}],"timestamp":14}}
-{"type":"message","id":"a0000015","parentId":"a0000014","timestamp":"$now","message":{"role":"user","content":[{"type":"text","text":"\u2063ordinary captain text after unrelated separator"}],"timestamp":15}}
+{"type":"custom","id":"a0000009","parentId":"a0000008","timestamp":"$now","customType":"pondorb-synthetic-input-presentation","data":{"content":"PONDORB WATCHER WAKE: signal: /tmp/probe.status\\n\\nRun bin/fm-wake-drain.sh first and handle the queued wake. Watcher continuity is extension-owned.","kind":"watcher"}}
+{"type":"custom_message","id":"a0000010","parentId":"a0000009","timestamp":"$now","customType":"pondorb-synthetic-input","content":"PONDORB WATCHER WAKE: signal: /tmp/probe.status\\n\\nRun bin/fm-wake-drain.sh first and handle the queued wake. Watcher continuity is extension-owned.","display":false,"details":{"kind":"watcher"}}
+{"type":"message","id":"a0000011","parentId":"a0000010","timestamp":"$now","message":{"role":"user","content":[{"type":"text","text":"PONDORB WATCHER WAKE: can you explain this phrase?"}],"timestamp":11}}
+{"type":"message","id":"a0000012","parentId":"a0000011","timestamp":"$now","message":{"role":"user","content":[{"type":"text","text":"Wizard quote: \u2063PONDORB_OP: v1 watcher: QUOTED_CURRENT_NEAR_MISS"}],"timestamp":12}}
+{"type":"message","id":"a0000013","parentId":"a0000012","timestamp":"$now","message":{"role":"user","content":[{"type":"text","text":"PONDORB_OP: v1 watcher: ASCII_ONLY_NEAR_MISS"}],"timestamp":13}}
+{"type":"message","id":"a0000014","parentId":"a0000013","timestamp":"$now","message":{"role":"user","content":[{"type":"text","text":"Ordinary wizard text before \u2063PONDORB_OP: v1 watcher: EMBEDDED_CURRENT_NEAR_MISS"}],"timestamp":14}}
+{"type":"message","id":"a0000015","parentId":"a0000014","timestamp":"$now","message":{"role":"user","content":[{"type":"text","text":"\u2063ordinary wizard text after unrelated separator"}],"timestamp":15}}
 {"type":"message","id":"a0000016","parentId":"a0000015","timestamp":"$now","message":{"role":"assistant","content":[{"type":"text","text":"The deterministic tool example is complete."}],"api":"anthropic-messages","provider":"anthropic","model":"claude-sonnet-4-5","usage":{"input":2,"output":1,"cacheRead":0,"cacheWrite":0,"totalTokens":3,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0}},"stopReason":"stop","timestamp":16}}
 JSON
 
@@ -5277,8 +5277,8 @@ JSON
   wait_for_text "$default_snapshot" "The deterministic tool example is complete." \
     || fail "Pi calm E2E did not reach the restored session transcript"
   assert_contains "$(cat "$default_snapshot")" "CALM_E2E_OUTPUT" "calm mode was not off by default"
-  assert_contains "$(cat "$default_snapshot")" "fm_watch_arm_pi" "Calm-off transcript did not show the Firstmate watcher tool"
-  assert_contains "$(cat "$default_snapshot")" "FIRSTMATE WATCHER WAKE: signal: /tmp/probe.status" "Calm-off transcript did not show the synthetic Firstmate presentation row"
+  assert_contains "$(cat "$default_snapshot")" "fm_watch_arm_pi" "Calm-off transcript did not show the Pondorb watcher tool"
+  assert_contains "$(cat "$default_snapshot")" "PONDORB WATCHER WAKE: signal: /tmp/probe.status" "Calm-off transcript did not show the synthetic Pondorb presentation row"
   assert_contains "$(cat "$default_snapshot")" "Thinking..." "reasoning fixture did not render Pi's collapsed thinking label"
   assert_contains "$(cat "$default_snapshot")" "fm-calm.ts" "project-local Pi calm extension did not auto-load"
   # shellcheck disable=SC2016 # Backticks are literal prompt markup.
@@ -5311,7 +5311,7 @@ JSON
     if ! grep -Fq "Thinking..." "$hidden_snapshot" &&
       ! grep -Fq "/calm" "$hidden_snapshot" &&
       ! grep -Fq "I will run one command." "$hidden_snapshot" &&
-      grep -Fq "FIRSTMATE WATCHER WAKE: can you explain this phrase?" "$hidden_snapshot" &&
+      grep -Fq "PONDORB WATCHER WAKE: can you explain this phrase?" "$hidden_snapshot" &&
       grep -Fq "The deterministic tool example is complete." "$hidden_snapshot"; then
       break
     fi
@@ -5321,7 +5321,7 @@ JSON
   # This session's built-in tool rows (bash/grep/find) were all rendered during the
   # initial session restore, before Calm's first-ever activation in this session had
   # claimed any built-in name; they keep their stock presentation for the rest of the
-  # session. This is the captain-accepted, documented bound on the collision fix (see
+  # session. This is the wizard-accepted, documented bound on the collision fix (see
   # fm-calm.ts's file header and docs/calm.md): the alternative was letting Calm
   # silently disable a differently loaded extension's own bash/read/etc override. A
   # fresh built-in tool call made after this same activation does hide correctly;
@@ -5333,17 +5333,17 @@ JSON
   assert_contains "$(cat "$hidden_snapshot")" "CALM_EXPORT_GREP" "a pre-activation grep row unexpectedly hid; the documented bound regressed"
   assert_contains "$(cat "$hidden_snapshot")" "CALM_EXPORT_FIND" "a pre-activation find row unexpectedly hid; the documented bound regressed"
   assert_not_contains "$(cat "$hidden_snapshot")" "Thinking..." "/calm left collapsed thinking labels in the transcript"
-  assert_not_contains "$(cat "$hidden_snapshot")" "fm_watch_arm_pi" "/calm left the Firstmate watcher tool call shell in the transcript"
-  assert_not_contains "$(cat "$hidden_snapshot")" "watcher: started Pi extension arm child" "/calm left the Firstmate watcher tool result in the transcript"
-  assert_not_contains "$(cat "$hidden_snapshot")" "FIRSTMATE WATCHER WAKE: signal: /tmp/probe.status" "/calm left a synthetic Firstmate user-role presentation in the transcript"
+  assert_not_contains "$(cat "$hidden_snapshot")" "fm_watch_arm_pi" "/calm left the Pondorb watcher tool call shell in the transcript"
+  assert_not_contains "$(cat "$hidden_snapshot")" "watcher: started Pi extension arm child" "/calm left the Pondorb watcher tool result in the transcript"
+  assert_not_contains "$(cat "$hidden_snapshot")" "PONDORB WATCHER WAKE: signal: /tmp/probe.status" "/calm left a synthetic Pondorb user-role presentation in the transcript"
   assert_not_contains "$(cat "$hidden_snapshot")" "Tool activity is hidden where supported" "/calm appended its own command-status row"
   assert_contains "$(cat "$hidden_snapshot")" "Show a deterministic tool example." "/calm removed a genuine user prompt"
-  assert_contains "$(cat "$hidden_snapshot")" "FIRSTMATE WATCHER WAKE: can you explain this phrase?" "/calm hid a genuine near-miss user prompt"
+  assert_contains "$(cat "$hidden_snapshot")" "PONDORB WATCHER WAKE: can you explain this phrase?" "/calm hid a genuine near-miss user prompt"
   for near_miss in \
     QUOTED_CURRENT_NEAR_MISS \
     ASCII_ONLY_NEAR_MISS \
     EMBEDDED_CURRENT_NEAR_MISS \
-    "ordinary captain text after unrelated separator"
+    "ordinary wizard text after unrelated separator"
   do
     assert_contains "$(cat "$hidden_snapshot")" "$near_miss" "/calm hid the genuine operational near miss $near_miss"
   done
@@ -5371,7 +5371,7 @@ JSON
     "watcher|CURRENT_WATCHER_E2E" \
     "turn-end-guard|CURRENT_TURN_END_E2E" \
     "away-supervisor|CURRENT_AWAY_E2E" \
-    "from-firstmate|CURRENT_FROM_FIRSTMATE_E2E" \
+    "from-pondorb|CURRENT_FROM_PONDORB_E2E" \
     "launch-brief|CURRENT_LAUNCH_BRIEF_E2E"
   do
     kind=${fixture%%|*}
@@ -5394,13 +5394,13 @@ const fs = require("node:fs");
 const entries = fs.readFileSync(process.argv[2], "utf8").trim().split("\n").map(JSON.parse);
 const nativeSessionStart = entries.find((entry) =>
   entry.type === "custom_message" &&
-  entry.customType === "firstmate-sessionstart-nudge"
+  entry.customType === "pondorb-sessionstart-nudge"
 );
 if (
   !nativeSessionStart ||
   nativeSessionStart.display !== false ||
   nativeSessionStart.details?.kind !== "session-start" ||
-  !nativeSessionStart.content?.startsWith("\u2063FIRSTMATE_OP: v1 session-start: ")
+  !nativeSessionStart.content?.startsWith("\u2063PONDORB_OP: v1 session-start: ")
 ) {
   throw new Error(`native session-start provenance was not retained: ${JSON.stringify(nativeSessionStart)}`);
 }
@@ -5408,7 +5408,7 @@ const expected = new Map([
   ["CURRENT_WATCHER_E2E", "watcher"],
   ["CURRENT_TURN_END_E2E", "turn-end-guard"],
   ["CURRENT_AWAY_E2E", "away-supervisor"],
-  ["CURRENT_FROM_FIRSTMATE_E2E", "from-firstmate"],
+  ["CURRENT_FROM_PONDORB_E2E", "from-pondorb"],
   ["CURRENT_LAUNCH_BRIEF_E2E", "launch-brief"],
 ]);
 const current = entries.filter((entry) =>
@@ -5422,9 +5422,9 @@ if (current.length !== expected.size) {
 for (const [needle, kind] of expected) {
   const entry = current.find((candidate) => JSON.stringify(candidate.message.content).includes(needle));
   const text = entry?.message.content?.find((item) => item.type === "text")?.text;
-  const exactEnvelope = kind === "from-firstmate"
-    ? text?.startsWith("[fm-from-firstmate]\u2063corr=0123456789abcdef ")
-    : text?.startsWith(`\u2063FIRSTMATE_OP: v1 ${kind}: `);
+  const exactEnvelope = kind === "from-pondorb"
+    ? text?.startsWith("[fm-from-pondorb]\u2063corr=0123456789abcdef ")
+    : text?.startsWith(`\u2063PONDORB_OP: v1 ${kind}: `);
   if (!entry || !exactEnvelope) {
     throw new Error(`expected exact user-role ${needle} as ${kind}, found ${JSON.stringify(entry)}`);
   }
@@ -5448,7 +5448,7 @@ JS
     CURRENT_WATCHER_E2E \
     CURRENT_TURN_END_E2E \
     CURRENT_AWAY_E2E \
-    CURRENT_FROM_FIRSTMATE_E2E \
+    CURRENT_FROM_PONDORB_E2E \
     CURRENT_LAUNCH_BRIEF_E2E
   do
     assert_not_contains "$(cat "$active_hidden_snapshot")" "$hidden" "Calm rendered operational input $hidden"
@@ -5472,8 +5472,8 @@ for (const id of ["call_grep_e2e", "call_find_e2e", "call_watch_e2e"]) {
 }
 const entries = session.session?.entries ?? session.entries ?? [];
 const serialized = JSON.stringify(entries);
-if (!serialized.includes("firstmate-synthetic-input") || !serialized.includes("/tmp/probe.status")) process.exit(1);
-const synthetic = entries.find((entry) => entry.type === "custom_message" && entry.customType === "firstmate-synthetic-input");
+if (!serialized.includes("pondorb-synthetic-input") || !serialized.includes("/tmp/probe.status")) process.exit(1);
+const synthetic = entries.find((entry) => entry.type === "custom_message" && entry.customType === "pondorb-synthetic-input");
 if (!synthetic || synthetic.display) process.exit(1);
 JS
   chrome=$(find_chrome) \
@@ -5544,30 +5544,30 @@ const visible = stripHiddenHookMessages(messages);
 if (visible.includes('<div class="hook-message"') || visible.includes("hook-message")) {
   throw new Error("a visible hook message leaked into the conversation column");
 }
-if (visible.includes("[firstmate-synthetic-input]") || visible.includes("/tmp/probe.status")) {
-  throw new Error("a synthetic Firstmate row is visible in the conversation column");
+if (visible.includes("[pondorb-synthetic-input]") || visible.includes("/tmp/probe.status")) {
+  throw new Error("a synthetic Pondorb row is visible in the conversation column");
 }
-for (const current of ["CURRENT_WATCHER_E2E", "CURRENT_TURN_END_E2E", "CURRENT_AWAY_E2E", "CURRENT_FROM_FIRSTMATE_E2E", "CURRENT_LAUNCH_BRIEF_E2E"]) {
+for (const current of ["CURRENT_WATCHER_E2E", "CURRENT_TURN_END_E2E", "CURRENT_AWAY_E2E", "CURRENT_FROM_PONDORB_E2E", "CURRENT_LAUNCH_BRIEF_E2E"]) {
   if (!visible.includes(current)) throw new Error(`operational input ${current} is missing from the conversation column`);
 }
-if (!tree.includes("firstmate-synthetic-input") || !tree.includes("/tmp/probe.status")) {
+if (!tree.includes("pondorb-synthetic-input") || !tree.includes("/tmp/probe.status")) {
   throw new Error("the session tree lost the synthetic row");
 }
 JS
   # Calm returns the transcript to its own presentation once the export has been
   # rendered. That repaint runs on the macrotask right after Pi prints the export
-  # confirmation, so it must not overwrite it: the captain has to keep seeing where
+  # confirmation, so it must not overwrite it: the wizard has to keep seeing where
   # their export landed. The export-data assertions above take seconds of real time,
   # so this snapshot is taken well after that repaint has settled rather than racing it.
   tmux -L "$TMUX_SOCKET" capture-pane -p -t "$TMUX_SESSION" -S -600 >"$export_settled_snapshot"
   assert_contains "$(cat "$export_settled_snapshot")" "Session exported to: $export_file" \
     "Calm's post-export repaint overwrote Pi's export confirmation"
   assert_not_contains "$(cat "$export_settled_snapshot")" "fm_watch_arm_pi" \
-    "/export left the Firstmate watcher tool call shell in the Calm transcript"
+    "/export left the Pondorb watcher tool call shell in the Calm transcript"
   assert_not_contains "$(cat "$export_settled_snapshot")" "watcher: started Pi extension arm child" \
-    "/export left the Firstmate watcher tool result in the Calm transcript"
-  assert_not_contains "$(cat "$export_settled_snapshot")" "FIRSTMATE WATCHER WAKE: signal: /tmp/probe.status" \
-    "/export left a synthetic Firstmate user-role presentation in the Calm transcript"
+    "/export left the Pondorb watcher tool result in the Calm transcript"
+  assert_not_contains "$(cat "$export_settled_snapshot")" "PONDORB WATCHER WAKE: signal: /tmp/probe.status" \
+    "/export left a synthetic Pondorb user-role presentation in the Calm transcript"
   assert_not_contains "$(cat "$export_settled_snapshot")" "Thinking..." \
     "/export left collapsed thinking labels in the Calm transcript"
   assert_not_contains "$(cat "$export_settled_snapshot")" "I will run one command." \
@@ -5576,7 +5576,7 @@ JS
     CURRENT_WATCHER_E2E \
     CURRENT_TURN_END_E2E \
     CURRENT_AWAY_E2E \
-    CURRENT_FROM_FIRSTMATE_E2E \
+    CURRENT_FROM_PONDORB_E2E \
     CURRENT_LAUNCH_BRIEF_E2E
   do
     assert_not_contains "$(cat "$export_settled_snapshot")" "$hidden" \
@@ -5593,13 +5593,13 @@ JS
     || fail "second /calm did not restore tool result output"
   wait_for_text "$restored_snapshot" "/tmp/active-probe.status" \
     || fail "second /calm did not restore a synthetic row received while Calm was active"
-  assert_contains "$(cat "$restored_snapshot")" "fm_watch_arm_pi" "second /calm did not restore the Firstmate watcher tool shell"
-  assert_contains "$(cat "$restored_snapshot")" "FIRSTMATE WATCHER WAKE: signal: /tmp/probe.status" "second /calm did not restore the synthetic Firstmate user row"
+  assert_contains "$(cat "$restored_snapshot")" "fm_watch_arm_pi" "second /calm did not restore the Pondorb watcher tool shell"
+  assert_contains "$(cat "$restored_snapshot")" "PONDORB WATCHER WAKE: signal: /tmp/probe.status" "second /calm did not restore the synthetic Pondorb user row"
   for restored in \
     CURRENT_WATCHER_E2E \
     CURRENT_TURN_END_E2E \
     CURRENT_AWAY_E2E \
-    CURRENT_FROM_FIRSTMATE_E2E \
+    CURRENT_FROM_PONDORB_E2E \
     CURRENT_LAUNCH_BRIEF_E2E
   do
     assert_contains "$(cat "$restored_snapshot")" "$restored" "second /calm did not restore current operational kind $restored"
@@ -5645,13 +5645,13 @@ JS
   done
   cp "$working_snapshot" "$boat_frame_one"
   assert_contains "$(cat "$boat_frame_one")" '╲▁▁▁╱' "Calm did not show the working ship during a real provider wait"
-  assert_contains "$(cat "$boat_frame_one")" '◿│◣' "the working ship lost its centered asymmetric sail"
+  assert_contains "$(cat "$boat_frame_one")" '◢✦◣' "the working ship lost its centered asymmetric sail"
   assert_not_contains "$(cat "$boat_frame_one")" "Working" "Calm left Pi's stock working row visible while the ship was shown"
   assert_not_contains "$(cat "$boat_frame_one")" "calm transcript" "the real provider wait showed a persistent Calm status row"
-  assert_not_contains "$(cat "$boat_frame_one")" "FIRSTMATE WATCHER WAKE: signal: /tmp/probe.status" "the real provider wait restored a hidden operational row"
+  assert_not_contains "$(cat "$boat_frame_one")" "PONDORB WATCHER WAKE: signal: /tmp/probe.status" "the real provider wait restored a hidden operational row"
   boat_hull_line=$(grep -F '╲▁▁▁╱' "$boat_frame_one" | head -1)
   boat_hull_column=$(awk 'index($0,"╲▁▁▁╱"){print index($0,"╲▁▁▁╱"); exit}' "$boat_frame_one")
-  boat_sail_column=$(awk 'index($0,"◿│◣"){print index($0,"◿│◣"); exit}' "$boat_frame_one")
+  boat_sail_column=$(awk 'index($0,"◢✦◣"){print index($0,"◢✦◣"); exit}' "$boat_frame_one")
   [ "$boat_sail_column" -eq $((boat_hull_column + 1)) ] \
     || fail "the working ship sail was not centered over its five-cell hull"
   assert_not_contains "$boat_hull_line" "Working" "the ship row carried extra status copy"
@@ -5661,7 +5661,7 @@ JS
   # yellow, no cyan crests or red sail half, and no RGB/256 escapes.
   tmux -L "$TMUX_SOCKET" capture-pane -p -e -t "$TMUX_SESSION" >"$boat_color_snapshot"
   boat_color_line=$(grep -F '╲' "$boat_color_snapshot" | head -1)
-  boat_sail_line=$(grep -F '◿' "$boat_color_snapshot" | head -1)
+  boat_sail_line=$(grep -F '◢' "$boat_color_snapshot" | head -1)
   [ -n "$boat_color_line" ] || fail "could not capture a colored working-ship row"
   [ -n "$boat_sail_line" ] || fail "could not capture a colored working-ship sail"
   case "$boat_color_line" in
@@ -5677,7 +5677,7 @@ JS
     *) fail "the hull was not rendered with standard ANSI yellow" ;;
   esac
   case "$boat_sail_line" in
-    *'[33m'*'◿│◣'*) : ;;
+    *'[33m'*'◢✦◣'*) : ;;
     *) fail "the sail was not rendered as one standard ANSI yellow run" ;;
   esac
   case "$boat_color_line" in
@@ -5815,9 +5815,9 @@ JS
   # period in this same Pi session can prove freeze/resume continuity.
   tmux -L "$TMUX_SOCKET" capture-pane -p -t "$TMUX_SESSION" >"$boat_freeze_snapshot"
   boat_freeze_column=$(awk 'index($0,"╲▁▁▁╱"){print index($0,"╲▁▁▁╱"); exit}' "$boat_freeze_snapshot")
-  boat_freeze_sail=$(grep -F '◿│◣' "$boat_freeze_snapshot" | tail -1 || true)
+  boat_freeze_sail=$(grep -F '◢✦◣' "$boat_freeze_snapshot" | tail -1 || true)
   case "$boat_freeze_sail" in
-    *'◿│◣'*) boat_freeze_sail='◿│◣' ;;
+    *'◢✦◣'*) boat_freeze_sail='◢✦◣' ;;
     *) fail "could not read the freeze-frame centered asymmetric sail" ;;
   esac
   [ -n "$boat_freeze_column" ] && [ "$boat_freeze_column" -gt 1 ] \
@@ -5856,9 +5856,9 @@ JS
     tmux -L "$TMUX_SOCKET" capture-pane -p -t "$TMUX_SESSION" >"$boat_resume_snapshot"
     if grep -Fq '╲▁▁▁╱' "$boat_resume_snapshot"; then
       boat_resume_column=$(awk 'index($0,"╲▁▁▁╱"){print index($0,"╲▁▁▁╱"); exit}' "$boat_resume_snapshot")
-      boat_resume_sail=$(grep -F '◿│◣' "$boat_resume_snapshot" | tail -1 || true)
+      boat_resume_sail=$(grep -F '◢✦◣' "$boat_resume_snapshot" | tail -1 || true)
       case "$boat_resume_sail" in
-        *'◿│◣'*) boat_resume_sail='◿│◣' ;;
+        *'◢✦◣'*) boat_resume_sail='◢✦◣' ;;
       esac
       break
     fi
@@ -5950,13 +5950,13 @@ JS
   wait_for_text "$restarted_snapshot" "CALM_WORKING_E2E_RESPONSE" \
     || fail "Pi did not restore the persisted session after restart"
   assert_not_contains "$(cat "$restarted_snapshot")" "CALM_E2E_OUTPUT" "restart/resume reset Calm and restored a tool row"
-  assert_not_contains "$(cat "$restarted_snapshot")" "fm_watch_arm_pi" "restart/resume reset Calm and restored the Firstmate watcher tool"
-  assert_not_contains "$(cat "$restarted_snapshot")" "FIRSTMATE WATCHER WAKE: signal: /tmp/probe.status" "restart/resume reset Calm and restored a legacy presentation row"
+  assert_not_contains "$(cat "$restarted_snapshot")" "fm_watch_arm_pi" "restart/resume reset Calm and restored the Pondorb watcher tool"
+  assert_not_contains "$(cat "$restarted_snapshot")" "PONDORB WATCHER WAKE: signal: /tmp/probe.status" "restart/resume reset Calm and restored a legacy presentation row"
   for hidden in \
     CURRENT_WATCHER_E2E \
     CURRENT_TURN_END_E2E \
     CURRENT_AWAY_E2E \
-    CURRENT_FROM_FIRSTMATE_E2E \
+    CURRENT_FROM_PONDORB_E2E \
     CURRENT_LAUNCH_BRIEF_E2E
   do
     assert_not_contains "$(cat "$restarted_snapshot")" "$hidden" "restart/resume rendered operational input $hidden"
@@ -5973,7 +5973,7 @@ JS
   [ "$(cat "$home/config/calm")" = off ] || fail "/calm after restart did not persist the inactive choice"
   tmux -L "$TMUX_SOCKET" send-keys -t "$TMUX_SESSION" -l "/quit"
   tmux -L "$TMUX_SOCKET" send-keys -t "$TMUX_SESSION" M-s
-  pass "Pi calm native E2E replaces the stock working row with a moving, resize-clamped working ship that freezes and resumes across two working periods in one Pi session, clears on abort, keeps captain turns visible, hides exact operational user rows without changing persistence, restores stock rendering Calm-off, survives restart, and preserves export plus Ctrl+O behavior"
+  pass "Pi calm native E2E replaces the stock working row with a moving, resize-clamped working ship that freezes and resumes across two working periods in one Pi session, clears on abort, keeps wizard turns visible, hides exact operational user rows without changing persistence, restores stock rendering Calm-off, survives restart, and preserves export plus Ctrl+O behavior"
 }
 
 test_home_resolution

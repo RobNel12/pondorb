@@ -34,7 +34,7 @@ pass "Cortex native identity; anchored liveness"
 [ "$(fm_control_exit_command cortex)" = /quit ] || fail 'wrong exit command'
 fm_control_harness_supports_kind cortex ship || fail 'ship refused'
 fm_control_harness_supports_kind cortex scout || fail 'scout refused'
-! fm_control_harness_supports_kind cortex secondmate || fail 'secondmate accepted'
+! fm_control_harness_supports_kind cortex apprentice || fail 'apprentice accepted'
 pass "worker-only resolution and lifecycle capabilities"
 
 # The captured idle, busy, and draft composers below are byte-for-byte shapes
@@ -127,7 +127,7 @@ mkdir -p "$state"
 gen=$("$ROOT/bin/fm-busy-event.sh" arm "$state" worker)
 "$ROOT/bin/fm-cortex-plugin.sh" "$state" worker "$gen" || fail 'plugin writer failed'
 plugin="$state/worker.cortex-plugin"
-jq -e '.name == "firstmate-worker"' "$plugin/.cortex-plugin/plugin.json" >/dev/null || fail 'manifest missing'
+jq -e '.name == "pondorb-worker"' "$plugin/.cortex-plugin/plugin.json" >/dev/null || fail 'manifest missing'
 hooks="$plugin/hooks/hooks.json"
 for event in SessionStart UserPromptSubmit Stop SessionEnd; do
   jq -e --arg e "$event" '.hooks[$e][0].matcher == "*" and .hooks[$e][0].hooks[0].type == "command"' "$hooks" >/dev/null \
@@ -164,7 +164,7 @@ pass "private plugin lifecycle and stale-generation rejection"
 
 # The Herdr reporting clause is a no-op outside Herdr and reports through the
 # pane's own CLI inside it: working on a prompt, idle on Stop and SessionStart,
-# released on exit, always from firstmate's own source name.
+# released on exit, always from pondorb's own source name.
 fakeherdr="$TMP_ROOT/herdr-bin"
 mkdir -p "$fakeherdr"
 printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s"\n' "$TMP_ROOT/herdr.calls" > "$fakeherdr/herdr"
@@ -178,9 +178,9 @@ run_hook Stop
 run_hook SessionStart
 run_hook SessionEnd
 unset HERDR_ENV HERDR_PANE_ID HERDR_BIN_PATH
-assert_grep 'pane report-agent w9:p9 --source firstmate:cortex --agent cortex --state working' "$TMP_ROOT/herdr.calls" 'working report missing'
-assert_grep 'pane report-agent w9:p9 --source firstmate:cortex --agent cortex --state idle' "$TMP_ROOT/herdr.calls" 'idle report missing'
-assert_grep 'pane release-agent w9:p9 --source firstmate:cortex --agent cortex' "$TMP_ROOT/herdr.calls" 'release missing'
+assert_grep 'pane report-agent w9:p9 --source pondorb:cortex --agent cortex --state working' "$TMP_ROOT/herdr.calls" 'working report missing'
+assert_grep 'pane report-agent w9:p9 --source pondorb:cortex --agent cortex --state idle' "$TMP_ROOT/herdr.calls" 'idle report missing'
+assert_grep 'pane release-agent w9:p9 --source pondorb:cortex --agent cortex' "$TMP_ROOT/herdr.calls" 'release missing'
 [ "$(grep -c . "$TMP_ROOT/herdr.calls")" = 4 ] || fail 'wrong Herdr report count'
 pass "Herdr self-registration reports through the pane CLI and is a no-op elsewhere"
 
@@ -205,9 +205,9 @@ assert_contains "$launch" 'env -u CLAUDECODE' 'CLAUDECODE not cleared before lau
 case "$launch" in *--sql-read-only*|*--bypass\ *|*--config*) fail 'launch carries an unverified flag' ;; esac
 assert_present "$home/state/cortex-worker.cortex-plugin/hooks/hooks.json" 'spawn did not wire hooks'
 [ "$(fm_busy_classify tmux fake:w cortex cortex-worker "$home/state")" = 'busy fm-spawn' ] || fail 'launch not armed'
-if out=$(fm_test_run_spawn "$home" "$wt" "$fakebin" cortex-sm "$proj" --secondmate --harness cortex 2>&1)
-then fail 'Cortex secondmate launch accepted'; fi
-assert_contains "$out" 'crewmate/scout adapter only' 'wrong secondmate refusal'
+if out=$(fm_test_run_spawn "$home" "$wt" "$fakebin" cortex-sm "$proj" --apprentice --harness cortex 2>&1)
+then fail 'Cortex apprentice launch accepted'; fi
+assert_contains "$out" 'homunculus/scout adapter only' 'wrong apprentice refusal'
 proj2="$case_dir/project2"
 wt2="$case_dir/wt2"
 fm_git_worktree "$proj2" "$wt2" cortex-xhigh

@@ -18,7 +18,7 @@
 //       tasks=<id> ...  the task ids those rows resolve to
 //       unscoped=0|1    1 when the claim names no task (a heartbeat review, or
 //                       a claimed heartbeat or check row), so a report on any
-//                       task or on fleet is in scope
+//                       task or on tower is in scope
 //     --heartbeat marks a heartbeat wake; --afk applies the away-posture
 //     collapse (docs/pi-supervision-branch.md "Postures").
 //   fm-branch-dispatch.mjs offer [--afk]

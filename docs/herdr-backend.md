@@ -1,12 +1,12 @@
 # Herdr runtime backend
 
-This page covers running Firstmate workers on the Herdr runtime backend: setup, where tasks appear, how they are cleaned up, how input reaches them, and how their liveness is read.
-Operators who choose Herdr, or who verify Firstmate against it, need it.
+This page covers running Pondorb homunculi on the Herdr runtime backend: setup, where tasks appear, how they are cleaned up, how input reaches them, and how their liveness is read.
+Operators who choose Herdr, or who verify Pondorb against it, need it.
 
 Herdr is an agent-native terminal backend with native per-pane agent state and push events.
 This backend uses the existing `herdr` product line, not the separate preview products herdr-core (`hc`) and herdr-app.
 Those previews are not upgrades to `herdr` 0.9.x and are not currently supported by this adapter.
-Firstmate requires Herdr protocol 14 or newer.
+Pondorb requires Herdr protocol 14 or newer.
 Broad backend verification covers versions 0.7.1, 0.7.3, 0.7.4, 0.7.5, and 0.8.0.
 Protocol-16 features remain gated by availability.
 Default-on presentation spaces have a higher floor of Herdr 0.8.0 for the reason given under [Presentation spaces](#presentation-spaces).
@@ -24,10 +24,10 @@ Herdr provides the terminal session while Treehouse continues to provide task wo
 | Grouping tasks by project with status tags and a sorted agents list | [Project groups](#project-groups) |
 | Why a seeded default tab is or is not closed | [Default-tab prune safety](#default-tab-prune-safety) |
 | What task metadata records for a Herdr endpoint | [Endpoint metadata](#endpoint-metadata) |
-| How text and keys reach a worker and how delivery is confirmed | [Current transport behavior](#current-transport-behavior) and [Composer and injection safety](#composer-and-injection-safety) |
+| How text and keys reach a homunculus and how delivery is confirmed | [Current transport behavior](#current-transport-behavior) and [Composer and injection safety](#composer-and-injection-safety) |
 | What happens after a Herdr server restart and how liveness is judged | [Restart and liveness behavior](#restart-and-liveness-behavior) |
 | Restore a Claude primary and monitoring after Linux boots | [Opt-in primary startup after boot](#opt-in-primary-startup-after-boot) |
-| Keeping Firstmate from starting a server a service manager owns | [Externally managed servers](#externally-managed-servers) |
+| Keeping Pondorb from starting a server a service manager owns | [Externally managed servers](#externally-managed-servers) |
 | How blocked transitions arrive and what happens without protocol 16 | [Push events and polling fallback](#push-events-and-polling-fallback) |
 | Where the away daemon runs and how it stops | [Away-mode supervisor support](#away-mode-supervisor-support) |
 | Stopping or deleting Herdr sessions during verification | [Destructive lab safety](#destructive-lab-safety) |
@@ -46,7 +46,7 @@ Prerequisites:
 
 Herdr is Apache-2.0 licensed.
 Releases before 0.8.0 were dual-licensed AGPL-3.0-or-later or commercial.
-Firstmate invokes its CLI as a separate process.
+Pondorb invokes its CLI as a separate process.
 
 ### Selecting Herdr
 
@@ -54,9 +54,9 @@ Select Herdr in any of these ways:
 
 - Local `config/backend` containing `herdr`.
 - `FM_BACKEND=herdr` for one launch.
-- An explicit request to Firstmate.
+- An explicit request to Pondorb.
 
-[`remote-secondmates.md`](remote-secondmates.md#launch-or-recover) owns remote second-mate backend selection, placement, and readiness.
+[`remote-apprentices.md`](remote-apprentices.md#launch-or-recover) owns remote apprentice backend selection, placement, and readiness.
 
 Herdr is also auto-detected when the primary runs natively under `HERDR_ENV=1` and is not inside tmux.
 A tmux pane nested inside Herdr resolves to tmux because the innermost multiplexer wins.
@@ -102,15 +102,15 @@ Removing or upgrading the shadowing client is the durable fix.
 
 ## Watching and task containers
 
-The ordinary topology puts one task tab per endpoint in the exact workspace of the Firstmate or secondmate that launches it.
+The ordinary topology puts one task tab per endpoint in the exact workspace of the Pondorb or apprentice that launches it.
 When the launcher has no Herdr workspace to inherit, the adapter maintains one durable home-labeled workspace instead.
 
 | Home | Workspace label |
 | --- | --- |
-| Primary | `firstmate` |
-| Secondmate | `2ndmate-<secondmate-id>`, derived from its validated `.fm-secondmate-home` marker |
+| Primary | `pondorb` |
+| Apprentice | `2ndmate-<apprentice-id>`, derived from its validated `.fm-apprentice-home` marker |
 
-A secondmate launched by the primary receives a narrowly scoped home override during container creation.
+An apprentice launched by the primary receives a narrowly scoped home override during container creation.
 
 ### Watching tasks
 
@@ -125,20 +125,20 @@ Later task creation does not intentionally steal focus.
 
 ### Placement beside the launcher
 
-Herdr does not enforce workspace or tab label uniqueness, so a label can never decide where a worker goes.
+Herdr does not enforce workspace or tab label uniqueness, so a label can never decide where a homunculus goes.
 
 Herdr 0.7.5 exports `HERDR_ENV`, `HERDR_PANE_ID`, `HERDR_SESSION`, `HERDR_SOCKET_PATH`, `HERDR_TAB_ID`, and `HERDR_WORKSPACE_ID` into every process it manages a pane for.
-A Firstmate or secondmate agent's own commands inherit them.
+A Pondorb or apprentice agent's own commands inherit them.
 Older injection shapes are unverified, so a claimed launcher pane without the injected socket identity cannot be trusted.
 
-With presentation spaces disabled, a crewmate or scout is created in the exact workspace that identity currently resolves to.
-That workspace is read live from Herdr rather than from the injected snapshot, so the worker always appears beside the agent that launched it.
+With presentation spaces disabled, a homunculus or scout is created in the exact workspace that identity currently resolves to.
+That workspace is read live from Herdr rather than from the injected snapshot, so the homunculus always appears beside the agent that launched it.
 Duplicate labels elsewhere in the session are irrelevant, and the globally focused workspace is never the target.
-A `--secondmate` launch is the deliberate exception: it stands up that secondmate home's own workspace instead of joining the launcher's.
+A `--apprentice` launch is the deliberate exception: it stands up that apprentice home's own workspace instead of joining the launcher's.
 
 ### Unresolvable launcher identity
 
-A claimed parent identity that cannot be resolved exactly stops the spawn before any worker endpoint exists, rather than falling back to a label search.
+A claimed parent identity that cannot be resolved exactly stops the spawn before any homunculus endpoint exists, rather than falling back to a label search.
 That covers:
 
 - A missing or unusable socket identity.
@@ -148,16 +148,16 @@ That covers:
 - A workspace missing from the session.
 - A pane belonging to another named session or Herdr server.
 
-### Firstmate running outside Herdr
+### Pondorb running outside Herdr
 
-Firstmate running outside Herdr entirely has no launcher workspace to inherit, so its workers use this home's own labeled workspace, created on first use.
+Pondorb running outside Herdr entirely has no launcher workspace to inherit, so its homunculi use this home's own labeled workspace, created on first use.
 That path needs the home label to identify exactly one workspace.
 Two workspaces sharing it are an unresolvable placement and refuse rather than adopting either.
 
-Avoid naming a personal workspace `firstmate` or `2ndmate-<id>` for that reason.
+Avoid naming a personal workspace `pondorb` or `2ndmate-<id>` for that reason.
 Also avoid it because the adapter cannot distinguish that label collision from its own container.
 
-An older secondmate workspace using `firstmate-<id>` is not migrated automatically.
+An older apprentice workspace using `pondorb-<id>` is not migrated automatically.
 Rename it manually before expecting new tasks or recovery to use it.
 
 ### Recovery and existing tasks
@@ -172,7 +172,7 @@ Closing its last tab can remove the workspace, and the next spawn recreates it.
 
 ## Presentation spaces
 
-Each new crewmate or scout is placed in a disposable one-task workspace by default, on Herdr 0.8.0 and newer.
+Each new homunculus or scout is placed in a disposable one-task workspace by default, on Herdr 0.8.0 and newer.
 This section calls that one-task workspace the projection.
 Without the projection, tasks use the ordinary flat layout described under [Watching and task containers](#watching-and-task-containers).
 
@@ -204,7 +204,7 @@ Projecting each task into its own workspace makes every task cleanup a workspace
 That is the only removal shape Herdr's pre-0.8.0 focus defect touches.
 The focus-safe removal plan below can only avoid the defect while the closing pane's shell can be proved lone, childless, and idle.
 
-A persistent child of that shell - a `gitstatusd`, a `zsh-async` worker, or `direnv` - fails that proof permanently and forces the plain explicit close.
+A persistent child of that shell - a `gitstatusd`, a `zsh-async` homunculus, or `direnv` - fails that proof permanently and forces the plain explicit close.
 On those releases, that close moves the active workspace for roughly a seventh of a second before the restore backstop pulls it back, once per task cleanup.
 
 An unconfigured home is therefore projected only on a release at or above the 0.8.0 floor.
@@ -238,15 +238,15 @@ So cleanup for a projection that already exists always runs and never strands a 
 Upgrading Herdr to 0.8.0 or newer is the fix.
 Writing `off` is the immediate mitigation for a home that cannot upgrade yet.
 
-### Secondmate homes
+### Apprentice homes
 
-The setting is inherited into secondmate homes through the normal configuration-convergence owner.
+The setting is inherited into apprentice homes through the normal configuration-convergence owner.
 The default needs no special convergence.
-The primary's absent file and the secondmate's absent file both mean the same unconfigured default.
-So leaving the file absent converges a secondmate to that same default rather than turning it off.
+The primary's absent file and the apprentice's absent file both mean the same unconfigured default.
+So leaving the file absent converges an apprentice to that same default rather than turning it off.
 Only an explicit primary `off` propagates the opt-out.
 
-A secondmate agent itself always stays in its ordinary parent workspace; only children launched by that home are eligible.
+An apprentice agent itself always stays in its ordinary parent workspace; only children launched by that home are eligible.
 An unconverged opt-out keeps the default projection in that home until convergence.
 
 ### Presentation journal
@@ -257,7 +257,7 @@ A presentation journal is the per-task record in this home's `state/` that binds
 Only a fresh task with neither metadata nor an existing presentation journal is eligible for projected creation.
 Creation proceeds in this order:
 
-1. Firstmate atomically publishes a three-field version 1 journal containing a random 128-bit base64url token, before asking Herdr to create anything.
+1. Pondorb atomically publishes a three-field version 1 journal containing a random 128-bit base64url token, before asking Herdr to create anything.
 2. After the new workspace converges to one exact task endpoint beneath one exact parent workspace id, the journal advances to a version 2 binding.
    That binding records the physical home, named session, endpoint, parent, and immutable expected labels.
 
@@ -269,13 +269,13 @@ Neither token, title, nor journal authorizes send, capture, task ownership, Tree
 ### Owning parent and tabs
 
 The owning parent is the launcher's own exact workspace, resolved from the same identity the flat path uses.
-It falls back to a unique home-label lookup only for a Firstmate outside Herdr.
+It falls back to a unique home-label lookup only for a Pondorb outside Herdr.
 Projected children are never collapsed back into that parent.
 The parent is the placement and ordering reference the projection is bound under.
 
 The normal `fm-<id>` task tab is created in the exact new workspace returned by Herdr.
 Only the exact seeded default tab returned by the same workspace-create response can be pruned.
-Before and after create, prune, order, abort cleanup, and normal cleanup, Firstmate verifies exact workspace, tab, pane, and active-focus ids.
+Before and after create, prune, order, abort cleanup, and normal cleanup, Pondorb verifies exact workspace, tab, pane, and active-focus ids.
 An ambiguous response grants no mutation or cleanup authority.
 
 ### Ordering
@@ -295,8 +295,8 @@ Existing legacy child labels may extend an already adjacent block read-only but 
 A foreign, ambiguous, detached, or manually interleaved child makes ordering skip with a warning rather than rewriting the layout.
 
 Ordering failure never fails the task spawn.
-Firstmate does not retry, adopt, reuse, close, delete, or rename anything in response to an unavailable method, lock contention, ambiguous socket, lost response, failed move, or verification mismatch.
-The worker remains on the ordinary flat or Herdr-current-order path.
+Pondorb does not retry, adopt, reuse, close, delete, or rename anything in response to an unavailable method, lock contention, ambiguous socket, lost response, failed move, or verification mismatch.
+The homunculus remains on the ordinary flat or Herdr-current-order path.
 
 ### Cleanup and focus safety
 
@@ -355,7 +355,7 @@ Ordinary non-projected task removal:
 Task cleanup acquires that session lock before the task's isolated copy is returned.
 So a contended lock refuses up front while the copy, every durable record, and the endpoint are all intact for a plain rerun.
 
-Forced secondmate cleanup recursively preflights every Herdr child endpoint and acquires every affected named-session lock before mutating any child.
+Forced apprentice cleanup recursively preflights every Herdr child endpoint and acquires every affected named-session lock before mutating any child.
 It then retains each child's durable identity unless that exact pane returns structured not-found after its close.
 
 ### When task records are erased
@@ -370,16 +370,16 @@ Once the exact pane is confirmed gone, teardown retires the task's own journal w
 ### Restart recovery
 
 A fresh task leases its task copy durably with `treehouse get --lease` and then moves the pane's top-level shell into it.
-Herdr restores a pane from the cwd of that top-level shell, and the pane's `cwd` field does not follow the nested shell an interactive `treehouse get` opens, so a restart would otherwise reopen the worker in the primary clone.
+Herdr restores a pane from the cwd of that top-level shell, and the pane's `cwd` field does not follow the nested shell an interactive `treehouse get` opens, so a restart would otherwise reopen the homunculus in the primary clone.
 The lease outlives the pane: teardown closes the exact pane before it returns the lease, because returning the copy ends the pane's top-level shell and Herdr would then remove the pane outside the focus-preserving close.
 An aborted spawn returns the lease only when Herdr confirms the task pane gone and the copy holds no uncommitted work; otherwise it names the `treehouse return --force` command.
 
 Recovery is deliberately conservative and presentation-only.
 A control-plane Herdr reclaim uses the flat container shape rather than presentation projection: projection is presentation-only and never endpoint or ownership authority, and flat is the documented fallback for recoveries that cannot bind exactly.
 An existing journal suppresses another projected create.
-Before any recovery mutation, Firstmate holds both the task spawn lock and the named-session presentation lock.
+Before any recovery mutation, Pondorb holds both the task spawn lock and the named-session presentation lock.
 The presentation lock covers the projected layout mutation only and is released before worktree allocation, the remaining spawn setup, and agent launch.
-That presentation lock lives in a namespace private to the OS account, so another account on the same host running its own Firstmate on Herdr cannot block this account's spawn, recovery, or teardown.
+That presentation lock lives in a namespace private to the OS account, so another account on the same host running its own Pondorb on Herdr cannot block this account's spawn, recovery, or teardown.
 A namespace at this account's name that another account owns, or that is not mode 700, is still refused and is never adopted, chowned, or removed.
 
 A same-identity version 2 binding may replace one exact agent-free restart husk in place.
@@ -396,7 +396,7 @@ The replacement is allowed only when all of these agree:
 
 The replacement tab and pane are created and verified before the old pane is rechecked and closed.
 Then the journal advances atomically to the replacement endpoint before metadata publication.
-The reclaim path never moves, closes, deletes, or renames a workspace and never touches a parent, sibling, captain, or foreign pane.
+The reclaim path never moves, closes, deletes, or renames a workspace and never touches a parent, sibling, wizard, or foreign pane.
 A failed replacement rolls back only the exact response-derived new pane when focus-safe verification permits it.
 
 These cases fall back flat without mutating the old projection when duplicate-agent risk is positively absent:
@@ -416,7 +416,7 @@ A live or unknown recorded or token-matched endpoint refuses duplicate launch.
 
 Locked session start has one narrower cleanup for a restored projected child that is no longer current task state.
 It runs only when the current home has at least one ordinary presentation journal, and it considers only that home.
-A primary never recursively sweeps a secondmate home.
+A primary never recursively sweeps an apprentice home.
 
 Discovery starts from the exact current `└ <concise-task> · p:<22-character-token>` grammar, but a title or token alone is never mutation authority.
 A candidate must meet all of these conditions:
@@ -427,7 +427,7 @@ A candidate must meet all of these conditions:
 - The task's ordinary metadata must be absent.
 - The candidate must have exactly one tab and exactly one pane.
 
-Firstmate then cleans up the candidate in this order:
+Pondorb then cleans up the candidate in this order:
 
 1. Acquire the existing task-id spawn lock, and then the shared named-session presentation lock.
 2. Inside both locks, take one exact snapshot.
@@ -479,14 +479,14 @@ Any of these preserves the candidate and lets session startup continue with at m
   Pass `fm-spawn.sh --herdr-resume-lock-wait` to opt that recovery into waiting for the lock instead, so concurrent recoveries can serialize.
   The flag applies to a fresh ship or scout spawn that recovers a journal.
   The multi-task path forwards the flag to each per-pair spawn.
-  `fm-spawn.sh --relaunch` and `--secondmate` take no exact-resume presentation-order lock, so the flag has no effect there.
+  `fm-spawn.sh --relaunch` and `--apprentice` take no exact-resume presentation-order lock, so the flag has no effect there.
   Dead-owner reclaim still stops the wait when a holder crashed.
   Unbounded blocking on the session lock is never the default.
 - Existing layouts are not force-renamed or rearranged.
 - Missing or ambiguous restart bindings fall back to the ordinary home workspace while the old projection remains untouched.
 - Crashes, lost responses, failed exact-pane cleanup, or human renames can leave quarantined spaces.
   Session start removes only the exact home-local, uniquely journal-correlated, childless idle-shell shape above.
-- Spaces have no cross-home cleanup path, and a secondmate child can clean up only from its exact home.
+- Spaces have no cross-home cleanup path, and an apprentice child can clean up only from its exact home.
 - Every stale-looking space outside that narrow startup proof still requires manual cleanup in Herdr's UI after human inspection.
 - Regaining a dedicated space after degradation requires stopping the flat task, manually checking the stale projection, and clearing its journal before a genuinely fresh launch.
 - The visible token is only a restart-stable correlator and never substitutes for the exact binding.
@@ -514,7 +514,7 @@ They are display-only: no tag or view is task, endpoint, ownership, or cleanup a
 ### Turning project groups on
 
 The local gitignored `config/herdr-project-groups` file controls them.
-It is inherited into secondmate homes, because the agents view is one per Herdr server and every home's tasks share it.
+It is inherited into apprentice homes, because the agents view is one per Herdr server and every home's tasks share it.
 
 | File content | Result |
 | --- | --- |
@@ -553,7 +553,7 @@ Other     *
 
 ### Tags and status order
 
-For each ship and scout task recorded in the home with Herdr endpoint metadata, Firstmate reports display-only metadata tokens under the source `firstmate`:
+For each ship and scout task recorded in the home with Herdr endpoint metadata, Pondorb reports display-only metadata tokens under the source `pondorb`:
 
 | Token | On | Value |
 | --- | --- | --- |
@@ -570,19 +570,19 @@ The display status comes from the task's status log through the shared classifie
 
 | Rank | `fm_state` | Status log |
 | --- | --- | --- |
-| 1 | `needs-captain` | An open decision, or a captain-held transfer. |
+| 1 | `needs-wizard` | An open decision, or a wizard-held transfer. |
 | 2 | `problem` | `blocked` or `failed`. |
 | 3 | `running` | Anything else, including `working`, `paused`, and no status yet. |
 | 4 | `done` | `done`. |
 
-It is the worker's latest declaration, not the reconciled current state that `bin/fm-crew-state.sh` owns, and it can lag one watcher poll behind the log.
+It is the homunculus's latest declaration, not the reconciled current state that `bin/fm-coven-state.sh` owns, and it can lag one watcher poll behind the log.
 Herdr's own agent status dot stays live beside it.
 
 The watcher reconciles every task once per poll cycle, and a spawn tags its new task at once.
 A reconcile reads each session's workspace and pane lists once and reports only tokens whose live value differs.
-Whenever it reports a pane token, it also sets the agents view: `agent.view.set` with source `firstmate`, label `projects`, and sort by the `fm_sort` token, then workspace order.
+Whenever it reports a pane token, it also sets the agents view: `agent.view.set` with source `pondorb`, label `projects`, and sort by the `fm_sort` token, then workspace order.
 Herdr keeps neither tokens nor the agents view across a server restart, so the next reconcile after a restart reports them again.
-Agents without an `fm_sort` token, such as Firstmate itself or another tool's agents, sort after the tagged ones.
+Agents without an `fm_sort` token, such as Pondorb itself or another tool's agents, sort after the tagged ones.
 Herdr exposes no CLI for the agents view, so `bin/backends/herdr-agent-view.py` sends only those two whitelisted requests over the named session socket.
 
 Tags and the agents view need Herdr protocol 22, verified with Herdr 0.9.5; the wire schema comes from Herdr 0.9.3, which speaks the same protocol.
@@ -593,7 +593,7 @@ An older client warns once per protocol and the feature stays inactive.
 ### Sidebar rows
 
 Herdr shows custom tokens only where its own configuration names them.
-Firstmate never edits Herdr's configuration on its own.
+Pondorb never edits Herdr's configuration on its own.
 `bin/fm-herdr-groups.sh sidebar-config` prints these suggested rows, and `sidebar-config --apply <path>` appends them to that Herdr configuration file after copying it to `<path>.bak-<epoch>`, refusing when the file already defines sidebar rows:
 
 ```toml
@@ -628,13 +628,13 @@ To repeat the check on a live session, turn the feature on, wait one watcher pol
 ## Default-tab prune safety
 
 `herdr workspace create` seeds one default tab.
-Firstmate prunes it only after a real task tab exists and only when the same create response supplied the seeded tab id.
+Pondorb prunes it only after a real task tab exists and only when the same create response supplied the seeded tab id.
 An adopted workspace never supplies that id and can never enter the prune path, regardless of labels or tab count.
-Immediately before close, Firstmate rechecks the exact tab, expected seed label, and native agent state.
+Immediately before close, Pondorb rechecks the exact tab, expected seed label, and native agent state.
 A working seed pane is never closed.
 
 This created-versus-adopted gate is a destructive safety boundary.
-A prior label heuristic could adopt a captain-owned workspace named `firstmate` and close its live seed-shaped tab.
+A prior label heuristic could adopt a wizard-owned workspace named `pondorb` and close its live seed-shaped tab.
 The current structural gate removes label inference from cleanup authority.
 `tests/fm-backend-herdr-prune-safety-e2e.test.sh` reproduces the collision in an isolated named session and proves the adopted pane remains untouched.
 
@@ -663,11 +663,11 @@ An environment variable alone is not reliable when another Herdr server is runni
 
 When the selected named server is not running, the adapter launches it without these inherited values:
 
-- Firstmate home and directory overrides.
+- Pondorb home and directory overrides.
 - Harness identity markers.
 - The supervision-model override.
 
-Herdr passes its server startup environment to every later pane, so retaining those values could misroute panes for another Firstmate home or harness.
+Herdr passes its server startup environment to every later pane, so retaining those values could misroute panes for another Pondorb home or harness.
 An already-running server is reused without restart or environment changes.
 Explicit named-session routing and unrelated launch environment remain intact.
 
@@ -691,7 +691,7 @@ An overlay Claude renders between the composer and the pane bottom - the slash-c
 [`bin/fm-task-inbox-lib.sh`](../bin/fm-task-inbox-lib.sh) owns the separate shared inbox pending-line confirmation read.
 Dated measurement: docs/verification/runtime-backends.md "Claude exit behind the slash-command popup".
 
-That comparison ignores whitespace and U+2063, the invisible mark that starts operational inputs and ends the from-firstmate label.
+That comparison ignores whitespace and U+2063, the invisible mark that starts operational inputs and ends the from-pondorb label.
 It ignores U+2063 because Claude's Herdr read-back never shows it.
 
 A composer that holds a shorter suffix, or a placeholder plus a literal remainder, does not receive Enter.
@@ -757,22 +757,22 @@ The adapter's own composer reads are exempt because they read the visible viewpo
 ### Native idle state
 
 Herdr's native agent state can read idle while a harness waits on its own long foreground tool.
-The shared crew-state path therefore accepts a native `busy` as evidence of activity.
-It never accepts a native `idle` as evidence that a worker has stopped; the task's own semantic busy state (`bin/fm-busy-lib.sh`) decides that.
+The shared coven-state path therefore accepts a native `busy` as evidence of activity.
+It never accepts a native `idle` as evidence that a homunculus has stopped; the task's own semantic busy state (`bin/fm-busy-lib.sh`) decides that.
 A human-blocked permission dialog has no busy banner and still surfaces.
 
 ## Composer and injection safety
 
 Herdr has no direct cursor-row primitive.
 The adapter is a thin capture.
-It hands the visible pane's ANSI viewport plus Herdr's capability facts to the fleet-wide classifier in `bin/fm-composer-lib.sh`, which owns every shape:
+It hands the visible pane's ANSI viewport plus Herdr's capability facts to the tower-wide classifier in `bin/fm-composer-lib.sh`, which owns every shape:
 
 - Bordered boxes.
 - Bare agent-glyph rows, including muse's `⟩`, which the adapter's retired local pattern silently omitted.
 - opencode's left bar.
 - The Pi separator region this adapter pioneered, admitted only when native `agent get` identity is exactly Pi and state is idle or done.
-- Cortex Code's titled rounded top rule, admitted only when native `agent get` identity is exactly `cortex`, which the adapter reads lazily and only when the classifier answers `need-identity` for a titled rounded box holding an agent prompt glyph; the same box on any other pane stays ambiguous, and Cortex is [verified](verification/cortex.md) on Herdr for crewmates and scouts only.
-- The Abacus AI CLI's status line as the composer's top rule, admitted only when the caller names the pane's harness as abacusai; any other pane with that shape stays ambiguous, and abacusai is [verified](verification/abacusai.md) on Herdr for crewmates and scouts only.
+- Cortex Code's titled rounded top rule, admitted only when native `agent get` identity is exactly `cortex`, which the adapter reads lazily and only when the classifier answers `need-identity` for a titled rounded box holding an agent prompt glyph; the same box on any other pane stays ambiguous, and Cortex is [verified](verification/cortex.md) on Herdr for homunculi and scouts only.
+- The Abacus AI CLI's status line as the composer's top rule, admitted only when the caller names the pane's harness as abacusai; any other pane with that shape stays ambiguous, and abacusai is [verified](verification/abacusai.md) on Herdr for homunculi and scouts only.
 
 ### Pi composer states
 
@@ -784,7 +784,7 @@ Identity stays a lazy second read, consulted only when a separator pair could ch
 ### Placeholder and ghost text
 
 ANSI capture preserves de-emphasized placeholder style.
-`bin/fm-composer-lib.sh` is the fleet-wide owner that strips dim or faint runs and dark truecolor placeholders while retaining bright typed input.
+`bin/fm-composer-lib.sh` is the tower-wide owner that strips dim or faint runs and dark truecolor placeholders while retaining bright typed input.
 
 If the ANSI capture ever fails, the plain fallback declares itself unstyled.
 The classifier then degrades a glyph row carrying trailing text to `unknown` instead of misreading ghost suggestions as typed input.
@@ -798,8 +798,8 @@ This prevents a dead agent pane from receiving and possibly executing an escalat
 
 ### Operational input markers
 
-The current operational envelope starts with U+2063 and `FIRSTMATE_OP: `.
-The separate routed-request carrier uses `[fm-from-firstmate]` plus U+2063.
+The current operational envelope starts with U+2063 and `PONDORB_OP: `.
+The separate routed-request carrier uses `[fm-from-pondorb]` plus U+2063.
 U+2063 survives Herdr terminal input as text, unlike the legacy ASCII control separator that could erase the visible routing label.
 Claude Code itself then removes it from the submitted prompt, so a Claude Code primary receives away-mode escalations as the owner's record-backed doorbell instead.
 `bin/fm-operational-input.sh` owns current operational construction and parsing, and the AFK skill owns legacy away-input compatibility.
@@ -814,7 +814,7 @@ The home must pass the shared [primary scope check](turnend-guard.md#primary-sco
 The launcher reads the backend from that file and ignores `FM_BACKEND`.
 Use the same user account that runs the home interactively, with Claude Code signed in, the project's native hooks enabled, and `claude`, `jq`, `flock`, and the selected backend's binary available to the service.
 
-Install a private executable copy of the launcher in the home and configure a user oneshot service to call that copy with the absolute Firstmate home and the session name.
+Install a private executable copy of the launcher in the home and configure a user oneshot service to call that copy with the absolute Pondorb home and the session name.
 The [launcher header](../bin/fm-primary-boot.sh) gives the install path, arguments, and service settings.
 For unattended startup, enable the service for boot and ensure the user service manager starts without an interactive login.
 
@@ -822,7 +822,7 @@ The launcher stands down successfully when the home's session lock names a live 
 The launcher records the boot's attempt before creating a workspace or terminal.
 That record blocks another launch in the same boot, including after an ambiguous creation response.
 The launcher leaves existing panes, workspaces, and terminals in place.
-For Herdr, the launcher follows the [server ownership rules below](#externally-managed-servers) and creates a fresh `firstmate-boot` workspace.
+For Herdr, the launcher follows the [server ownership rules below](#externally-managed-servers) and creates a fresh `pondorb-boot` workspace.
 
 Claude acquires the home lock through the normal [SessionStart hook](sessionstart-nudge.md#claude) and uses the startup digest to reconcile recorded work.
 The normal [Stop hook](watcher-continuity.md#claude-stop-hook) arms monitoring, including registered checks.
@@ -832,22 +832,22 @@ The focused [boot regression](../tests/fm-primary-boot.test.sh) exercises the la
 
 ### Externally managed servers
 
-By default Firstmate starts a session's Herdr server itself, headless and as the leader of its own session as Herdr's saved SSH machines require, whenever an operation finds it not running.
+By default Pondorb starts a session's Herdr server itself, headless and as the leader of its own session as Herdr's saved SSH machines require, whenever an operation finds it not running.
 That is wrong when a service manager, such as a systemd user unit, owns the server.
-During a unit restart or a `server live-handoff`, `status` can briefly report not running, and a server Firstmate started would race the owner and split panes across two servers.
+During a unit restart or a `server live-handoff`, `status` can briefly report not running, and a server Pondorb started would race the owner and split panes across two servers.
 
 The owner opts out by writing marker files into the session directory, the directory holding the socket that `herdr --session <name> status --json` reports as `.server.socket`:
 
-| Marker | Written by the owner | Firstmate behavior |
+| Marker | Written by the owner | Pondorb behavior |
 | --- | --- | --- |
-| `firstmate-server-owner` | Once, for as long as it owns the server; the first line names the owner | Uses a running server; never starts a stopped one, and waits a bounded time for it to report running, then fails naming the owner |
-| `firstmate-server-replacing` | Only for the duration of a restart or handoff | Never starts or uses a server, even one that reports running; waits a bounded time for the marker to clear and the server to report running, then fails naming the marker |
+| `pondorb-server-owner` | Once, for as long as it owns the server; the first line names the owner | Uses a running server; never starts a stopped one, and waits a bounded time for it to report running, then fails naming the owner |
+| `pondorb-server-replacing` | Only for the duration of a restart or handoff | Never starts or uses a server, even one that reports running; waits a bounded time for the marker to clear and the server to report running, then fails naming the marker |
 
 The wait is up to 60 checks half a second apart, 30 seconds in all.
-A replacement marker that clears with no owner marker hands the session back to the default, so Firstmate starts the server if it is still down.
+A replacement marker that clears with no owner marker hands the session back to the default, so Pondorb starts the server if it is still down.
 A replacement marker left behind fails every operation naming its path, so the owner must remove it when the replacement ends.
 Every operation checks the session directory for a replacement marker once, even when the server reports running, so a replacement marker holds callers off the old server as well as the new one.
-That check reuses the `status` read Firstmate already makes, which reports the socket even while the server is stopped ([verification](verification/runtime-backends.md#session-directory)); a Herdr whose `status` omits the socket cannot carry the markers and keeps the default behavior.
+That check reuses the `status` read Pondorb already makes, which reports the socket even while the server is stopped ([verification](verification/runtime-backends.md#session-directory)); a Herdr whose `status` omits the socket cannot carry the markers and keeps the default behavior.
 
 ### Husks after a server restart
 
@@ -909,16 +909,16 @@ The process-level proof only decides whether that registration is backed by a ru
 `tests/fm-backend-herdr-agent-exit-shell-e2e.test.sh` pins the live-Pi versus leftover-shell distinction.
 [`verification/runtime-backends.md`](verification/runtime-backends.md#agent-lifecycle-control) owns the versioned evidence.
 
-The session-start sweep and the watcher's dedicated secondmate liveness tick use this probe.
-Idle secondmates remain exempt from stale-pane escalation.
-[Secondmate endpoint recovery](architecture.md) owns the shared supervision mechanism.
+The session-start sweep and the watcher's dedicated apprentice liveness tick use this probe.
+Idle apprentices remain exempt from stale-pane escalation.
+[Apprentice endpoint recovery](architecture.md) owns the shared supervision mechanism.
 
 ## Agent status authority and relaunch
 
 A pane has ONE status authority, and for Pi with the integration installed that authority is the lifecycle hooks - Herdr then skips screen detection for the pane, which is the `full_lifecycle_hook_authority` reason `herdr agent explain` prints for it.
-That authority is bound to a session identity, and in the crew shape the registration outliving its process ([above](#restart-and-liveness-behavior)) is that same binding: the record stays, the agent it named is gone.
+That authority is bound to a session identity, and in the coven shape the registration outliving its process ([above](#restart-and-liveness-behavior)) is that same binding: the record stays, the agent it named is gone.
 
-An agent started FRESH in such a pane reports a new session and Herdr ignores its reports, so the pane stays frozen at whatever the previous agent last reported - a crewmate running its pipeline reads `idle` until its task ends, and nothing from outside repairs it (measured 2026-09-21 on Herdr 0.9.1 against a real Pi; `pane report-agent-session` and `pane report-agent` for `herdr:pi` are accepted without being applied unless the reporter is the registered pane agent, and `pane release-agent` on the stale record changes nothing).
+An agent started FRESH in such a pane reports a new session and Herdr ignores its reports, so the pane stays frozen at whatever the previous agent last reported - a homunculus running its pipeline reads `idle` until its task ends, and nothing from outside repairs it (measured 2026-09-21 on Herdr 0.9.1 against a real Pi; `pane report-agent-session` and `pane report-agent` for `herdr:pi` are accepted without being applied unless the reporter is the registered pane agent, and `pane release-agent` on the stale record changes nothing).
 A fresh spawn never meets this: it gets a new pane with nothing bound.
 
 So a **relaunch** preserves the binding instead of fighting it: before the Pi-family launch line is composed, `bin/fm-spawn.sh` reads the pane's recorded session reference through `fm_backend_herdr_pane_agent_session_ref` and passes it back as Pi's own `--session <path-or-id>` (`relaunch_resume_args`; `bin/fm-control-lib.sh`'s `fm_control_relaunch_resume_flag` owns which adapters and which registration labels qualify).
@@ -939,12 +939,12 @@ The Herdr adapter subscribes before reconciling current levels, buffers edges du
 The watcher maps the pane back to the task and skips these:
 
 - With `config/orphan-terminal-alarms` set, leftover endpoints that no surviving task record owns, such as a retired task's window.
-  The edge is only logged, because there is no worker to recover; see [configuration](configuration.md#orphan-terminal-alarms-configorphan-terminal-alarms).
-- Secondmate endpoints.
-- Declared `paused:` waits, because the worker's declared wait already accounts for its quiet.
+  The edge is only logged, because there is no homunculus to recover; see [configuration](configuration.md#orphan-terminal-alarms-configorphan-terminal-alarms).
+- Apprentice endpoints.
+- Declared `paused:` waits, because the homunculus's declared wait already accounts for its quiet.
   It is left to the watcher's own bounded pause cadence.
-- Verified `captain-held` transfers.
-  A captain-held transfer remains silent without rechecks while the away-posture record exists.
+- Verified `wizard-held` transfers.
+  A wizard-held transfer remains silent without rechecks while the away-posture record exists.
 
 ### Polling fallback
 
@@ -983,7 +983,7 @@ In that last case, `bin/fm-afk-launch.sh`:
 3. Records the exact daemon pane.
 4. Closes only that pane on stop.
 
-It never splits the captain's active tab and never uses shell `&`.
+It never splits the wizard's active tab and never uses shell `&`.
 Recovery reconciles only the recorded exact id.
 
 ### Stopping the daemon
@@ -998,7 +998,7 @@ A fresh entry clears stale transient escalation caches, while durable queue and 
 
 ## Destructive lab safety
 
-Never use ambient `herdr server stop` for Firstmate verification.
+Never use ambient `herdr server stop` for Pondorb verification.
 An environment-only session selection can silently reach a different running server.
 The ambient stop command has no explicit target.
 
@@ -1011,7 +1011,7 @@ The helper:
 - Performs destructive stop/delete only through its guarded lifecycle actions.
 
 Immediately before every destructive call it re-queries the named session and refuses empty, missing, literal `default`, or `default:true` identities.
-For the live-fleet tripwire and custom fleet-session selection, see the [helper's header](../bin/fm-herdr-lab.sh); its header and `--help` own exact commands.
+For the live-tower tripwire and custom tower-session selection, see the [helper's header](../bin/fm-herdr-lab.sh); its header and `--help` own exact commands.
 Tests use thin compatibility wrappers in `tests/herdr-test-safety.sh` and never duplicate the destructive policy.
 
 ## Active limits
@@ -1019,7 +1019,7 @@ Tests use thin compatibility wrappers in `tests/herdr-test-safety.sh` and never 
 - Presentation ordering needs protocol 16 and Python and is best-effort only.
 - Project groups need protocol 22 and Python, are tested offline, and were checked live once against Herdr 0.9.5 on protocol 22.
 - Mutable labels can collide; they are never placement or destructive authority.
-- A Firstmate outside Herdr cannot resolve a launcher workspace, so a colliding home label refuses new spawns until the collision is cleared.
+- A Pondorb outside Herdr cannot resolve a launcher workspace, so a colliding home label refuses new spawns until the collision is cleared.
 - Ghost and placeholder recognition uses ANSI de-emphasis when available; an unstyled glyph row carrying trailing non-idle text fails safely to `unknown`.
 - Supervisor transport support is separate from task-spawn support; see [away-mode supervisor configuration](configuration.md#away-mode-supervisor-backend-fm_supervisor_backend--fm_supervisor_target).
 

@@ -323,7 +323,7 @@ SH
   assert_contains "$out" "woke for 55" "first poll wakes uid 55"
 
   # Simulate a poll killed between wake append and cursor record, then the
-  # fleet drain acknowledging and consuming that wake: the wake is removed
+  # tower drain acknowledging and consuming that wake: the wake is removed
   # from the queue and the uid is absent from the cursor, but the journal
   # survives.
   printf 'uidvalidity=70007\n' > "$HOME_DIR/state/.mail-seen"
@@ -2149,7 +2149,7 @@ class FakeConn:
             n = int(open(os.environ['FM_MAIL_TEST_FETCH_COUNT']).read() or '0')
             if n < 3:
                 return ('NO', None)
-            return ('OK', [(b'', b'Subject: Hello captain\r\nFrom: alice@example.com\r\nDate: 5 Sep 2026 00:00:00 +0000\r\n\r\n')])
+            return ('OK', [(b'', b'Subject: Hello wizard\r\nFrom: alice@example.com\r\nDate: 5 Sep 2026 00:00:00 +0000\r\n\r\n')])
         return ('NO', None)
     def logout(self):
         pass
@@ -2213,7 +2213,7 @@ EOF
   assert_contains "$out" "woke for 41" "recovered fetch wakes with the real metadata"
   assert_contains "$(cat "$retry_home/state/.wake-queue")" "alice@example.com" \
     "recovered wake names the real sender"
-  assert_contains "$(cat "$retry_home/state/.wake-queue")" "Hello captain" \
+  assert_contains "$(cat "$retry_home/state/.wake-queue")" "Hello wizard" \
     "recovered wake names the real subject"
   assert_not_contains "$(cat "$retry_home/state/.mail-retry" 2>/dev/null || true)" "41" \
     "the uid leaves the retry set after a successful fetch"

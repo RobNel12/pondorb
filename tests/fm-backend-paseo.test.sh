@@ -100,16 +100,16 @@ paseo_expected_root_hash() { # <root>
 
 paseo_expected_home_label() { # [home] [root]
   local home=${1:-$ROOT} root=${2:-$ROOT} marker id prefix
-  marker="$home/.fm-secondmate-home"
+  marker="$home/.fm-apprentice-home"
   if [ -f "$marker" ]; then
     id=$(tr -d '[:space:]' <"$marker" 2>/dev/null)
     if [ -n "$id" ]; then
       prefix="2ndmate-$id"
     else
-      prefix="firstmate"
+      prefix="pondorb"
     fi
   else
-    prefix="firstmate"
+    prefix="pondorb"
   fi
   printf '%s-%s' "$prefix" "$(paseo_expected_root_hash "$root")"
 }
@@ -206,18 +206,18 @@ test_scoped_name_uses_primary_home_label() {
   expected=$(paseo_expected_scoped_name fm-task1 "$dir")
   out=$(FM_HOME="$dir" bash -c '. "$0/bin/backends/paseo.sh"; fm_backend_paseo_scoped_name fm-task1' "$ROOT")
   [ "$out" = "$expected" ] || fail "primary scoped name should be $expected, got '$out'"
-  pass "fm_backend_paseo_scoped_name: scopes a primary task name with firstmate plus root hash"
+  pass "fm_backend_paseo_scoped_name: scopes a primary task name with pondorb plus root hash"
 }
 
-test_scoped_name_uses_secondmate_home_label() {
+test_scoped_name_uses_apprentice_home_label() {
   local dir out expected
-  dir="$TMP_ROOT/scoped-name-secondmate"
+  dir="$TMP_ROOT/scoped-name-apprentice"
   mkdir -p "$dir"
-  printf 'sm-one\n' >"$dir/.fm-secondmate-home"
+  printf 'sm-one\n' >"$dir/.fm-apprentice-home"
   expected=$(paseo_expected_scoped_name fm-task1 "$dir")
   out=$(FM_HOME="$dir" bash -c '. "$0/bin/backends/paseo.sh"; fm_backend_paseo_scoped_name fm-task1' "$ROOT")
-  [ "$out" = "$expected" ] || fail "secondmate scoped name should be $expected, got '$out'"
-  pass "fm_backend_paseo_scoped_name: scopes a secondmate task name with the home marker plus root hash"
+  [ "$out" = "$expected" ] || fail "apprentice scoped name should be $expected, got '$out'"
+  pass "fm_backend_paseo_scoped_name: scopes an apprentice task name with the home marker plus root hash"
 }
 
 # --- dispatch wiring (fm-backend.sh) ------------------------------------------
@@ -241,7 +241,7 @@ test_dispatch_composer_state_routes_paseo() {
   mkdir -p "$dir/responses"
   target="aaaaaaaa-0000-0000-0000-000000000000:wks_bbbbbbbbbbbbbbbb"
   paseo_terminal_ls_response "$dir" 1 "aaaaaaaa-0000-0000-0000-000000000000" "wks_bbbbbbbbbbbbbbbb" "some-name"
-  paseo_capture_response "$dir" 2 "aaaaaaaa-0000-0000-0000-000000000000" $'  ╭────────────────────────╮\n  │ ❯ hello captain        │\n  ╰──────── Composer ──────╯'
+  paseo_capture_response "$dir" 2 "aaaaaaaa-0000-0000-0000-000000000000" $'  ╭────────────────────────╮\n  │ ❯ hello wizard        │\n  ╰──────── Composer ──────╯'
   fb=$(make_paseo_fakebin "$dir")
   out=$(PATH="$fb:$PATH" FM_PASEO_LOG="$dir/log" FM_PASEO_RESPONSES="$dir/responses" \
     bash -c '. "$0/bin/fm-backend.sh"; fm_backend_composer_state paseo "$1"' "$ROOT" "$target")
@@ -319,7 +319,7 @@ test_create_task_creates_and_parses_ids() {
   printf '[]' >"$dir/responses/1.out"
   # 2: workspace ls --json (adopt the shared per-project workspace) -> none yet
   printf '[]' >"$dir/responses/2.out"
-  # 3: workspace create --path <dir> --isolation local --title firstmate --json -> workspaceId
+  # 3: workspace create --path <dir> --isolation local --title pondorb --json -> workspaceId
   jq -n '{workspaceId:"wks_bbbbbbbbbbbbbbbb"}' >"$dir/responses/3.out"
   # 4: terminal create --workspace <id> --cwd <dir> --name <name> --json -> id
   jq -n '{id:"cccccccc-2222-2222-2222-222222222222"}' >"$dir/responses/4.out"
@@ -328,7 +328,7 @@ test_create_task_creates_and_parses_ids() {
     bash -c '. "$0/bin/backends/paseo.sh"; fm_backend_paseo_create_task fm-newtask /tmp/proj' "$ROOT")
   [ "$out" = "cccccccc-2222-2222-2222-222222222222 wks_bbbbbbbbbbbbbbbb" ] \
     || fail "create_task should echo '<terminal_id> <workspace_id>', got '$out'"
-  assert_contains "$(cat "$dir/log")" $'\x1f''workspace'$'\x1f''create'$'\x1f''--path'$'\x1f''/tmp/proj'$'\x1f''--isolation'$'\x1f''local'$'\x1f''--title'$'\x1f''firstmate' \
+  assert_contains "$(cat "$dir/log")" $'\x1f''workspace'$'\x1f''create'$'\x1f''--path'$'\x1f''/tmp/proj'$'\x1f''--isolation'$'\x1f''local'$'\x1f''--title'$'\x1f''pondorb' \
     "create_task did not create the shared workspace with the right path and label"
   assert_contains "$(cat "$dir/log")" $'\x1f''terminal'$'\x1f''create'$'\x1f''--workspace'$'\x1f''wks_bbbbbbbbbbbbbbbb'$'\x1f''--cwd'$'\x1f''/tmp/proj'$'\x1f''--name'$'\x1f'"$name" \
     "create_task did not call terminal create with the right workspace/cwd/name"
@@ -375,24 +375,24 @@ test_create_task_adopts_existing_shared_workspace() {
   name=$(paseo_expected_scoped_name fm-second)
   # 1: terminal ls --all --json (pre-create duplicate check) -> a sibling task, different name
   paseo_terminal_ls_response "$dir" 1 "aaaaaaaa-0000-0000-0000-000000000000" "wks_bbbbbbbbbbbbbbbb" "$(paseo_expected_scoped_name fm-first)"
-  # 2: workspace ls --json -> another project's firstmate workspace, an unrelated
-  #    workspace on this project, then this project's firstmate workspace
-  jq -n '[{workspaceId:"wks_other000000000000",name:"firstmate",cwd:"/tmp/other"},
+  # 2: workspace ls --json -> another project's pondorb workspace, an unrelated
+  #    workspace on this project, then this project's pondorb workspace
+  jq -n '[{workspaceId:"wks_other000000000000",name:"pondorb",cwd:"/tmp/other"},
           {workspaceId:"wks_human00000000000",name:"Evidence Room",cwd:"/tmp/proj"},
-          {workspaceId:"wks_bbbbbbbbbbbbbbbb",name:"firstmate",cwd:"/tmp/proj"}]' >"$dir/responses/2.out"
+          {workspaceId:"wks_bbbbbbbbbbbbbbbb",name:"pondorb",cwd:"/tmp/proj"}]' >"$dir/responses/2.out"
   # 3: terminal create -> id (no workspace create must happen)
   jq -n '{id:"dddddddd-3333-3333-3333-333333333333"}' >"$dir/responses/3.out"
   fb=$(make_paseo_fakebin "$dir")
   out=$(PATH="$fb:$PATH" FM_PASEO_LOG="$dir/log" FM_PASEO_RESPONSES="$dir/responses" \
     bash -c '. "$0/bin/backends/paseo.sh"; fm_backend_paseo_create_task fm-second /tmp/proj' "$ROOT")
   [ "$out" = "dddddddd-3333-3333-3333-333333333333 wks_bbbbbbbbbbbbbbbb" ] \
-    || fail "create_task should reuse this project's firstmate workspace, got '$out'"
+    || fail "create_task should reuse this project's pondorb workspace, got '$out'"
   case "$(cat "$dir/log")" in
-  *$'\x1f''workspace'$'\x1f''create'$'\x1f'*) fail "create_task must not create a second workspace when the project's firstmate workspace is live" ;;
+  *$'\x1f''workspace'$'\x1f''create'$'\x1f'*) fail "create_task must not create a second workspace when the project's pondorb workspace is live" ;;
   esac
   assert_contains "$(cat "$dir/log")" $'\x1f''terminal'$'\x1f''create'$'\x1f''--workspace'$'\x1f''wks_bbbbbbbbbbbbbbbb'$'\x1f''--cwd'$'\x1f''/tmp/proj'$'\x1f''--name'$'\x1f'"$name" \
     "create_task did not open the new tab inside the adopted workspace"
-  pass "fm_backend_paseo_create_task: adopts the project's live firstmate workspace by cwd+label and adds a tab (never a second workspace)"
+  pass "fm_backend_paseo_create_task: adopts the project's live pondorb workspace by cwd+label and adds a tab (never a second workspace)"
 }
 
 # Paseo's `workspace ls` reports cwd normalized (no doubled slash) but not
@@ -407,13 +407,13 @@ test_workspace_ensure_adopts_logical_and_physical_cwd() {
   physical=$(cd "$real" && pwd -P)
   fb=$(make_paseo_fakebin "$dir")
 
-  jq -n --arg cwd "$physical" '[{workspaceId:"wks_physical0000000",name:"firstmate",cwd:$cwd}]' >"$dir/responses/1.out"
+  jq -n --arg cwd "$physical" '[{workspaceId:"wks_physical0000000",name:"pondorb",cwd:$cwd}]' >"$dir/responses/1.out"
   out=$(PATH="$fb:$PATH" FM_PASEO_LOG="$dir/log" FM_PASEO_RESPONSES="$dir/responses" \
     bash -c '. "$0/bin/backends/paseo.sh"; fm_backend_paseo_workspace_ensure "$1"' "$ROOT" "$link")
   [ "$out" = wks_physical0000000 ] || fail "workspace_ensure should adopt a workspace listed under the symlink-resolved path, got '$out'"
 
   rm -f "$dir/responses/.count"
-  jq -n --arg cwd "$link" '[{workspaceId:"wks_logical00000000",name:"firstmate",cwd:$cwd}]' >"$dir/responses/1.out"
+  jq -n --arg cwd "$link" '[{workspaceId:"wks_logical00000000",name:"pondorb",cwd:$cwd}]' >"$dir/responses/1.out"
   out=$(PATH="$fb:$PATH" FM_PASEO_LOG="$dir/log" FM_PASEO_RESPONSES="$dir/responses" \
     bash -c '. "$0/bin/backends/paseo.sh"; fm_backend_paseo_workspace_ensure "$1"' "$ROOT" "$dir//link-proj")
   [ "$out" = wks_logical00000000 ] || fail "workspace_ensure should adopt a workspace listed under the logical (slash-normalized) path, got '$out'"
@@ -424,7 +424,7 @@ test_workspace_ensure_adopts_logical_and_physical_cwd() {
   pass "fm_backend_paseo_workspace_ensure: adopts the shared workspace by its physical or slash-normalized logical cwd"
 }
 
-# When firstmate runs inside a Paseo agent the CLI prints an Electron warning
+# When pondorb runs inside a Paseo agent the CLI prints an Electron warning
 # on stderr before its JSON; parsed calls must keep it out of stdout and relay
 # it only when the call fails.
 test_cli_json_keeps_stderr_out_of_parsed_output() {
@@ -458,9 +458,9 @@ test_create_task_adopts_own_paseo_workspace_first() {
   mkdir -p "$dir/responses"
   name=$(paseo_expected_scoped_name fm-own)
   printf '[]' >"$dir/responses/1.out"
-  # 2: workspace ls -> a 'firstmate'-titled workspace on this project AND the
+  # 2: workspace ls -> a 'pondorb'-titled workspace on this project AND the
   #    tab's own workspace (PASEO_WORKSPACE_ID), titled by a human, same cwd.
-  jq -n '[{workspaceId:"wks_titled0000000000",name:"firstmate",cwd:"/tmp/proj"},
+  jq -n '[{workspaceId:"wks_titled0000000000",name:"pondorb",cwd:"/tmp/proj"},
           {workspaceId:"wks_own0000000000000",name:"Evidence Room",cwd:"/tmp/proj"}]' >"$dir/responses/2.out"
   jq -n '{id:"eeeeeeee-4444-4444-4444-444444444444"}' >"$dir/responses/3.out"
   fb=$(make_paseo_fakebin "$dir")
@@ -468,7 +468,7 @@ test_create_task_adopts_own_paseo_workspace_first() {
     bash -c '. "$0/bin/backends/paseo.sh"; fm_backend_paseo_create_task fm-own /tmp/proj' "$ROOT")
   [ "$out" = "eeeeeeee-4444-4444-4444-444444444444 wks_own0000000000000" ] \
     || fail "create_task should adopt the tab's own workspace (PASEO_WORKSPACE_ID) before a title match, got '$out'"
-  pass "fm_backend_paseo_create_task: adopts the workspace firstmate itself runs in (PASEO_WORKSPACE_ID) when its cwd is the project, ahead of the title lookup"
+  pass "fm_backend_paseo_create_task: adopts the workspace pondorb itself runs in (PASEO_WORKSPACE_ID) when its cwd is the project, ahead of the title lookup"
 }
 
 test_create_task_adopts_own_workspace_for_any_project() {
@@ -477,18 +477,18 @@ test_create_task_adopts_own_workspace_for_any_project() {
   mkdir -p "$dir/responses"
   printf '[]' >"$dir/responses/1.out"
   # 2: the tab's own workspace sits in ANOTHER folder; it still wins, so the
-  #    task becomes a tab beside the captain's session and nothing is created.
+  #    task becomes a tab beside the wizard's session and nothing is created.
   jq -n '[{workspaceId:"wks_own0000000000000",name:"My Mate",cwd:"/tmp/other"}]' >"$dir/responses/2.out"
   jq -n '{id:"ffffffff-5555-5555-5555-555555555555"}' >"$dir/responses/3.out"
   fb=$(make_paseo_fakebin "$dir")
   out=$(PATH="$fb:$PATH" FM_PASEO_LOG="$dir/log" FM_PASEO_RESPONSES="$dir/responses" PASEO_WORKSPACE_ID=wks_own0000000000000 \
     bash -c '. "$0/bin/backends/paseo.sh"; fm_backend_paseo_create_task fm-other /tmp/proj' "$ROOT")
   [ "$out" = "ffffffff-5555-5555-5555-555555555555 wks_own0000000000000" ] \
-    || fail "create_task should put the tab in firstmate's own workspace whatever the project, got '$out'"
+    || fail "create_task should put the tab in pondorb's own workspace whatever the project, got '$out'"
   case "$(cat "$dir/log")" in
-  *$'\x1f''workspace'$'\x1f''create'*) fail "create_task must not create a workspace when firstmate's own workspace is known" ;;
+  *$'\x1f''workspace'$'\x1f''create'*) fail "create_task must not create a workspace when pondorb's own workspace is known" ;;
   esac
-  pass "fm_backend_paseo_create_task: a task for any project becomes a tab in firstmate's own workspace (PASEO_WORKSPACE_ID)"
+  pass "fm_backend_paseo_create_task: a task for any project becomes a tab in pondorb's own workspace (PASEO_WORKSPACE_ID)"
 }
 
 test_create_task_finds_agent_home_workspace() {
@@ -499,11 +499,11 @@ test_create_task_finds_agent_home_workspace() {
     mkdir -p "$dir/responses" "$home"
     printf '[]' >"$dir/responses/1.out"
     if [ "$case_name" = unique ]; then
-      jq -n --arg home "$home" '[{workspaceId:"wks_titled0000000000",name:"firstmate",cwd:"/tmp/proj"},
+      jq -n --arg home "$home" '[{workspaceId:"wks_titled0000000000",name:"pondorb",cwd:"/tmp/proj"},
             {workspaceId:"wks_home000000000000",name:"My Mate",cwd:$home}]' >"$dir/responses/2.out"
       want=wks_home000000000000
     else
-      jq -n --arg home "$home" '[{workspaceId:"wks_titled0000000000",name:"firstmate",cwd:"/tmp/proj"},
+      jq -n --arg home "$home" '[{workspaceId:"wks_titled0000000000",name:"pondorb",cwd:"/tmp/proj"},
             {workspaceId:"wks_home000000000000",name:"My Mate",cwd:$home},
             {workspaceId:"wks_home111111111111",name:"Other",cwd:$home}]' >"$dir/responses/2.out"
       want=wks_titled0000000000
@@ -518,16 +518,16 @@ test_create_task_finds_agent_home_workspace() {
   pass "fm_backend_paseo_create_task: a Paseo agent uses the one workspace whose folder is its home, and falls back when that is ambiguous"
 }
 
-test_workspace_label_uses_secondmate_prefix() {
+test_workspace_label_uses_apprentice_prefix() {
   local home out
   home="$TMP_ROOT/label-2ndmate"
   mkdir -p "$home"
-  printf 'abc12\n' >"$home/.fm-secondmate-home"
+  printf 'abc12\n' >"$home/.fm-apprentice-home"
   out=$(FM_HOME="$home" bash -c '. "$0/bin/backends/paseo.sh"; fm_backend_paseo_workspace_label' "$ROOT")
-  [ "$out" = "2ndmate-abc12" ] || fail "workspace label should be '2ndmate-abc12' for a secondmate home, got '$out'"
+  [ "$out" = "2ndmate-abc12" ] || fail "workspace label should be '2ndmate-abc12' for an apprentice home, got '$out'"
   out=$(bash -c '. "$0/bin/backends/paseo.sh"; fm_backend_paseo_workspace_label' "$ROOT")
-  [ "$out" = firstmate ] || fail "workspace label should be 'firstmate' for the primary home, got '$out'"
-  pass "fm_backend_paseo_workspace_label: 'firstmate' for the primary home, '2ndmate-<id>' for a secondmate home (no path hash)"
+  [ "$out" = pondorb ] || fail "workspace label should be 'pondorb' for the primary home, got '$out'"
+  pass "fm_backend_paseo_workspace_label: 'pondorb' for the primary home, '2ndmate-<id>' for an apprentice home (no path hash)"
 }
 
 # --- target_ready / capture ---------------------------------------------------
@@ -755,7 +755,7 @@ test_composer_state_real_text_is_pending() {
   dir="$TMP_ROOT/composer-pending"
   mkdir -p "$dir/responses"
   paseo_terminal_ls_response "$dir" 1 "aaaaaaaa-0000-0000-0000-000000000000" "wks_bbbbbbbbbbbbbbbb" "some-name"
-  paseo_capture_response "$dir" 2 "aaaaaaaa-0000-0000-0000-000000000000" $'  ╭────────────────────────╮\n  │ ❯ hello captain        │\n  ╰──────── Composer ──────╯'
+  paseo_capture_response "$dir" 2 "aaaaaaaa-0000-0000-0000-000000000000" $'  ╭────────────────────────╮\n  │ ❯ hello wizard        │\n  ╰──────── Composer ──────╯'
   fb=$(make_paseo_fakebin "$dir")
   out=$(PATH="$fb:$PATH" FM_PASEO_LOG="$dir/log" FM_PASEO_RESPONSES="$dir/responses" \
     bash -c '. "$0/bin/backends/paseo.sh"; fm_backend_paseo_composer_state "aaaaaaaa-0000-0000-0000-000000000000:wks_bbbbbbbbbbbbbbbb"' "$ROOT")
@@ -795,7 +795,7 @@ test_send_text_submit_detects_landed_send() {
   paseo_capture_response "$dir" 6 "aaaaaaaa-0000-0000-0000-000000000000" $'\342\235\257'
   fb=$(make_paseo_fakebin "$dir")
   out=$(PATH="$fb:$PATH" FM_PASEO_LOG="$dir/log" FM_PASEO_RESPONSES="$dir/responses" \
-    bash -c '. "$0/bin/backends/paseo.sh"; fm_backend_paseo_send_text_submit "aaaaaaaa-0000-0000-0000-000000000000:wks_bbbbbbbbbbbbbbbb" "hello captain" 3 0.01 0.01' "$ROOT")
+    bash -c '. "$0/bin/backends/paseo.sh"; fm_backend_paseo_send_text_submit "aaaaaaaa-0000-0000-0000-000000000000:wks_bbbbbbbbbbbbbbbb" "hello wizard" 3 0.01 0.01' "$ROOT")
   [ "$out" = empty ] || fail "send_text_submit should report empty (submitted) once the composer row reads empty, got '$out'"
   enter_count=$(grep -c $'\x1f''terminal'$'\x1f''send-keys'$'\x1f''aaaaaaaa-0000-0000-0000-000000000000'$'\x1f''Enter' "$dir/log")
   [ "$enter_count" -eq 1 ] || fail "send_text_submit should not need a second Enter for a plain message, sent $enter_count Enter(s)"
@@ -847,16 +847,16 @@ paseo_retire_case() { # <dir> <workspace-ls-json> <terminal-ls-json> <agents-jso
     bash -c 'unset PASEO_AGENT_ID; [ -n "$PASEO_WORKSPACE_ID" ] || unset PASEO_WORKSPACE_ID; . "$0/bin/backends/paseo.sh"; fm_backend_paseo_kill "tttttttt-0000-0000-0000-000000000000:wks_ff"' "$ROOT"
 }
 
-test_kill_retires_empty_firstmate_workspace_and_project() {
+test_kill_retires_empty_pondorb_workspace_and_project() {
   local dir ws
   dir="$TMP_ROOT/retire-full"
-  ws=$(jq -n --arg cwd "$dir/home/projects/demo" '[{workspaceId:"wks_ff",name:"firstmate",cwd:$cwd}]')
+  ws=$(jq -n --arg cwd "$dir/home/projects/demo" '[{workspaceId:"wks_ff",name:"pondorb",cwd:$cwd}]')
   paseo_retire_case "$dir" "$ws" '[]' '[]'
   assert_contains "$(cat "$dir/log")" $'\x1f''workspace'$'\x1f''archive'$'\x1f''wks_ff' \
-    "kill should archive the emptied firstmate workspace"
+    "kill should archive the emptied pondorb workspace"
   assert_contains "$(cat "$dir/log")" $'\x1f''project'$'\x1f''delete'$'\x1f''prj_demo' \
     "kill should delete the project of this home's own clone once no workspace uses it"
-  pass "fm_backend_paseo_kill: the last task tab retires firstmate's shared workspace and its own clone's project"
+  pass "fm_backend_paseo_kill: the last task tab retires pondorb's shared workspace and its own clone's project"
 }
 
 test_kill_retires_workspace_when_tab_already_gone() {
@@ -866,7 +866,7 @@ test_kill_retires_workspace_when_tab_already_gone() {
   # 1-2: terminal ls for the recorded id and the expected name (tab closed)
   printf '[]' >"$dir/responses/1.out"
   printf '[]' >"$dir/responses/2.out"
-  jq -n --arg cwd "$dir/home/projects/demo" '[{workspaceId:"wks_ff",name:"firstmate",cwd:$cwd}]' >"$dir/responses/3.out"
+  jq -n --arg cwd "$dir/home/projects/demo" '[{workspaceId:"wks_ff",name:"pondorb",cwd:$cwd}]' >"$dir/responses/3.out"
   printf '[]' >"$dir/responses/4.out"
   printf '[]' >"$dir/responses/5.out"
   # 6: workspace archive (silent); 7: project ls; 8: project delete (silent)
@@ -888,7 +888,7 @@ test_kill_retire_holds_back() {
   local dir ws case_name
   for case_name in sibling-tab human-title agent-in-folder own-workspace; do
     dir="$TMP_ROOT/retire-hold-$case_name"
-    ws=$(jq -n --arg cwd "$dir/home/projects/demo" --arg name "$([ "$case_name" = human-title ] && echo 'Evidence Room' || echo firstmate)" \
+    ws=$(jq -n --arg cwd "$dir/home/projects/demo" --arg name "$([ "$case_name" = human-title ] && echo 'Evidence Room' || echo pondorb)" \
       '[{workspaceId:"wks_ff",name:$name,cwd:$cwd}]')
     case "$case_name" in
     sibling-tab) paseo_retire_case "$dir" "$ws" '[{"id":"sib","workspaceId":"wks_ff","name":"fm-x"}]' '[]' ;;
@@ -901,11 +901,11 @@ test_kill_retire_holds_back() {
     esac
   done
   dir="$TMP_ROOT/retire-outside-home"
-  paseo_retire_case "$dir" '[{"workspaceId":"wks_ff","name":"firstmate","cwd":"/tmp/elsewhere"}]' '[]' '[]'
+  paseo_retire_case "$dir" '[{"workspaceId":"wks_ff","name":"pondorb","cwd":"/tmp/elsewhere"}]' '[]' '[]'
   case "$(cat "$dir/log")" in
   *$'\x1f''archive'* | *$'\x1f''project'*) fail "kill must never archive a workspace or touch a project outside this home's own clones" ;;
   esac
-  pass "fm_backend_paseo_kill: keeps the workspace while a tab, agent, other title, or firstmate itself uses it, and never retires anything outside this home's clones"
+  pass "fm_backend_paseo_kill: keeps the workspace while a tab, agent, other title, or pondorb itself uses it, and never retires anything outside this home's clones"
 }
 
 # paseo_hold_workspace_lock: hold <home>'s paseo workspace lock from another
@@ -925,7 +925,7 @@ test_workspace_lock_serializes_spawn_and_retire() {
   dir="$TMP_ROOT/retire-locked"
   mkdir -p "$dir/home"
   holder=$(paseo_hold_workspace_lock "$dir/home")
-  ws=$(jq -n --arg cwd "$dir/home/projects/demo" '[{workspaceId:"wks_ff",name:"firstmate",cwd:$cwd}]')
+  ws=$(jq -n --arg cwd "$dir/home/projects/demo" '[{workspaceId:"wks_ff",name:"pondorb",cwd:$cwd}]')
   FM_BACKEND_PASEO_LOCK_ATTEMPTS=3 paseo_retire_case "$dir" "$ws" '[]' '[]'
   case "$(cat "$dir/log")" in
   *$'\x1f''archive'* | *$'\x1f''delete'*) fail "cleanup must not archive while another process holds the workspace lock" ;;
@@ -981,47 +981,47 @@ test_list_live_filters_by_name_prefix() {
   pass "fm_backend_paseo_list_live: lists only this home's scoped task terminals using plain fm-<id> labels"
 }
 
-# --- fm-spawn.sh: --secondmate refuses an explicit backend=paseo --------------
+# --- fm-spawn.sh: --apprentice refuses an explicit backend=paseo --------------
 
-# paseo_secondmate_spawn: run fm-spawn.sh --secondmate inside an ambient Paseo
+# paseo_apprentice_spawn: run fm-spawn.sh --apprentice inside an ambient Paseo
 # agent environment (PASEO_AGENT_ID set, every other runtime marker cleared,
 # uname faked non-Darwin so no cmux fallback fires), varying only FM_BACKEND,
 # the config dir, and extra flags.
-paseo_secondmate_spawn() { # <dir> <config-dir> <FM_BACKEND-value> [fm-spawn args...]
+paseo_apprentice_spawn() { # <dir> <config-dir> <FM_BACKEND-value> [fm-spawn args...]
   local dir=$1 config=$2 backend=$3
   shift 3
   (unset TMUX HERDR_ENV CMUX_WORKSPACE_ID __CFBundleIdentifier
     PATH="$dir/fakebin:$PATH" PASEO_AGENT_ID=fm-test-agent FM_BACKEND="$backend" \
       FM_STATE_OVERRIDE="$dir/state" FM_DATA_OVERRIDE="$dir/data" FM_CONFIG_OVERRIDE="$config" \
-      FM_PROJECTS_OVERRIDE="$dir/projects" "$ROOT/bin/fm-spawn.sh" sm-paseo-test --secondmate "$@" 2>&1)
+      FM_PROJECTS_OVERRIDE="$dir/projects" "$ROOT/bin/fm-spawn.sh" sm-paseo-test --apprentice "$@" 2>&1)
 }
 
-test_secondmate_spawn_refuses_explicit_paseo_only() {
+test_apprentice_spawn_refuses_explicit_paseo_only() {
   local dir out
-  dir="$TMP_ROOT/secondmate-refuse"
+  dir="$TMP_ROOT/apprentice-refuse"
   mkdir -p "$dir/state" "$dir/data" "$dir/config" "$dir/config-paseo" "$dir/projects" "$dir/fakebin"
   printf 'paseo\n' >"$dir/config-paseo/backend"
   printf '#!/bin/sh\necho Linux\n' >"$dir/fakebin/uname"
   chmod +x "$dir/fakebin/uname"
 
-  out=$(paseo_secondmate_spawn "$dir" "$dir/config" '' --backend paseo)
-  assert_contains "$out" "backend=paseo does not support --secondmate" "fm-spawn.sh did not refuse --secondmate with --backend paseo"
-  out=$(paseo_secondmate_spawn "$dir" "$dir/config" paseo)
-  assert_contains "$out" "backend=paseo does not support --secondmate" "fm-spawn.sh did not refuse --secondmate with FM_BACKEND=paseo"
-  out=$(paseo_secondmate_spawn "$dir" "$dir/config-paseo" '')
-  assert_contains "$out" "backend=paseo does not support --secondmate" "fm-spawn.sh did not refuse --secondmate with config/backend=paseo"
+  out=$(paseo_apprentice_spawn "$dir" "$dir/config" '' --backend paseo)
+  assert_contains "$out" "backend=paseo does not support --apprentice" "fm-spawn.sh did not refuse --apprentice with --backend paseo"
+  out=$(paseo_apprentice_spawn "$dir" "$dir/config" paseo)
+  assert_contains "$out" "backend=paseo does not support --apprentice" "fm-spawn.sh did not refuse --apprentice with FM_BACKEND=paseo"
+  out=$(paseo_apprentice_spawn "$dir" "$dir/config-paseo" '')
+  assert_contains "$out" "backend=paseo does not support --apprentice" "fm-spawn.sh did not refuse --apprentice with config/backend=paseo"
 
   # Ambient Paseo markers alone never select paseo, so with nothing configured
   # the spawn stays on the tmux default and proceeds past backend selection.
   # Pin the harness so the spawn reaches the home check even without agent
   # ancestry to detect one from (as on CI runners).
-  printf claude >"$dir/config/secondmate-harness"
-  out=$(paseo_secondmate_spawn "$dir" "$dir/config" '')
-  assert_not_contains "$out" "does not support --secondmate" \
+  printf claude >"$dir/config/apprentice-harness"
+  out=$(paseo_apprentice_spawn "$dir" "$dir/config" '')
+  assert_not_contains "$out" "does not support --apprentice" \
     "an unconfigured spawn inside Paseo must stay on tmux, not resolve paseo from PASEO_AGENT_ID"
-  assert_contains "$out" "no firstmate home supplied" \
-    "the unconfigured --secondmate spawn should continue past backend selection to the home check"
-  pass "fm-spawn.sh: an explicit paseo refuses --secondmate (mirrors cmux/Orca); ambient Paseo markers never select paseo"
+  assert_contains "$out" "no pondorb home supplied" \
+    "the unconfigured --apprentice spawn should continue past backend selection to the home check"
+  pass "fm-spawn.sh: an explicit paseo refuses --apprentice (mirrors cmux/Orca); ambient Paseo markers never select paseo"
 }
 
 test_branch_dispatch_claims_paseo_stale_wake() {
@@ -1056,7 +1056,7 @@ test_version_check_refuses_old_version
 test_version_check_refuses_missing_paseo
 test_parse_target
 test_scoped_name_uses_primary_home_label
-test_scoped_name_uses_secondmate_home_label
+test_scoped_name_uses_apprentice_home_label
 test_dispatch_routes_paseo_backend
 test_dispatch_busy_state_unknown_for_paseo
 test_dispatch_composer_state_routes_paseo
@@ -1072,7 +1072,7 @@ test_create_task_adopts_own_workspace_for_any_project
 test_create_task_finds_agent_home_workspace
 test_workspace_ensure_adopts_logical_and_physical_cwd
 test_cli_json_keeps_stderr_out_of_parsed_output
-test_workspace_label_uses_secondmate_prefix
+test_workspace_label_uses_apprentice_prefix
 test_target_ready_fails_when_target_absent
 test_target_ready_checks_expected_label
 test_target_ready_rejects_label_mismatch
@@ -1090,11 +1090,11 @@ test_composer_state_unknown_on_capture_failure
 test_send_text_submit_detects_landed_send
 test_send_text_submit_send_failed_when_target_absent
 test_kill_keeps_workspace_when_inventory_unreadable
-test_kill_retires_empty_firstmate_workspace_and_project
+test_kill_retires_empty_pondorb_workspace_and_project
 test_kill_retires_workspace_when_tab_already_gone
 test_kill_retire_holds_back
 test_workspace_lock_serializes_spawn_and_retire
 test_kill_is_best_effort_when_terminal_kill_fails
 test_list_live_filters_by_name_prefix
-test_secondmate_spawn_refuses_explicit_paseo_only
+test_apprentice_spawn_refuses_explicit_paseo_only
 test_branch_dispatch_claims_paseo_stale_wake

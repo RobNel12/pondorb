@@ -5,8 +5,8 @@
 # The defect this pins: bin/fm-bootstrap.sh's reconcile and close-replay sweeps
 # read the backlog backend once per item, and an unbounded read of a wedged
 # backend consumed the whole FM_SESSION_START_TIMEOUT. The digest was then
-# truncated before the wake queue, supervision instructions, fleet state, and
-# context sections printed, leaving a whole fleet unsupervised.
+# truncated before the wake queue, supervision instructions, tower state, and
+# context sections printed, leaving a whole tower unsupervised.
 #
 # Both halves are proved here:
 #   - a deliberately hanging `tasks-axi show` cannot exceed the per-item bound,
@@ -137,7 +137,7 @@ case "$FIRST_ERROR" in
 esac
 pass "a timed-out row read reports one error naming the item that timed out"
 
-# The latch is what keeps a home carrying a large fleet from paying N bounds and
+# The latch is what keeps a home carrying a large tower from paying N bounds and
 # losing the digest anyway, so assert it strictly: a latched read must be
 # FASTER than one bound, not merely under the ceiling. A ceiling-only assertion
 # passes whether or not the latch works, and fm_backlog_row_show runs inside a
@@ -181,25 +181,25 @@ pass "a padded-zero bound falls back to the default instead of disabling the dea
 # --- a bound hit is not absence ---------------------------------------------
 #
 # Turning a hang into a fast 124 reaches every caller that reads a non-zero row
-# status as "this row does not exist". bin/fm-captain-hold.sh's hold path is the
+# status as "this row does not exist". bin/fm-wizard-hold.sh's hold path is the
 # one where that misreading corrupts: it would create a task that already
 # exists. The bound must stop the command instead.
 
-CAPTAIN="$TMP_ROOT/captain"
-CAPTAIN_FAKEBIN=$(fm_fakebin "$CAPTAIN")
-mkdir -p "$CAPTAIN/data" "$CAPTAIN/state" "$CAPTAIN/config"
-make_hanging_tasks_axi "$CAPTAIN_FAKEBIN"
-fm_test_tasks_toml "$CAPTAIN/.tasks.toml"
-printf '# Backlog\n' > "$CAPTAIN/data/backlog.md"
+WIZARD="$TMP_ROOT/wizard"
+WIZARD_FAKEBIN=$(fm_fakebin "$WIZARD")
+mkdir -p "$WIZARD/data" "$WIZARD/state" "$WIZARD/config"
+make_hanging_tasks_axi "$WIZARD_FAKEBIN"
+fm_test_tasks_toml "$WIZARD/.tasks.toml"
+printf '# Backlog\n' > "$WIZARD/data/backlog.md"
 
-ADD_LOG="$CAPTAIN/add.log"
-HOLD_OUT="$CAPTAIN/hold.out"
+ADD_LOG="$WIZARD/add.log"
+HOLD_OUT="$WIZARD/hold.out"
 HOLD_STATUS=0
-PATH="$CAPTAIN_FAKEBIN:$BASE_PATH" FM_HOME="$CAPTAIN" \
-  FM_STATE_OVERRIDE="$CAPTAIN/state" FM_DATA_OVERRIDE="$CAPTAIN/data" \
-  FM_CONFIG_OVERRIDE="$CAPTAIN/config" FM_BACKLOG_ROW_TIMEOUT_SECS="$BOUND_SECS" \
+PATH="$WIZARD_FAKEBIN:$BASE_PATH" FM_HOME="$WIZARD" \
+  FM_STATE_OVERRIDE="$WIZARD/state" FM_DATA_OVERRIDE="$WIZARD/data" \
+  FM_CONFIG_OVERRIDE="$WIZARD/config" FM_BACKLOG_ROW_TIMEOUT_SECS="$BOUND_SECS" \
   FM_TEST_TASKS_AXI_ADD_LOG="$ADD_LOG" \
-  "$ROOT/bin/fm-captain-hold.sh" hold wedged-hold --title 'Wedged hold' --reason 'backend wedged' \
+  "$ROOT/bin/fm-wizard-hold.sh" hold wedged-hold --title 'Wedged hold' --reason 'backend wedged' \
   > "$HOLD_OUT" 2>&1 || HOLD_STATUS=$?
 
 [ "$HOLD_STATUS" -ne 0 ] \
@@ -210,24 +210,24 @@ case "$(cat "$HOLD_OUT")" in
   *wedged-hold*bound*) ;;
   *) fail "the refusal must name the item and the bound it hit, got: $(cat "$HOLD_OUT")" ;;
 esac
-pass "a bound hit stops a captain hold loudly instead of being read as a missing task"
+pass "a bound hit stops a wizard hold loudly instead of being read as a missing task"
 
 # The teardown gate reaches a row read through the same resolver, so the bound
 # hit has to survive the command substitution that carries the resolved id.
-fm_write_meta "$CAPTAIN/state/wedged-origin.meta" \
-  'window=firstmate:fm-wedged-origin' \
+fm_write_meta "$WIZARD/state/wedged-origin.meta" \
+  'window=pondorb:fm-wedged-origin' \
   'worktree=/nonexistent/wedged-origin' \
   'project=alpha' \
   'harness=claude' \
   'decisions_reviewed=1' \
   'decision_keys=wedged-entry'
 
-VERIFY_OUT="$CAPTAIN/verify.out"
+VERIFY_OUT="$WIZARD/verify.out"
 VERIFY_STATUS=0
-PATH="$CAPTAIN_FAKEBIN:$BASE_PATH" FM_HOME="$CAPTAIN" \
-  FM_STATE_OVERRIDE="$CAPTAIN/state" FM_DATA_OVERRIDE="$CAPTAIN/data" \
-  FM_CONFIG_OVERRIDE="$CAPTAIN/config" FM_BACKLOG_ROW_TIMEOUT_SECS="$BOUND_SECS" \
-  "$ROOT/bin/fm-captain-hold.sh" verify wedged-origin > "$VERIFY_OUT" 2>&1 || VERIFY_STATUS=$?
+PATH="$WIZARD_FAKEBIN:$BASE_PATH" FM_HOME="$WIZARD" \
+  FM_STATE_OVERRIDE="$WIZARD/state" FM_DATA_OVERRIDE="$WIZARD/data" \
+  FM_CONFIG_OVERRIDE="$WIZARD/config" FM_BACKLOG_ROW_TIMEOUT_SECS="$BOUND_SECS" \
+  "$ROOT/bin/fm-wizard-hold.sh" verify wedged-origin > "$VERIFY_OUT" 2>&1 || VERIFY_STATUS=$?
 
 [ "$VERIFY_STATUS" -ne 0 ] \
   || fail "verify must not attest an inventory it could not read: $(cat "$VERIFY_OUT")"
@@ -259,7 +259,7 @@ printf 'wedged-req\n' \
   | PATH="$REQ_FAKEBIN:$BASE_PATH" FM_HOME="$REQ" \
     FM_STATE_OVERRIDE="$REQ/state" FM_DATA_OVERRIDE="$REQ/data" \
     FM_CONFIG_OVERRIDE="$REQ/config" FM_BACKLOG_ROW_TIMEOUT_SECS="$BOUND_SECS" \
-    "$ROOT/bin/fm-captain-hold.sh" reconcile-requests --source-id probe --source 'test capture' \
+    "$ROOT/bin/fm-wizard-hold.sh" reconcile-requests --source-id probe --source 'test capture' \
     > "$REQ_OUT" 2>&1 || REQ_STATUS=$?
 
 [ "$REQ_STATUS" -ne 0 ] \
@@ -275,7 +275,7 @@ pass "the reconcile-requests intake stops loudly on a bound hit instead of refus
 
 # The migrated-prefix scan is the resolution path whose exact and legacy ids
 # genuinely answer NOT_FOUND: only the prefixed migrated row wedges. A dropped
-# 124 there falls through to 'no captain-held task $entry resolves to nothing'
+# 124 there falls through to 'no wizard-held task $entry resolves to nothing'
 # - the exact bound-hit-as-absence outcome the resolver's own 124 arm exists to
 # prevent - so the bound must survive the prefixed scan to verify_entry_durable.
 MIG="$TMP_ROOT/migrated"
@@ -334,7 +334,7 @@ binary = "bd"
 TOML
 printf '# Backlog\n' > "$MIG/data/backlog.md"
 fm_write_meta "$MIG/state/wedged-origin.meta" \
-  'window=firstmate:fm-wedged-origin' \
+  'window=pondorb:fm-wedged-origin' \
   'worktree=/nonexistent/wedged-origin' \
   'project=alpha' \
   'harness=claude' \
@@ -347,12 +347,12 @@ PATH="$MIG_FAKEBIN:$BASE_PATH" FM_HOME="$MIG" \
   FM_STATE_OVERRIDE="$MIG/state" FM_DATA_OVERRIDE="$MIG/data" \
   FM_CONFIG_OVERRIDE="$MIG/config" FM_BACKLOG_ROW_TIMEOUT_SECS="$BOUND_SECS" \
   FM_TEST_PREFIXED_GLOB='bd-*' \
-  "$ROOT/bin/fm-captain-hold.sh" verify wedged-origin > "$VERIFY_MIG_OUT" 2>&1 || VERIFY_MIG_STATUS=$?
+  "$ROOT/bin/fm-wizard-hold.sh" verify wedged-origin > "$VERIFY_MIG_OUT" 2>&1 || VERIFY_MIG_STATUS=$?
 
 [ "$VERIFY_MIG_STATUS" -ne 0 ] \
   || fail "verify must not attest an inventory whose migrated-prefix read wedged: $(cat "$VERIFY_MIG_OUT")"
 case "$(cat "$VERIFY_MIG_OUT")" in
-  *'no captain-held task'*|*absent*) 
+  *'no wizard-held task'*|*absent*) 
     fail "the migrated-prefix bound hit was spent as an unresolved key: $(cat "$VERIFY_MIG_OUT")" ;;
 esac
 case "$(cat "$VERIFY_MIG_OUT")" in
@@ -372,7 +372,7 @@ git init -q -b main "$E2E_ROOT"
 git -C "$E2E_ROOT" commit -q --allow-empty -m init
 
 make_hanging_tasks_axi "$E2E_FAKEBIN"
-# The reconcile sweep this half asserts on runs only under a verified fleet
+# The reconcile sweep this half asserts on runs only under a verified tower
 # lock, and fm-lock.sh finds its holder by walking the invoking process tree
 # through `ps`. A CI runner's ancestry carries no harness process, so the lock
 # would be refused there and the sweep silently skipped. Pin the lock evidence
@@ -399,7 +399,7 @@ fm_fake_version_tool "$E2E_FAKEBIN" no-mistakes FM_FAKE_NO_MISTAKES_VERSION \
 printf '# Backlog\n' > "$E2E_HOME/data/backlog.md"
 # One owned record, so the reconcile sweep actually reads the wedged backend.
 fm_write_meta "$E2E_HOME/state/wedged-task.meta" \
-  'window=firstmate:fm-wedged-task' \
+  'window=pondorb:fm-wedged-task' \
   'worktree=/nonexistent/wedged-task' \
   'project=alpha' \
   'harness=claude' \
@@ -417,11 +417,11 @@ DIGEST_ELAPSED=$(elapsed_since "$DIGEST_START")
 [ "$DIGEST_ELAPSED" -lt "$BOUND_CEILING" ] \
   || fail "session start took ${DIGEST_ELAPSED}s against a wedged backlog backend"
 
-for SECTION in 'WAKE QUEUE' 'SUPERVISION OPERATING INSTRUCTIONS' 'FLEET STATE' 'CONTEXT'; do
+for SECTION in 'WAKE QUEUE' 'SUPERVISION OPERATING INSTRUCTIONS' 'TOWER STATE' 'CONTEXT'; do
   grep -q "$SECTION" "$DIGEST" \
     || fail "the digest lost its $SECTION section against a wedged backlog backend: $(cat "$DIGEST")"
 done
-pass "a wedged backlog backend still leaves a complete digest: wake queue, supervision instructions, fleet state, and context all print"
+pass "a wedged backlog backend still leaves a complete digest: wake queue, supervision instructions, tower state, and context all print"
 
 grep -q '^BACKLOG_RECONCILE: wedged-task: ' "$DIGEST" \
   || fail "the wedged item must be reported by name as a partial reconcile: $(cat "$DIGEST")"

@@ -10,7 +10,7 @@
 # Safety (2026-07-02 incident, tests/herdr-test-safety.sh): cleanup uses ONLY
 # herdr_safe_stop_and_delete on a private fm-lab-* session, never a bare/ambient
 # `herdr server stop`. Every lifecycle op goes through bin/fm-herdr-lab.sh, which
-# refuses the default session and verifies the fleet-state tripwire.
+# refuses the default session and verifies the tower-state tripwire.
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -70,7 +70,7 @@ EOF
 [ -n "$PANE_ID" ] || fail "create_task did not return a pane id"
 TARGET="$SESSION:$PANE_ID"
 
-# scratch firstmate state so window_to_task and the wake queue resolve
+# scratch pondorb state so window_to_task and the wake queue resolve
 SCRATCH=$(mktemp -d "${TMPDIR:-/tmp}/fm-evwait.XXXXXX")
 STATE="$SCRATCH/state"; mkdir -p "$STATE"
 cat > "$STATE/evwait1.meta" <<EOF

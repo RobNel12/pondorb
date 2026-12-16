@@ -5,7 +5,7 @@
 #
 # Why a live guard exists: the hermetic suite in
 # tests/fm-watch-wedge-cap.test.sh pins the cap's logic against a stubbed tmux
-# and a canned crew-state verdict, so it can only confirm the assumptions those
+# and a canned coven-state verdict, so it can only confirm the assumptions those
 # stubs already encode. This guard removes both substitutions: a real tmux server
 # on a lab-private socket (minted by bin/fm-lab-home.sh, the repository's own
 # disposable-home mechanism) hosts a real pane running a real process, and the
@@ -178,7 +178,7 @@ SESSION=$(tmux -S "$LAB_SOCKET" list-sessions -F '#{session_name}' 2>/dev/null |
 WINDOW="$SESSION:$WINDOW_NAME"
 say "lab tmux server up on $LAB_SOCKET with window $WINDOW"
 
-# Record the window the way firstmate records a spawned crew, so the real
+# Record the window the way pondorb records a spawned coven, so the real
 # watcher classifies it through its normal metadata path.
 cat > "$STATE/$TASK.meta" <<META
 window=$WINDOW
@@ -186,7 +186,7 @@ backend=tmux
 harness=claude
 kind=ship
 META
-# A non-terminal status line: the crew said it was working and then went quiet.
+# A non-terminal status line: the coven said it was working and then went quiet.
 printf 'working: implementing\n' > "$STATE/$TASK.status"
 # Prime the signal scan through the production signature owner so it does not
 # pre-empt the stale path on the first cycle: without this the first cycle

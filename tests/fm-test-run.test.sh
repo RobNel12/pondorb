@@ -4,7 +4,7 @@
 # markers, JSON artifacts, coverage guard, and aggregate exit status.
 #
 # These tests intentionally exercise the runner with fixtures, --list, and
-# focused scheduler checks, not the complete Firstmate suite.
+# focused scheduler checks, not the complete Pondorb suite.
 set -u
 
 # shellcheck source=tests/lib.sh
@@ -106,7 +106,7 @@ init_changed_fixture_repo() {
     fm-harness-adapter-instructions-live-e2e.test.sh \
     fm-harness-adapter-references.test.sh \
     fm-backend-herdr-smoke.test.sh \
-    fm-secondmate-safety.test.sh \
+    fm-apprentice-safety.test.sh \
     fm-session-start.test.sh \
     fm-afk-pi-herdr-return-e2e.test.sh \
     fm-backend.test.sh \
@@ -116,7 +116,7 @@ init_changed_fixture_repo() {
     fm-pi-watch-extension.test.sh \
     fm-pi-windows-shell-invocation.test.sh \
     fm-afk-return.test.sh \
-    fm-bearings-snapshot.test.sh \
+    fm-scry-snapshot.test.sh \
     fm-backend-cmux.test.sh \
     fm-backend-zellij.test.sh \
     fm-control-herdr-smoke.test.sh \
@@ -138,7 +138,7 @@ init_changed_fixture_repo() {
   : >"$repo/tests/shared-probe-fixture.sh"
   : >"$repo/tests/unread-thing.sh"
   printf '# shared-probe-fixture.sh\n' >>"$repo/tests/fm-pr-merge.test.sh"
-  printf '# shared-probe-fixture.sh\n' >>"$repo/tests/fm-secondmate-safety.test.sh"
+  printf '# shared-probe-fixture.sh\n' >>"$repo/tests/fm-apprentice-safety.test.sh"
   # A nested fixture whose consuming suite names only the fixture directory,
   # the shape the tests/fixtures/<dir>/ arm is keyed for.
   mkdir -p "$repo/tests/fixtures/demo"
@@ -312,18 +312,18 @@ test_changed_remote_inheritance_selects_generation_contract() {
   init_changed_fixture_repo "$repo"
   printf '#!/usr/bin/env bash\n' >"$repo/tests/fm-remote-inherit-generation.test.sh"
   chmod +x "$repo/tests/fm-remote-inherit-generation.test.sh"
-  for source in fm-remote-inherit-push.sh fm-remote-inherit.sh fm-secondmate-nudge-lib.sh; do
+  for source in fm-remote-inherit-push.sh fm-remote-inherit.sh fm-apprentice-nudge-lib.sh; do
     : >"$repo/bin/$source"
   done
   git -C "$repo" add .
   git -C "$repo" -c user.name=test -c user.email=test@example.invalid commit -qm inheritance-fixture
-  for source in fm-remote-inherit-push.sh fm-remote-inherit.sh fm-secondmate-nudge-lib.sh; do
+  for source in fm-remote-inherit-push.sh fm-remote-inherit.sh fm-apprentice-nudge-lib.sh; do
     printf '\n' >>"$repo/bin/$source"
     listed=$(cd "$repo" && bin/fm-test-run.sh --list --changed --base HEAD)
     assert_contains "$listed" "tests/fm-remote-inherit-generation.test.sh" \
       "$source change must select the generation regression"
-    assert_contains "$listed" "tests/fm-secondmate-safety.test.sh" \
-      "$source change must retain secondmate coverage"
+    assert_contains "$listed" "tests/fm-apprentice-safety.test.sh" \
+      "$source change must retain apprentice coverage"
     assert_not_contains "$listed" "tests/fm-ask-user-authority.test.sh" \
       "$source change must not select the whole pure-contract-unit family"
     git -C "$repo" checkout -q -- "bin/$source"
@@ -341,16 +341,16 @@ test_changed_dependency_selection_and_unmapped_failure() {
   printf '\n' >>"$repo/tests/lib.sh"
   listed=$(cd "$repo" && bin/fm-test-run.sh --list --changed --base HEAD)
   assert_contains "$listed" "tests/fm-pr-merge.test.sh" "shared helper selects pr-forge dependents"
-  assert_contains "$listed" "tests/fm-secondmate-safety.test.sh" "shared helper selects secondmate dependents"
-  assert_contains "$listed" "tests/fm-bearings-snapshot.test.sh" "shared helper selects snapshot dependents"
+  assert_contains "$listed" "tests/fm-apprentice-safety.test.sh" "shared helper selects apprentice dependents"
+  assert_contains "$listed" "tests/fm-scry-snapshot.test.sh" "shared helper selects snapshot dependents"
   git -C "$repo" add tests/lib.sh
   git -C "$repo" -c user.name=test -c user.email=test@example.invalid commit -qm helper-change
 
   printf '\n' >>"$repo/tests/git-config-helpers.sh"
   listed=$(cd "$repo" && bin/fm-test-run.sh --list --changed --base HEAD)
   assert_contains "$listed" "tests/fm-pr-merge.test.sh" "git-config helper selects lib.sh dependents"
-  assert_contains "$listed" "tests/fm-secondmate-safety.test.sh" "git-config helper selects secondmate dependents"
-  assert_contains "$listed" "tests/fm-bearings-snapshot.test.sh" "git-config helper selects snapshot dependents"
+  assert_contains "$listed" "tests/fm-apprentice-safety.test.sh" "git-config helper selects apprentice dependents"
+  assert_contains "$listed" "tests/fm-scry-snapshot.test.sh" "git-config helper selects snapshot dependents"
   git -C "$repo" add tests/git-config-helpers.sh
   git -C "$repo" -c user.name=test -c user.email=test@example.invalid commit -qm git-config-helper-change
 
@@ -1061,7 +1061,7 @@ test_list_scheduled_non_lane_selections_use_serial_weights() {
     tests/fm-operational-input.test.sh
     tests/fm-lint.test.sh
     tests/fm-muse-harness.test.sh
-    tests/fm-captain-hold-lifecycle.test.sh
+    tests/fm-wizard-hold-lifecycle.test.sh
     tests/fm-kimi-harness.test.sh
     tests/fm-brief.test.sh
   )
@@ -1083,7 +1083,7 @@ test_list_scheduled_non_lane_selections_use_serial_weights() {
   done
   printf '%s\n' \
     tests/fm-lint.test.sh \
-    tests/fm-captain-hold-lifecycle.test.sh \
+    tests/fm-wizard-hold-lifecycle.test.sh \
     tests/fm-kimi-harness.test.sh \
     tests/fm-muse-harness.test.sh \
     tests/fm-brief.test.sh \
@@ -1479,8 +1479,8 @@ test_changed_shared_fixture_selects_its_readers() {
   listed=$(cd "$repo" && bin/fm-test-run.sh --list --changed --base HEAD)
   assert_contains "$listed" "tests/fm-pr-merge.test.sh" \
     "shared test fixture selects its pr-forge reader"
-  assert_contains "$listed" "tests/fm-secondmate-safety.test.sh" \
-    "shared test fixture selects its secondmate reader"
+  assert_contains "$listed" "tests/fm-apprentice-safety.test.sh" \
+    "shared test fixture selects its apprentice reader"
   case "$listed" in
     *fm-backend-orca.test.sh*)
       fail "shared test fixture selection widened past its readers: $listed" ;;
@@ -1519,15 +1519,15 @@ test_changed_t3_sources_select_their_readers() {
   mkdir -p "$repo/bin/backends"
   : >"$repo/bin/backends/t3code.sh"
   : >"$repo/tests/t3-fake-lib.sh"
-  printf '#!/usr/bin/env bash\n# tests/lib.sh\n. tests/t3-fake-lib.sh\n' >"$repo/tests/fm-secondmate-restart.test.sh"
-  chmod +x "$repo/tests/fm-secondmate-restart.test.sh"
+  printf '#!/usr/bin/env bash\n# tests/lib.sh\n. tests/t3-fake-lib.sh\n' >"$repo/tests/fm-apprentice-restart.test.sh"
+  chmod +x "$repo/tests/fm-apprentice-restart.test.sh"
   printf '# bin/backends/t3code.sh\n' >>"$repo/bin/fm-supervisor-target-lib.sh"
   git -C "$repo" add .
   git -C "$repo" -c user.name=test -c user.email=test@example.invalid commit -qm t3
 
   printf '\n' >>"$repo/tests/t3-fake-lib.sh"
   listed=$(cd "$repo" && bin/fm-test-run.sh --list --changed --base HEAD)
-  assert_contains "$listed" "tests/fm-secondmate-restart.test.sh" \
+  assert_contains "$listed" "tests/fm-apprentice-restart.test.sh" \
     "a changed T3 fake selects the suite that sources it"
   git -C "$repo" checkout -q -- tests/t3-fake-lib.sh
 

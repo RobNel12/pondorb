@@ -18,11 +18,11 @@
 # <address> is hc's own terminal address (`t7`). Every call re-exports exactly
 # that HC_SESSION, so a target keeps naming the core it was created on even when
 # the caller's ambient HC_SESSION differs. Measured on hc 0.1.13: HC_SESSION
-# wins over an inherited HC_TERMINAL_SOCKET, so a firstmate running inside an hc
+# wins over an inherited HC_TERMINAL_SOCKET, so a pondorb running inside an hc
 # terminal still reaches the recorded core.
 #
-# Identity: each task terminal carries the labels firstmate.task=<window-label>
-# and firstmate.home=<hometag> (bin/fm-backend-hometag-lib.sh). Operations that
+# Identity: each task terminal carries the labels pondorb.task=<window-label>
+# and pondorb.home=<hometag> (bin/fm-backend-hometag-lib.sh). Operations that
 # receive an expected label refuse a terminal whose labels do not match, so a
 # recorded address can never steer input into another home's terminal. hc
 # names are not used: they allow only 1-32 of [a-z0-9_-], narrower than task ids.
@@ -210,7 +210,7 @@ fm_backend_hc_endpoint_state() {  # <target> [expected-label]
   rc=$?
   if [ "$rc" -eq 3 ]; then printf 'absent'; return 0; fi
   [ "$rc" -eq 0 ] || { printf 'unreadable'; return 0; }
-  fields=$(printf '%s' "$json" | jq -r '[.state // "", .labels["firstmate.task"] // "", .labels["firstmate.home"] // ""] | @tsv' 2>/dev/null) || {
+  fields=$(printf '%s' "$json" | jq -r '[.state // "", .labels["pondorb.task"] // "", .labels["pondorb.home"] // ""] | @tsv' 2>/dev/null) || {
     printf 'unreadable'
     return 0
   }
@@ -285,7 +285,7 @@ fm_backend_hc_windows_host() {
 # fm_backend_hc_create_task: start a login shell terminal in <cwd> for
 # <window-label>, refusing a live duplicate in this home. Prints the address.
 # --no-parent and --outlive-parent keep the terminal independent of whichever
-# hc terminal firstmate itself runs in; --no-notify keeps hc from typing notes
+# hc terminal pondorb itself runs in; --no-notify keeps hc from typing notes
 # into any parent. fm-spawn types bash into the terminal, so on a Windows host
 # the program is the host's /usr/bin/bash (Git Bash under Git for Windows) as a
 # login shell; elsewhere hc's default shell runs. FM_HC_KEEP_TASKS=1 passes
@@ -306,7 +306,7 @@ fm_backend_hc_create_task() {  # <session> <window-label> <cwd>
   fi
   home=$(fm_backend_hometag)
   scoped=$(fm_backend_hc_scoped_label "$label")
-  dup=$(fm_backend_hc_cli "$session" ls --json --label "firstmate.task=$label" --label "firstmate.home=$home" 2>/dev/null) \
+  dup=$(fm_backend_hc_cli "$session" ls --json --label "pondorb.task=$label" --label "pondorb.home=$home" 2>/dev/null) \
     || { echo "error: 'hc ls' failed for session '$session'; cannot create $label" >&2; return 1; }
   if [ -n "$(printf '%s' "$dup" | jq -r '.terminals[]?.address' 2>/dev/null)" ]; then
     echo "error: hc terminal for $label already exists in session '$session'" >&2
@@ -315,7 +315,7 @@ fm_backend_hc_create_task() {  # <session> <window-label> <cwd>
   out=$(fm_backend_hc_cli "$session" run --bg --json --no-parent --outlive-parent --no-notify \
     ${keep[@]+"${keep[@]}"} \
     --cwd "$cwd" \
-    --label "firstmate.task=$label" --label "firstmate.home=$home" \
+    --label "pondorb.task=$label" --label "pondorb.home=$home" \
     --label "herdr.space=${FM_HC_SPACE:-fm-$home}" --label "herdr.tab=$scoped" \
     ${program[@]+"${program[@]}"} 2>&1) \
     || { echo "error: hc run failed for $label: $out" >&2; return 1; }
@@ -339,7 +339,7 @@ fm_backend_hc_visible_capture() {  # <target> [expected-label]
   fm_backend_hc_cli "$FM_BACKEND_HC_SESSION" read --lines 0 "$FM_BACKEND_HC_ADDRESS" 2>/dev/null
 }
 
-# fm_backend_hc_normalize_key: firstmate's key vocabulary onto hc key names.
+# fm_backend_hc_normalize_key: pondorb's key vocabulary onto hc key names.
 fm_backend_hc_normalize_key() {  # <key>
   case "$1" in
     Enter|enter|C-m) printf 'enter' ;;

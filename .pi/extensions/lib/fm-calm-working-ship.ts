@@ -1,4 +1,4 @@
-// Firstmate's Calm-only animated working presentation for Pi.
+// Pondorb's Calm-only animated working presentation for Pi.
 //
 // Calm replaces Pi's stock working row with a tiny SSHHIP-derived boat while one
 // logical agent run is active. The sprite geometry, bounce track, two animation
@@ -7,7 +7,7 @@
 // which both harnesses share); this module owns only Pi's rendering of those frames
 // as standard ANSI escapes and the temporary TUI widget. `.pi/extensions/fm-calm.ts`
 // owns when the presentation is installed and removed, and stays the sole caller of
-// setWorkingVisible(). docs/calm.md owns the captain-facing contract.
+// setWorkingVisible(). docs/calm.md owns the wizard-facing contract.
 //
 // Continuity: one extension-owned animation instance survives hide/show within the same
 // Pi process and Calm extension lifetime. Disposing the widget freezes column,

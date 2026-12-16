@@ -30,14 +30,14 @@ make_case() {
   fakebin=$(make_spawn_fakebin "$case_dir/fake")
 
   mkdir -p "$home/data/$id" "$home/projects" "$home/state" "$home/config"
-  printf 'codex\n' > "$home/config/crew-harness"
+  printf 'codex\n' > "$home/config/coven-harness"
   fm_test_spawn_brief "$home" "$id"
   touch "$home/state/.last-watcher-beat"
 
   git init --quiet -b "$default" "$project"
   printf 'base\n' > "$project/README.md"
   git -C "$project" add README.md
-  git -C "$project" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qm initial
+  git -C "$project" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm initial
   git clone --quiet --bare "$project" "$origin"
   git -C "$project" remote add origin "file://$origin"
   initial=$(git -C "$project" rev-parse HEAD)
@@ -46,7 +46,7 @@ make_case() {
   git clone --quiet "file://$origin" "$publisher"
   printf 'must survive a newly spawned branch\n' > "$publisher/advanced-main.txt"
   git -C "$publisher" add advanced-main.txt
-  git -C "$publisher" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qm advance-main
+  git -C "$publisher" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm advance-main
   git -C "$publisher" push --quiet origin "$default"
 
   printf '%s\n' "$case_dir|$home|$project|$pool|$fakebin|$initial|$default"
@@ -70,8 +70,8 @@ test_remote_seeded_home_spawns_from_treehouse_pool() {
   id='pool-remote-seeded-r13'
   rec=$(make_case remote-seeded "$id")
   read_case_record "$rec"
-  cat > "$HOME_DIR/.fm-secondmate-parent" <<'REC'
-schema=fm-secondmate-parent.v1
+  cat > "$HOME_DIR/.fm-apprentice-parent" <<'REC'
+schema=fm-apprentice-parent.v1
 route=remote
 parent_host=parent-machine
 REC
@@ -79,7 +79,7 @@ REC
   out=$(run_spawn "$id" --scout)
   status=$?
   expect_code 0 "$status" \
-    "a remote-seeded secondmate home should allocate and launch from its Treehouse pool"$'\n'"$out"
+    "a remote-seeded apprentice home should allocate and launch from its Treehouse pool"$'\n'"$out"
   assert_contains "$out" "spawned $id" \
     "the remote-seeded spawn did not report success"
   assert_grep "worktree=$POOL_DIR" "$HOME_DIR/state/$id.meta" \
@@ -97,7 +97,7 @@ REC
       "$HOME_DIR" "$id" "$PROJECT_DIR" "$out" "$status"
     printf 'published worktree=%s\nresolved project lock=%s\n' "$POOL_DIR" "$lock"
   fi
-  pass "a remote-seeded secondmate home allocates and launches from its Treehouse pool"
+  pass "a remote-seeded apprentice home allocates and launches from its Treehouse pool"
 }
 
 test_linked_spawning_home_rejects_primary_before_refresh() {
@@ -107,7 +107,7 @@ test_linked_spawning_home_rejects_primary_before_refresh() {
     rec=$(make_case "linked-$returned" "$id")
     read_case_record "$rec"
     primary=$PROJECT_DIR
-    spawning="$CASE_DIR/secondmate"
+    spawning="$CASE_DIR/apprentice"
     git -C "$primary" worktree add --quiet --detach "$spawning" HEAD
     PROJECT_DIR=$spawning
     case "$returned" in
@@ -202,7 +202,7 @@ test_stale_pool_base_refreshes_before_branching() {
     || fail "a branch created after spawn differs from current origin/main"
   assert_grep 'must survive a newly spawned branch' "$POOL_DIR/advanced-main.txt" \
     "the branch created after spawn omitted advanced-main content"
-  pass "a stale pooled worktree refreshes to current origin/main before a crew branch is created"
+  pass "a stale pooled worktree refreshes to current origin/main before a coven branch is created"
 }
 
 test_non_main_default_branch_refreshes_before_branching() {
@@ -230,14 +230,14 @@ make_originless_case() {  # <name> <id>
   fakebin=$(make_spawn_fakebin "$case_dir/fake")
 
   mkdir -p "$home/data/$id" "$home/projects" "$home/state" "$home/config"
-  printf 'codex\n' > "$home/config/crew-harness"
+  printf 'codex\n' > "$home/config/coven-harness"
   fm_test_spawn_brief "$home" "$id"
   touch "$home/state/.last-watcher-beat"
 
   git init --quiet -b main "$project"
   printf 'base\n' > "$project/README.md"
   git -C "$project" add README.md
-  git -C "$project" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qm initial
+  git -C "$project" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm initial
   initial=$(git -C "$project" rev-parse HEAD)
   git -C "$project" worktree add --quiet --detach "$pool" "$initial"
 
@@ -477,26 +477,26 @@ make_submodule_case() {  # <name> <id>
   fakebin=$(make_spawn_fakebin "$case_dir/fake")
 
   mkdir -p "$home/data/$id" "$home/projects" "$home/state" "$home/config"
-  printf 'codex\n' > "$home/config/crew-harness"
+  printf 'codex\n' > "$home/config/coven-harness"
   fm_test_spawn_brief "$home" "$id"
   touch "$home/state/.last-watcher-beat"
 
   git init --quiet -b main "$sub"
   printf 'pin one\n' > "$sub/lib.txt"
   git -C "$sub" add lib.txt
-  git -C "$sub" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qm sub-one
+  git -C "$sub" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm sub-one
   subpin1=$(git -C "$sub" rev-parse HEAD)
   printf 'pin two\n' > "$sub/lib.txt"
-  git -C "$sub" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qam sub-two
+  git -C "$sub" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qam sub-two
   subpin2=$(git -C "$sub" rev-parse HEAD)
   git -C "$sub" checkout --quiet "$subpin1"
 
   git init --quiet -b main "$project"
   printf 'base\n' > "$project/README.md"
   git -C "$project" add README.md
-  git -C "$project" -c protocol.file.allow=always -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' \
+  git -C "$project" -c protocol.file.allow=always -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' \
     submodule --quiet add "file://$sub" ui
-  git -C "$project" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qm initial
+  git -C "$project" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm initial
   git clone --quiet --bare "$project" "$origin"
   git -C "$project" remote add origin "file://$origin"
   git -C "$project" worktree add --quiet --detach "$pool" HEAD
@@ -506,7 +506,7 @@ make_submodule_case() {  # <name> <id>
   git clone --quiet "file://$origin" "$publisher"
   git -C "$publisher" -c protocol.file.allow=always submodule --quiet update --init
   git -C "$publisher/ui" checkout --quiet "$subpin2"
-  git -C "$publisher" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qam advance-pin
+  git -C "$publisher" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qam advance-pin
   git -C "$publisher" push --quiet origin main
   advanced=$(git -C "$publisher" rev-parse HEAD)
 
@@ -583,7 +583,7 @@ test_unpushed_submodule_commit_is_still_uncommitted_work() {
   # unreferenced, so this case must keep the conservative refusal.
   printf 'unlanded submodule work\n' > "$POOL_DIR/ui/unlanded.txt"
   git -C "$POOL_DIR/ui" add unlanded.txt
-  git -C "$POOL_DIR/ui" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' \
+  git -C "$POOL_DIR/ui" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' \
     commit -qm unlanded-submodule-work
   unpushed=$(git -C "$POOL_DIR/ui" rev-parse HEAD)
   [ -z "$(git -C "$POOL_DIR/ui" status --porcelain)" ] \
@@ -794,7 +794,7 @@ case "$cmd" in
   display-message)
     case "$text" in
       *pane_current_path*) cat "$world/$(window_name "$target").path" 2>/dev/null ;;
-      *) printf 'firstmate\n' ;;
+      *) printf 'pondorb\n' ;;
     esac
     ;;
   list-windows)
@@ -842,7 +842,7 @@ test_refused_launch_leaves_the_pool_for_a_retry_and_a_second_task() {
   mkdir -p "$CASE_DIR/publisher/.polytoken"
   printf '[]\n' > "$CASE_DIR/publisher/.polytoken/hooks.json"
   git -C "$CASE_DIR/publisher" add .polytoken/hooks.json
-  git -C "$CASE_DIR/publisher" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qm project-hooks
+  git -C "$CASE_DIR/publisher" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm project-hooks
   git -C "$CASE_DIR/publisher" push --quiet origin "$DEFAULT_BRANCH"
   slot_root="$CASE_DIR/slots"
   mkdir -p "$slot_root/1" "$slot_root/2"
@@ -866,7 +866,7 @@ SH
   out=$(run_spawn "$id" --harness polytoken --model zai/glm-5.3-flash --effort low --mode no-mistakes --yolo off)
   status=$?
   [ "$status" -ne 0 ] || fail "a polytoken launch into a project with its own hook layer should refuse"
-  assert_contains "$out" "not firstmate's to clobber" "the refusal message changed"$'\n'"$out"
+  assert_contains "$out" "not pondorb's to clobber" "the refusal message changed"$'\n'"$out"
   [ ! -e "$HOME_DIR/state/$id.meta" ] || fail "the refused launch published a task record"
   [ ! -e "$world/fm-$id.id" ] \
     || fail "the refused launch left its window open, still leasing $(cat "$world/fm-$id.path")"
@@ -904,7 +904,7 @@ test_refused_launch_spares_per_id_paths_under_a_contended_spawn_lock() {
   mkdir -p "$CASE_DIR/publisher/.polytoken"
   printf '[]\n' > "$CASE_DIR/publisher/.polytoken/hooks.json"
   git -C "$CASE_DIR/publisher" add .polytoken/hooks.json
-  git -C "$CASE_DIR/publisher" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qm project-hooks
+  git -C "$CASE_DIR/publisher" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm project-hooks
   git -C "$CASE_DIR/publisher" push --quiet origin "$DEFAULT_BRANCH"
   slot_root="$CASE_DIR/slots"
   mkdir -p "$slot_root/1"
@@ -1018,7 +1018,7 @@ test_treehouse_isolation_refusal_points_at_what_survives() {
   [ "$status" -ne 0 ] || fail "a codex spawn whose slot stopped being isolated should refuse"
   assert_contains "$out" "treehouse get did not yield an isolated worktree" \
     "the codex spawn did not refuse on the post-poll isolation check"$'\n'"$out"
-  assert_contains "$out" "refusing to launch to avoid tangling the primary checkout. Inspect target firstmate:fm-$id" \
+  assert_contains "$out" "refusing to launch to avoid tangling the primary checkout. Inspect target pondorb:fm-$id" \
     "a non-polytoken isolation refusal must keep main's window pointer"$'\n'"$out"
   assert_not_contains "$out" "is closed on exit" \
     "a non-polytoken isolation refusal must not claim its window was closed"
@@ -1041,9 +1041,9 @@ SH
   [ "$status" -ne 0 ] || fail "a polytoken spawn whose slot stopped being isolated should refuse"
   assert_contains "$out" "treehouse get did not yield an isolated worktree" \
     "the polytoken spawn did not refuse on the post-poll isolation check"$'\n'"$out"
-  assert_contains "$out" "pool (window firstmate:fm-$id is closed on exit" \
+  assert_contains "$out" "pool (window pondorb:fm-$id is closed on exit" \
     "a fresh polytoken isolation refusal must name the worktree and the closed window"$'\n'"$out"
-  assert_not_contains "$out" "Inspect target firstmate:fm-$id" \
+  assert_not_contains "$out" "Inspect target pondorb:fm-$id" \
     "a fresh polytoken isolation refusal must not point at its closed window"
   rm -rf "/tmp/fm-$id" "/tmp/fm-$id+"*
   pass "the treehouse-get isolation refusal points only at what survives the abort"
@@ -1053,7 +1053,7 @@ publish_feature_branch() { # <branch>
   git -C "$CASE_DIR/publisher" checkout --quiet -b "$1"
   printf 'only on %s\n' "$1" > "$CASE_DIR/publisher/feature-only.txt"
   git -C "$CASE_DIR/publisher" add feature-only.txt
-  git -C "$CASE_DIR/publisher" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qm feature
+  git -C "$CASE_DIR/publisher" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm feature
   git -C "$CASE_DIR/publisher" push --quiet origin "$1"
 }
 
@@ -1097,7 +1097,7 @@ test_named_base_branch_starts_from_that_branch() {
 
   # A local-only ship takes the same explicit base: the copy starts from
   # origin/<base>, the record carries it, and the clone's origin/HEAD record -
-  # which the captain may have pointed anywhere - is left exactly as found
+  # which the wizard may have pointed anywhere - is left exactly as found
   # instead of being re-resolved from the remote.
   id='pool-named-base-local-only-r1'
   rec=$(make_case named-base-local-only "$id")
@@ -1149,7 +1149,7 @@ test_base_branch_must_agree_with_the_brief() {
   pass "a spawn refuses when --base-branch and the brief's Base branch lines disagree"
 }
 
-# A Base branch line quoted in the captain's intent is prose: it neither blocks
+# A Base branch line quoted in the wizard's intent is prose: it neither blocks
 # a spawn nor redirects it.
 test_prose_base_branch_line_is_ignored() {
   local rec id out status
@@ -1173,7 +1173,7 @@ test_prose_base_branch_line_is_ignored() {
   [ "$(git -C "$POOL_DIR" rev-parse HEAD)" = "$(git -C "$POOL_DIR" rev-parse origin/feature/hub)" ] \
     || fail "the prose branch redirected the copy away from origin/feature/hub"
   assert_grep 'base_branch=feature/hub' "$HOME_DIR/state/$id.meta" "the flag's base was not recorded"
-  pass "a Base branch line in the captain's intent neither blocks nor redirects a spawn"
+  pass "a Base branch line in the wizard's intent neither blocks nor redirects a spawn"
 }
 
 # A named base is validated against the project's registered forge for scouts
@@ -1207,14 +1207,14 @@ make_local_landing_case() { # <name> <id> <landings>
   fakebin=$(make_spawn_fakebin "$case_dir/fake")
 
   mkdir -p "$home/data/$id" "$home/projects" "$home/state" "$home/config"
-  printf 'codex\n' > "$home/config/crew-harness"
+  printf 'codex\n' > "$home/config/coven-harness"
   fm_test_spawn_brief "$home" "$id"
   touch "$home/state/.last-watcher-beat"
 
   git init --quiet -b main "$project"
   printf 'base\n' > "$project/README.md"
   git -C "$project" add README.md
-  git -C "$project" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qm initial
+  git -C "$project" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm initial
   git clone --quiet --bare "$project" "$origin"
   git -C "$project" remote add origin "file://$origin"
   frozen=$(git -C "$project" rev-parse HEAD)
@@ -1224,7 +1224,7 @@ make_local_landing_case() { # <name> <id> <landings>
   while [ "$n" -le "$landings" ]; do
     printf 'landed locally %s\n' "$n" > "$project/landed-$n.txt"
     git -C "$project" add "landed-$n.txt"
-    git -C "$project" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qm "land $n"
+    git -C "$project" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm "land $n"
     n=$((n + 1))
   done
 
@@ -1241,7 +1241,7 @@ push_forge_only_commit() {
   git clone --quiet "file://$CASE_DIR/origin.git" "$publisher"
   printf 'pushed straight to the forge\n' > "$publisher/forge-only.txt"
   git -C "$publisher" add forge-only.txt
-  git -C "$publisher" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qm forge-only
+  git -C "$publisher" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm forge-only
   git -C "$publisher" push --quiet origin main
 }
 
@@ -1282,7 +1282,7 @@ test_default_keeps_origin_tip_while_the_primary_leads() {
 # starts from the primary checkout's branch when it strictly contains origin's
 # tip, and every other case keeps origin's tip - either publishing mode, a
 # primary that has diverged (reported in a note), and a primary that trails
-# origin. The slot's base and the commit the captain's review starts from must
+# origin. The slot's base and the commit the wizard's review starts from must
 # be the same commit, so each case also commits on the slot and runs the
 # opted-in review.
 test_opt_in_base_follows_the_delivery_and_the_review_follows_the_base() {
@@ -1320,7 +1320,7 @@ test_opt_in_base_follows_the_delivery_and_the_review_follows_the_base() {
       git -C "$POOL_DIR" checkout --quiet -b "fm/$id"
       printf 'the work under review\n' > "$POOL_DIR/task-change.txt"
       git -C "$POOL_DIR" add task-change.txt
-      git -C "$POOL_DIR" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qm 'task work'
+      git -C "$POOL_DIR" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm 'task work'
       review=$(FM_ROOT_OVERRIDE="$ROOT" FM_STATE_OVERRIDE="$HOME_DIR/state" FM_CONFIG_OVERRIDE="$HOME_DIR/config" \
         "$ROOT/bin/fm-review-diff.sh" "$id" --stat 2>/dev/null)
       base_line=$(printf '%s\n' "$review" | sed -n 's/^diff base: //p')
@@ -1351,7 +1351,7 @@ test_opt_in_keeps_a_named_base_branch_on_origin() {
   publish_feature_branch feature/hub
   git -C "$PROJECT_DIR" fetch --quiet origin
   parent=$(git -C "$PROJECT_DIR" rev-parse origin/feature/hub)
-  local_tip=$(git -C "$PROJECT_DIR" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' \
+  local_tip=$(git -C "$PROJECT_DIR" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' \
     commit-tree "$parent^{tree}" -p "$parent" -m 'local only on feature/hub')
   git -C "$PROJECT_DIR" update-ref refs/heads/feature/hub "$local_tip"
   brief_with_base "$id" feature/hub
@@ -1375,7 +1375,7 @@ test_opt_in_still_refuses_an_unclean_slot_first() {
   read_case_record "$rec"
   opt_in_primary_checkout_base
   push_forge_only_commit
-  printf 'work the captain has not committed\n' > "$POOL_DIR/uncommitted.txt"
+  printf 'work the wizard has not committed\n' > "$POOL_DIR/uncommitted.txt"
   before=$(git -C "$POOL_DIR" rev-parse HEAD)
 
   out=$(run_spawn "$id" --mode local-only --yolo off)
@@ -1385,7 +1385,7 @@ test_opt_in_still_refuses_an_unclean_slot_first() {
     "the unclean slot was not refused as uncommitted work"
   assert_not_contains "$out" "has diverged" \
     "the unclean slot was reported as a divergence instead of as uncommitted work"
-  assert_grep 'work the captain has not committed' "$POOL_DIR/uncommitted.txt" \
+  assert_grep 'work the wizard has not committed' "$POOL_DIR/uncommitted.txt" \
     "the opted-in spawn discarded uncommitted work"
   [ "$(git -C "$POOL_DIR" rev-parse HEAD)" = "$before" ] \
     || fail "the opted-in spawn moved an unclean slot's base"

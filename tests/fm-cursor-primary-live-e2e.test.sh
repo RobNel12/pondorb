@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Opt-in live guard for Cursor Agent CLI as a firstmate PRIMARY.
+# Opt-in live guard for Cursor Agent CLI as a pondorb PRIMARY.
 #
 # The Cursor primary integration rests on facts only the real cursor-agent can
 # answer: that its `stop` hook is awaited so a park can hold the turn boundary,
@@ -16,8 +16,8 @@
 # every Cursor upgrade and before trusting refreshed per-harness evidence in
 # docs/verification/supervision.md and docs/verification/runtime-backends.md.
 #
-# Isolation: a throwaway firstmate home under a temp dir, a private tmux socket,
-# and a Cursor workspace Cursor has never seen. It never touches the fleet's tmux
+# Isolation: a throwaway pondorb home under a temp dir, a private tmux socket,
+# and a Cursor workspace Cursor has never seen. It never touches the tower's tmux
 # server, never writes a user-scope or global hook, and never runs against a live
 # home. Cursor still records its own per-project transcript under
 # ~/.cursor/projects/<slug of the temp path>, which is keyed to the throwaway
@@ -70,9 +70,9 @@ git -C "$HOME_DIR" -c user.email=fmtest@example.invalid -c user.name=fmtest \
 
 mkdir -p "$HOME_DIR/state" "$HOME_DIR/data" "$HOME_DIR/config"
 # A unique token the session-start digest must carry into model context.
-printf '# Captain\n\nLive marker: %s\n' "$MARKER" > "$HOME_DIR/data/captain.md"
+printf '# Wizard\n\nLive marker: %s\n' "$MARKER" > "$HOME_DIR/data/wizard.md"
 printf '# Backlog\n\n- live probe\n' > "$HOME_DIR/data/backlog.md"
-# One in-flight task so supervision is genuinely needed, plus a captain-relevant
+# One in-flight task so supervision is genuinely needed, plus a wizard-relevant
 # status line the watcher's own backstop must surface as a real wake.
 cat > "$HOME_DIR/state/probe.meta" <<EOF
 id=probe
@@ -120,12 +120,12 @@ submit() {  # <text>
 
 # --- 1. run-tier session start ----------------------------------------------
 
-wait_for_file "$HOME_DIR/state/.lock" 180 "the fleet session lock"
+wait_for_file "$HOME_DIR/state/.lock" 180 "the tower session lock"
 LOCK_PID=$(cat "$HOME_DIR/state/.lock" 2>/dev/null)
 PANE_PID=$("$REAL_TMUX" -L "$SOCKET" display-message -p -t primary '#{pane_pid}' 2>/dev/null)
 [ -n "$LOCK_PID" ] && [ "$LOCK_PID" = "$PANE_PID" ] \
   || harness_fail "the session lock must be owned by the Cursor pane process (lock=$LOCK_PID pane=$PANE_PID); Cursor is not resolving in the session-lock ancestry"
-pass "cursor primary: the sessionStart hook takes the fleet lock as the Cursor process itself"
+pass "cursor primary: the sessionStart hook takes the tower lock as the Cursor process itself"
 
 wait_for_file "$HOME_DIR/state/.session-start-complete" 240 "the completed session-start record"
 pass "cursor primary: the run-tier session start completes every stage"
@@ -138,7 +138,7 @@ pass "cursor primary: sessionStart additional_context reaches model context befo
 
 # The turn that just ended must have parked, armed a watcher, and delivered a
 # real wake as one follow-up carrying the operational watcher kind.
-wait_for_pane "FIRSTMATE_OP: v1 watcher:" 300 "a watcher wake delivered as a stop-hook follow-up"
+wait_for_pane "PONDORB_OP: v1 watcher:" 300 "a watcher wake delivered as a stop-hook follow-up"
 pass "cursor primary: the stop-hook park delivers a real watcher wake as one follow-up"
 
 wait_for_file "$HOME_DIR/state/.cursor-park-owner" 60 "the park ownership record"
@@ -155,8 +155,8 @@ park_seq() {
 }
 
 BEFORE_SEQ=$(park_seq)
-submit "Reply with exactly the token CAPTAIN_INTERRUPT and nothing else. Do not run any command."
-wait_for_pane "CAPTAIN_INTERRUPT" 180 "the captain message answered while the hook was parked"
+submit "Reply with exactly the token WIZARD_INTERRUPT and nothing else. Do not run any command."
+wait_for_pane "WIZARD_INTERRUPT" 180 "the wizard message answered while the hook was parked"
 # The new park claims only when that answering turn ENDS, so wait for the baton
 # rather than racing it.
 AFTER_SEQ=$BEFORE_SEQ
@@ -168,13 +168,13 @@ while [ "$i" -lt 240 ]; do
   i=$((i + 1))
 done
 [ -n "$AFTER_SEQ" ] && [ "$AFTER_SEQ" -gt "$BEFORE_SEQ" ] \
-  || harness_fail "a captain message mid-park must claim a newer park generation (before=$BEFORE_SEQ after=$AFTER_SEQ)"
+  || harness_fail "a wizard message mid-park must claim a newer park generation (before=$BEFORE_SEQ after=$AFTER_SEQ)"
 # Give the older park one poll interval to observe the newer stop's claim.
 sleep 5
 LIVE_PARKS=$(pgrep -f "$HOME_DIR/bin/fm-turnend-guard-cursor.sh" 2>/dev/null | wc -l | tr -d ' ')
 [ "${LIVE_PARKS:-0}" -le 1 ] \
   || harness_fail "an older park leaked after the newer stop claim: $LIVE_PARKS park processes are alive, and each could deliver a stale duplicate wake"
-pass "cursor primary: the captain keeps control and the older park stands down after the next stop claim"
+pass "cursor primary: the wizard keeps control and the older park stands down after the next stop claim"
 
 # --- 4. away-mode escalation delivery ---------------------------------------
 
