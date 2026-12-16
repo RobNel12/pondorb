@@ -2,7 +2,7 @@
 # fm-coven-state.sh - deterministic read of a coven's CURRENT state.
 #
 # Why this exists: state/<id>.status is an append-only, best-effort EVENT LOG.
-# Covens append only wake-worthy transitions (done/needs-decision/blocked/paused/failed)
+# Homunculi append only wake-worthy transitions (done/needs-decision/blocked/paused/failed)
 # and nothing when they silently resume, so `tail -1` of that log reports the
 # last EVENT, not the current STATE. After pondorb resolves a needs-decision
 # or blocked and the coven resumes (responds to the gate, the pipeline fixes, it
@@ -176,7 +176,7 @@
 #      offers no row for this branch at all: an absent row is absence of
 #      contradicting evidence, not disproof, and one record cannot be
 #      authoritative for the verdict while being untrusted for the link that
-#      makes it actionable (the long-inactive covens bin/fm-inactive-reconcile.sh
+#      makes it actionable (the long-inactive homunculi bin/fm-inactive-reconcile.sh
 #      scans routinely have runs outside the listing window). A row that EXISTS
 #      and cannot be bound still publishes no PR.
 #      Every answer here is reached only AFTER rule 3 below has reconciled the
@@ -943,7 +943,7 @@ nm_reclassify_failed_run_as_held_green() {
 }
 
 # 0 when an explicit probe proves the shared daemon down: `no-mistakes daemon
-# status` is the canonical down-probe (the same one fm-brief.sh hands covens
+# status` is the canonical down-probe (the same one fm-brief.sh hands homunculi
 # before a blocked append) and exits non-zero when the daemon is not running.
 # Bounded like every other CLI call; a probe that fails for any reason -
 # refused socket, timeout, non-zero answer - means the daemon is not provably
@@ -1061,7 +1061,7 @@ nm_ci_checks_state() {
   esac
 }
 # Coarse fallback when the bare `axi status` answer is not this branch's own
-# matching run: either it names another branch (routine once several covens
+# matching run: either it names another branch (routine once several homunculi
 # validate the same underlying repo concurrently - a worktree with its own
 # active run reliably gets that run answered, even under concurrent load), or
 # it names this branch's run but the strict head rule rejected it - a run that

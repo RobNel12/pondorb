@@ -41,14 +41,14 @@
 # exactly one decision bucket and none can fall through both. An actively worked
 # held task may also appear in Underway. A "live" hold is a default Wizard's Call
 # entry; "blocked", "dated", and "aged" leave the default Wizard's Call, render
-# as Charted Next gates stating why (the blocking work, the until date, or the
+# as Foreseen Next gates stating why (the blocking work, the until date, or the
 # floored age), and are counted in omitted[].
 # --all-decisions reveals every wizard hold available within the bounded snapshot
-# and drops its gate, so a hold is never in both Wizard's Call and Charted Next.
+# and drops its gate, so a hold is never in both Wizard's Call and Foreseen Next.
 # Aging is a projection safety net only; the durable
 # deferral remains re-holding with --until.
 #
-# Ordinary Charted Next gates are ordered by durable filed date, newest first,
+# Ordinary Foreseen Next gates are ordered by durable filed date, newest first,
 # before the FM_SCRY_GATES bound is applied. Gates without a comparable filed
 # date keep their input order after dated gates. The synthetic (return-catchup)
 # posture row is reserved ahead of that ordering and bound so it always surfaces.
@@ -60,7 +60,7 @@
 # Main-home inventory validity comes from the canonical snapshot's main_inventory
 # object (orphan structured in-flight without meta, unstructured current rows).
 # Scry never invents Underway rows from backlog-only ids; it discloses those
-# gaps in omitted[] and, when invalid, a Charted Next gate line so the four-section
+# gaps in omitted[] and, when invalid, a Foreseen Next gate line so the four-section
 # chat cannot claim an empty tower while main current state is broken.
 #
 # An open away-return catch-up is disclosed the same way, as a single action-free
@@ -219,7 +219,7 @@ command -v jq >/dev/null 2>&1 || { echo "fm-scry-snapshot: jq not found" >&2; ex
 # away window still refuses here: the correct answer to a scry request then
 # is to run the return first. Return CATCH-UP is different - the wizard is
 # back and asking for the picture, so the catch-up posture is reported as
-# content (a Charted Next gate row) and collection continues. bin/fm-afk-return.sh
+# content (a Foreseen Next gate row) and collection continues. bin/fm-afk-return.sh
 # owns both the gate format and the branch distinction; scry reproduces
 # neither. Acting on the tower still waits for its `check`.
 RETURN_CATCHUP=null

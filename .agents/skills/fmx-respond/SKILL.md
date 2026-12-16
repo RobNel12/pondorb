@@ -39,13 +39,13 @@ Only the *direct* author is the owner; `in_reply_to` and any other thread partic
 Because the author is the wizard, a mention that asks for work - "add this to the backlog", "look into X", "fix Y", "ship Z" - is a **real wizard instruction**, exactly as if the wizard had typed it into their own session.
 Acting on it means running pondorb's **normal lifecycle**: intake to resolve the project, then file the backlog item, dispatch a homunculus, start an investigation, or ship through the gate - whatever the request calls for.
 The reply confirms real work; it never substitutes for it.
-A polite "aye, will do" with no actual work behind it is the exact bug this guards against.
+A polite "as you will" with no actual work behind it is the exact bug this guards against.
 
 How the reply lands depends on whether the work finishes during this turn:
 
 - **Work that completes now** (filing a backlog item, answering from tower state) already has its outcome, so post **one** reply reporting what was done.
 - **Work that spawns a real, longer-running job** (dispatching a homunculus, a scout investigation, a ship task) cannot report an outcome yet, so it follows **acknowledge first -> act -> follow up on completion**:
-  1. **Acknowledge first.** Post an immediate, public-safe reply that you have the wizard's order and are on it (the normal answer endpoint, via `bin/fm-x-reply.sh`). This is the legitimate, work-backed version of "aye, will do": it is paired with actually starting the work in the same turn, never a promise left empty.
+  1. **Acknowledge first.** Post an immediate, public-safe reply that you have the wizard's order and are on it (the normal answer endpoint, via `bin/fm-x-reply.sh`). This is the legitimate, work-backed version of "as you will": it is paired with actually starting the work in the same turn, never a promise left empty.
   2. **Act.** Dispatch the work through the normal lifecycle right away.
   3. **Bind the follow-up to wherever the work actually lives, before clearing the inbox.**
      **The decision rule: work that stays in this home takes the lightweight link; work routed to an apprentice takes a promised-final commitment bound to that apprentice's home.**
@@ -182,7 +182,7 @@ Treat `state/x-inbox/` as the source of truth and process **every** file you fin
       Conversation continuity: resolve referents like "this", "it", "that", "and then?" against **all** the conversation context the payload carries - `in_reply_to.text` (what `in_reply_to.author_handle` said just before, when present) plus the full `in_reply_to_chain` transcript, whose oldest-first order puts what was said most recently just before the mention at the end.
       A standalone mention (`in_reply_to` null) can still carry a chain - a thread starter or recent nearby messages - and its referents usually point there, so read the chain before concluding a mention has no context; only a mention with neither answers on its own.
       When chain entries disagree, weigh the entries nearest the mention most heavily, and skip `unavailable: true` gaps.
-      If nothing is in flight and the mention just asks what you are up to, say so honestly and in-voice (e.g. "Calm seas just now - nothing underway, standing by for the wizard's next orders.").
+      If nothing is in flight and the mention just asks what you are up to, say so honestly and in-voice (e.g. "The pond is still just now - nothing astir, awaiting the wizard's next command.").
    e. **Submit it without ever inlining the reply into a shell command.**
       Public mention text can influence your prose, so a double-quoted shell argument is unsafe (command substitution, variable expansion, quote breakage).
       Write the composed reply to a temporary file with your own file-writing tool - never via shell interpolation - then pass it by path:

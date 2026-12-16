@@ -277,7 +277,7 @@ The registrations in detail:
 
 - Claude registers two `Stop` hooks in `.claude/settings.json`, both anchored through `CLAUDE_PROJECT_DIR`: `bin/fm-turnend-guard.sh --claude`, and `bin/fm-claude-stop-autoarm.sh` with `asyncRewake: true` and `timeout: 28800`.
   The auto-arm also handles `StopFailure`, without this guard; [watcher continuity](watcher-continuity.md#claude-stop-hook) owns error-ended turn coverage.
-  In a Claude apprentice home, `bin/fm-spawn.sh` writes a `.fm-busy-stop` pointer and gives the familiar no `Stop` busy hook, so `--claude` is the only Stop writer of the parent home's busy record for that generation.
+  In a Claude apprentice home, `bin/fm-spawn.sh` writes a `.fm-busy-stop` pointer and gives the apprentice no `Stop` busy hook, so `--claude` is the only Stop writer of the parent home's busy record for that generation.
   It records idle when it allows the Stop and busy when its exit 2 blocks it into a continuation, because Claude runs Stop hooks in parallel and that continuation fires no `UserPromptSubmit`.
   A home whose guard predates `.fm-busy-stop` cannot close the turn, so that launch keeps the ordinary `Stop` idle hook instead.
   [Runtime backend verification](verification/runtime-backends.md#apprentice-busy-contract) owns the live evidence.
@@ -597,7 +597,7 @@ That warning uses `bin/fm-supervision-instructions.sh --repair-line`, so it alwa
 - Wizard-approved Kimi coven wake support uses `bin/fm-kimi-turnend-hook.sh` to edit only one marker-delimited Pondorb region in that global config and install a silent always-zero hook.
 - The hook remains inert unless the payload `cwd` contains a per-task token pointer that resolves through Pondorb's private registry to one `state/<id>.turn-ended` marker.
 - Installation refuses before writing unless `python3` with `tomllib` and `jq` are available.
-- If `jq` is removed after installation, the hook remains silent and exits 0, turn-end wakes stop, and Kimi covens fall back to idle detection.
+- If `jq` is removed after installation, the hook remains silent and exits 0, turn-end wakes stop, and Kimi homunculi fall back to idle detection.
 - Unreadable hook input remains fail-open.
 - No harness adapter uses a shell ampersand to manufacture supervision.
 

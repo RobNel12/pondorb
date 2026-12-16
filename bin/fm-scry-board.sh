@@ -74,11 +74,11 @@
 #
 # Every Underway row likewise carries a non-empty `name`: the durable task name
 # when known, otherwise its durable identifier.
-# A Charted Next row MAY carry `filed`, the durable filed date (YYYY-MM-DD, or
+# A Foreseen Next row MAY carry `filed`, the durable filed date (YYYY-MM-DD, or
 # that date with a UTC timestamp) the template orders the section by, newest
 # first; a row with no comparable date keeps its payload order after every dated
 # row. Anything else in that field refuses rather than sorting on garbage.
-# A Charted Next row's `title` and `reason` are the full, untruncated text -
+# A Foreseen Next row's `title` and `reason` are the full, untruncated text -
 # the composer fills them from the snapshot's `--fields gate-text` columns -
 # and the template wraps them rather than clipping either one.
 #

@@ -50,7 +50,7 @@ bin/fm-brief.sh <id> --apprentice {<project>...|--no-projects}
 The scaffold writes a charter brief instead of a task brief.
 Set `FM_APPRENTICE_CHARTER='<charter>'` to fill the charter text and `FM_APPRENTICE_SCOPE='<scope>'` when the routing scope differs.
 If you scaffold without `FM_APPRENTICE_CHARTER`, replace the `{TASK}` placeholder before seeding.
-Pass `--no-projects` instead of a project list to scaffold a project-less charter for a domain whose subject is the pondorb repo itself, whose home is a pondorb worktree and whose covens take pooled worktrees of the same repo.
+Pass `--no-projects` instead of a project list to scaffold a project-less charter for a domain whose subject is the pondorb repo itself, whose home is a pondorb worktree and whose homunculi take pooled worktrees of the same repo.
 `--no-projects` is mutually exclusive with a project list, and omitting both still fails loudly, so an accidental omission is never mistaken for a deliberate project-less seed.
 Re-seeding a populated home as project-less is refused non-destructively when the home contains project clones or `data/projects.md` entries.
 Retire or clean that home first, and re-scaffold a stale project-bearing charter with `--no-projects` before seeding.
@@ -84,7 +84,7 @@ Release happens only on explicit retirement or seed rollback, never on routine r
 `bin/fm-home-seed.sh` copies the charter into the apprentice home as `data/charter.md`.
 It also writes the gitignored `.fm-apprentice-parent` durable binding before the required `.fm-apprentice-home` identity marker; the parser header in [`bin/fm-apprentice-parent-lib.sh`](../../../bin/fm-apprentice-parent-lib.sh) owns the record contract, and both files must remain in place.
 [`docs/configuration.md`](../../../docs/configuration.md#choose-the-apprentice-harness) owns the primary's apprentice runtime pins, per-mate overrides, launch precedence, compatibility, and malformed-file refusal.
-Select the registered familiar's id when resolving its pin; [`bin/fm-harness.sh`](../../../bin/fm-harness.sh)'s header owns the resolver commands.
+Select the registered apprentice's id when resolving its pin; [`bin/fm-harness.sh`](../../../bin/fm-harness.sh)'s header owns the resolver commands.
 
 This section is the single owner of the apprentice sync and inherited-local-material propagation contract; `AGENTS.md` sections 3 and 4 point here.
 Before a local launch, `fm-spawn.sh --apprentice` locally fast-forwards the home to the primary pondorb checkout's current default-branch commit when it is safe, or reconciles a clean divergence whose complete local result is already present there (e.g. after a squash merge) with `reset --keep`; dirty, uniquely diverged, or in-flight homes launch unchanged with a warning, and a genuine divergence gets the same durable reconciliation record `bin/fm-ff-lib.sh` writes for `/updatepondorb`.
@@ -110,7 +110,7 @@ The declared `config/supervision-host-off` opt-out follows the same primary-auth
 `config/pondorb-role` is inherited under the additional [resolved-role and receipt policy](../../../docs/configuration.md#pondorb-role-configpondorb-role), not as a raw copy of the primary file.
 Account pins are not inherited.
 [`Worker account pin`](../../../docs/configuration.md#worker-account-pin-configclaude-account-configpi-account) owns `config/claude-account`, `config/claude-accounts`, `config/codex-accounts`, and `config/pi-account` inheritance and backend limits; [`T3 provider instances`](../../../docs/t3code-backend.md#provider-instances-and-models) owns T3 account selection.
-[`docs/configuration.md` "Per-apprentice account pins"](../../../docs/configuration.md#per-apprentice-account-pins) owns the explicit `config/apprentice-accounts/<id>/` override and the independent homunculus pins inside each familiar's home.
+[`docs/configuration.md` "Per-apprentice account pins"](../../../docs/configuration.md#per-apprentice-account-pins) owns the explicit `config/apprentice-accounts/<id>/` override and the independent homunculus pins inside each apprentice's home.
 `data/wizard-shared.md` is main-authoritative in the primary home and read-only in apprentice homes.
 Its primary file header must state that the file is main-authoritative, read-only in apprentice homes, must not be edited there, and that new wizard-preference discoveries are routed to the main pondorb through marked status or a document pointer.
 Every propagation point converges the apprentice copy to the primary bytes; when the primary file is absent, any existing apprentice copy is quarantined and removed so absence converges too.
@@ -162,8 +162,8 @@ For `no-mistakes` projects, seeding initializes only projects newly cloned into 
 Classify the domain before seeding, because this step applies to only one of the two cases.
 A greenfield domain has no delivered domain work yet: nothing already shipped in its projects, no live deployment, and no predecessor records to import.
 Seed a greenfield domain normally; there is nothing to reconcile and this section adds no work to it.
-An existing or inherited domain is any domain whose product is already in development, and any predecessor's domain a new familiar takes over, including a consolidation after a retirement.
-Both of those cases require record intake before the new familiar acts on any inherited plan.
+An existing or inherited domain is any domain whose product is already in development, and any predecessor's domain a new apprentice takes over, including a consolidation after a retirement.
+Both of those cases require record intake before the new apprentice acts on any inherited plan.
 
 For an existing or inherited domain, the creating agent must:
 
@@ -227,8 +227,8 @@ On a supported backend, set `config/apprentice-harness` and relaunch it with `bi
 The same relaunch and recovery paths honor the durable [per-apprentice account pin](../../../docs/configuration.md#per-apprentice-account-pins).
 That plane refuses a remotely placed apprentice by name, because its agent runs on another host where none of the plane's postconditions can be read.
 Move a REMOTE one with `bin/fm-remote-apprentice-relaunch.sh <id> <harness> <model|default|-> <effort|default|->`, which runs that same control-plane relaunch on its host and then republishes this primary's own route metadata from the identity the host confirmed; pass the profile explicitly and use `default` for an absent pin, because `config/apprentice-harness` is not inherited and the copy on that host belongs to a different home ([`docs/remote-apprentices.md`](../../../docs/remote-apprentices.md)).
-Never call `fm-remote-apprentice-control.sh relaunch` through `fm-on.sh` directly for this: it leaves this primary's own record naming the runtime the familiar used to run.
-A successful update restarts every live familiar of both placements on its own, including one already on the target commit; the `/updatepondorb` skill owns that pass, and `bin/fm-apprentice-restart.sh` owns its persist gate and failure vocabulary.
+Never call `fm-remote-apprentice-control.sh relaunch` through `fm-on.sh` directly for this: it leaves this primary's own record naming the runtime the apprentice used to run.
+A successful update restarts every live apprentice of both placements on its own, including one already on the target commit; the `/updatepondorb` skill owns that pass, and `bin/fm-apprentice-restart.sh` owns its persist gate and failure vocabulary.
 
 Do not reconstruct an apprentice's whole tree from the main home.
 The main pondorb reconciles only direct reports.

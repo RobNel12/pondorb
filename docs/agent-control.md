@@ -87,7 +87,7 @@ With `config/rex-claude-resume` set to `on`, a Claude homunculus relaunched on R
 
 1. **Resolve the profile.**
    An explicit `--harness`, `--model`, or `--effort` wins.
-   Without an explicit harness, a `kind=apprentice` task re-resolves its [configured runtime pin for that familiar](configuration.md#choose-the-apprentice-harness) before the checkpoint.
+   Without an explicit harness, a `kind=apprentice` task re-resolves its [configured runtime pin for that apprentice](configuration.md#choose-the-apprentice-harness) before the checkpoint.
    A ship or scout keeps the harness already recorded for it, because that harness comes from pondorb's dispatch-profile judgment at intake and must not be silently re-read from configuration.
    A recorded raw-command basename that differs from its resolved adapter cannot reproduce the command actually running, so relaunch refuses before the checkpoint unless the caller passes an explicit `--harness` to choose the replacement runtime deliberately.
    A harness change resets model and effort unless they are named too, because a model chosen for one adapter does not transfer to another.

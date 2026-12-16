@@ -27,7 +27,7 @@ The router owns the homunculus/scout-only boundary; primary and apprentice integ
 
 Claude project hooks also run inside a Cortex homunculus and cannot be switched off, so weigh that before choosing this adapter for a project whose `.claude/` hooks assume Claude Code.
 The plugin's `SessionStart` hook fires at startup, before the first prompt, and Pondorb uses it only to register the pane on Herdr; busy state comes from `UserPromptSubmit`, `Stop`, and `SessionEnd`.
-A turn that ends in a model error (such as an unavailable model) leaves the composer idle; whether `Stop` fires for it was not observed, so a homunculus sitting on a rendered error with a busy record is a case for the stale-worker playbook, not a hook fault.
+A turn that ends in a model error (such as an unavailable model) leaves the composer idle; whether `Stop` fires for it was not observed, so a homunculus sitting on a rendered error with a busy record is a case for the stale-homunculus playbook, not a hook fault.
 `--sql-read-only` and the `guard:` cell of the mode line are the SQL write guard, not a tool-permission setting; the launch does not pass the flag, so SQL write policy stays the wizard's own Cortex configuration, and `CORTEX_CLIENT_READ_ONLY=1` set in the launch environment applies natively.
 Herdr 0.8.2 has no Cortex entry in its detection manifest (herdrdev/herdr discussion 783), so a hook-less Cortex pane reads `agent_not_found`, which the liveness probe classifies `dead` and which makes the steering doorbell skip the endpoint.
 The per-task plugin's hooks therefore report the pane to Herdr as a `cortex` agent from source `pondorb:cortex` when `HERDR_ENV=1`.

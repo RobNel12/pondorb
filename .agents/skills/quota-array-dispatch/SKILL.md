@@ -24,7 +24,7 @@ Make no `quota-axi` call, apply no quota row, quota floor, runway gate, or `spen
 Account for every candidate as always, stating in place of quota evidence that quota ranking is off by home declaration.
 The declared value must be a boolean; anything else is an actionable configuration error.
 
-## Worker-side quota helper
+## Homunculus-side quota helper
 
 The canonical shell helper for a homunculus that has already performed its model-selection reasoning and now needs to pick the first viable candidate is `bin/fm-quota-choose.sh`.
 Pass it the intake's already-captured default TOON or permitted JSON fallback through stdin or `--snapshot`; it never takes another quota snapshot, so it selects from the same quota state as the intake.

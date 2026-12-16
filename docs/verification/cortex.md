@@ -137,7 +137,7 @@ Not verified and therefore unsupported:
 
 - `cortex --continue` and `cortex resume --last`, which appear in `--help`; only a session id read from the exit summary or a hook payload was exercised.
 - End-to-end skill invocation through `fm-send`; the slash popup lists user skills, but none was sent as a command.
-- Whether `Stop` fires for a turn that ends in a model error; such a homunculus on a rendered error is a stale-worker case.
+- Whether `Stop` fires for a turn that ends in a model error; such a homunculus on a rendered error is a stale-homunculus case.
 - Cortex's onboarding dialogs, which a fresh home with no theme or connection opens; the launch has no backstop signature for them.
 - Whether a later Herdr release recognizes Cortex natively; the self-registration hooks then report from a second source.
 - Zellij, Orca, cmux, Paseo, rex, and T3 Code, which were not exercised; `fm-spawn.sh` refuses a cortex launch on them because only tmux and Herdr supply the Cortex pane identity that proves its titled composer empty.

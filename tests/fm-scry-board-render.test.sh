@@ -117,7 +117,7 @@ render() {  # <home> <charted-json> [charted_more] [charted_warning_more]
 }
 
 charted_next_count() {  # <render-json>
-  printf '%s' "$1" | jq -r '.stats[] | select(.label == "charted next") | .n'
+  printf '%s' "$1" | jq -r '.stats[] | select(.label == "foreseen next") | .n'
 }
 
 test_a_warning_row_reads_as_a_repair_not_as_queued_work() {
@@ -150,10 +150,10 @@ test_warnings_are_excluded_from_the_charted_next_count() {
     {"id":"warn-two","repo":"sample","title":"Inventory mismatch","reason":"main inventory","dispatchable":false,"kind":"warning"}
   ]')
   [ "$(charted_next_count "$out")" = 1 ] \
-    || fail "the charted next tally counted alarms as queued work: $out"
+    || fail "the foreseen next tally counted alarms as queued work: $out"
   printf '%s' "$out" | jq -e '(.charted | length) == 3' >/dev/null \
     || fail "excluding warnings from the count also dropped their rows: $out"
-  pass "the charted next count counts queued work only, and still renders warnings"
+  pass "the foreseen next count counts queued work only, and still renders warnings"
 }
 
 test_a_board_of_only_warnings_still_reports_nothing_queued() {
@@ -195,7 +195,7 @@ test_an_omitted_kind_keeps_the_existing_queued_rendering() {
     {"id":"no-reason","repo":"sample","title":"No reason","reason":"","dispatchable":true}
   ]' 2)
   [ "$(charted_next_count "$out")" = 4 ] \
-    || fail "an omitted kind changed the charted next tally: $out"
+    || fail "an omitted kind changed the foreseen next tally: $out"
   printf '%s' "$out" | jq -e '
     ([.charted[0].badges[] | .text] == ["waiting"])
       and (.charted[1].badges == [])
@@ -248,8 +248,8 @@ test_charted_next_reads_newest_filed_first() {
   ]')
   printf '%s' "$out" | jq -e '
     [.charted[] | .title] == ["Filed in August", "Filed in July", "Filed in June"]
-  ' >/dev/null || fail "charted next was not ordered newest filed first: $out"
-  pass "charted next renders the most recently filed work first"
+  ' >/dev/null || fail "foreseen next was not ordered newest filed first: $out"
+  pass "foreseen next renders the most recently filed work first"
 }
 
 test_charted_rows_without_a_filed_date_follow_the_dated_rows_in_payload_order() {
@@ -330,12 +330,12 @@ find_chrome() {
 }
 
 # Lay the built board out in a real browser at phone and desktop widths and
-# measure every Charted Next title and reason line: none may clip its text, and
+# measure every Foreseen Next title and reason line: none may clip its text, and
 # the long ones must wrap rather than stay on one line.
 test_a_long_charted_row_wraps_instead_of_clipping_in_a_browser() {
   local home chrome probe width dom measured
   if ! chrome=$(find_chrome); then
-    echo "skip: no Chrome or Chromium found for the Charted Next layout check (set FM_TEST_CHROME)"
+    echo "skip: no Chrome or Chromium found for the Foreseen Next layout check (set FM_TEST_CHROME)"
     return 0
   fi
   home=$(make_home charted-layout)

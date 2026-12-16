@@ -6200,7 +6200,7 @@ EOF
 
 # The same run, the same head, the same dead daemon must read the same way
 # whichever run the shared daemon's bare `axi status` happens to name - that is
-# routine once several covens validate one repo. The ledger row sits at this
+# routine once several homunculi validate one repo. The ledger row sits at this
 # worktree's own head, so the head rule exempts it either way.
 test_head_tied_row_reads_the_same_whichever_run_axi_names() {
   local who d local_short out

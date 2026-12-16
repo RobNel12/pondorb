@@ -86,7 +86,7 @@ The absence of a routed work item is not a divergence and the guard never requir
    The last command must print `state: done` and `Selected answer: Off until checks pass.`.
 6. Relay the choices to the wizard as decisions from Scry' Wizard's Call section under `AGENTS.md` section 9; do not use the word hold in wizard chat.
 7. Resolve each call through `answer`, board-requested reconciliation, or the declared PR settlement policy above, and use `--until` when the wizard defers it.
-8. Confirm Scry reflects the outcome: answered or reconciled-moot calls leave Wizard's Call, released work resumes, active reconciliations remain held, and deferred calls sit in Charted Next with their date.
+8. Confirm Scry reflects the outcome: answered or reconciled-moot calls leave Wizard's Call, released work resumes, active reconciliations remain held, and deferred calls sit in Foreseen Next with their date.
 
 `bin/fm-wizard-hold.sh --help` owns command syntax, close modes, legacy-identity compatibility, completion attestation, retry behavior, and close ordering.
 `docs/wizard-hold-lifecycle.md` records the mechanism and regression evidence without restating this policy.

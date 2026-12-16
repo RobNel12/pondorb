@@ -1429,7 +1429,7 @@ SH
 
 test_peek_conformance_old_vs_new() {
   local old_bin fb log_old log_new home out_old out_new payload neutral_root
-  payload=$'line one\nline two\nwizard on deck'
+  payload=$'line one\nline two\nwizard astir'
   old_bin=$(build_old_bin peek-old)
   fb=$(make_peek_fakebin "$TMP_ROOT/peek-fake" "$payload")
   home="$TMP_ROOT/peek-home"; mkdir -p "$home/state"

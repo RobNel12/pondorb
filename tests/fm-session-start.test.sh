@@ -2453,7 +2453,7 @@ $rec
 EOF
   w=${root%/root}
   make_fake_toolchain "$fakebin"
-  # The session-start runner takes the helm only for a primary-shaped root.
+  # The session-start runner takes the orb only for a primary-shaped root.
   printf '# Pondorb\n' > "$root/AGENTS.md"
   ln -s "$ROOT/bin" "$root/bin"
   mkdir -p "$w/vendor"

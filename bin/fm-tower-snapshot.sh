@@ -59,7 +59,7 @@
 #     Aging is a projection safety net only: the durable deferral remains
 #     re-holding with --until.
 #     Renderers keep every non-live bucket out of the default Wizard's Call,
-#     project it as a Charted Next gate stating why, and disclose it in
+#     project it as a Foreseen Next gate stating why, and disclose it in
 #     omitted[]; --all-decisions reveals every wizard hold available within the
 #     bounded snapshot.
 #   tasks[]: one row per task metadata record captured at snapshot start, sorted
@@ -116,7 +116,7 @@
 #     crowd Charted-Next-eligible work out of the summary. Each group is ordered by
 #     filed date newest first, with undated rows stable at the end.
 #     A queued title, blocked_reason, or hold_reason crosses untruncated (whitespace
-#     collapsed only), so the lavish board's Charted Next text survives the handoff
+#     collapsed only), so the lavish board's Foreseen Next text survives the handoff
 #     whole; the summary byte cap alone bounds those fields.
 #     Structured-home input must declare the current home-summary and hold-classifier
 #     schemas; a live ledger or cached copy missing either declaration or declaring

@@ -1341,7 +1341,7 @@ EOF
     (.decisions_open | any(.[]; .id == "aged-call"))
       and (.gates | any(.[]; .id == "aged-call") | not)
   ' >/dev/null || fail "raising the age threshold must restore an undated hold to Wizard's Call: $json"
-  pass "structured hold buckets decide Wizard's Call, Charted Next, and the reveal"
+  pass "structured hold buckets decide Wizard's Call, Foreseen Next, and the reveal"
 }
 
 test_blocked_deferred_hold_has_concrete_disclosure() {
@@ -2127,7 +2127,7 @@ test_live_blocker_is_not_charted_queue_work() {
       and (.decisions_open | any(.[]; .id == "ship-task") | not)
       and (.gates | any(.[]; .id == "ship-task") | not)
   ' >/dev/null || fail "live blocked work was projected as queued/deferred work: $json"
-  pass "Scry keeps a live blocker in structured live state and never converts it to Charted Next queue work"
+  pass "Scry keeps a live blocker in structured live state and never converts it to Foreseen Next queue work"
 }
 
 # Wizard's Call is populated only from the durable keyed open-decision set. The
@@ -2159,7 +2159,7 @@ test_wizards_call_anti_leak() {
 
 # R1: main-home orphan in-flight and unstructured current rows must not vanish
 # silently. Meta remains the sole live-work inventory; disclosure is via
-# main_inventory + omitted[] + a Charted Next gate line, never fake Underway.
+# main_inventory + omitted[] + a Foreseen Next gate line, never fake Underway.
 test_main_orphan_in_flight_is_disclosed_not_invented() {
   local home fakebin json canonical
   home=$(make_home main-orphan)
@@ -2540,7 +2540,7 @@ EOF
 }
 
 # A wizard scanning Underway must be able to tell WHICH task a row is, and the
-# board orders Charted Next by the durable filed date, so both facts have to come
+# board orders Foreseen Next by the durable filed date, so both facts have to come
 # out of tower state rather than being invented at render time.
 test_underway_and_gate_rows_carry_the_durable_name_and_filed_date() {
   local home mate fakebin json

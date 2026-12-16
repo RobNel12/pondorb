@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Behavior tests for both native session-open tiers: the nudge wrapper that
-# only asks the agent to take the helm, and the run wrapper that takes it.
+# only asks the agent to take the orb, and the run wrapper that takes it.
 #
 # The run-wrapper cases drive the REAL bin/fm-session-start.sh against a
 # throwaway home, so they prove routing by the digest that actually appears,
@@ -1034,7 +1034,7 @@ test_run_unknown_source_takes_the_helm() {
   out=$(printf '{"hook_event_name":"SessionStart"}' | run_hook "$root") || status=$?
   expect_code 0 "$status" "run wrapper sourceless payload"
   assert_contains "$out" "$FULL_BANNER$root" "a payload with no source did not fall through to the full digest"
-  pass "run wrapper: an unrecognized or absent source takes the helm rather than skipping it"
+  pass "run wrapper: an unrecognized or absent source takes the orb rather than skipping it"
 }
 
 test_run_gate_and_scope_are_silent() {

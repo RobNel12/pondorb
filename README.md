@@ -26,7 +26,7 @@ But the moment you want three project tasks done in parallel - fixes, investigat
 
 pondorb flips the model.
 You speak to a single agent - your familiar, the orb in the pond - and it commands the coven for you: conjuring autonomous homunculi in a visible session backend, giving each a clean git worktree to labor in, watching over them until the work is done, and bringing you finished PRs, approved local merges, or standalone investigation reports.
-For larger towers, you can opt in to persistent apprentices: apprentices that are still ordinary direct reports, but run from their own isolated pondorb homes on this machine or another SSH-reachable host.
+For larger towers, you can opt in to persistent apprentices, which are still ordinary direct reports, but run from their own isolated pondorb homes on this machine or another SSH-reachable host.
 
 pondorb is not a model, not a harness, not a skill, not an MCP server, and not a CLI.
 pondorb is an agent distro for running a coven of agents.
@@ -45,7 +45,7 @@ pondorb is a fantasy-themed fork of [kunchenguid/firstmate](https://github.com/k
 | **Homunculus** (pl. homunculi) | An autonomous coding agent conjured for one task, laboring in its own isolated worktree. |
 | **Coven** | The homunculi working for you at any moment. |
 | **Tower** | Everything your familiar oversees: every project, task, and homunculus in one home. |
-| **Apprentice** | An optional persistent familiar with its own isolated home, which runs its own homunculi and reports back to yours. |
+| **Apprentice** | An optional persistent pondorb with its own isolated home and charter, which runs its own homunculi and reports back to yours. |
 | **Ship task / scout task** | A homunculus that delivers a change, or one that scries a question and returns a written report. |
 | `/hark`, `/scry`, `/inscribe` | Recap what happened while you were away, survey the tower, and inscribe durable knowledge before a reset. |
 
@@ -202,7 +202,7 @@ Claude and grok use the slash form shown here; codex uses the same names with `$
 | `/hark`            | Recap visible session events since the prior real wizard message plus visibly unanswered wizard decisions, then guide the wizard through any open decisions one at a time in agent-judged impact order; fall back to Scry when invoked as the session's first real wizard message |
 | `/scry`        | Generate a concise four-section chat digest from bounded tower state, including registered remote-home ledgers and measured follow-up for owned contributions; use `/scry file` to also replace today's dated report in `data/`, and add `include PRs` for live GitHub enrichment |
 | `/lavish-url <url> [--mobile]` | Capture an http or https page without URL credentials, public or local, into an annotatable Lavish review snapshot with `[Fix Layout]`, `[Update Text]`, and `[Mobile Bug]` chips and project-aware element labels; add `--mobile` for mobile emulation. Feedback returns as a notification and is filed to the backlog of the registered project that owns the site, or surfaced for a decision when the site's project is not certain |
-| `/updatepondorb` | Guardedly update the running pondorb and its apprentices - fast-forward, or reconcile a redundant post-squash-merge divergence - then persist and restart every live familiar successfully left on the target commit - including already-current homes - with an honest re-read nudge only when restart cannot be proven |
+| `/updatepondorb` | Guardedly update the running pondorb and its apprentices - fast-forward, or reconcile a redundant post-squash-merge divergence - then persist and restart every live apprentice successfully left on the target commit - including already-current homes - with an honest re-read nudge only when restart cannot be proven |
 | `/inscribe`            | Sweep the session for uncaptured durable knowledge, persist the open work records this session knows are unfiled or now wrong, curate tiered startup memory with decay and cold archival, enforce each home's budget or surface the required decision, cascade to registered apprentices, and report what is safe to reset |
 
 Scry invocation examples:
@@ -286,7 +286,7 @@ MIT - see [LICENSE](LICENSE).
 
 ## Star History
 
-<a href="https://www.star-history.com/?repos=kunchenguid%2Fpondorb&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=kunchenguid%2Ffirstmate&type=date&legend=top-left">
  <picture>
    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=kunchenguid/firstmate&type=date&theme=dark&legend=top-left" />
    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=kunchenguid/firstmate&type=date&legend=top-left" />

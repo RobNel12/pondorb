@@ -27,7 +27,7 @@
 #   wizard-relevant escalations and marked from-pondorb replies append to this
 #   home's status file.
 #   --no-projects writes a project-less charter for a domain whose subject is the
-#   pondorb repo itself (its home is a pondorb worktree, its covens take pooled
+#   pondorb repo itself (its home is a pondorb worktree, its homunculi take pooled
 #   worktrees of the same repo). It is mutually exclusive with a project list, and
 #   omitting both still fails loudly so an accidental omission is never silent.
 #   Set FM_APPRENTICE_CHARTER='<charter>' to fill the charter text.
@@ -585,8 +585,8 @@ fi
 APPRENTICE_CHARTER=${FM_APPRENTICE_CHARTER:-"{TASK}"}
 APPRENTICE_SCOPE=${FM_APPRENTICE_SCOPE:-${FM_APPRENTICE_CHARTER:-"{TASK}"}}
 if [ "$NO_PROJECTS" -eq 1 ]; then
-  PROJECT_CLONES_BODY="None. This is a project-less domain: its subject is the pondorb repo this home lives in, so it needs no separate clones under \`projects/\`; its covens take pooled worktrees of that pondorb repo."
-  PROJECT_CLONES_NOTE="This domain has no separate project clones: its subject is the pondorb repo this home lives in, and its covens take pooled worktrees of that repo."
+  PROJECT_CLONES_BODY="None. This is a project-less domain: its subject is the pondorb repo this home lives in, so it needs no separate clones under \`projects/\`; its homunculi take pooled worktrees of that pondorb repo."
+  PROJECT_CLONES_NOTE="This domain has no separate project clones: its subject is the pondorb repo this home lives in, and its homunculi take pooled worktrees of that repo."
 else
   PROJECT_CLONES_BODY=$(printf '%s\n' "$APPRENTICE_PROJECTS" | tr ' ' '\n' | sed 's/^/- /')
   PROJECT_CLONES_NOTE="The projects above are local clones for work you supervise; they are not an exclusive ownership claim."

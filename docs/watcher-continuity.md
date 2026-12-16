@@ -195,7 +195,7 @@ So that successor is the one deliberate detached launch in the continuity path:
 - Its stdio is away from the hook's pipes.
 - It has its own process group.
 
-This is the shape `bin/fm-startup-network.sh` uses, and [`verification/supervision.md`](verification/supervision.md#detached-session-open-workers-survive-the-hook) verified that it survives the hook.
+This is the shape `bin/fm-startup-network.sh` uses, and [`verification/supervision.md`](verification/supervision.md#detached-session-open-homunculi-survive-the-hook) verified that it survives the hook.
 
 The next eligible auto-arm firing's foreground arm attaches to that live cycle.
 A successor that confirms no live watcher adds one line to the rewake banner and never withholds the wake.

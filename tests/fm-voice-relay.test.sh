@@ -3641,10 +3641,10 @@ assert_not_contains "$open_only" "$FINISHED_TOKEN" \
 assert_contains "$open_only" '"withheld_as_confidential": 0' \
   "finished work is left out rather than counted as withheld"
 # The worker count is deliberately NOT open-only: a task keeps its runtime record
-# until teardown removes it, and that record is what "on deck" counts. Asserted in
+# until teardown removes it, and that record is what "astir" counts. Asserted in
 # the same case as the pull request count so the two cannot quietly converge.
 assert_contains "$open_only" '"workers_on_deck": 3' \
-  "every live runtime record is still on deck, finished or not"
+  "every live runtime record is still astir, finished or not"
 pass "a finished task's pull request is neither counted nor named"
 
 # The deny list, observed doing its job on the one list that still carries links.

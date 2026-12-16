@@ -286,7 +286,7 @@ Handle actionable wakes as follows:
 2. For `stale:`, inspect the recorded endpoint and load `stuck-homunculus-recovery` for a stopped, looping, confused, or unresponsive homunculus; a deep-inspection reason also requires current-state and validation-log inspection.
 3. For `check:`, act on the named poll result, including merges, contribution signals, Relay events, process-to-event source results, and wizard inbox notes; a handled inbox note is also acknowledged with `bin/fm-inbox.sh drain --ack <id>`, or it stays counted as still waiting for pondorb.
    In a home with `config/progress-sweep`, a `check: progress-orphan <id> <reason>` wake names an item idle with no typed reason (`bin/fm-progress-sweep.sh`): give it one by dispatching, steering, relaunching, landing within authority, or recording a hold or blocker, and turn a teardown or merge refusal into a wizard hold, never a `--force`.
-   A `check: apprentice <id> auto-relaunched` wake records a recovery that already completed - reconcile the familiar's current state rather than relaunching again, and treat a repeat or a paused-bound wake as the signal to investigate why the familiar keeps exiting.
+   A `check: apprentice <id> auto-relaunched` wake records a recovery that already completed - reconcile the apprentice's current state rather than relaunching again, and treat a repeat or a paused-bound wake as the signal to investigate why the apprentice keeps exiting.
    When the note needs a durable answer the submitter can read, publish it with `bin/fm-inbox.sh reply <id>` (the script header owns the reply contract) rather than leaving the answer only in this transcript.
 4. For `heartbeat:`, review the whole tower from the structured tower view, reconcile suspicious tasks and PR state, update the backlog, and never report an unchanged tower as progress.
 
@@ -311,7 +311,7 @@ Invoke the `/afk` skill when the wizard says `/afk`, says they are going afk, `s
 Invoke the `/quiet` skill instead when the wizard says `/quiet` or asks for quiet mode, or `state/.afk` already exists in quiet mode (`fm_afk_mode` in `bin/fm-wake-lib.sh`).
 Load `away-quiet-supervision` whenever either mode is invoked, either record exists, or a marked away-supervisor message arrives.
 
-### Stuck-worker trigger
+### Stuck-homunculus trigger
 
 For the full `stuck-homunculus-recovery` trigger, including a live homunculus claiming its no-mistakes pipeline is dead, unreachable, or timed out, follow that skill's description.
 

@@ -33,8 +33,8 @@ A `backend=t3code` homunculus already runs at T3's `full-access` runtime mode, s
 This procedure covers ordinary `kind=ship` and `kind=scout` direct reports.
 Load `apprentice-provisioning` instead for `kind=apprentice` recovery.
 
-For a REMOTE apprentice, `fm-coven-state` and `fm-peek` read the actual remote endpoint over `fm-on.sh`, and `fm-send` reports a delivered-with-pending-confirmation steer as delivered (their headers own the contracts); an `unknown-remote` read or unreachable-host failure means the remote state could not be read, never that the familiar is dead or the send failed.
-Recover a genuinely stuck remote familiar only through `bin/fm-spawn.sh <id> --apprentice`, never raw herdr pane close/kill surgery, which strands the endpoint binding.
+For a REMOTE apprentice, `fm-coven-state` and `fm-peek` read the actual remote endpoint over `fm-on.sh`, and `fm-send` reports a delivered-with-pending-confirmation steer as delivered (their headers own the contracts); an `unknown-remote` read or unreachable-host failure means the remote state could not be read, never that the apprentice is dead or the send failed.
+Recover a genuinely stuck remote apprentice only through `bin/fm-spawn.sh <id> --apprentice`, never raw herdr pane close/kill surgery, which strands the endpoint binding.
 
 Treat the digest's endpoint result as a presence signal, not proof that the task's work or validation run is gone.
 Read the targeted current state with `bin/fm-coven-state.sh <id>` before deciding to relaunch.

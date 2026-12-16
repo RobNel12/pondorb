@@ -1415,7 +1415,7 @@ test_contradicted_success_is_not_promoted_for_presentation() {
 # reports that failure from the pipeline's own run step, which outranks the
 # coven's earlier word, so the wizard must still be told - a failure reaching
 # nobody is the harm this path exists to remove.
-test_run_step_failure_is_not_suppressed_by_the_covens_own_word() {
+test_run_step_failure_is_not_suppressed_by_the_homunculi_own_word() {
   local payload
   make_world outcome-mid-run-done
   write_child "$MAIN" child 'done: implementation complete'
@@ -1533,7 +1533,7 @@ test_status_log_outcome_never_claims_a_mentioned_pr
 test_scout_outcome_carries_no_pull_request
 test_contradicted_failure_is_not_promoted_for_presentation
 test_contradicted_success_is_not_promoted_for_presentation
-test_run_step_failure_is_not_suppressed_by_the_covens_own_word
+test_run_step_failure_is_not_suppressed_by_the_homunculi_own_word
 test_stale_pause_does_not_suppress_the_failure
 test_uncontradicted_failure_is_still_presented
 

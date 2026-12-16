@@ -30,7 +30,7 @@
 #                    committed tree <ref> of <source> (default: HEAD of the
 #                    checkout this script runs from) checked out as a genuine
 #                    primary checkout, with FM_HOME at its root.
-#   config/          backend tmux, Claude covens and apprentices, and
+#   config/          backend tmux, Claude homunculi and apprentices, and
 #                    supervision-host <line> (default claude on Claude, absent
 #                    on Pi; none leaves the file absent; off writes the
 #                    inherited supervision-host-off opt-out instead, so the

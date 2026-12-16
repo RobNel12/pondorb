@@ -145,7 +145,7 @@ test_return_gate_owns_remediation_and_reports_catchup_to_scry() {
   # The wizard is back and asking for the picture: Scry reports the
   # catch-up posture as content rather than refusing. The blocked worker still
   # projects as its own Underway row, and the catch-up posture is a separate
-  # action-free Charted Next gate row that never becomes a Wizard's Call entry.
+  # action-free Foreseen Next gate row that never becomes a Wizard's Call entry.
   out=$(FM_HOME="$dir/home" FM_STATE_OVERRIDE="$dir/home/state" "$ROOT/bin/fm-scry-snapshot.sh" --json 2>&1) \
     || fail "Scry should render behind the return catch-up gate: $out"
   # The live projected state of the blocked worker follows its endpoint, which

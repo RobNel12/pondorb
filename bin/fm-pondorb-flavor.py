@@ -34,7 +34,7 @@ from collections import defaultdict
 
 # ---- protected spans ------------------------------------------------------
 PROTECT = [
-    re.compile(r"(?:kunchenguid|mremond|someone|acme)/firstmate", re.I),
+    re.compile(r"(?:kunchenguid|mremond|someone|acme)(?:/|%2F)firstmate", re.I),
     # tasks-axi public-followup work-home ids: main | secondmate:<stable-id>
     re.compile(r"secondmate(?=:[^\s:])"),
     # Pi native-adapter event bus and the native MCP server name.
@@ -66,6 +66,8 @@ HOLD_VALUE = re.compile(
 # the article pass so producers and the tests that assert them stay in step.
 PHRASES = [
     (re.compile(r"verified to run a (\$KIND|secondmate) task\b"), r"verified to run \1 tasks"),
+    # session start "takes the helm" -> gazes into the orb
+    (re.compile(r"\bhelm\b"), "orb"),
 ]
 
 ARTICLES = [
@@ -76,7 +78,16 @@ ARTICLES = [
 PAIRS = [
     # whole phrases and glyphs first
     ("Captain, shipshape.", "Wizard, the wards hold."),
+    ("Calm seas just now - nothing underway, standing by for the captain's next orders.",
+     "The pond is still just now - nothing astir, awaiting the wizard's next command."),
+    ("persistent secondmates: second mates that", "persistent apprentices, which"),
+    ("nautical first-mate persona", "arcane familiar persona"),
+    ("fleet-captain", "tower-keeper"),
+    ("aye, will do", "as you will"),
+    ("below deck", "below the tower floor"),
+    ("Charted Next", "Foreseen Next"), ("charted next", "foreseen next"),
     ("(no workers on deck)", "(no homunculi stirring)"),
+    ("on deck", "astir"),
     ("--- workers ---", "--- homunculi ---"),
     ("captaincy", "wizardry"),
     ("\u26f5", "\U0001f52e"),  # sailboat -> crystal ball
@@ -103,6 +114,7 @@ PAIRS = [
     ("firstmate", "pondorb"), ("Firstmate", "Pondorb"), ("FirstMate", "Pondorb"),
     ("FIRSTMATE", "PONDORB"),
     ("captain", "wizard"), ("Captain", "Wizard"), ("CAPTAIN", "WIZARD"),
+    ("crews", "homunculi"), ("Crews", "Homunculi"),
     ("crew", "coven"), ("Crew", "Coven"), ("CREW", "COVEN"),
     ("fleet", "tower"), ("Fleet", "Tower"), ("FLEET", "TOWER"),
     ("ahoy", "hark"), ("Ahoy", "Hark"), ("AHOY", "HARK"),
@@ -112,7 +124,11 @@ PAIRS = [
     ("stows", "inscribes"),
     ("stow", "inscribe"), ("Stow", "Inscribe"), ("STOW", "INSCRIBE"),
 ]
-PAIR_RE = re.compile("|".join(re.escape(a) for a, _ in PAIRS))
+# "first mate" must not eat "first materialization".
+PAIR_RE = re.compile("|".join(
+    re.escape(a) + ("(?![a-z])" if a.lower().endswith((" mate", " mates")) else "")
+    for a, _ in PAIRS
+))
 PAIR_MAP = dict(PAIRS)
 
 
@@ -142,7 +158,19 @@ WORKER_SKIP_BEFORE = re.compile(
     r"(?:job|lint|web|Web|remote-job|shard|parallel|concurrent|test|Cloudflare)\s+$"
 )
 WORKER_SKIP_AFTER = re.compile(r"^(?:\s+(?:AI|threads?|pool|slots?|count)\b)")
-MATE_RE = re.compile(r"(?<![\w./`-])mate(s?)(?![\w/`-])")
+# Upstream's bare "mate" always means a second mate; "a mate line" names the
+# literal `mate <id>:` config keyword and stays.
+MATE_RE = re.compile(r"(?<![\w./`-])(?:([Aa]) )?mate(s?)(?![\w/`-])(?! line)")
+HYPHEN_WORKER = {
+    "Stuck-worker": "Stuck-homunculus", "stuck-worker": "stuck-homunculus",
+    "stale-worker": "stale-homunculus", "worker-side": "homunculus-side",
+    "Worker-side": "Homunculus-side", "worker-owned": "homunculus-owned",
+    "worker-reachable": "homunculus-reachable", "Worker-declared": "Homunculus-declared",
+}
+HYPHEN_WORKER_RE = re.compile("|".join(map(re.escape, HYPHEN_WORKER)))
+# Link anchors follow the headings the worker mapping renamed.
+ANCHOR_RE = re.compile(r"(\]\([^)\s]*#)([^)\s]*)(\))")
+ANCHOR_WORKER_RE = re.compile(r"(?<=[#-])worker(s?)(?=-|$)")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 
 
@@ -153,8 +181,18 @@ def prose_words(seg: str) -> str:
         word = "homunculi" if m.group(2) else "homunculus"
         return word.capitalize() if m.group(1) == "W" else word
 
+    def mate(m):
+        word = "apprentices" if m.group(2) else "apprentice"
+        return f"{m.group(1)}n {word}" if m.group(1) else word
+
+    def anchor(m):
+        frag = ANCHOR_WORKER_RE.sub(lambda w: "homunculi" if w.group(1) else "homunculus", m.group(2))
+        return m.group(1) + frag + m.group(3)
+
+    seg = ANCHOR_RE.sub(anchor, seg)
+    seg = HYPHEN_WORKER_RE.sub(lambda m: HYPHEN_WORKER[m.group(0)], seg)
     seg = WORKER_RE.sub(worker, seg)
-    return MATE_RE.sub(lambda m: "familiars" if m.group(1) else "familiar", seg)
+    return MATE_RE.sub(mate, seg)
 
 
 def markdown(text: str) -> str:
