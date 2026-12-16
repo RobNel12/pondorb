@@ -62,5 +62,6 @@ Skipping this makes the next sync deliver the change as an upstream edit.
 - Operator-facing "worker" strings in scripts are mapped by exact phrases in `LITERAL_PHRASES`, so new upstream messages stay "worker" until a phrase is added.
   Other workers (the remote job worker, lint, test-runner, deferred-check, and voice threads), the `You are a homunculus: an autonomous worker agent` gloss, `worker-dead` progress reasons, and the live lab's `--worker` role are deliberately unchanged.
 - The Pi Calm spaceship variant, its saucer art, and the Claude Calm plugin's "sailboat working animation" description are unchanged.
-- Technical uses of anchor (regex, cursor, lock anchors), `lookout.beat` (an external schema), the board's `--sea-*` CSS colour names, and `wizard-on-deck-line` smoke-test tokens stay as they are.
+- Technical uses of anchor (regex, cursor, lock anchors), `lookout.beat` (an external schema), and `wizard-on-deck-line` smoke-test tokens stay as they are.
+- The scry board template has since been restyled by hand with its own arcane palette, so its colour names no longer track upstream.
 - The flavor script warns about one identifier collision (`second_mate`, a test-local variable); it is harmless.
