@@ -638,7 +638,7 @@ print_finished() {  # <state>
     cat "$REPORT_FILE"
     printf 'These ran AFTER the sections above were composed, so re-read any record a line here names.\n'
   else
-    printf '(silent - no problems found)\n'
+    printf '(silent - no problems found; the runes are clear)\n'
   fi
 }
 

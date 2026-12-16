@@ -795,7 +795,7 @@ fi
 if [ -n "$BOOT_OUT" ]; then
   printf '%s\n' "$BOOT_OUT"
 else
-  printf '(silent - all good)\n'
+  printf '(silent - all good; the wards hold)\n'
 fi
 
 # --- 3. wake-drain ---------------------------------------------------------
@@ -839,7 +839,7 @@ else
   if [ -n "$DRAIN_OUT" ]; then
     printf '%s\n' "$DRAIN_OUT"
   else
-    printf '(no queued wakes)\n'
+    printf '(no queued wakes - the tower is quiet)\n'
   fi
 fi
 
@@ -999,7 +999,7 @@ for meta in "$STATE"/*.meta; do
     printf 'status tail: (no status file yet: %s)\n' "$status"
   fi
 done
-[ "$META_FOUND" -eq 1 ] || printf '(none)\n'
+[ "$META_FOUND" -eq 1 ] || printf '(none - no work afoot)\n'
 
 subsection "Orphan status logs (state/*.status without matching .meta)"
 [ "$REEMIT" -eq 0 ] || printf 'Only ids are reprinted in a context re-emit; each log is %s/<id>.status.\n' "$STATE"
@@ -1145,6 +1145,7 @@ cat <<'EOF'
 The digest above is complete for this session start. The READ-ONCE CONTRACT
 section near the top of it governs what may still be read from disk.
 EOF
+[ "$READ_ONLY" -eq 1 ] || printf 'The orb is read; as you will.\n'
 
 if [ "$READ_ONLY" -eq 0 ] && [ "$REEMIT" -eq 0 ]; then
   COMPLETION_RECORDED=0

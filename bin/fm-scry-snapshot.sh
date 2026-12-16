@@ -514,7 +514,7 @@ MODEL=$(printf '%s' "$SNAP" | jq \
                     ([.scry_wizard_holds[] | .summary] | join("; "))
                   elif .scry_state == "externally_held" then
                     ([.scry_holds[] | .id + ": " + (.reason // "held")] | join("; "))
-                  elif .scry_state == "no_active_work" then "No active child work"
+                  elif .scry_state == "no_active_work" then "No active child work - the apprentice rests"
                   else (.current.reason // "Current home state unavailable") end) | trunc(120)),
           provenance:(if .provenance.summary_source == "remote-ledger-cache" then "structured-home-cache"
                       else .provenance.selected end),freshness:.freshness.status,

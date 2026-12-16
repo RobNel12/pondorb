@@ -8699,3 +8699,4 @@ if [ "$BACKEND" = rex ] && [ "$HARNESS" = claude ] && rex_claude_resume_enabled;
   record_claude_session_id "$T" "$WT" "$STATE/$ID.meta" || true
 fi
 echo "spawned $ID harness=$HARNESS kind=$KIND$SPAWN_DELIVERY window=$META_WINDOW worktree=$WT$SPAWN_ACCOUNT"
+echo "The work is afoot: $ID has its instructions."

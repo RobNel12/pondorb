@@ -335,7 +335,7 @@ EOF
   [ ! -s "$home/state/.wake-queue" ] \
     || fail "a clean successful network-checks result queued a main-blocking wake: $(cat "$home/state/.wake-queue")"
   report=$(run_stage "$home" "$root" report)
-  assert_contains "$report" "(silent - no problems found)" \
+  assert_contains "$report" "(silent - no problems found; the runes are clear)" \
     "a successful result was not durably readable through report: $report"
 
   # Bootstrap itself explicitly types completed benign work as BOOTSTRAP_INFO.
@@ -399,7 +399,7 @@ EOF
     assert_grep $'check\tinactive-reconcile-diagnostic:invalid-apprentice-home\t' "$home/state/.wake-queue" \
       "$kind marker finding was swallowed by the deferred startup stage"
     report=$(run_stage "$home" "$root" report)
-    assert_contains "$report" "(silent - no problems found)" \
+    assert_contains "$report" "(silent - no problems found; the runes are clear)" \
       "$kind marker fixture unexpectedly depended on the network report"
 
     err="$home/drain.err"

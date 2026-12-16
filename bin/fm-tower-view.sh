@@ -66,7 +66,7 @@ printf '%s\n' "$SNAPSHOT" | jq -r '
   "",
   "## Afoot",
   (if (.tasks | length) == 0 then
-    "No live task metadata found."
+    "No live task metadata found - no work afoot."
    else
     "| ID | Current | Kind | Repo/Project | Backend | Endpoint | Artifact | Path | Watch / return channel |",
     "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -84,7 +84,7 @@ printf '%s\n' "$SNAPSHOT" | jq -r '
   "",
   "## Done",
   (if ([.backlog.records[]? | select(.state == "done")] | length) == 0 then
-    "No done backlog records found."
+    "No done backlog records found - nothing woven yet."
    else
     "| ID | Title | Repo | Kind | Blocked By | Artifact |",
     "| --- | --- | --- | --- | --- | --- |",
