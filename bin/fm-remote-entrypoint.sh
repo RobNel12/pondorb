@@ -31,7 +31,7 @@
 set -eu
 
 PROTOCOL=1
-DOCTOR_SHA256=d2db6ef88c0e99e626443e8b2aeb6cfcef414f832453acb3de8ed9327982380c
+DOCTOR_SHA256=d6d369b8949ffd91e808384eef1cfb5524fe32c77bb742dc4e624f00e55de802
 REAL_SOURCE=$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "${BASH_SOURCE[0]}" 2>/dev/null) ||
   REAL_SOURCE=$(realpath "${BASH_SOURCE[0]}" 2>/dev/null) ||
   REAL_SOURCE=${BASH_SOURCE[0]}
