@@ -200,7 +200,9 @@ CHANGED_DEFAULT_TIMEOUT_SECS=1500
 
 # How many separate-runner shards the portable serial remainder splits into.
 # One owner: CI lane names carry this count and are refused when they disagree.
-PORTABLE_SERIAL_SHARDS=19
+# 17 serial + 2 parallel + Herdr fills a free-plan account's 20 concurrent jobs,
+# so every long lane starts at once (docs/fm-test-portable-shards.md).
+PORTABLE_SERIAL_SHARDS=17
 
 # How many duration-balanced shards the proven-isolated set splits into.
 PORTABLE_PARALLEL_SHARDS=2
@@ -210,11 +212,11 @@ PORTABLE_PARALLEL_SHARDS=2
 PORTABLE_SERIAL_DEFAULT_WEIGHT_MS=45000
 
 # Packing target, not an execution timeout: healthy CI jobs should finish in
-# about fifteen minutes. --check-coverage refuses a modeled serial shard above
+# about sixteen minutes. --check-coverage refuses a modeled serial shard above
 # this target unless that shard holds exactly one script (an indivisible suite
 # whose own hint is the lower bound on any split). Refresh hints or add shards
 # rather than raising the job timeout.
-PORTABLE_SERIAL_MAX_WEIGHT_MS=900000
+PORTABLE_SERIAL_MAX_WEIGHT_MS=960000
 
 # Committed CI duration hints. docs/fm-test-portable-shards.md owns the
 # measurement provenance.

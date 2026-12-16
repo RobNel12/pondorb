@@ -1234,15 +1234,15 @@ test_portable_serial_hint_coverage_is_reported_and_bounded() {
     || fail "$unhinted of $serial portable serial scripts lack a measured hint; refresh them"
   # A complete partition can still overflow a CI job. Assert the runner's
   # modeled packing target through its executable interface, not source hints.
-  # An indivisible suite may exceed the 15-minute target when it occupies a
+  # An indivisible suite may exceed the 16-minute target when it occupies a
   # shard alone; the guard still refuses a multi-script overflow.
   max=$(printf '%s\n' "$out" | sed -n 's/.*serial_max_ms=\([0-9][0-9]*\).*/\1/p')
   budget=$(printf '%s\n' "$out" | sed -n 's/.*serial_budget_ms=\([0-9][0-9]*\).*/\1/p')
   [ -n "$max" ] && [ -n "$budget" ] \
     || fail "coverage summary must carry serial packing and budget: $out"
-  [ "$budget" -eq 900000 ] || fail "packing target must be fifteen minutes, got $budget"
+  [ "$budget" -eq 960000 ] || fail "packing target must be sixteen minutes, got $budget"
   [ "$max" -gt 0 ] || fail "largest serial shard packed ${max}ms"
-  pass "coverage guard bounds the unmeasured share and serial packing within fifteen minutes"
+  pass "coverage guard bounds the unmeasured share and serial packing within sixteen minutes"
 }
 
 write_fixture_timings() {  # <repo> <triage-ms> [second-script] [second-ms]
@@ -1275,18 +1275,18 @@ test_portable_serial_packing_budget_boundary() {
   done < <("$RUNNER" --list --all)
   cp "$RUNNER" "$repo/bin/fm-test-run.sh"
 
-  write_fixture_timings "$repo" 900000
+  write_fixture_timings "$repo" 960000
   out=$(bash "$repo/bin/fm-test-run.sh" --check-coverage 2>&1) && rc=0 || rc=$?
   expect_code 0 "$rc" "packing exactly at the budget must be accepted"
   assert_contains "$out" "FM_TEST_COVERAGE ok" "boundary coverage did not pass"
-  assert_contains "$out" "serial_max_ms=900000" "fixture did not pack exactly at the budget"
-  assert_contains "$out" "serial_budget_ms=900000" "fixture changed the packing budget"
+  assert_contains "$out" "serial_max_ms=960000" "fixture did not pack exactly at the budget"
+  assert_contains "$out" "serial_budget_ms=960000" "fixture changed the packing budget"
 
-  write_fixture_timings "$repo" 900001
+  write_fixture_timings "$repo" 960001
   out=$(bash "$repo/bin/fm-test-run.sh" --check-coverage 2>&1) && rc=0 || rc=$?
   expect_code 0 "$rc" "an indivisible suite one millisecond above the budget must occupy its own shard"
   assert_contains "$out" "FM_TEST_COVERAGE ok" "singleton overflow coverage did not pass"
-  assert_contains "$out" "serial_max_ms=900001" "singleton overflow did not keep the script's own hint"
+  assert_contains "$out" "serial_max_ms=960001" "singleton overflow did not keep the script's own hint"
 
   python3 - "$repo/bin/fm-test-run.sh" <<'PY' || fail "could not pin the fixture to one serial shard"
 from pathlib import Path
@@ -1304,10 +1304,10 @@ if n != 1:
     sys.exit("serial shard count not found")
 runner.write_text(new)
 PY
-  write_fixture_timings "$repo" 450001 tests/fm-watch-triage-pause.test.sh 450001
+  write_fixture_timings "$repo" 480001 tests/fm-watch-triage-pause.test.sh 480001
   out=$(bash "$repo/bin/fm-test-run.sh" --check-coverage 2>&1) && rc=0 || rc=$?
   expect_code 1 "$rc" "a multi-script shard above the budget must be refused"
-  assert_contains "$out" "packs above the 900000ms target with more than one script" \
+  assert_contains "$out" "packs above the 960000ms target with more than one script" \
     "over-budget refusal did not explain the modeled excess"
   assert_not_contains "$out" "FM_TEST_COVERAGE ok" "over-budget packing reported success"
   pass "serial packing accepts the exact budget, keeps an indivisible overflow, and refuses a multi-script overflow"
