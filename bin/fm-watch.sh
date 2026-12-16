@@ -4594,7 +4594,7 @@ watcher_cleanup() {
 }
 trap watcher_cleanup EXIT
 watcher_stop_signals
-# This watcher's own pid, as recorded in the lock by fm_lock_claim (which writes
+# This watcher's own pid, as recorded in the lock by fm_lock_prepare_owner (which writes
 # ${BASHPID:-$$} from this same main shell). Read directly, never via a command
 # substitution, so it matches the stored holder pid for the self-eviction check.
 # shellcheck disable=SC2034 # Consumed by wake() in the separately linted transition owner.

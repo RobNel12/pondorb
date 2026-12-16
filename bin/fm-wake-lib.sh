@@ -744,17 +744,22 @@ fm_lock_claim_blocked_by_steal() {
 fm_lock_claim() {
   local lockdir=$1 ownerdir=$2 allowed_steal_owner=${3:-} mypid back
   fm_current_pid mypid || return 1
-  # The pid write goes through a same-directory rename: a plain truncating
-  # redirect killed mid-write would leave the linked owner dir with an empty
-  # pid, which every other contender then defers to as a fresh mid-acquire
-  # lock for a whole freshness window before it can be stolen.
-  if ! { printf '%s\n' "$mypid" > "$ownerdir/pid.tmp.${BASHPID:-$$}" \
-      && mv -f "$ownerdir/pid.tmp.${BASHPID:-$$}" "$ownerdir/pid"; } 2>/dev/null; then
-    rm -f "$ownerdir/pid.tmp.${BASHPID:-$$}" 2>/dev/null || true
-    fm_lock_discard_owner "$ownerdir"
-    return 1
-  fi
+  # fm_lock_prepare_owner wrote and read back this pid before the owner dir was
+  # linked, so an ordinary claim only reads it. An owner linked without that
+  # record (a creator paused between link and claim) gets it written in place.
+  # No pid write on a lock path renames: on WSL drvfs a rename can report
+  # success yet leave the target missing or unreadable for tens of seconds,
+  # which failed every claim and left owner dirs that could not be removed. An
+  # in-place write killed midway leaves an empty pid, the same state a pid-less
+  # owner already had, which contenders defer to for one freshness window.
   back=$(cat "$ownerdir/pid" 2>/dev/null || true)
+  if [ "$back" != "$mypid" ]; then
+    printf '%s\n' "$mypid" 2>/dev/null > "$ownerdir/pid" || {
+      fm_lock_discard_owner "$ownerdir"
+      return 1
+    }
+    back=$(cat "$ownerdir/pid" 2>/dev/null || true)
+  fi
   if [ "$back" != "$mypid" ]; then
     fm_lock_discard_owner "$ownerdir"
     return 1
@@ -1773,15 +1778,14 @@ _fm_lock_acquire_wait_handoff() {  # <lockdir> <caller-pid>
   back=$(cat "$ownerdir/pid" 2>/dev/null || true)
   # Drop this helper's start time before the pid changes hands and record the
   # caller's only after, so fm_lock_holder_alive never pairs one holder's pid
-  # with the other's start time. The pid handoff itself renames a same-
-  # directory temporary so a helper killed mid-write cannot leave the linked
-  # owner dir with an empty pid (see fm_lock_claim for the hazard).
+  # with the other's start time. The pid is rewritten in place, never renamed
+  # (see fm_lock_claim for why); the TERM trap runs only after the write
+  # completes, and a helper killed outright midway leaves an empty pid that
+  # contenders reclaim after one freshness window.
   if [ "$back" != "$current" ] \
     || ! rm -f "$ownerdir/pid-start" 2>/dev/null \
-    || ! { printf '%s\n' "$caller_pid" > "$ownerdir/pid.tmp.${BASHPID:-$$}" \
-        && mv -f "$ownerdir/pid.tmp.${BASHPID:-$$}" "$ownerdir/pid"; } 2>/dev/null \
+    || ! printf '%s\n' "$caller_pid" 2>/dev/null > "$ownerdir/pid" \
     || [ "$(cat "$ownerdir/pid" 2>/dev/null || true)" != "$caller_pid" ]; then
-    rm -f "$ownerdir/pid.tmp.${BASHPID:-$$}" 2>/dev/null || true
     fm_lock_release "$lockdir"
     return 1
   fi
@@ -2051,37 +2055,68 @@ fm_treehouse_project_lock_path() {  # <project-dir>
 # Treehouse names a pool from the repository basename and its origin URL alone,
 # so every clone of one origin on this machine resolves to the same default
 # pool, and each slot in it is a linked worktree of whichever clone grew it. A
-# apprentice home keeps standalone clones of its projects (bin/fm-home-seed.sh),
+# local apprentice home keeps standalone clones of its projects (bin/fm-home-seed.sh),
 # so a slot from that shared pool is a worktree of another home's clone, and the
 # spawn's worktree-of-project checks correctly refuse it. The root home keeps
-# the default pool unchanged; every other local home roots its pools at
+# the default pool unless <project> is given and that pool already holds a slot
+# grown by a different clone of the same origin (another home on this machine,
+# such as a sibling root home); then it roots that project's pools at
+# ${TREEHOUSE_ROOT:-$HOME/.treehouse}/fm-home/<home-id>. Every other local home
+# roots its pools at
 # ${TREEHOUSE_ROOT:-$HOME/.treehouse}/fm-apprentice/<home-id>, outside the
 # Pondorb home, so a slot's ancestors never include that home's CLAUDE.md or
 # AGENTS.md. A relative TREEHOUSE_ROOT is ignored in favor of $HOME/.treehouse;
 # a root equal to the home, or under it, is refused. <home-id> is the git
-# object id of the resolved home path. A remote home is the root of its own
-# machine and keeps the default.
-fm_treehouse_spawn_root() {  # <home>
-  local home=$1 resolved root id base printed
+# object id of the resolved home path. A remote home is the root home of its
+# own machine.
+fm_treehouse_spawn_root() {  # <home> [<project>]
+  local home=$1 project=${2:-} resolved root id base printed kind=fm-apprentice
   resolved=$(CDPATH='' cd -- "$home" 2>/dev/null && pwd -P) || return 1
   root=$(fm_pondorb_root_home "$resolved") || return 1
-  [ "$root" != "$resolved" ] || return 0
-  id=$(printf '%s' "$resolved" | git hash-object --stdin 2>/dev/null) || return 1
-  [ -n "$id" ] || return 1
   base=
   case "${TREEHOUSE_ROOT:-}" in
     /*) base=$TREEHOUSE_ROOT ;;
   esac
   [ -n "$base" ] || [ -z "${HOME:-}" ] || base=$HOME/.treehouse
+  if [ "$root" = "$resolved" ]; then
+    [ -n "$project" ] && [ -n "$base" ] || return 0
+    fm_treehouse_default_pool_foreign "$base" "$project" || return 0
+    kind=fm-home
+  fi
+  id=$(printf '%s' "$resolved" | git hash-object --stdin 2>/dev/null) || return 1
+  [ -n "$id" ] || return 1
   [ -n "$base" ] || return 1
   if [ -d "$base" ]; then
     base=$(CDPATH='' cd -- "$base" && pwd -P) || return 1
   fi
-  printed="$base/fm-apprentice/$id"
+  printed="$base/$kind/$id"
   case "$printed" in
     "$resolved"|"$resolved"/*) return 1 ;;
   esac
   printf '%s\n' "$printed"
+}
+
+# Succeeds when Treehouse's default pool for <project> under <base> holds a slot
+# that is a linked worktree of a different clone with the same origin URL, so a
+# `treehouse get` from <project> would hand out another clone's worktree. Pools
+# are matched by the <repo>-* directory name and the slot's own origin, never by
+# reproducing Treehouse's pool-name hash.
+fm_treehouse_default_pool_foreign() {  # <base> <project>
+  local base=$1 project=$2 name origin common slot slot_common
+  [ -d "$base" ] || return 1
+  name=$(basename -- "$project")
+  origin=$(git -C "$project" config --get remote.origin.url 2>/dev/null) || return 1
+  [ -n "$origin" ] || return 1
+  common=$(git -C "$project" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || return 1
+  common=$(CDPATH='' cd -- "$common" 2>/dev/null && pwd -P) || return 1
+  for slot in "$base/$name"-*/*/"$name"; do
+    [ -d "$slot" ] || continue
+    [ "$(git -C "$slot" config --get remote.origin.url 2>/dev/null)" = "$origin" ] || continue
+    slot_common=$(git -C "$slot" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || continue
+    slot_common=$(CDPATH='' cd -- "$slot_common" 2>/dev/null && pwd -P) || continue
+    [ "$slot_common" = "$common" ] || return 0
+  done
+  return 1
 }
 
 # A Treehouse slot has the managed pool's fixed <pool>/<slot>/<repo> layout.

@@ -381,11 +381,14 @@
 #   out as a transient rather than adopted and then refused, so a home that is
 #   itself a linked worktree of the project repository still launches. A pane
 #   that never reaches an isolated worktree refuses at the end of that wait,
-#   naming the last path seen and why it was rejected.
-#   The root home acquires every task slot from Treehouse's default pool; a
-#   local apprentice home passes `--root` so its slot comes from a pool outside
-#   the Pondorb home and is a worktree of that home's own clone, never
-#   another home's (bin/fm-wake-lib.sh's fm_treehouse_spawn_root owns the choice).
+#   naming the last path seen, why it was rejected, and the pane's last lines,
+#   then closes the endpoint it opened, so a retry of the same id is not blocked
+#   by a leftover terminal.
+#   The root home acquires task slots from Treehouse's default pool unless that
+#   pool already belongs to another clone of the same origin; that case and
+#   every local apprentice home pass `--root` so the slot is a worktree of this
+#   home's own clone, never another home's (bin/fm-wake-lib.sh's
+#   fm_treehouse_spawn_root owns the choice).
 #   That placement is proven only at launch. Every ship or scout therefore
 #   receives `FM_TASK_ID=<task-id>` before launch, on the same backend-specific
 #   environment channel as GOTMPDIR. Tracked primary hooks use that marker to
@@ -1793,6 +1796,7 @@ SPAWN_LANE_ADMISSION_LOCK_HELD=0
 SPAWN_TREEHOUSE_ROOT=
 SPAWN_SLOT_CLAIMED=0
 SPAWN_FRESH_ENDPOINT_OPENED=0
+SPAWN_ISOLATION_REFUSED=0
 SPAWN_FRESH_WIRING_PENDING=0
 SPAWN_TASK_TMP_CREATED=0
 RELAUNCH_REPLACEMENT_PENDING=0
@@ -2047,6 +2051,23 @@ spawn_abort_cleanup() {
       else
         echo "warning: another spawn of $ID holds its spawn lock; leaving its $HARNESS wiring, temp root, and staged launch file in place" >&2
       fi
+    fi
+  fi
+  # A fresh ship or scout whose pane never reached an isolated worktree has sent
+  # nothing into it but `treehouse get`, and left no record, so its endpoint
+  # holds only that shell. Closing that exact, label-checked endpoint returns
+  # any slot the command leased and leaves no terminal for a retry of the same
+  # id to trip over; the refusal already carried the pane's last lines.
+  if [ "$SPAWN_ISOLATION_REFUSED" = 1 ] && [ "$status" -ne 0 ] &&
+    [ "$SPAWN_LAUNCH_SENT" = 0 ] && [ "$SPAWN_ENDPOINT_CLOSED" != 1 ] && [ -n "${T:-}" ] &&
+    [ ! -e "$STATE/$ID.meta" ] && [ ! -L "$STATE/$ID.meta" ]; then
+    SPAWN_ISOLATION_REFUSED=0
+    local isolation_tab_id=
+    [ "$BACKEND" != zellij ] || isolation_tab_id=${ZELLIJ_TAB_ID:-}
+    if fm_backend_kill "$BACKEND" "$T" "$isolation_tab_id" "$W" 2>/dev/null; then
+      SPAWN_ENDPOINT_CLOSED=1
+    else
+      echo "warning: could not close endpoint $T after the failed spawn of $ID; close it by hand before retrying $ID" >&2
     fi
   fi
   # A durable Herdr lease outlives the pane, unlike the process lease the
@@ -4472,7 +4493,7 @@ if [ "$RELAUNCH" -eq 0 ] && [ "$KIND" != apprentice ] &&
   SPAWN_TREEHOUSE_PROJECT_LOCK_HELD=1
 fi
 if [ "$RELAUNCH" -eq 0 ] && [ "$KIND" != apprentice ] && [ "$BACKEND" != orca ]; then
-  SPAWN_TREEHOUSE_ROOT=$(fm_treehouse_spawn_root "$FM_HOME") || {
+  SPAWN_TREEHOUSE_ROOT=$(fm_treehouse_spawn_root "$FM_HOME" "$PROJ_ABS") || {
     echo "error: could not resolve which Treehouse pool this home's clone of $PROJ_ABS uses" >&2
     exit 1
   }
@@ -4883,11 +4904,13 @@ spawn_worktree_isolated() { # <path>
   return 0
 }
 
-# spawn_endpoint_hint: the operator pointer for a pre-launch refusal. Only a
-# fresh polytoken spawn closes its endpoint on abort, so only it points away
-# from the window; every other harness keeps the plain inspect pointer.
+# spawn_endpoint_hint: the operator pointer for a pre-launch refusal. A fresh
+# polytoken spawn, and any fresh spawn whose pane never reached an isolated
+# worktree, closes its endpoint on abort, so only those point away from the
+# window; every other refusal keeps the plain inspect pointer.
 spawn_endpoint_closes_on_abort() {
-  [ "$SPAWN_FRESH_ENDPOINT_OPENED" = 1 ] && [ "$SPAWN_LAUNCH_SENT" = 0 ]
+  { [ "$SPAWN_FRESH_ENDPOINT_OPENED" = 1 ] || [ "$SPAWN_ISOLATION_REFUSED" = 1 ]; } &&
+    [ "$SPAWN_LAUNCH_SENT" = 0 ]
 }
 
 spawn_endpoint_hint() {
@@ -6459,7 +6482,13 @@ elif [ "$KIND" != apprentice ] && [ "$BACKEND" != orca ]; then
       sleep 1
     done
     if [ -z "$WT" ]; then
+      # The abort closes this endpoint (spawn_abort_cleanup), so its last lines,
+      # usually Treehouse's own reason for handing out no slot, go into the
+      # refusal first.
+      SPAWN_ISOLATION_REFUSED=1
+      pane_tail=$(fm_backend_capture "$BACKEND" "$T" 40 "$W" 2>/dev/null | sed '/^[[:space:]]*$/d' | tail -n 8) || pane_tail=
       echo "error: treehouse get did not enter an isolated worktree within 60s (last seen '${last_seen:-none}': $last_reason; spawning project '$PROJ_ABS'); $(spawn_endpoint_hint)" >&2
+      [ -z "$pane_tail" ] || printf 'its pane last showed:\n%s\n' "$pane_tail" | sed '2,$s/^/  /' >&2
       exit 1
     fi
 

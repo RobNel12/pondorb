@@ -940,7 +940,8 @@ LAVISH_AXI_MIN=0.1.80
 LAVISH_AXI_BOARD_MIN=0.1.77
 
 # --lease durably leases apprentice homes and Herdr and t3code task slots;
-# --root gives a local apprentice home's task spawns a pool of its own clone
+# --root gives a local apprentice home's task spawns, and a root home whose
+# default pool another clone of the same origin grew, a pool of its own clone
 # (fm_treehouse_spawn_root).
 treehouse_supports_required_flags() {
   local help
@@ -1583,7 +1584,8 @@ treehouse_pool_report() {
   now=$(date +%s)
   records=$(mktemp "${TMPDIR:-/tmp}/fm-pool-records.XXXXXX") || return 0
   for state in "$root"/*/treehouse-state.json \
-               "$root"/fm-apprentice/*/.treehouse/*/treehouse-state.json; do
+               "$root"/fm-apprentice/*/.treehouse/*/treehouse-state.json \
+               "$root"/fm-home/*/.treehouse/*/treehouse-state.json; do
     [ -f "$state" ] || continue
     pool_count=$((pool_count + 1))
     pool=${state%/treehouse-state.json}
@@ -1617,7 +1619,7 @@ treehouse_pool_report() {
         identity=$(git -C "$slot" remote get-url origin 2>/dev/null) || identity=$repo
         [ -n "$identity" ] || identity=$repo
         case "$pool" in
-          */fm-apprentice/*/.treehouse/*) ;;
+          */fm-apprentice/*/.treehouse/*|*/fm-home/*/.treehouse/*) ;;
           *)
             duplicate=0
             seen_pair=0

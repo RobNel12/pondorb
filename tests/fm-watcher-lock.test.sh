@@ -1477,6 +1477,51 @@ test_lock_failed_create_discards_owner() {
   pass "failed owner publication discards the staging directory"
 }
 
+# On WSL drvfs a rename can report success while its target stays missing for
+# tens of seconds. A rename of a lock's pid record then failed every claim and
+# left owner dirs that could not be removed, so acquisition and the bounded
+# wait's handoff must publish the pid without one. The fake mv reproduces that
+# rename for any pid record and leaves every other rename alone.
+test_lock_pid_survives_a_rename_that_loses_its_target() {
+  local dir state lockdir out
+  dir=$(make_case lock-pid-rename-ghost)
+  state="$dir/state"
+  lockdir="$state/.contend.lock"
+  cat > "$dir/fakebin/mv" <<'SH'
+#!/usr/bin/env bash
+case "${!#}" in
+  */pid) rm -f -- "${@: -2:1}" "${!#}"; exit 0 ;;
+esac
+exec "$FM_TEST_REAL_MV" "$@"
+SH
+  chmod +x "$dir/fakebin/mv"
+  out=$(PATH="$dir/fakebin:$PATH" FM_TEST_REAL_MV=$(command -v mv) FM_STATE_OVERRIDE="$state" bash -c '
+    . "$1"
+    lock=$2
+    fm_lock_try_acquire "$lock" || exit 10
+    [ "$(cat "$lock/pid" 2>/dev/null || true)" = "${BASHPID:-$$}" ] || exit 11
+    fm_lock_release "$lock" || exit 12
+    bash -c ". \"\$1\"; fm_lock_try_acquire \"\$2\" || exit 1; printf ready > \"\$2.ready\"; sleep 1; fm_lock_release \"\$2\"" \
+      _ "$1" "$lock" &
+    holder=$!
+    i=0
+    while [ ! -e "$lock.ready" ] && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i + 1)); done
+    [ -e "$lock.ready" ] || exit 13
+    rm -f "$lock.ready"
+    fm_lock_acquire_wait_bounded "$lock" 10 || exit 15
+    [ "$(cat "$lock/pid" 2>/dev/null || true)" = "${BASHPID:-$$}" ] || exit 16
+    wait "$holder" || exit 17
+    fm_lock_release "$lock" || exit 18
+    for owner in "$lock".owner.* "$lock".steal*; do
+      [ ! -e "$owner" ] || { printf "leftover %s\n" "$owner"; exit 19; }
+    done
+    [ ! -e "$lock" ] && [ ! -L "$lock" ] || exit 20
+    printf "ok\n"
+  ' _ "$LIB" "$lockdir" 2>&1) || out="$out (exit $?)"
+  [ "$out" = ok ] || fail "lock pid publication depended on a rename that lost its target: $out"
+  pass "lock acquisition and the bounded handoff publish the pid without a rename"
+}
+
 test_session_lock_real_directory_residue() {
   python3 - "$ROOT/bin/fm-lock.sh" "$TMP_ROOT" "$(dead_pid)" <<'PY' || fail "session-lock directory recovery/refusal"
 import os
@@ -2871,6 +2916,7 @@ test_lock_real_directory_permission_refusal
 test_lock_inaccessible_directory_replacement_is_retriable
 test_lock_real_directory_default_wait
 test_lock_failed_create_discards_owner
+test_lock_pid_survives_a_rename_that_loses_its_target
 test_session_lock_real_directory_residue
 test_lock_empty_pid_uses_minimum_grace
 test_lock_late_claim_loses_after_recreate
