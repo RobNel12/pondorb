@@ -27,15 +27,18 @@ the process-event-adapter/1 package protocol (`firstmate-extension.json`,
 firstmate installs (`firstmate:maintained-by-project`, `firstmate-server-*`).
 
 Values pinned to the old wording are kept in step: a sha256 pin of a tracked
-file the flavor rewrites is re-pinned to the rewritten content, the sorted
-proven-isolated test list is re-sorted, and the fixed-cap comparison against a
-pre-retheme upstream revision maps that revision's field names.
+file the flavor rewrites is re-pinned to the rewritten content, a run of
+test-path lines that upstream kept sorted stays sorted under the new names, a
+hex spelling of renamed text (the operational prefix's bytes) spells the new
+text, and the fixed-cap comparison against a pre-retheme upstream revision
+maps that revision's field names.
 """
 import hashlib
 import os
 import re
 import subprocess
 import sys
+import unicodedata
 from collections import defaultdict
 
 # ---- protected spans ------------------------------------------------------
@@ -82,16 +85,6 @@ ARTICLES = [
     (re.compile(r"\b([Aa]) (?=stow\b)"), r"\1n "),
 ]
 
-# The proven-isolated candidate heredoc in fm-test-isolation-proof.sh and
-# fm-test-run.sh is asserted to be sorted, and two of its names change order.
-PROVEN_ISOLATED = "\n".join("tests/fm-%s.test.sh" % name for name in (
-    "captain-hold-lifecycle", "cd-pretool-check", "composer-ghost", "composer-lib",
-    "crew-state", "ensure-agents-md", "grok-harness", "herdr-lab", "lint", "park",
-    "pi-primary-types", "pr-merge", "review-diff", "send-popup-settle", "send-settle",
-    "send-strict", "spawn-batch", "supervision-instructions", "t3-mcp", "test-run",
-    "tmux-submit-busy", "transition-lib", "x-mode",
-))
-
 PAIRS = [
     # whole phrases and glyphs first
     ("Captain, shipshape.", "Wizard, the wards hold."),
@@ -99,8 +92,6 @@ PAIRS = [
     ("firstmate-sessionstart-nudge,fm-branch-merge,fm-branch-process",
      "fm-branch-merge,fm-branch-process,pondorb-sessionstart-nudge"),
     ("cmux-task,scout-task,secondmate-task,ship-task", "apprentice-task,cmux-task,scout-task,ship-task"),
-    (PROVEN_ISOLATED, "\n".join(sorted(
-        PROVEN_ISOLATED.replace("fm-captain-", "fm-wizard-").replace("fm-crew-", "fm-coven-").split("\n")))),
     # The lane-capacity fixed-cap comparison runs an upstream revision that
     # predates the retheme; map its two renamed output fields before comparing.
     # Bracketed letters keep the rewritten line stable under a second flavor run.
@@ -239,9 +230,54 @@ def markdown(text: str) -> str:
     return "".join(out)
 
 
-def transform_text(path: str, text: str) -> str:
+def flavor_text(path: str, text: str) -> str:
     text = core(text, prose=True)
     return markdown(text) if path.endswith(".md") else text
+
+
+# A run of consecutive lines that are each one test path (the proven-isolated
+# heredocs) that upstream kept in C byte order is asserted sorted, so it is
+# reordered by the flavored names before flavoring.
+TEST_PATH_LINE = re.compile(r"[ \t]*tests/fm-[\w.-]+\.test\.sh[ \t]*")
+
+
+def keep_test_runs_sorted(path: str, text: str) -> str:
+    lines = text.splitlines(keepends=True)
+    bodies = [line.rstrip("\r\n") for line in lines]
+    i = 0
+    while i < len(lines):
+        j = i
+        while j < len(lines) and TEST_PATH_LINE.fullmatch(bodies[j]):
+            j += 1
+        run = bodies[i:j]
+        if len(run) > 1 and run == sorted(run, key=lambda s: s.encode()):
+            run.sort(key=lambda s: flavor_text(path, s).encode())
+            for k, body in enumerate(run, i):
+                lines[k] = body + lines[k][len(bodies[k]):]
+        i = max(j, i + 1)
+    return "".join(lines)
+
+
+# A lowercase hex run that spells renamed UTF-8 text, such as the pinned bytes
+# of the U+2063 FIRSTMATE_OP: operational prefix, spells the renamed text.
+# Hashes and ids do not decode to text containing a vocabulary word.
+HEX_TEXT_RE = re.compile(r"(?<![0-9A-Za-z])(?:[0-9a-f]{2}){8,}(?![0-9A-Za-z])")
+
+
+def respell_hex_text(m) -> str:
+    try:
+        text = bytes.fromhex(m.group(0)).decode("utf-8")
+    except UnicodeDecodeError:
+        return m.group(0)
+    if any(unicodedata.category(c) == "Cc" for c in text):
+        return m.group(0)
+    new_text = core(text, prose=True)
+    return new_text.encode("utf-8").hex() if new_text != text else m.group(0)
+
+
+def transform_text(path: str, text: str) -> str:
+    text = flavor_text(path, keep_test_runs_sorted(path, text))
+    return HEX_TEXT_RE.sub(respell_hex_text, text)
 
 
 def transform_path(path: str) -> str:
