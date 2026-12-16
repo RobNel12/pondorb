@@ -6,47 +6,57 @@
 <title>Scry - tower board</title>
 <style>
 /* ============================================================
-   Scry board - Pondorb Design System, inlined for portability.
-   Tokens copied verbatim from mypondorb priv/static/assets/app.css
-   (the compiled adoption of .agents/skills/pondorb-design).
+   Scry board - the tower's arcane look, inlined for portability.
+   Night-indigo chrome, amethyst accents, candle-gold highlights, and
+   parchment surfaces. Everything is self-contained: no web fonts, images,
+   or other network assets, so the board renders the same offline.
+   Every text and badge pairing below meets WCAG AA (4.5:1) contrast.
    ============================================================ */
-@import url("https://fonts.googleapis.com/css2?family=Chango&family=Jost:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap");
 
 :root {
-  --rust-700: #8f2f17; --rust-600: #a93a1f; --rust-500: #c0452a;
-  --rust-400: #d35f3f; --rust-300: #e08365; --rust-100: #f4d8c9; --rust-050: #fbece3;
-  --navy-700: #1a2238; --navy-600: #222c49; --navy-500: #2a3656;
-  --navy-300: #6c7796; --navy-100: #d9deea;
-  --gold-600: #b5791c; --gold-500: #e0a52e; --gold-300: #f0d38c; --gold-100: #f8ecc9;
-  --ocean-600: #2f6688; --ocean-500: #3c7ea6; --ocean-200: #b6d4e2; --ocean-050: #e8f1f5;
-  --sea-700: #234e3a; --sea-500: #2f6b4f; --sea-200: #b9d4c5; --sea-050: #e9f2ec;
-  --paper-000: #fbf4e2; --paper-100: #f6ecd3; --paper-200: #f0e3c4; --paper-300: #e7d6ae;
-  --cream-line: #ddc89c;
-  --ink-900: #241c14; --ink-700: #3f3224; --ink-500: #6f5e46; --ink-300: #9c8a6c;
-  --white: #fffdf7;
-  --bg-page: var(--paper-100);
-  --surface-card: var(--white);
-  --surface-card-warm: var(--paper-000);
+  /* night-indigo: the tower after dark - header chrome and ink shadows */
+  --night-900: #120f26; --night-800: #1b1738; --night-700: #262050;
+  /* amethyst: the wizard's own accent - calls, primary actions, focus of attention */
+  --amethyst-700: #4a2477; --amethyst-600: #5e3091; --amethyst-500: #7445ad;
+  --amethyst-400: #9a72cf; --amethyst-300: #bfa3e3; --amethyst-050: #f3edfa;
+  /* candle-gold: warmth, waiting, recommendations, and star glyphs */
+  --candle-600: #9a6512; --candle-500: #e0a52e; --candle-300: #f0d38c; --candle-100: #f8ecc9;
+  /* ember: what needs repair */
+  --ember-600: #a3352a; --ember-050: #fbe9e4;
+  /* moonstone: information and links */
+  --moonstone-600: #3c4f9a; --moonstone-500: #4a5fae; --moonstone-050: #eef0fa;
+  /* verdigris: work in motion and work landed */
+  --verdigris-700: #1f5244; --verdigris-500: #2b6a57; --verdigris-200: #b5d6ca; --verdigris-050: #e8f3ee;
+  /* parchment and vellum: the surfaces the tower writes on */
+  --parchment-000: #fbf4e2; --parchment-100: #f5ecd6; --parchment-300: #e4d3ad;
+  --parchment-line: #d8c497;
+  --vellum: #fffdf7;
+  /* indigo ink */
+  --ink-900: #1d1830; --ink-700: #352e4d; --ink-500: #5c5470; --ink-300: #6e6782;
+  --bg-page: var(--parchment-100);
+  --surface-card: var(--vellum);
+  --surface-card-warm: var(--parchment-000);
   --text-strong: var(--ink-900); --text-body: var(--ink-700);
   --text-muted: var(--ink-500); --text-faint: var(--ink-300);
-  --border-default: var(--cream-line); --border-soft: var(--paper-300);
-  --status-online: var(--sea-500); --status-online-soft: var(--sea-050);
-  --status-warn: var(--gold-600); --status-warn-soft: var(--gold-100);
-  --status-danger: var(--rust-600); --status-danger-soft: var(--rust-050);
-  --status-info: var(--ocean-500); --status-info-soft: var(--ocean-050);
-  --font-display: "Chango", "Cooper Black", Rockwell, Georgia, serif;
-  --font-sans: "Jost", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --border-default: var(--parchment-line); --border-soft: var(--parchment-300);
+  --status-online: var(--verdigris-500); --status-online-soft: var(--verdigris-050);
+  --status-warn: var(--candle-600); --status-warn-soft: var(--candle-100);
+  --status-danger: var(--ember-600); --status-danger-soft: var(--ember-050);
+  --status-info: var(--moonstone-500); --status-info-soft: var(--moonstone-050);
+  --font-display: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", P052, Georgia, serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
   --fs-h3: 1.4rem; --fs-h4: 1.15rem; --fs-base: 1rem; --fs-sm: 0.9375rem;
   --fs-xs: 0.8125rem; --fs-2xs: 0.6875rem;
   --ls-caps: 0.16em;
   --radius-xs: 6px; --radius-sm: 9px; --radius-md: 12px; --radius-banner: 7px;
   --radius-lg: 18px; --radius-pill: 999px;
-  --shadow-sm: 0 1px 2px rgba(36, 28, 20, 0.06), 0 4px 10px rgba(36, 28, 20, 0.06);
+  --shadow-sm: 0 1px 2px rgba(29, 24, 48, 0.07), 0 4px 10px rgba(29, 24, 48, 0.07);
   --shadow-hard: 4px 4px 0 var(--ink-900);
   --shadow-hard-sm: 3px 3px 0 var(--ink-900);
   --texture-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
-  --focus-ring: 0 0 0 3px var(--gold-300);
+  --texture-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='64'%3E%3Cg fill='%23f0d38c'%3E%3Ccircle cx='18' cy='14' r='0.9' opacity='0.75'/%3E%3Ccircle cx='61' cy='44' r='0.7' opacity='0.5'/%3E%3Ccircle cx='97' cy='9' r='1.1' opacity='0.8'/%3E%3Ccircle cx='133' cy='52' r='0.6' opacity='0.45'/%3E%3Ccircle cx='171' cy='24' r='0.8' opacity='0.6'/%3E%3Ccircle cx='204' cy='47' r='1' opacity='0.7'/%3E%3Ccircle cx='238' cy='12' r='0.7' opacity='0.5'/%3E%3Cpath d='M146 14l0.8 2.2 2.2 0.8-2.2 0.8-0.8 2.2-0.8-2.2-2.2-0.8 2.2-0.8z' opacity='0.85'/%3E%3Cpath d='M41 30l0.6 1.6 1.6 0.6-1.6 0.6-0.6 1.6-0.6-1.6-1.6-0.6 1.6-0.6z' opacity='0.6'/%3E%3C/g%3E%3C/svg%3E");
+  --focus-ring: 0 0 0 3px var(--candle-300);
   --container-app: 1180px;
 }
 
@@ -55,14 +65,18 @@ html, body { margin: 0; padding: 0; }
 body {
   font-family: var(--font-sans);
   color: var(--text-body);
-  background: var(--bg-page);
-  background-image: var(--texture-paper);
+  background-color: var(--bg-page);
+  /* a faint amethyst glow under the header, over the parchment grain */
+  background-image:
+    radial-gradient(1100px 380px at 50% -140px, color-mix(in srgb, var(--amethyst-300) 26%, transparent), transparent 72%),
+    var(--texture-paper);
+  background-repeat: no-repeat, repeat;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
 a { color: inherit; text-decoration: none; }
 
-/* ---- fm-badge (enamel sign-pin), verbatim contract ---- */
+/* ---- fm-badge (sigil pin), verbatim contract ---- */
 .fm-badge {
   display: inline-flex; align-items: center; gap: 6px;
   font-size: var(--fs-2xs); font-weight: 800; line-height: 1;
@@ -70,12 +84,12 @@ a { color: inherit; text-decoration: none; }
   border-radius: var(--radius-xs); border: 1.5px solid var(--ink-900);
   box-shadow: 2px 2px 0 var(--ink-900); white-space: nowrap;
 }
-.fm-badge--online  { background: var(--sea-500);  color: var(--paper-000); }
-.fm-badge--warn    { background: var(--gold-500); color: var(--navy-700); }
-.fm-badge--danger  { background: var(--rust-600); color: var(--paper-000); }
-.fm-badge--info    { background: var(--ocean-500); color: var(--paper-000); }
-.fm-badge--neutral { background: var(--paper-000); color: var(--ink-900); }
-.fm-badge--solid   { background: var(--rust-500); color: var(--paper-000); }
+.fm-badge--online  { background: var(--verdigris-500); color: var(--parchment-000); }
+.fm-badge--warn    { background: var(--candle-500); color: var(--night-700); }
+.fm-badge--danger  { background: var(--ember-600); color: var(--parchment-000); }
+.fm-badge--info    { background: var(--moonstone-500); color: var(--parchment-000); }
+.fm-badge--neutral { background: var(--parchment-000); color: var(--ink-900); }
+.fm-badge--solid   { background: var(--amethyst-600); color: var(--parchment-000); }
 
 /* ---- fm-btn ---- */
 .fm-btn {
@@ -87,10 +101,10 @@ a { color: inherit; text-decoration: none; }
 .fm-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .fm-btn:active { transform: translateY(1px); }
 .fm-btn--sm { font-size: var(--fs-xs); padding: 8px 16px; }
-.fm-btn--primary { background: var(--rust-500); color: var(--white); border-color: var(--ink-900); box-shadow: var(--shadow-hard-sm); }
-.fm-btn--primary:hover { background: var(--rust-600); }
-.fm-btn--gold { background: var(--gold-500); color: var(--navy-700); border-color: var(--ink-900); box-shadow: var(--shadow-hard-sm); }
-.fm-btn--gold:hover { background: var(--gold-600); color: var(--white); }
+.fm-btn--primary { background: var(--amethyst-600); color: var(--vellum); border-color: var(--ink-900); box-shadow: var(--shadow-hard-sm); }
+.fm-btn--primary:hover { background: var(--amethyst-700); }
+.fm-btn--gold { background: var(--candle-500); color: var(--night-700); border-color: var(--ink-900); box-shadow: var(--shadow-hard-sm); }
+.fm-btn--gold:hover { background: var(--candle-600); color: var(--vellum); }
 .fm-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
 
 /* ---- fm-card ---- */
@@ -107,7 +121,11 @@ a { color: inherit; text-decoration: none; }
   text-transform: uppercase; letter-spacing: var(--ls-caps); font-size: var(--fs-xs);
   line-height: 1; white-space: nowrap;
 }
-.fm-sign--eyebrow { color: var(--rust-500); }
+/* serif capitals run wider than the sans, so the eyebrow tracks tighter */
+.fm-sign--eyebrow { color: var(--amethyst-600); font-family: var(--font-display); font-weight: 700; letter-spacing: 0.1em; }
+/* a candle-gold star closes each section marker; decorative, so it carries
+   empty alternative text where the browser supports it */
+.fm-sign--eyebrow::after { content: "\2726"; content: "\2726" / ""; color: var(--candle-600); font-size: 0.9em; letter-spacing: 0; }
 .fm-sign--muted { color: var(--ink-500); }
 .fm-sign svg { width: 14px; height: 14px; }
 .fm-ico { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.18em; }
@@ -115,24 +133,34 @@ a { color: inherit; text-decoration: none; }
 /* ============================================================
    Board chrome (bb-*) - built on the same tokens
    ============================================================ */
+/* the header is the night sky over the tower: indigo, a scatter of stars,
+   and a candle-gold rule along its lower edge */
 .bb-nav {
   position: sticky; top: 0; z-index: 20;
-  background: color-mix(in srgb, var(--paper-100) 86%, transparent);
+  background-color: color-mix(in srgb, var(--night-800) 94%, transparent);
+  background-image: var(--texture-stars),
+    linear-gradient(180deg, var(--night-900), color-mix(in srgb, var(--night-700) 92%, transparent));
   backdrop-filter: saturate(150%) blur(10px);
-  border-bottom: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--candle-600);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--candle-500) 30%, transparent);
 }
 .bb-nav__inner {
   max-width: var(--container-app); margin: 0 auto; padding: 0 28px; height: 64px;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
 }
 .bb-brand { display: inline-flex; align-items: center; gap: 12px; }
+/* the crystal orb: amethyst glass lit from the upper left, set in candle-gold */
 .bb-brand__disc {
   display: grid; place-items: center; width: 34px; height: 34px; flex: none;
-  border-radius: 999px; background: var(--rust-500); color: var(--paper-000);
-  border: 2px solid var(--ink-900); box-shadow: var(--shadow-hard-sm);
+  border-radius: 999px; color: var(--candle-300);
+  background: radial-gradient(circle at 34% 30%, var(--amethyst-400), var(--amethyst-700) 60%, var(--night-900));
+  border: 1.5px solid var(--candle-500);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--amethyst-500) 28%, transparent),
+    0 0 16px color-mix(in srgb, var(--amethyst-400) 55%, transparent);
 }
-.bb-brand__disc svg { width: 60%; height: 60%; }
-.bb-brand__wm { font-family: var(--font-display); font-size: 23px; color: var(--text-strong); line-height: 1; }
+.bb-brand__disc svg { width: 66%; height: 66%; }
+.bb-brand__wm { font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--parchment-000);
+  letter-spacing: 0.08em; font-variant-caps: small-caps; line-height: 1; }
 .bb-meta-mono { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-faint); white-space: nowrap; }
 
 .bb-main {
@@ -146,9 +174,9 @@ a { color: inherit; text-decoration: none; }
   display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; min-width: 0;
   background: var(--surface-card-warm); border: 1px solid var(--border-soft); border-radius: var(--radius-md);
 }
-.bb-stat--call { background: var(--rust-050); border: 2px solid var(--rust-500); }
+.bb-stat--call { background: var(--amethyst-050); border: 2px solid var(--amethyst-500); }
 .bb-stat__num { font-family: var(--font-mono); font-size: var(--fs-h3); font-weight: 600; line-height: 1; color: var(--text-strong); }
-.bb-stat--call .bb-stat__num { color: var(--rust-600); }
+.bb-stat--call .bb-stat__num { color: var(--amethyst-600); }
 .bb-stat__label { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
 
 .bb-section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -166,7 +194,7 @@ a { color: inherit; text-decoration: none; }
   border: 1.5px solid var(--border-default); border-radius: var(--radius-sm);
   transition: background 120ms, border-color 120ms;
 }
-.bb-stacknav__btn:hover { background: var(--paper-100); border-color: var(--ink-500); }
+.bb-stacknav__btn:hover { background: var(--parchment-100); border-color: var(--ink-500); }
 .bb-stacknav__btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .bb-stacknav__btn[disabled] { opacity: 0.4; cursor: not-allowed; }
 .bb-stacknav__btn svg { width: 16px; height: 16px; }
@@ -190,7 +218,7 @@ a { color: inherit; text-decoration: none; }
 .bb-decision__pad { padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
 .bb-decision__top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .bb-decision__repo { font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--text-faint); white-space: nowrap; }
-.bb-decision__title { margin: 0; font-size: var(--fs-h4); font-weight: 800; color: var(--text-strong); line-height: 1.25; }
+.bb-decision__title { margin: 0; font-family: var(--font-display); font-size: var(--fs-h4); font-weight: 700; color: var(--text-strong); line-height: 1.25; }
 .bb-decision__detail { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.45; }
 /* about / decide / recommended - three scannable context rows */
 .bb-ctx { display: flex; flex-direction: column; gap: 6px; }
@@ -198,7 +226,7 @@ a { color: inherit; text-decoration: none; }
 .bb-ctx__k { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: 0.04em;
   text-transform: uppercase; color: var(--text-faint); white-space: nowrap; }
 .bb-ctx__v { font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.4; min-width: 0; }
-.bb-decision__link { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--ocean-600); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.bb-decision__link { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--moonstone-600); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
 .bb-decision__link:hover { text-decoration: underline; }
 /* One rhythm owner: the answer form is a flex column with the same 12px gap as
    the card pad, and the foot rides margin-top:auto so every Queue answer button
@@ -211,19 +239,19 @@ a { color: inherit; text-decoration: none; }
   border-radius: var(--radius-sm); transition: border-color 120ms, background 120ms;
 }
 .bb-opt:hover { border-color: var(--ink-300); }
-.bb-opt input { accent-color: var(--rust-500); margin-top: 3px; flex: none; }
+.bb-opt input { accent-color: var(--amethyst-600); margin-top: 3px; flex: none; }
 .bb-opt__body { min-width: 0; flex: 1 1 auto; }
 .bb-opt__label { display: block; font-size: var(--fs-sm); font-weight: 700; color: var(--text-strong); line-height: 1.3; }
 .bb-opt__hint { display: block; font-size: var(--fs-xs); color: var(--text-muted); line-height: 1.35; margin-top: 1px; }
 .bb-opt__rec { flex: none; align-self: center; font-size: var(--fs-2xs); font-weight: 800; text-transform: uppercase;
-  letter-spacing: 0.07em; color: var(--navy-700); background: var(--gold-300);
-  border: 1px solid var(--gold-600); border-radius: var(--radius-xs); padding: 3px 7px 2px; }
-.bb-opt:has(input:checked) { border-color: var(--rust-500); background: var(--rust-050); box-shadow: inset 0 0 0 1px var(--rust-500); }
+  letter-spacing: 0.07em; color: var(--night-700); background: var(--candle-300);
+  border: 1px solid var(--candle-600); border-radius: var(--radius-xs); padding: 3px 7px 2px; }
+.bb-opt:has(input:checked) { border-color: var(--amethyst-500); background: var(--amethyst-050); box-shadow: inset 0 0 0 1px var(--amethyst-500); }
 .bb-decision__foot { display: flex; align-items: center; gap: 10px; margin-top: auto; }
 .bb-queued {
   display: none; align-items: center; gap: 6px;
   font-size: var(--fs-2xs); font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em;
-  color: var(--sea-700); background: var(--sea-050); border: 1.5px solid var(--sea-200);
+  color: var(--verdigris-700); background: var(--verdigris-050); border: 1.5px solid var(--verdigris-200);
   border-radius: var(--radius-xs); padding: 5px 9px 4px;
 }
 .is-queued .bb-queued { display: inline-flex; }
@@ -231,7 +259,7 @@ a { color: inherit; text-decoration: none; }
 .bb-limit.is-visible { display: inline; }
 .bb-freeform { width: 100%; font-family: var(--font-sans); font-size: var(--fs-sm); color: var(--text-strong);
   background: var(--surface-card); border: 1.5px solid var(--border-default); border-radius: var(--radius-sm); padding: 8px 11px; }
-.bb-freeform:focus { outline: none; border-color: var(--rust-400); box-shadow: var(--focus-ring); }
+.bb-freeform:focus { outline: none; border-color: var(--amethyst-400); box-shadow: var(--focus-ring); }
 
 /* ---- compact rows (Afoot / Landed / Foreseen) ---- */
 .bb-rows { display: flex; flex-direction: column; }
@@ -254,10 +282,10 @@ a { color: inherit; text-decoration: none; }
 .bb-row--full .bb-pick-spacer { margin-top: 2px; }
 .bb-row--full .fm-badge { flex: none; }
 .bb-row__id { font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--text-faint); white-space: nowrap; }
-.bb-row__pr { font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 600; color: var(--ocean-600); white-space: nowrap; }
+.bb-row__pr { font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 600; color: var(--moonstone-600); white-space: nowrap; }
 .bb-row__pr:hover { text-decoration: underline; }
 .bb-row__check { width: 26px; height: 26px; border-radius: var(--radius-sm); display: grid; place-items: center; flex: none;
-  background: var(--status-online-soft); color: var(--status-online); border: 1.5px solid var(--sea-200); }
+  background: var(--status-online-soft); color: var(--status-online); border: 1.5px solid var(--verdigris-200); }
 .bb-row__check svg { width: 15px; height: 15px; }
 .bb-morechip {
   display: inline-flex; align-items: center; gap: 6px; margin: 10px 18px 12px;
@@ -269,16 +297,19 @@ a { color: inherit; text-decoration: none; }
 /* ---- Foreseen Next dispatch picker ---- */
 /* margin:0 kills the UA default checkbox margin so picker rows and spacer rows
    share one text left edge */
-.bb-pick { accent-color: var(--rust-500); width: 16px; height: 16px; flex: none; cursor: pointer; margin: 0; }
+.bb-pick { accent-color: var(--amethyst-600); width: 16px; height: 16px; flex: none; cursor: pointer; margin: 0; }
 .bb-pick-spacer { width: 16px; flex: none; }
 .bb-dispatch {
   display: flex; align-items: center; gap: 12px; padding: 12px 18px;
-  border-top: 1.5px solid var(--border-default); background: var(--paper-100);
+  border-top: 1.5px solid var(--border-default); background: var(--parchment-100);
 }
 .bb-dispatch__count { flex: 1 1 auto; font-size: var(--fs-xs); font-weight: 800; color: var(--text-muted);
   text-transform: uppercase; letter-spacing: 0.07em; }
 
-.bb-foot { display: flex; justify-content: flex-end; border-top: 1px solid var(--border-default); padding-top: 14px; }
+.bb-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--border-default); padding-top: 14px; }
+/* a small constellation at the foot of the page; decorative only */
+.bb-foot::before { content: "\2727 \2726 \2727"; content: "\2727 \2726 \2727" / ""; color: var(--candle-600);
+  font-size: var(--fs-xs); letter-spacing: 0.5em; white-space: nowrap; }
 
 @media (max-width: 900px) {
   .bb-cols { grid-template-columns: 1fr; }
@@ -293,6 +324,9 @@ a { color: inherit; text-decoration: none; }
   .fm-sign, .fm-badge, .fm-btn, .bb-meta-mono, .bb-decision__repo,
   .bb-decision__link, .bb-row__pr, .bb-row__sub { overflow-wrap: anywhere; }
   .fm-btn, .fm-badge { max-width: 100%; }
+  /* the section label and its count each stay whole: the count drops under
+     the label when the two cannot share a line */
+  .bb-section__head { flex-wrap: wrap; row-gap: 6px; }
   .bb-dispatch { flex-wrap: wrap; }
   .bb-dispatch__count { flex-basis: 100%; }
  }
@@ -304,8 +338,10 @@ a { color: inherit; text-decoration: none; }
   <div class="bb-nav__inner">
     <span class="bb-brand">
       <span class="bb-brand__disc">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 6v16"/><path d="m19 13 2-1a9 9 0 0 1-18 0l2 1"/><path d="M9 11h6"/><circle cx="12" cy="4" r="2"/>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="10" r="7"/><path d="M5.5 20.5h13"/><path d="M7.6 15.5 6.5 20.5"/><path d="M16.4 15.5 17.5 20.5"/>
+          <path d="M8.6 7.6a4 4 0 0 1 2.2-2.4"/>
+          <path d="m13.6 8 .7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" fill="currentColor" stroke-width="1"/>
         </svg>
       </span>
       <span class="bb-brand__wm">scry</span>
@@ -321,7 +357,7 @@ a { color: inherit; text-decoration: none; }
   <section class="bb-section">
     <div class="bb-section__head">
       <span class="fm-sign fm-sign--eyebrow">
-        <svg class="fm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
+        <svg class="fm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></svg>
         Wizard's Call
       </span>
       <span class="fm-sign fm-sign--muted" id="bb-call-sub"></span>
@@ -345,7 +381,7 @@ a { color: inherit; text-decoration: none; }
   <section class="bb-section">
     <div class="bb-section__head">
       <span class="fm-sign fm-sign--eyebrow">
-        <svg class="fm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+        <svg class="fm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
         Foreseen Next
       </span>
       <span class="fm-sign fm-sign--muted" id="bb-foreseen-sub"></span>
@@ -368,7 +404,7 @@ a { color: inherit; text-decoration: none; }
     <section class="bb-section">
       <div class="bb-section__head">
         <span class="fm-sign fm-sign--eyebrow">
-          <svg class="fm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10.189V14"/><path d="M12 2v3"/><path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-8.188-3.639a2 2 0 0 0-1.624 0L3 14a11.6 11.6 0 0 0 2.81 7.76"/><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>
+          <svg class="fm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
           Afoot
         </span>
       </div>
@@ -378,7 +414,7 @@ a { color: inherit; text-decoration: none; }
     <section class="bb-section">
       <div class="bb-section__head">
         <span class="fm-sign fm-sign--eyebrow">
-          <svg class="fm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg>
+          <svg class="fm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>
           Recently Landed
         </span>
       </div>

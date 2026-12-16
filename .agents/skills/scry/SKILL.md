@@ -91,7 +91,7 @@ For a contribution wake or linked-issue filing, go directly to Contribution foll
 
 ## Lavish board mode
 
-`/scry lavish` adds one deliverable beside the unchanged chat digest: the interactive tower board, a mypondorb-styled Lavish page where the wizard answers Wizard's Call items directly instead of replying in chat.
+`/scry lavish` adds one deliverable beside the unchanged chat digest: the interactive tower board, a self-contained Lavish page in the tower's arcane night-indigo, amethyst, candle-gold, and parchment look where the wizard answers Wizard's Call items directly instead of replying in chat.
 `bin/fm-scry-board.sh` owns every board mechanic - the stable board path, fm-scry-board.v1 payload validation, template injection, live Lavish session verification and ended-session reopening, the any-origin answer binding, and listener registration - so the per-invocation work is composing the payload and running its `build`.
 
 Compose the payload from the same snapshot with the same ranking judgment as the chat digest, plus these board rules:
