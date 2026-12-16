@@ -129,10 +129,10 @@ meta_worktree() {  # <home> <id>
   sed -n 's/^worktree=//p' "$1/state/$2.meta"
 }
 
-spawn_root_for() {  # <home>
+spawn_root_for() {  # <home> [<project>]
   local home=$1
-  FM_HOME="$home" /bin/bash -c '. "$1" && fm_treehouse_spawn_root "$2"' \
-    _ "$ROOT/bin/fm-wake-lib.sh" "$home"
+  FM_HOME="$home" /bin/bash -c '. "$1" && fm_treehouse_spawn_root "$2" "$3"' \
+    _ "$ROOT/bin/fm-wake-lib.sh" "$home" "${2:-}"
 }
 
 test_local_apprentice_pool_root_is_outside_the_home() {
@@ -277,6 +277,27 @@ test_treehouse_root_under_the_home_is_refused() {
   pass "an absolute TREEHOUSE_ROOT under the home is refused"
 }
 
+test_root_home_leaves_a_pool_grown_by_another_clone() {
+  local case_dir other root other_real
+  case_dir="$TMP_ROOT/sibling-root-home"
+  make_main_home "$case_dir"
+  other="$case_dir/other-root-home"
+  fm_test_spawn_home "$other" claude
+  git clone --quiet "file://$case_dir/origin.git" "$other/projects/project"
+  git -C "$other/projects/project" remote set-url origin \
+    "$(git -C "$case_dir/main-home/projects/project" remote get-url origin)"
+  root=$(TREEHOUSE_ROOT="$case_dir/treehouse" spawn_root_for "$case_dir/main-home" "$case_dir/main-home/projects/project")
+  [ -z "$root" ] || fail "the root home whose own clone grew the default pool left it: $root"
+  other_real=$(CDPATH='' cd -- "$case_dir/treehouse" && pwd -P)
+  root=$(TREEHOUSE_ROOT="$case_dir/treehouse" spawn_root_for "$other" "$other/projects/project")
+  case "$root" in
+    "$other_real/fm-home/"?*) ;;
+    *) fail "a second root home sharing the origin kept another clone's default pool: '$root'" ;;
+  esac
+  pass "a root home leaves a default pool grown by another clone of the same origin"
+}
+
+test_root_home_leaves_a_pool_grown_by_another_clone
 test_local_apprentice_pool_root_is_outside_the_home
 test_relative_treehouse_root_is_ignored
 test_treehouse_root_under_the_home_is_refused

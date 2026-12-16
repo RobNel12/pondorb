@@ -1083,6 +1083,7 @@ The flag is home-local, is not inherited by apprentice homes, and takes effect o
 
 The optional local, gitignored `config/treehouse-pool-report` presence flag opts this home into a read-only Treehouse pool hygiene report at bootstrap.
 With the flag present and the Treehouse state directory and `jq` available, bootstrap prints `TREEHOUSE_POOL_REPORT:` findings for pools with unavailable project paths, unowned slots older than `FM_POOL_ORPHAN_DAYS`, duplicate-origin project clones, and `project-*` or `scratch-project-*` pools without an active owner or lease; the `treehouse` executable is not required.
+A home's own pool (`fm-apprentice/<home-id>` or `fm-home/<home-id>` under the Treehouse root, chosen by `fm_treehouse_spawn_root` in `bin/fm-wake-lib.sh`) is scanned like any other pool but is never reported as a duplicate-origin clone, because it holds that home's separate clone by design.
 The report never changes a pool or slot; pruning or other pool cleanup remains an explicit operator action.
 With the file absent, bootstrap reads no Treehouse state and prints no pool report.
 Only the file's presence is read, at each bootstrap run.

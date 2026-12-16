@@ -55,6 +55,7 @@ case "$*" in
 esac
 case "${1:-}" in
   display-message) printf 'pondorb\n'; exit 0 ;;
+  capture-pane) printf '%s\n' "${FM_FAKE_PANE_TEXT:-}"; exit 0 ;;
   list-windows) [ ! -s "$window_file" ] || cat "$window_file"; exit 0 ;;
   new-window)
     name=
@@ -232,6 +233,40 @@ test_primary_checkout_that_never_settles_fails_at_the_deadline() {
   pass "a pane stuck on the primary checkout fails loudly at the deadline"
 }
 
+# A refused spawn must not leave its terminal behind: the next spawn of the
+# same id would otherwise refuse because a terminal for it already exists.
+# The pane's last lines, Treehouse's own reason for handing out no slot, must
+# survive the close in the refusal text.
+test_unsettled_pane_is_closed_so_a_retry_can_spawn() {
+  local rec id out status
+  id=settle-primary-retry-z6
+  rec=$(make_primary_case settle-primary-retry "$id" 100000)
+  read_settle_record "$rec"
+  fm_test_fake_sleep_noop "$FAKEBIN_DIR"
+
+  out=$(FM_FAKE_PANE_TEXT="treehouse: all 16 worktrees are in use, dirty, or not provably this clone's" \
+    run_settle_spawn "$id")
+  status=$?
+  [ "$status" -ne 0 ] || fail "spawn accepted a pane that never left the primary checkout"$'\n'"$out"
+  assert_contains "$out" "did not enter an isolated worktree" \
+    "spawn did not explain that the pane never reached an isolated worktree"
+  assert_contains "$out" "all 16 worktrees are in use" \
+    "the refusal did not carry the pane's last lines"
+  assert_contains "$out" "is closed on exit" \
+    "the refusal still pointed at a window it closes"
+  [ ! -s "$COUNTFILE.window" ] || fail "the refused spawn left its terminal open: $(cat "$COUNTFILE.window")"
+
+  rm -f "$COUNTFILE"
+  STALE_READS=0
+  out=$(run_settle_spawn "$id")
+  status=$?
+  expect_code 0 "$status" "a retry of the refused id should spawn once the pane settles"$'\n'"$out"
+  assert_not_contains "$out" "already exists" "the retry tripped over the refused spawn's terminal"
+  assert_grep "worktree=$WT_DIR" "$HOME_DIR/state/$id.meta" \
+    "the retry did not record the settled worktree"
+  pass "a refused spawn closes its terminal, so a retry of the same id can spawn"
+}
+
 test_unborn_head_project_is_refused_at_once() {
   local rec id out status started elapsed
   id=settle-unborn-head-z5
@@ -257,6 +292,7 @@ test_single_stale_first_read_is_not_accepted
 test_already_settled_pane_costs_one_confirm_read
 test_transient_primary_checkout_is_not_accepted
 test_primary_checkout_that_never_settles_fails_at_the_deadline
+test_unsettled_pane_is_closed_so_a_retry_can_spawn
 test_unborn_head_project_is_refused_at_once
 
 echo "# all fm-spawn-worktree-settle tests passed"
