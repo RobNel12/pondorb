@@ -84,7 +84,7 @@ test_wedge_threshold_defers_to_a_declared_wait_under_a_working_verdict() {
 
   # The other direction: the same working verdict with no declaration at all
   # keeps the unchanged ladder.
-  dir=$(wedge_threshold_fixture declared-wait-control 'working: validation under way' 0)
+  dir=$(wedge_threshold_fixture declared-wait-control 'working: validation afoot' 0)
   state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"; capture="$dir/pane.txt"
   n=1
   while [ "$n" -le 3 ]; do
@@ -320,7 +320,7 @@ test_wedge_threshold_defers_to_a_backlog_wizard_hold() {
   pass "a backlog wizard hold bounds the wedge ladder like a wizard-held line, and stays silent while the wizard is away"
 }
 
-# --- the wedge threshold reads the coven's own parked-gate state --------------
+# --- the wedge threshold reads the homunculus's own parked-gate state --------------
 # Upstream kunchenguid/firstmate#3055: a lane parked at a validation gate that is
 # waiting on a HUMAN is correctly quiet, but nothing in the status LINE says so -
 # the evidence is the pipeline's gate state, not anything the worker wrote. One
@@ -354,11 +354,11 @@ test_wedge_threshold_defers_to_a_parked_gate_awaiting_a_human() {
 
   window="test:fm-wedge"; key=$(watch_window_key "$window")
 
-  # The log every case here shares: the coven escalated the gate's question and
+  # The log every case here shares: the homunculus escalated the gate's question and
   # nobody has answered it yet, so its decision fold still holds one open
   # `needs-decision`. That is the record of who was TOLD; the coven-state verdict
   # above is the record of who OWES the answer, and the deferral needs both.
-  # The trailing `working:` note is what a coven appends next and does not close a
+  # The trailing `working:` note is what a homunculus appends next and does not close a
   # decision, so it leaves the fold open while keeping the LAST line
   # non-wizard-relevant - the plain route into the wedge timer these cases want.
   # The file is backdated well past the recheck cadence, and it is still not the
@@ -598,7 +598,7 @@ resolved [key=nm-01RUNGATE-review]: pondorb chose the second fix' 2000)
 
   # Parked at a human-owed gate, quiet, and the homunculus never escalated it: no
   # human has been told, so there is no wait to defer to.
-  dir=$(wedge_threshold_fixture parked-gate-unescalated 'working: validation under way' 2000)
+  dir=$(wedge_threshold_fixture parked-gate-unescalated 'working: validation afoot' 2000)
   arm_parked_gate "$dir"
   state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"; capture="$dir/pane.txt"
   wedge_threshold_round "$state" "$fakebin" "$out" "$capture" "$window" "$human" exit \
@@ -608,7 +608,7 @@ resolved [key=nm-01RUNGATE-review]: pondorb chose the second fix' 2000)
     || fail "a human-owed gate nobody was told about did not take the unchanged ladder: $(cat "$out")"
 
   # An open `blocked` record is not an unanswered question: it is an obstacle the
-  # coven reported, and a different action clears it. A `blocked:` last line is
+  # homunculus reported, and a different action clears it. A `blocked:` last line is
   # wizard-relevant, so this lane reaches the wedge timer through the
   # overridden-terminal-status branch instead, which only ever sees a hash whose
   # timer is already running - hence the fixture's fourth argument.
@@ -763,7 +763,7 @@ test_wedge_threshold_worker_wait_is_off_until_armed() {
 run_malformed_wait_record_round() {  # <name> <evidence-body>
   local name=$1 body=$2 dir state out key
   dir=$(make_case "$name"); state="$dir/state"
-  printf 'working: validation under way\n' > "$state/wedge.status"
+  printf 'working: validation afoot\n' > "$state/wedge.status"
   key=$(watch_window_key test:fm-wedge)
   printf '%s\n' "$(( $(date +%s) - 600 ))" > "$state/.stale-since-$key"
 

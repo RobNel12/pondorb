@@ -2073,7 +2073,7 @@ test_recovery_reports_an_owned_row_read_failure() {
   break_verb "$case_dir" show
 
   out=$(run_bootstrap "$case_dir")
-  assert_contains "$out" "worker record exists but its backlog item could not be read" \
+  assert_contains "$out" "homunculus record exists but its backlog item could not be read" \
     "session start silently ignored an owned-row read failure"
   assert_contains "$out" "backlog is unwritable" \
     "session start discarded the backlog reader's diagnostic"
@@ -2154,7 +2154,7 @@ test_recovery_ignores_a_symlinked_worker_record() {
 
   out=$(run_bootstrap "$case_dir") || rc=$?
   [ "$rc" -ne 0 ] || fail "session start accepted a symlinked worker record"
-  assert_contains "$out" "bootstrap refused unsafe worker record" \
+  assert_contains "$out" "bootstrap refused unsafe homunculus record" \
     "session start did not report the unsafe worker record"
   [ "$(row_state "$case_dir" "$id")" = queued ] \
     || fail "session start treated a symlink as an owned worker record: $out"
@@ -2694,7 +2694,7 @@ SH
 
   out=$(run_bootstrap "$case_dir") || rc=$?
   [ "$rc" -ne 0 ] || fail "bootstrap trusted a worker record after its state boundary changed"
-  assert_contains "$out" "post-lock worker record check refused" \
+  assert_contains "$out" "post-lock homunculus record check refused" \
     "bootstrap did not report the post-lock state-boundary failure"
   [ "$(row_state "$case_dir" "$id")" = queued ] \
     || fail "bootstrap changed the local row after reading through a swapped state path"

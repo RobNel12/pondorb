@@ -90,7 +90,7 @@
 #              A prefixed raw-command basename cannot reconstruct its launch
 #              command, so relaunch requires an explicit --harness for it.
 #              A replacement Claude or Pi profile must also pass this home's
-#              worker account pin (bin/fm-worker-account-lib.sh) here, so a pin
+#              homunculus account pin (bin/fm-worker-account-lib.sh) here, so a pin
 #              that no longer resolves or is signed out refuses before the old
 #              agent stops. Under a declared config/claude-accounts or
 #              config/codex-accounts list, a Claude or Codex ship or scout
@@ -1221,7 +1221,7 @@ resolve_relaunch_profile() {
     "$SCRIPT_DIR/fm-harness.sh" validate-native-effort "$TARGET_HARNESS" "$TARGET_MODEL" "$TARGET_EFFORT" || return 1
   fi
   if [ "$TARGET_HARNESS" = hermes ]; then
-    [ "$BACKEND" = tmux ] || die 'Hermes is verified on tmux only; refusing before the current worker stops'
+    [ "$BACKEND" = tmux ] || die 'Hermes is verified on tmux only; refusing before the current homunculus stops'
     [ "$TARGET_MODEL" = default ] || die 'Hermes models are profile-owned; relaunch requires the default model axis'
     # shellcheck source=bin/fm-hermes-lib.sh
     . "$SCRIPT_DIR/fm-hermes-lib.sh"
@@ -1238,7 +1238,7 @@ resolve_relaunch_profile() {
     [ -n "$hermes_home" ] || die 'recorded Hermes profile home is missing; refusing an unbound replacement'
     fm_hermes_gateway_check "$hermes_home" "$hermes_profile" || return 1
   fi
-  # The launch owner applies this home's worker account pin too, but only after
+  # The launch owner applies this home's homunculus account pin too, but only after
   # the old agent has been stopped, so a pin that no longer resolves or is
   # signed out must refuse here, while nothing has changed yet.
   # Under a declared Claude or Codex account list, the replacement stays on
@@ -1360,7 +1360,7 @@ record_note() {
         echo "## Progress note ($stamp)"
         echo
         echo "This task was relaunched. Continue from here; the local copy and every"
-        echo "uncommitted change are exactly as the previous worker left them."
+        echo "uncommitted change are exactly as the previous homunculus left them."
         echo
         inbox_q=$(printf '%s' "$STATE/$ID.inbox" | sed "s/'/'\\\\''/g")
         echo "First, check your instruction inbox: list it with"
@@ -1388,9 +1388,9 @@ do_relaunch() {
     ship|scout)
       RELAUNCH_BRIEF="$DATA/$ID/brief.md"
       [ -f "$RELAUNCH_BRIEF" ] \
-        || die "task $ID has no instructions at $RELAUNCH_BRIEF; refusing to relaunch a worker with nothing to work from"
+        || die "task $ID has no instructions at $RELAUNCH_BRIEF; refusing to relaunch a homunculus with nothing to work from"
       [ "$NOTE_SET" = 1 ] && [ -n "$NOTE" ] \
-        || die "relaunch of a $KIND task requires --note (or --note-file): the replacement worker inherits the local copy but none of the conversation, so it must be told what happened"
+        || die "relaunch of a $KIND task requires --note (or --note-file): the replacement homunculus inherits the local copy but none of the conversation, so it must be told what happened"
       ;;
     apprentice)
       # The charter in the apprentice's own home is its instruction source and

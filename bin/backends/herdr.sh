@@ -1518,11 +1518,11 @@ fm_backend_herdr_projection_order_best_effort() {  # <session> <created-workspac
   local session=$1 created=$2 parent=$3 parent_ws=${4:-} group_key=${5:-} list analysis current desired socket mover response move_status focus_before move_capable
   local before_existing after_existing
   [ -n "$parent" ] || {
-    echo "warning: herdr presentation ordering missing owning parent label; leaving worker in Herdr's current order" >&2
+    echo "warning: herdr presentation ordering missing owning parent label; leaving the homunculus in Herdr's current order" >&2
     return 0
   }
   list=$(fm_backend_herdr_cli "$session" workspace list 2>/dev/null) || {
-    echo "warning: herdr presentation ordering could not list workspaces; leaving worker in Herdr's current order" >&2
+    echo "warning: herdr presentation ordering could not list workspaces; leaving the homunculus in Herdr's current order" >&2
     return 0
   }
   analysis=$(printf '%s' "$list" | jq -c --arg created "$created" --arg parent "$parent" --arg parent_ws "$parent_ws" --arg group_key "$group_key" '
@@ -1604,14 +1604,14 @@ fm_backend_herdr_projection_order_best_effort() {  # <session> <created-workspac
       }
   ' 2>/dev/null) || analysis=
   [ -n "$analysis" ] || {
-    echo "warning: herdr presentation ordering found an ambiguous workspace layout; leaving worker in Herdr's current order" >&2
+    echo "warning: herdr presentation ordering found an ambiguous workspace layout; leaving the homunculus in Herdr's current order" >&2
     return 0
   }
   current=$(printf '%s' "$analysis" | jq -r '.current // empty' 2>/dev/null)
   desired=$(printf '%s' "$analysis" | jq -r '.desired // empty' 2>/dev/null)
   case "$current:$desired" in
     *[!0-9:]*)
-      echo "warning: herdr presentation ordering could not parse the target position; leaving worker in Herdr's current order" >&2
+      echo "warning: herdr presentation ordering could not parse the target position; leaving the homunculus in Herdr's current order" >&2
       return 0
       ;;
   esac
@@ -1625,34 +1625,34 @@ fm_backend_herdr_projection_order_best_effort() {  # <session> <created-workspac
   case "$move_capable" in
     0) ;;
     1)
-      echo "warning: herdr presentation ordering requires python3; leaving worker in Herdr's current order" >&2
+      echo "warning: herdr presentation ordering requires python3; leaving the homunculus in Herdr's current order" >&2
       return 0
       ;;
     2)
-      echo "warning: herdr presentation ordering could not verify the client protocol; leaving worker in Herdr's current order" >&2
+      echo "warning: herdr presentation ordering could not verify the client protocol; leaving the homunculus in Herdr's current order" >&2
       return 0
       ;;
     3)
-      echo "warning: herdr presentation ordering needs protocol $FM_BACKEND_HERDR_MIN_WORKSPACE_MOVE_PROTOCOL or newer; leaving worker in Herdr's current order" >&2
+      echo "warning: herdr presentation ordering needs protocol $FM_BACKEND_HERDR_MIN_WORKSPACE_MOVE_PROTOCOL or newer; leaving the homunculus in Herdr's current order" >&2
       return 0
       ;;
     4)
-      echo "warning: herdr presentation ordering could not read the API schema; leaving worker in Herdr's current order" >&2
+      echo "warning: herdr presentation ordering could not read the API schema; leaving the homunculus in Herdr's current order" >&2
       return 0
       ;;
     *)
-      echo "warning: herdr presentation ordering API support is unavailable or ambiguous; leaving worker in Herdr's current order" >&2
+      echo "warning: herdr presentation ordering API support is unavailable or ambiguous; leaving the homunculus in Herdr's current order" >&2
       return 0
       ;;
   esac
   socket=$(fm_backend_herdr_presentation_session_socket_path "$session") || {
-    echo "warning: herdr presentation ordering found an ambiguous named session socket; leaving worker in Herdr's current order" >&2
+    echo "warning: herdr presentation ordering found an ambiguous named session socket; leaving the homunculus in Herdr's current order" >&2
     return 0
   }
 
   mover=${FM_BACKEND_HERDR_WORKSPACE_MOVER:-$FM_BACKEND_HERDR_ROOT/bin/backends/herdr-workspace-move.py}
   focus_before=$(fm_backend_herdr_projection_focus_snapshot "$session") || {
-    echo "warning: herdr presentation ordering could not capture exact active workspace and tab; leaving worker in Herdr's current order" >&2
+    echo "warning: herdr presentation ordering could not capture exact active workspace and tab; leaving the homunculus in Herdr's current order" >&2
     return 0
   }
   if response=$("$mover" "$socket" "$created" "$desired" 2>/dev/null); then
@@ -1662,7 +1662,7 @@ fm_backend_herdr_projection_order_best_effort() {  # <session> <created-workspac
   fi
   fm_backend_herdr_projection_focus_restore "$session" "$focus_before" "workspace move" || true
   if [ "$move_status" -ne 0 ]; then
-    echo "warning: herdr presentation workspace move failed or had an ambiguous response; leaving worker running without cleanup" >&2
+    echo "warning: herdr presentation workspace move failed or had an ambiguous response; leaving the homunculus running without cleanup" >&2
     return 0
   fi
   if ! printf '%s' "$response" | jq -e --arg created "$created" --arg parent "$parent" --arg parent_ws "$parent_ws" --argjson desired "$desired" '
@@ -1681,14 +1681,14 @@ fm_backend_herdr_projection_order_best_effort() {  # <session> <created-workspac
         | $i][0] < $desired
     )
   ' >/dev/null 2>&1; then
-    echo "warning: herdr presentation workspace move returned an unverifiable order; leaving worker running without cleanup" >&2
+    echo "warning: herdr presentation workspace move returned an unverifiable order; leaving the homunculus running without cleanup" >&2
     return 0
   fi
 
   before_existing=$(printf '%s' "$analysis" | jq -c '.existing' 2>/dev/null)
   after_existing=$(printf '%s' "$response" | jq -c --arg created "$created" '[.result.workspaces[] | select(.workspace_id != $created) | .workspace_id]' 2>/dev/null)
   if [ "$after_existing" != "$before_existing" ]; then
-    echo "warning: herdr presentation workspace move did not preserve relative order; leaving worker running without cleanup" >&2
+    echo "warning: herdr presentation workspace move did not preserve relative order; leaving the homunculus running without cleanup" >&2
   fi
   return 0
 }
@@ -1890,29 +1890,29 @@ fm_backend_herdr_launcher_identity() {  # <session>
   # exposes, and the session name independently binds the named session.
   claimed_session=$(fm_backend_herdr_session)
   if [ "$claimed_session" != "$session" ]; then
-    echo "error: herdr launcher pane '$pane' reports session '$claimed_session' but this spawn targets session '$session'; refusing to place a worker from a cross-session parent identity" >&2
+    echo "error: herdr launcher pane '$pane' reports session '$claimed_session' but this spawn targets session '$session'; refusing to place a homunculus from a cross-session parent identity" >&2
     return 1
   fi
   claimed_socket=${HERDR_SOCKET_PATH:-}
   if [ -z "$claimed_socket" ]; then
-    echo "error: herdr launcher pane '$pane' has no injected socket identity; refusing to place a worker from an unverifiable parent identity" >&2
+    echo "error: herdr launcher pane '$pane' has no injected socket identity; refusing to place a homunculus from an unverifiable parent identity" >&2
     return 1
   fi
   claimed_socket=$(fm_backend_herdr_canonical_socket_path "$claimed_socket") || {
-    echo "error: herdr launcher pane '$pane' reports an unusable socket path; refusing to place a worker from an unverifiable parent identity" >&2
+    echo "error: herdr launcher pane '$pane' reports an unusable socket path; refusing to place a homunculus from an unverifiable parent identity" >&2
     return 1
   }
   session_socket=$(fm_backend_herdr_presentation_session_socket_path "$session") || {
-    echo "error: herdr session '$session' has no unambiguous socket to match against the launcher pane's own; refusing to place a worker from an unverifiable parent identity" >&2
+    echo "error: herdr session '$session' has no unambiguous socket to match against the launcher pane's own; refusing to place a homunculus from an unverifiable parent identity" >&2
     return 1
   }
   if [ "$claimed_socket" != "$session_socket" ]; then
-    echo "error: herdr launcher pane '$pane' belongs to the server at '$claimed_socket', not session '$session' at '$session_socket'; refusing to place a worker from a cross-session parent identity" >&2
+    echo "error: herdr launcher pane '$pane' belongs to the server at '$claimed_socket', not session '$session' at '$session_socket'; refusing to place a homunculus from a cross-session parent identity" >&2
     return 1
   fi
 
   pane_out=$(fm_backend_herdr_cli "$session" pane get "$pane" 2>/dev/null) || {
-    echo "error: herdr launcher pane '$pane' could not be read in session '$session'; refusing to place a worker without its exact parent workspace" >&2
+    echo "error: herdr launcher pane '$pane' could not be read in session '$session'; refusing to place a homunculus without its exact parent workspace" >&2
     return 1
   }
   tab=$(printf '%s' "$pane_out" | jq -r --arg pane "$pane" '
@@ -1933,7 +1933,7 @@ fm_backend_herdr_launcher_identity() {  # <session>
     # the exact-id filter keeps nothing, or a record naming no tab or
     # workspace. Call the id stale and name the three injected values a live
     # shell has to refresh, instead of blaming an ambiguity that does not exist.
-    echo "error: herdr launcher pane '$pane' is stale - in session '$session' that pane no longer exists or names no tab or workspace; refresh HERDR_PANE_ID, HERDR_TAB_ID and HERDR_WORKSPACE_ID in this shell to the current pane's values; refusing to place a worker without its exact parent workspace" >&2
+    echo "error: herdr launcher pane '$pane' is stale - in session '$session' that pane no longer exists or names no tab or workspace; refresh HERDR_PANE_ID, HERDR_TAB_ID and HERDR_WORKSPACE_ID in this shell to the current pane's values; refusing to place a homunculus without its exact parent workspace" >&2
     return 1
   fi
 
@@ -1942,25 +1942,25 @@ fm_backend_herdr_launcher_identity() {  # <session>
   # disagrees with its own tab is exactly the contradictory binding this must
   # refuse rather than resolve.
   tab_out=$(fm_backend_herdr_cli "$session" tab get "$tab" 2>/dev/null) || {
-    echo "error: herdr launcher tab '$tab' could not be read in session '$session'; refusing to place a worker without its exact parent workspace" >&2
+    echo "error: herdr launcher tab '$tab' could not be read in session '$session'; refusing to place a homunculus without its exact parent workspace" >&2
     return 1
   }
   if ! printf '%s' "$tab_out" | jq -e --arg tab "$tab" --arg workspace "$workspace" '
     .result.tab.tab_id == $tab and .result.tab.workspace_id == $workspace
   ' >/dev/null 2>&1; then
-    echo "error: herdr launcher pane '$pane' and tab '$tab' disagree about their workspace in session '$session'; refusing to place a worker from a contradictory parent identity" >&2
+    echo "error: herdr launcher pane '$pane' and tab '$tab' disagree about their workspace in session '$session'; refusing to place a homunculus from a contradictory parent identity" >&2
     return 1
   fi
 
   list=$(fm_backend_herdr_cli "$session" workspace list 2>/dev/null) || {
-    echo "error: could not list herdr workspaces in session '$session' to confirm the launcher's own workspace '$workspace'; refusing to place a worker without its exact parent workspace" >&2
+    echo "error: could not list herdr workspaces in session '$session' to confirm the launcher's own workspace '$workspace'; refusing to place a homunculus without its exact parent workspace" >&2
     return 1
   }
   if ! printf '%s' "$list" | jq -e --arg workspace "$workspace" '
     (.result.workspaces | type) == "array"
     and ([.result.workspaces[] | select(.workspace_id == $workspace)] | length) == 1
   ' >/dev/null 2>&1; then
-    echo "error: herdr launcher workspace '$workspace' is missing or duplicated in session '$session'; refusing to place a worker from a stale parent identity" >&2
+    echo "error: herdr launcher workspace '$workspace' is missing or duplicated in session '$session'; refusing to place a homunculus from a stale parent identity" >&2
     return 1
   fi
 
@@ -4050,7 +4050,7 @@ fm_backend_herdr_list_live() {  # <session>
 # fm_backend_herdr_wait_transition is the watcher's bounded wait primitive for
 # herdr homes: instead of a blind sleep, it blocks on herdr's native event
 # stream and returns the instant a subscribed pane transitions to `blocked`, so
-# a coven waiting on the human wakes its supervisor sub-second instead of after
+# a homunculus waiting on the human wakes its supervisor sub-second instead of after
 # the ~240s stale-pane wedge timer. Everything not `blocked` is streamed too
 # (the policy, not the subscription, makes `blocked` the sole immediate action)
 # so `working` edges clear the per-pane dedupe marker. Polling stays the

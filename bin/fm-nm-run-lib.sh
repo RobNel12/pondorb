@@ -485,7 +485,7 @@ fm_nm_run_is_parked() {  # <toon-output>
 # on the task's own branch as authoritative REGARDLESS of head: the pipeline
 # rebases the branch and commits fix rounds in its own checkout, so a live run's
 # head routinely differs from the task worktree's local head, and falling back
-# to an older run that matches the local head reads a working coven as failed.
+# to an older run that matches the local head reads a working homunculus as failed.
 # A run parked at a gate keeps the strict head rule, and no destructive caller
 # uses this predicate: teardown stays on fm_nm_head_matches_worktree and the
 # ledger rule below.

@@ -27,19 +27,19 @@
 # Contributions project cached coverage and required actors from fm-contributions.sh;
 # only wizard rows are exposed, with counts for the other actors and unmeasured homes. It never infers
 # decisions from report or visual-review prose or reimplements snapshot semantics.
-# Underway (in_flight) projects every main live worker plus every active child
+# Afoot (in_flight) projects every main live worker plus every active child
 # from every readable apprentice ledger, independently of that home's
 # scry_state. Each row's name is the durable task title when nonblank and
 # its durable task id otherwise, so renderers always receive a task-identifying
 # label instead of having to substitute run status. A home classified
 # wizard_decision because it has an open
-# wizard hold still contributes each working child as its own Underway row;
+# wizard hold still contributes each working child as its own Afoot row;
 # the home row on apprentices[] keeps the decision and gate classification.
 # Wizard-hold placement follows the canonical snapshot's hold_bucket and
 # nothing else; this wrapper never inspects hold reason or body prose. The
 # buckets are total and mutually exclusive, so every wizard hold appears in
 # exactly one decision bucket and none can fall through both. An actively worked
-# held task may also appear in Underway. A "live" hold is a default Wizard's Call
+# held task may also appear in Afoot. A "live" hold is a default Wizard's Call
 # entry; "blocked", "dated", and "aged" leave the default Wizard's Call, render
 # as Foreseen Next gates stating why (the blocking work, the until date, or the
 # floored age), and are counted in omitted[].
@@ -59,7 +59,7 @@
 #
 # Main-home inventory validity comes from the canonical snapshot's main_inventory
 # object (orphan structured in-flight without meta, unstructured current rows).
-# Scry never invents Underway rows from backlog-only ids; it discloses those
+# Scry never invents Afoot rows from backlog-only ids; it discloses those
 # gaps in omitted[] and, when invalid, a Foreseen Next gate line so the four-section
 # chat cannot claim an empty tower while main current state is broken.
 #

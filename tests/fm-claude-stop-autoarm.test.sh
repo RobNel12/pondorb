@@ -225,7 +225,7 @@ SH
       ;;
     gated-actionable)
       # Cycle whose watcher closes only when the test releases it, so a second
-      # session can fire its Stop while the cycle is still under way.
+      # session can fire its Stop while the cycle is still afoot.
       cat > "$dir/bin/fm-watch-arm.sh" <<'SH'
 #!/usr/bin/env bash
 echo "$$" >> "$FM_HOME/state/arm-ran"
@@ -1659,7 +1659,7 @@ test_orphaned_claim_from_dead_session_is_superseded_by_replacement() {
   # pid is still on line 1, so the hook reclaims it through the real fm-lock.sh
   # recovery path, exactly as production does, and line 1 becomes the
   # replacement's own anchor pid. The first Stop fires while the orphan's cycle
-  # is still under way. Wait for it to either defer (the regression) or take the
+  # is still afoot. Wait for it to either defer (the regression) or take the
   # next generation and arm.
   dead_lock_pid=$(sed -n 1p "$dir/state/.lock")
   printf '%s\n' '{"session_id":"sess-replacement","stop_hook_active":false}' \

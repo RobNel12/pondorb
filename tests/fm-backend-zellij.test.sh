@@ -974,7 +974,7 @@ test_send_text_submit_unrelated_change_is_not_delivery() {
   # unrelated to submission - a clock, a spinner, streaming output - must NOT
   # read as delivered while the typed text still sits in the composer. The
   # deleted content-diff heuristic reported `empty` here and let fm-send close
-  # --resolve-key decision records for a message the coven never received.
+  # --resolve-key decision records for a message the homunculus never received.
   local dir fb out
   dir="$TMP_ROOT/submit-false-positive"; mkdir -p "$dir/responses"
   zellij_pane_response "$dir" 1 7 3

@@ -7,10 +7,12 @@ Usage:
 
 Applies one ordered, case-variant vocabulary mapping (captain -> wizard,
 crewmate -> homunculus, firstmate -> pondorb, secondmate -> apprentice,
-crew -> coven, fleet -> tower, ahoy -> hark, bearings -> scry, stow -> inscribe)
+crew -> coven, fleet -> tower, ahoy -> hark, bearings -> scry, stow -> inscribe,
+underway -> afoot, charted -> foreseen), with "a crew" meaning one crewmate
+becoming "a homunculus" and operator-facing worker strings listed literally,
 to every regular text file's content and to every path, including symlink
 targets, so identifiers, file names, and prose stay mutually consistent.
-Markdown prose additionally maps worker -> homunculus and mate -> familiar
+Markdown prose additionally maps every worker -> homunculus and mate -> familiar
 outside code spans and fences.
 
 The tree must be a git work tree: paths come from `git ls-files` and renames go
@@ -82,6 +84,167 @@ HOLD_VALUE = re.compile(
     r"|(?<=by: )|(?<=[\"'])|(?<=hold-)|(?<== ))captain(?![\w-]| hold)"
 )
 
+# Upstream often says "a crew" or "the crew is" for ONE crewmate; that reads
+# "a homunculus", while the group, compound nouns ("crew state", "crew
+# harness" - config/coven-harness), and CLI verbs stay coven.  A singular
+# determiner, optionally followed by known adjectives, marks the one-worker
+# sense; a following compound noun or group phrase vetoes it.
+_CREW_ADJ = (
+    r"(?:[A-Za-z/]+-[A-Za-z/-]+|working|validating|stopped|finished|paused|blocked|resumed"
+    r"|recovered|stalled|ordinary|unknown|idle|busy|quiet|foreign|real|different|single"
+    r"|herdr|t3code|grok|codex|Pi|kimi|visibly|genuinely|provably|spawned)"
+)
+_CREW_DET = r"(?:[Aa]n?|[Tt]he|[Tt]his|[Tt]hat|[Ee]ach|[Ee]very|[Aa]ny|[Aa]nother|[Oo]ne|[Ww]hose|[Ii]ts|[Nn]o)"
+_CREW_COMPOUND = (
+    r"(?i:state|dispatch|harness|shape|worktrees?|tasks?|process|launch(?:es)?|completion|config"
+    r"|event|turn-end|wake|resolution|value|line|branch|pane|mode|chain|rule|spawn|write"
+    r"|progress|report|lifecycle|home|default|read|poll|word|instruction|status|window"
+    r"|validation|current-state|of|and its|for you)"
+)
+CREW_ONE = re.compile(
+    rf"(?<![\w-])({_CREW_DET}(?:[ \t]+(?:#[ \t]*)?{_CREW_ADJ}){{0,3}}[ \t\n]+(?:#[ \t]*)?)"
+    rf"crew(?:('s)\b|(?![-_.\w/'])(?![\s#]*{_CREW_COMPOUND}\b))"
+)
+
+
+def _crew_one(m):
+    after = m.string[m.end():m.end() + 14]
+    before = m.string[max(0, m.start() - 9):m.start()]
+    # README/VISION group senses and the tmux "Watching the crew" heading.
+    if (after.startswith(('"', ", supervision", " or secondmate")) or before == "Watching "
+            or "well-managed" in m.group(1)):
+        return m.group(0)
+    return m.group(1) + ("homunculus's" if m.group(2) else "homunculus")
+
+
+# Exact upstream phrases rewritten before the vocabulary pass (so any captain,
+# firstmate, or underway left in a replacement is still mapped afterwards).
+LITERAL_PHRASES = [
+    # one crewmate that the determiner rule cannot see
+    ("their crew is still executing", "their homunculus is still executing"),
+    ("Verified for crew and scout work", "Verified for homunculus and scout work"),
+    ("Verified for crew, scout,", "Verified for homunculus, scout,"),
+    ("or a crew completion", "or a homunculus completion"),
+    ("Crew and scout launches", "Homunculus and scout launches"),
+    ("ordinary crew task", "ordinary homunculus task"),
+    ("pane's crew ", "pane's homunculus "),
+    # operator-facing strings where worker means a dispatched homunculus;
+    # identifiers, file names, and other workers (remote job, lint, test,
+    # deferred-check, voice threads) are deliberately untouched
+    ("leaving worker in Herdr's current order", "leaving the homunculus in Herdr's current order"),
+    ("leaving worker running without cleanup", "leaving the homunculus running without cleanup"),
+    ("refusing to place a worker", "refusing to place a homunculus"),
+    ("Rex workers need a Rex server", "Rex homunculi need a Rex server"),
+    ("caps concurrent workers", "caps concurrent homunculi"),
+    ("or for a worker to finish", "or for a homunculus to finish"),
+    ("is merged and the worker is still up", "is merged and the homunculus is still up"),
+    ("invoke failover in the remote worker owning home",
+     "invoke failover in the home that owns the remote homunculus"),
+    ("but worker recovery failed", "but homunculus recovery failed"),
+    ("unsafe worker record refused", "unsafe homunculus record refused"),
+    ("post-lock worker record check refused", "post-lock homunculus record check refused"),
+    ("worker record exists but its backlog item", "homunculus record exists but its backlog item"),
+    ("to match the worker this home already owns", "to match the homunculus this home already owns"),
+    ("refused unsafe worker record", "refused unsafe homunculus record"),
+    ("or unresponsive worker, follow", "or unresponsive homunculus, follow"),
+    ("A worker whose pull request has landed", "A homunculus whose pull request has landed"),
+    ("says the worker is still busy", "says the homunculus is still busy"),
+    ("the PR, the worker, the blocker", "the PR, the homunculus, the blocker"),
+    ("a bare number the worker printed", "a bare number the homunculus printed"),
+    ("the worker's ready line", "the homunculus's ready line"),
+    ("spawn new tasks or workers", "spawn new tasks or homunculi"),
+    ("or a worker the words say to steer", "or a homunculus the words say to steer"),
+    ("where the worker publishes the change itself", "where the homunculus publishes the change itself"),
+    ("above the implementation worker", "above the implementation homunculus"),
+    ("the store the worker reads", "the store the homunculus reads"),
+    ("before the current worker stops", "before the current homunculus stops"),
+    ("as the previous worker left them", "as the previous homunculus left them"),
+    ("refusing to relaunch a worker", "refusing to relaunch a homunculus"),
+    ("the replacement worker inherits", "the replacement homunculus inherits"),
+    ("conflict with this worker identity", "conflict with this homunculus identity"),
+    ("leaves the PR text to the worker", "leaves the PR text to the homunculus"),
+    ("unreachable outside the worker copy", "unreachable outside the homunculus's copy"),
+    ("the worker instructions for this home's review tool",
+     "the homunculus instructions for this home's review tool"),
+    ("without it a worker has no way to publish", "without it a homunculus has no way to publish"),
+    ("Hermes workers cannot replace", "Hermes homunculi cannot replace"),
+    ("can explain worker silence", "can explain homunculus silence"),
+    ("the worker declared a wait for its own running job",
+     "the homunculus declared a wait for its own running job"),
+    ("the worker has not finished at a ready report", "the homunculus has not finished at a ready report"),
+    ("a polytoken worker needs", "a polytoken homunculus needs"),
+    ("cannot choose a worker profile", "cannot choose a homunculus profile"),
+    ("before briefing the bound worker", "before briefing the bound homunculus"),
+    ("its worker runtime", "its homunculus runtime"),
+    ("refused the worker launch", "refused the homunculus launch"),
+    ("a task worker launched by", "a homunculus launched by"),
+    ("task worker launched by", "homunculus launched by"),
+    ("starts the worker under env -i", "starts the homunculus under env -i"),
+    ("an interrupt of this worker leaves", "an interrupt of this homunculus leaves"),
+    ("omp worker posture overlay missing", "omp homunculus posture overlay missing"),
+    ("a worker launched without it", "a homunculus launched without it"),
+    ("worker account pin", "homunculus account pin"),
+    ("no worker-reachable credential", "no homunculus-reachable credential"),
+    ("$BACKEND worker environment", "$BACKEND homunculus environment"),
+    ("worker limits are known", "homunculus limits are known"),
+    ("worker(s) at once", "homunculi at once"),
+    ("so the worker's instructions and the task record agree",
+     "so the homunculus's instructions and the task record agree"),
+    ("so the worker's contract and the task rec", "so the homunculus's contract and the task rec"),
+    ("would leave a worker no record owns", "would leave a homunculus no record owns"),
+    ("before dispatching a new worker", "before dispatching a new homunculus"),
+    ("Claude task-worker channel statement", "Claude homunculus channel statement"),
+    ("'s worker started in", "'s homunculus started in"),
+    ("give the worker pane more rows", "give the homunculus pane more rows"),
+    ("so the worker was not started", "so the homunculus was not started"),
+    ("the worker stays reachable", "the homunculus stays reachable"),
+    ("refusing to launch a worker whose slot", "refusing to launch a homunculus whose slot"),
+    ("refusing to launch a claude worker", "refusing to launch a claude homunculus"),
+    ("inspect worker instrumentation.", "inspect homunculus instrumentation."),
+    ("absent from the worker's loaded-tool registry", "absent from the homunculus's loaded-tool registry"),
+    ("refusing worker launch", "refusing homunculus launch"),
+    ("so the worker was not launched", "so the homunculus was not launched"),
+    ("so no worker is left that the backlog does not own",
+     "so no homunculus is left that the backlog does not own"),
+    ("worker pause changed", "homunculus pause changed"),
+    ("recover the worker)", "recover the homunculus)"),
+    ("inspect the worker)", "inspect the homunculus)"),
+    ("Firstmate workers write their status", "Firstmate homunculi write their status"),
+    ("hosts Firstmate workers", "hosts Firstmate homunculi"),
+    ("aborting before the worker is removed", "aborting before the homunculus is removed"),
+    ("is not a launched backlog worker", "is not a launched backlog homunculus"),
+    ("pins Claude workers", "pins Claude homunculi"),
+    ("pins Pi workers", "pins Pi homunculi"),
+    ("pins Codex workers", "pins Codex homunculi"),
+    ("applies to Claude and Codex workers only", "applies to Claude and Codex homunculi only"),
+    ("pins $label workers", "pins $label homunculi"),
+    # voice-records summary key, read only by the voice relay's model and tests
+    ("workers_on_deck", "homunculi_astir"),
+    # public-voice examples: arcane, not pirate
+    ("aye, holding task-7", "as you will, holding task-7"),
+    ("Aye, charting a couple of fixes.", "As you will, weaving a couple of fixes."),
+    ("Aye $(whoami)", "Hark $(whoami)"),
+    ("Aye, a couple of fixes underway.", "As you will, a couple of fixes underway."),
+    ("Aye, all shipshape.", "So it is woven, the wards hold."),
+    ('"Aye."', '"So it is woven."'),
+    ("Aye captain, ", "Hark, captain, "),
+    # the routine-outcome glyph is a crystal ball now, not a sailboat
+    ("sailboat-prefixed note", "crystal-ball-prefixed note"),
+    ("rendered sailboat note", "rendered crystal-ball note"),
+    ("merged sailboat outcome", "merged crystal-ball outcome"),
+    ("mechanical sailboat treatment", "mechanical crystal-ball treatment"),
+    ("missing sailboat prefix", "missing crystal-ball prefix"),
+    ("main-reads-sailboat", "main-reads-crystal-ball"),
+    ("the sailboat content", "the crystal-ball content"),
+    ("a sailboat note for a visible", "a crystal-ball note for a visible"),
+    ("sail past", "slip past"), ("sailing past", "slipping past"),
+    # scry board
+    ("for the full chart", "for the full scroll"),
+    ("At Anchor", "Slumbering"),
+]
+LITERAL_RE = re.compile("|".join(map(re.escape, (a for a, _ in LITERAL_PHRASES))))
+LITERAL_MAP = dict(LITERAL_PHRASES)
+
 # Phrases whose article or layout would break once the noun changes, rewritten
 # before the article pass so producers and the tests that assert them stay in step.
 PHRASES = [
@@ -92,6 +255,10 @@ PHRASES = [
     # in the column of the box's top edge: composer classifiers read a row that
     # falls short of its border as unproven rather than as a typed draft.
     (re.compile(r"(│(?:(?!\\n)[^│\n])*)\bcaptain\b((?:(?!\\n)[^│\n])* )│"), r"\1wizard\2 │"),
+    (LITERAL_RE, lambda m: LITERAL_MAP[m.group(0)]),
+    # the away-posture spend cap, rendered and asserted with a number
+    (re.compile(r"\b([Ss]pend cap: (?:%s|\d+) concurrent )workers\b"), r"\1homunculi"),
+    (CREW_ONE, _crew_one),
 ]
 
 ARTICLES = [
@@ -127,6 +294,11 @@ PAIRS = [
     ("on deck", "astir"),
     ("--- workers ---", "--- homunculi ---"),
     ("captaincy", "wizardry"),
+    # scry board sections: Underway -> Afoot, Charted Next -> Foreseen Next
+    # (internal JSON keys shared only by the scry scripts, template, and tests)
+    ("underway", "afoot"), ("Underway", "Afoot"),
+    ("under way", "afoot"), ("Under Way", "Afoot"),
+    ("charted", "foreseen"), ("Charted", "Foreseen"),
     ("\u26f5", "\U0001f52e"),  # sailboat -> crystal ball
     ("\u2693", "\U0001f4dc"),  # anchor -> scroll
     ("BRANCH_NOTE_BOAT", "BRANCH_NOTE_ORB"),

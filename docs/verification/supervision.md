@@ -278,7 +278,7 @@ ls -la ~/.no-mistakes/logs/01M186HDY76G4RJHW5Z7CFHQDB
 ```
 
 Observed result: `intent.log`, the run's first step, has mtime `30 Aug 10:03`, matching that run's ledger date `2026-08-30 10:03`, while `ci.log`, its last step, has mtime `30 Aug 11:13`.
-The column therefore cannot order a status-log record against the moment a run finished, which is why the reader orders the coven's own word against the run not at all and answers unknown where currency cannot be proven.
+The column therefore cannot order a status-log record against the moment a run finished, which is why the reader orders the homunculus's own word against the run not at all and answers unknown where currency cannot be proven.
 
 A terminal run that never reached its `pr` step emits no `pr` field at all:
 

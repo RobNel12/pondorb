@@ -264,7 +264,7 @@ test_exhausted_capacity_defers_without_leaving_anything_behind() {
   worktrees=$(worktree_list "$case_dir")
   out=$(spawn_ship "$case_dir" task-c "$case_dir/unused") || rc=$?
   expect_code "$DEFER_EXIT" "$rc" "a spawn beyond capacity was not deferred: $out"
-  assert_contains "$out" "deferred: project project admits 2 worker(s) at once on this machine ($home/config/project-capacity) and 2 already hold a place (live-a, live-b)" \
+  assert_contains "$out" "deferred: project project admits 2 homunculi at once on this machine ($home/config/project-capacity) and 2 already hold a place (live-a, live-b)" \
     "the deferral did not name the capacity and its holders"
   assert_contains "$out" "task task-c was not launched and its backlog item stays queued" \
     "the deferral did not say the task stays queued"
@@ -284,7 +284,7 @@ test_spaced_project_name_is_declared() {
   write_live "$home" live-a "$spaced"
   out=$(run_spawn "$case_dir" "$home" "$case_dir/unused" task-c "$spaced" --mode no-mistakes --yolo off) || rc=$?
   expect_code "$DEFER_EXIT" "$rc" "a project whose name holds spaces was not capped by its declaration: $out"
-  assert_contains "$out" "deferred: project my  heavy project admits 1 worker(s) at once" \
+  assert_contains "$out" "deferred: project my  heavy project admits 1 homunculi at once" \
     "the deferral did not use the spaced project's declared capacity"
   assert_absent "$home/state/task-c.meta" "the deferred spaced-name spawn published a record"
   pass "a project name with spaces is declared by taking the capacity from the last field"
@@ -306,7 +306,7 @@ test_hash_prefixed_project_name_is_declared() {
   write_live "$home" live-a "$hashed"
   out=$(run_spawn "$case_dir" "$home" "$case_dir/unused" task-c "$hashed" --mode no-mistakes --yolo off) || rc=$?
   expect_code "$DEFER_EXIT" "$rc" "a project whose name begins with # was not capped by its declaration: $out"
-  assert_contains "$out" "deferred: project #hash-project admits 1 worker(s) at once" \
+  assert_contains "$out" "deferred: project #hash-project admits 1 homunculi at once" \
     "the deferral did not use the hash-prefixed project's declared capacity"
   assert_absent "$home/state/task-c.meta" "the deferred hash-prefixed spawn published a record"
 
@@ -442,7 +442,7 @@ test_capacity_is_shared_by_every_local_home() {
   git -C "$mate_project" worktree add --quiet -b wt-m "$case_dir/wt-m"
   out=$(run_spawn "$case_dir" "$mate" "$case_dir/wt-m" task-m "$mate_project" --mode no-mistakes --yolo off) || rc=$?
   expect_code "$DEFER_EXIT" "$rc" "a local apprentice launched past the machine's capacity: $out"
-  assert_contains "$out" "admits 1 worker(s) at once on this machine ($root/config/project-capacity) and 1 already hold a place (live-a in $root)" \
+  assert_contains "$out" "admits 1 homunculi at once on this machine ($root/config/project-capacity) and 1 already hold a place (live-a in $root)" \
     "the apprentice did not count the root home's worker against the root's declaration"
   assert_absent "$mate/state/task-m.meta" "the deferred apprentice spawn published a record"
   printf 'pr=%s\n' "https://github.com/o/r/pull/8" >> "$root/state/live-a.meta"

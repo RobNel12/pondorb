@@ -65,10 +65,10 @@
 # A terminal outcome is a WIZARD-FACING claim, so two rules bound what may be
 # built from that read, owned by terminal_outcome_corroborated and
 # terminal_outcome_pr below. A state the reader sourced from the STATUS LOG is
-# manufactured only when the coven's own last self-declared word (done, failed,
+# manufactured only when the homunculus's own last self-declared word (done, failed,
 # or the configured paused verb) does not contradict it; a state sourced from
 # the pipeline's own RUN STEP outranks that word outright, so the routine ship
-# shape (`done:` written, the run then fails, the coven goes silent) still
+# shape (`done:` written, the run then fails, the homunculus goes silent) still
 # reaches the wizard. Its PR identity comes from the same record as its state -
 # the run's own published PR for a run-step state, that line's own ready-signal
 # PR for a status-log state, and never a separately recorded task PR; a scout
@@ -407,11 +407,11 @@ terminal_outcome_pr() { # <state-line> <kind>
 # RUN-STEP state is the pipeline's own record of the run that just ended, and
 # rule 2b in bin/fm-coven-state.sh guarantees any terminal reading published this
 # way - done as well as failed - is either the attributed current run or an
-# honest unknown, so a coven's own earlier prose is the weaker witness and never
+# honest unknown, so a homunculus's own earlier prose is the weaker witness and never
 # vetoes it - otherwise the routine ship shape
-# (`done:` written, the run then fails, the coven goes silent) would reach nobody.
+# (`done:` written, the run then fails, the homunculus goes silent) would reach nobody.
 # The two sources are genuinely comparable only when the state itself came from
-# the status log, and there the coven's latest word still decides.
+# the status log, and there the homunculus's latest word still decides.
 terminal_outcome_corroborated() { # <state> <last-status-line> <state-line>
   local state=$1 last=$2 line=${3:-} declared
   [ "$(state_line_source "$line")" != run-step ] || return 0

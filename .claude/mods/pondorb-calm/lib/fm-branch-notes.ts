@@ -1,6 +1,6 @@
 // Pondorb supervision notes for the Claude Code mod, kept free of the engine.
 //
-// Pi renders each supervision outcome in the transcript: a sailboat note for a visible
+// Pi renders each supervision outcome in the transcript: a crystal-ball note for a visible
 // routine outcome and a sequence-keyed anchor entry for a wizard outcome
 // (.pi/extensions/fm-branch-supervision.ts). This module owns the same lines for
 // Claude Code, read from the display tail copy of the one outcome store

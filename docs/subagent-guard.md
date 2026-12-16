@@ -11,7 +11,7 @@ That deny list must not ship in tracked `.claude/settings.json` because it is Cl
 On 2026-07-22 a pondorb primary ran four homunculi through Claude Code's built-in subagent tool instead of `bin/fm-spawn.sh`.
 Three consequences were observed, not hypothesized.
 
-- The tower view showed zero work under way for the whole run, because no `state/<id>.meta` and no `data/<id>/brief.md` were ever created.
+- The tower view showed zero work afoot for the whole run, because no `state/<id>.meta` and no `data/<id>/brief.md` were ever created.
 - When the primary session restarted, two of those homunculi died mid-flight and their work was lost.
   A real homunculus lives in its own backend session with durable state and survives a primary restart.
 - The supervision cycle then stayed down for 73 minutes unnoticed, which silently killed the wizard's Workflowy intake channel, since that channel only fires while a watch cycle runs.

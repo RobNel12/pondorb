@@ -365,10 +365,10 @@ test_unrecognized_status_prefix_is_visible() {
 }
 
 # coven_is_provably_working: the absorb-only-when-provably-working predicate. It is
-# benign (absorb) ONLY when fm-coven-state.sh reports the coven as working from an
+# benign (absorb) ONLY when fm-coven-state.sh reports the homunculus as working from an
 # actively-running pipeline step (source run-step) or a busy pane (source pane);
 # everything else - a stale working: status-log line, a finished/parked/failed run,
-# an unknown/torn-down coven, or an empty id - is NOT provable, so it surfaces. The
+# an unknown/torn-down homunculus, or an empty id - is NOT provable, so it surfaces. The
 # fake fm-coven-state.sh (FM_COVEN_STATE_BIN) returns a canned verdict per case.
 test_coven_is_provably_working_classifier() {
   local dir fakebin
@@ -447,7 +447,7 @@ test_coven_absorb_class_classifier() {
   FM_FAKE_COVEN_STATE='state: paused · source: status-log · awaiting upstream'
   [ "$(coven_absorb_class a)" = paused ] || fail "declared pause not classed paused"
   coven_is_paused a || fail "coven_is_paused did not recognize a paused verdict"
-  ! coven_is_provably_working a || fail "a paused coven was treated as provably working"
+  ! coven_is_provably_working a || fail "a paused homunculus was treated as provably working"
   FM_FAKE_COVEN_STATE='state: working · source: status-log · working: compiling'
   [ "$(coven_absorb_class a)" = none ] || fail "stale working: status-log classed absorbable"
   FM_FAKE_COVEN_STATE='state: unknown · source: none · worktree gone'
@@ -458,7 +458,7 @@ test_coven_absorb_class_classifier() {
   pass "coven_absorb_class: working/paused/none from one read; coven_is_paused and coven_is_provably_working agree"
 }
 
-# The wedge detector's third liveness input: writes inside the coven's own recorded
+# The wedge detector's third liveness input: writes inside the homunculus's own recorded
 # worktree. Every negative outcome must report "no evidence" so the caller keeps
 # its existing escalation schedule, and a supervisor-side git read (which touches
 # .git, never tracked files) must not be able to fake a positive.
@@ -628,7 +628,7 @@ SH
 }
 
 # signal_coven_provably_working: a no-verb "signal:" wake is benign ONLY when EVERY
-# task it references is provably working; if any coven has stopped, or no task can be
+# task it references is provably working; if any homunculus has stopped, or no task can be
 # resolved, it surfaces. Files map to ids by stripping .status / .turn-ended.
 test_signal_coven_provably_working_classifier() {
   local dir fakebin state
@@ -637,11 +637,11 @@ test_signal_coven_provably_working_classifier() {
   export FM_FAKE_COVEN_STATE_a='state: working · source: run-step · running'
   export FM_FAKE_COVEN_STATE_b='state: done · source: run-step · run passed'
   signal_coven_provably_working "$state/a.status" "$state/a.turn-ended" \
-    || fail "a single provably-working coven (status+turn-end) was not benign"
+    || fail "a single provably-working homunculus (status+turn-end) was not benign"
   ! signal_coven_provably_working "$state/a.status" "$state/b.turn-ended" \
-    || fail "a coalesced batch including a stopped coven was treated as benign"
+    || fail "a coalesced batch including a stopped homunculus was treated as benign"
   ! signal_coven_provably_working "$state/b.turn-ended" \
-    || fail "a stopped coven's bare turn-end was treated as benign"
+    || fail "a stopped homunculus's bare turn-end was treated as benign"
   ! signal_coven_provably_working "$state/a.meta" \
     || fail "a non-signal file resolved to a benign verdict"
   ! signal_coven_provably_working \
@@ -811,28 +811,28 @@ test_signal_paths_checkpoint_between_workers() {
   pass "signal paths checkpoint between workers"
 }
 
-# --- benign wakes are absorbed ONLY when the coven is provably working ---------
+# --- benign wakes are absorbed ONLY when the homunculus is provably working ---------
 
 test_provably_working_signal_absorbed() {
   local dir state fakebin out status_file pid
   dir=$(make_case provably-working-signal); state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"
   status_file="$state/task.status"
   printf 'working: compiling step 2\n' > "$status_file"
-  # The coven's pipeline is in an actively-running step: positive evidence it is
+  # The homunculus's pipeline is in an actively-running step: positive evidence it is
   # still working, so a no-verb working: signal is absorbed (the original low-churn
   # case during a long validation).
   export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
   if ! wait_poll_cycle "$state" "$pid"; then
-    reap "$pid"; fail "watcher exited for a working: signal whose coven is provably working (should absorb): $(cat "$out")"
+    reap "$pid"; fail "watcher exited for a working: signal whose homunculus is provably working (should absorb): $(cat "$out")"
   fi
   [ ! -s "$out" ] || fail "provably-working signal printed a wake reason: $(cat "$out")"
   [ ! -s "$state/.wake-queue" ] || fail "provably-working signal enqueued a durable wake record"
   [ -s "$state/.seen-task_status" ] || fail "provably-working signal did not advance its .seen-* suppressor"
   [ -e "$state/.last-watcher-beat" ] || fail "watcher beacon was not touched while absorbing"
   reap "$pid"
-  pass "a no-verb signal whose coven is provably working is absorbed (no exit, no queue, suppressor advanced, beacon present)"
+  pass "a no-verb signal whose homunculus is provably working is absorbed (no exit, no queue, suppressor advanced, beacon present)"
 }
 
 test_turn_ended_provably_working_absorbed() {
@@ -845,16 +845,16 @@ test_turn_ended_provably_working_absorbed() {
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
   if ! wait_poll_cycle "$state" "$pid"; then
-    reap "$pid"; fail "watcher exited for a turn-end whose coven is provably working (should absorb): $(cat "$out")"
+    reap "$pid"; fail "watcher exited for a turn-end whose homunculus is provably working (should absorb): $(cat "$out")"
   fi
   [ ! -s "$out" ] || fail "provably-working turn-end printed a wake reason: $(cat "$out")"
   [ ! -s "$state/.wake-queue" ] || fail "provably-working turn-end enqueued a durable wake record"
   reap "$pid"
-  pass "a bare turn-end whose coven is provably working (busy pane) is absorbed"
+  pass "a bare turn-end whose homunculus is provably working (busy pane) is absorbed"
 }
 
-# --- a no-verb signal whose coven is NOT provably working SURFACES -------------
-# This is the swallowed-finish fix: a coven that finished (or stopped and waits)
+# --- a no-verb signal whose homunculus is NOT provably working SURFACES -------------
+# This is the swallowed-finish fix: a homunculus that finished (or stopped and waits)
 # reports its final turn-end with no wizard-relevant status and no running
 # pipeline, so the wake must surface instead of being absorbed.
 
@@ -863,23 +863,23 @@ test_turn_ended_not_working_surfaced() {
   dir=$(make_case turn-ended-stopped); state="$dir/state"; fakebin="$dir/fakebin"
   out="$dir/watch.out"; drain_out="$dir/drain.out"
   : > "$state/task.turn-ended"
-  # No running pipeline, no busy pane: the coven has stopped (e.g. it finished via
+  # No running pipeline, no busy pane: the homunculus has stopped (e.g. it finished via
   # an interactive menu and wrote no done: status). Default unknown verdict.
   export FM_FAKE_COVEN_STATE='state: unknown · source: none · no current-state source available'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
-  wait_for_exit "$pid" 100 || fail "watcher did not surface a turn-end whose coven is not provably working"
+  wait_for_exit "$pid" 100 || fail "watcher did not surface a turn-end whose homunculus is not provably working"
   grep -F "signal: $state/task.turn-ended" "$out" >/dev/null || fail "watcher did not print the surfaced turn-end signal"
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$drain_out" 2>/dev/null || fail "drain after the surfaced turn-end failed"
   grep "$(printf '\tsignal\t')" "$drain_out" | grep -F "$state/task.turn-ended" >/dev/null || fail "surfaced turn-end was not queued"
-  pass "a bare turn-end whose coven is not provably working is surfaced (the swallowed-finish fix)"
+  pass "a bare turn-end whose homunculus is not provably working is surfaced (the swallowed-finish fix)"
 }
 
 # --- bare turn-end, unverifiable harness: pane churn is the third proof --------
 # A harness whose semantic busy state has no verified source (codex) can never
 # report working, so the two proofs above are unreachable for it and EVERY worker
 # turn boundary woke pondorb. Pane content that changed since the previous poll
-# is harness-independent positive evidence the coven is still executing - the same
+# is harness-independent positive evidence the homunculus is still executing - the same
 # liveness input the stale backbone already trusts - so a bare turn-end from a
 # churning pane is benign. The pane going quiet afterwards is still caught by that
 # backbone, which is why this widens the proof rather than bounding the wake rate.
@@ -921,7 +921,7 @@ test_turn_ended_churning_pane_absorbed() {
   printf 'apply_patch: writing bin/thing.sh' > "$capture_file"
   key=$(watch_window_key "$window")
   # The previous poll recorded DIFFERENT pane content, so this poll's capture is
-  # churn: the coven rendered output between the two polls.
+  # churn: the homunculus rendered output between the two polls.
   printf '%s' "$(hash_text 'reading the brief')" > "$state/.hash-$key"
   printf '0\n' > "$state/.count-$key"
   # The codex verdict verbatim: a verified dispatch adapter with no verified
@@ -1692,18 +1692,18 @@ test_working_note_not_working_surfaced() {
   out="$dir/watch.out"; drain_out="$dir/drain.out"
   status_file="$state/task.status"
   printf 'working: compiling step 2\n' > "$status_file"
-  # A non-no-mistakes coven (no run) whose pane went idle: fm-coven-state falls back
+  # A non-no-mistakes homunculus (no run) whose pane went idle: fm-coven-state falls back
   # to the stale working: status-log line. That is NOT positive evidence, so the
   # wake must surface - these users must never be left hanging.
   export FM_FAKE_COVEN_STATE='state: working · source: status-log · working: compiling step 2'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
-  wait_for_exit "$pid" 100 || fail "watcher did not surface a working: note whose coven has no running pipeline and an idle pane"
+  wait_for_exit "$pid" 100 || fail "watcher did not surface a working: note whose homunculus has no running pipeline and an idle pane"
   grep -F "signal: $status_file" "$out" >/dev/null || fail "watcher did not print the surfaced working: signal"
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$drain_out" 2>/dev/null || fail "drain after the surfaced working: note failed"
   grep "$(printf '\tsignal\t')" "$drain_out" | grep -F "$status_file" >/dev/null || fail "surfaced working: note was not queued"
   [ -s "$state/.seen-task_status" ] || fail "surfaced working: note did not advance its .seen-* suppressor"
-  pass "a no-verb working: note whose coven is idle with no running pipeline is surfaced"
+  pass "a no-verb working: note whose homunculus is idle with no running pipeline is surfaced"
 }
 
 test_apprentice_status_note_surfaced_despite_busy_agent() {
@@ -2032,7 +2032,7 @@ test_needs_decision_reconciliation_required_still_marked() {
 }
 
 # A wizard-held declaration is itself actionable. Positive evidence that the
-# coven is still working must not absorb the signal before its main-only marker
+# homunculus is still working must not absorb the signal before its main-only marker
 # can be delivered.
 test_wizard_held_signal_payload_marked_for_branch_exclusion() {
   local dir state fakebin out status_file pid
@@ -2043,12 +2043,12 @@ test_wizard_held_signal_payload_marked_for_branch_exclusion() {
   export FM_FAKE_COVEN_STATE='state: working · source: run-step · still wrapping up'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
-  wait_for_exit "$pid" 100 || fail "watcher absorbed a wizard-held signal while the coven was still working"
+  wait_for_exit "$pid" 100 || fail "watcher absorbed a wizard-held signal while the homunculus was still working"
   grep -F "signal: $status_file" "$out" >/dev/null \
     || fail "a wizard-held signal changed its wake reason: $(cat "$out")"
   grep -F "$(printf 'signal\ttask.status\tneeds-decision:')" "$state/.wake-queue" >/dev/null \
     || fail "a wizard-held signal was not payload-marked for branch exclusion: $(cat "$state/.wake-queue")"
-  pass "a wizard-held signal stays actionable while the coven is still working"
+  pass "a wizard-held signal stays actionable while the homunculus is still working"
 }
 
 test_pending_reply_escalation_signal_payload_marked_for_branch_exclusion() {
@@ -2102,11 +2102,11 @@ test_routine_signal_payload_not_marked_needs_decision() {
   pass "a routine event containing a needs-decision phrase keeps its ordinary payload, unmarked"
 }
 
-# The reported bug, end to end through a real watcher: a coven reports something
+# The reported bug, end to end through a real watcher: a homunculus reports something
 # the wizard must act on and then keeps appending routine progress, which is
 # ordinary while the watcher lingers its signal grace window to coalesce a status
 # write with the same turn's turn-end. Classifying only the last line reads the
-# batch as routine, and because the coven IS provably working the no-verb fallback
+# batch as routine, and because the homunculus IS provably working the no-verb fallback
 # absorbs it too - the .seen-* suppressor then advances and nothing ever re-reads
 # the event, so the work stalls with the wizard never told.
 test_actionable_signal_survives_a_later_routine_append() {
@@ -2119,7 +2119,7 @@ test_actionable_signal_survives_a_later_routine_append() {
   printf 'working: setup\n' > "$status_file"
   sig=$(seen_sig "$status_file"); printf '%s' "$sig" > "$state/.seen-task_status"
   printf 'needs-decision: pick A or B\nworking: still tidying the branch\n' >> "$status_file"
-  # Positive evidence the coven is still working, so the no-verb fallback cannot
+  # Positive evidence the homunculus is still working, so the no-verb fallback cannot
   # rescue the wake: only reading the event itself can surface it.
   export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   watch_bg "$state" "$fakebin" "$out"
@@ -2572,13 +2572,13 @@ test_finished_parked_refusals_name_their_signal() {
 }
 
 # --- stale pane, STALE terminal status overridden by an active run: absorbed ---
-# Regression for the 2026-07 herdr false-surface incidents: a coven's own status
+# Regression for the 2026-07 herdr false-surface incidents: a homunculus's own status
 # log gets no new entry once pondorb hands it to a no-mistakes validation
 # (AGENTS.md's sparse status-reporting contract), so the log keeps showing its
 # pre-validation "done:" line as the LAST line for the run's entire (possibly
 # many-minutes) duration. stale_is_terminal alone has no run-step awareness and
 # would treat that leftover as still-current every time the pane goes quiet,
-# immediately surfacing a coven that is actively validating. coven_is_provably_working
+# immediately surfacing a homunculus that is actively validating. coven_is_provably_working
 # must get a chance to override a wizard-relevant-but-stale status line, exactly
 # as it already does for a plain non-terminal one.
 test_stale_terminal_status_overridden_by_active_run() {
@@ -2588,7 +2588,7 @@ test_stale_terminal_status_overridden_by_active_run() {
   window="test:fm-validating"
   printf 'no-mistakes axi run: validating...' > "$capture_file"
   printf 'window=%s\nkind=ship\n' "$window" > "$state/validating.meta"
-  # The coven reported done BEFORE pondorb triggered no-mistakes validation;
+  # The homunculus reported done BEFORE pondorb triggered no-mistakes validation;
   # this line never gets superseded by a newer status-log entry while the
   # pipeline itself runs.
   printf 'done: implementation complete, ready to validate\n' > "$state/validating.status"
@@ -2632,7 +2632,7 @@ test_stale_terminal_status_overridden_by_active_run() {
 }
 
 # --- non-terminal stale, coven provably working: absorbed, then wedge-escalated ---
-# A provably-working coven (an actively-running pipeline) legitimately sits on a
+# A provably-working homunculus (an actively-running pipeline) legitimately sits on a
 # static pane (e.g. waiting on CI), so a non-terminal stale is absorbed and only
 # the wedge timer eventually escalates it - the low-churn behavior preserved.
 
@@ -2651,7 +2651,7 @@ test_nonterminal_stale_provably_working_absorbed_then_escalated() {
   pane_hash=$(hash_text "idle building output")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  # The coven's pipeline is actively running: a static pane is normal (waiting on CI).
+  # The homunculus's pipeline is actively running: a static pane is normal (waiting on CI).
   export FM_FAKE_COVEN_STATE='state: working · source: run-step · ci running'
 
   # Phase A: a high escalation threshold means the first sighting is absorbed.
@@ -3188,7 +3188,7 @@ test_wedge_escalation_marks_demand_deep_inspection_after_threshold() {
   pane_hash=$(hash_text "idle building output")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  # The coven's pipeline is actively running: a static pane is normal (waiting on CI).
+  # The homunculus's pipeline is actively running: a static pane is normal (waiting on CI).
   export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
 
   # Priming round: first sighting of this stale hash classifies and absorbs it
@@ -3247,7 +3247,7 @@ test_wedge_escalation_resets_when_pane_becomes_active() {
   printf '1\n' > "$state/.wedge-escalations-$key"
   export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
 
-  # The pane content changes (the coven is active again): the hash no longer
+  # The pane content changes (the homunculus is active again): the hash no longer
   # matches, so the watcher resets escalation bookkeeping instead of escalating.
   printf 'new output, coven active again' > "$capture_file"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \

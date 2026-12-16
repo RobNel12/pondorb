@@ -2609,7 +2609,7 @@ EOF
   reemit=$(FM_HOME="$home" FM_ROOT_OVERRIDE="$root" FM_FAKE_HARNESS_PID=$$ PATH="$fakebin:$BASE_PATH" \
     env -u CLAUDECODE -u PI_CODING_AGENT -u FM_PI_HARNESS -u GROK_AGENT \
     "$SESSION_START" --reemit)
-  cmd=$(printf '%s\n' "$reemit" | sed -n 's/^turn with work under way: //p' | head -1)
+  cmd=$(printf '%s\n' "$reemit" | sed -n 's/^turn with work afoot: //p' | head -1)
   [ -n "$cmd" ] || fail "the re-emit did not print the supervision instructions command"
   out=$(PATH="$fakebin:$BASE_PATH" bash -c "$cmd" 2>&1) \
     || fail "the re-emit supervision command failed from a home path with a space: $out"

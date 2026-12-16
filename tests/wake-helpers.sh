@@ -120,7 +120,7 @@ SH
 
 # Install a hermetic fake fm-coven-state.sh into <fakebin> and echo its path. The
 # watcher's absorb-only-when-provably-working triage calls this (via
-# FM_COVEN_STATE_BIN) to read a coven's current state on no-verb signal and stale
+# FM_COVEN_STATE_BIN) to read a homunculus's current state on no-verb signal and stale
 # paths; the fake returns a canned "state: <s> · source: <src> · <detail>"
 # verdict line so a test can fix the provably-working decision without a real
 # worktree or no-mistakes.

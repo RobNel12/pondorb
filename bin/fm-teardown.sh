@@ -284,9 +284,9 @@
 #     left to ever answer it - the run then sits there holding a tower slot
 #     indefinitely (observed 2026-08-03: runs parked 7h39m and parked at a
 #     post-CI approval gate after the worker was already cleaned up). A run
-#     with an autonomous step still under way (running/fixing/ci) is left
+#     with an autonomous step still afoot (running/fixing/ci) is left
 #     alone: no-mistakes drives those against its own gate-repo clone, not the
-#     coven's worktree, so they are not orphaned by removing the worktree.
+#     homunculus's worktree, so they are not orphaned by removing the worktree.
 #     conclude_task_no_mistakes_run attributes the active-or-most-recent run to
 #     THIS task only when its branch AND code identity (bin/fm-nm-run-lib.sh's
 #     strict fm_nm_head_matches_worktree rule) both match this worktree, then
@@ -2420,7 +2420,7 @@ conclude_task_no_mistakes_run() {  # <worktree>
   command -v no-mistakes >/dev/null 2>&1 || return 0
   task_run_is_own_parked_run "$wt" || return 0
   run_id=$TASK_RUN_ID
-  echo "teardown: no-mistakes run for $ID is parked at a gate; aborting before the worker is removed" >&2
+  echo "teardown: no-mistakes run for $ID is parked at a gate; aborting before the homunculus is removed" >&2
   # Accepted best-effort residual: abort supports run-id targeting but no atomic
   # live-state condition; fully closing the resume race needs upstream compare-and-cancel.
   fm_nm_run_checked "$wt" "$NM_TEARDOWN_TIMEOUT" axi abort --run "$run_id" >/dev/null 2>&1 || true
@@ -4060,7 +4060,7 @@ teardown_legacy_stamp_rollback() {
   # the record byte-identical, and every later replay reads the same stamped
   # token the marker carries. A failed close-marker write rolls the stamp back
   # to the record's pre-stamp bytes, so a retried teardown re-runs the
-  # dead-or-agent-less endpoint gate instead of sailing past it on a stamp the
+  # dead-or-agent-less endpoint gate instead of slipping past it on a stamp the
   # abandoned attempt left behind.
   if [ "$TEARDOWN_LEGACY_ACCEPTED" = 1 ] && [ -z "$TEARDOWN_LEGACY_RETAINED_STAMP" ]; then
     TEARDOWN_LEGACY_PRESTAMP_SIZE=$(wc -c < "$META" | tr -d ' ')
@@ -4105,7 +4105,7 @@ teardown_legacy_stamp_rollback() {
   fi
 else
   if [ "$CLEANUP_RECOVERY" = orca ]; then
-    BACKLOG_SKIP_REASON="Orca cleanup recovery is not a launched backlog worker"
+    BACKLOG_SKIP_REASON="Orca cleanup recovery is not a launched backlog homunculus"
   else
     BACKLOG_SKIP_REASON=$TEARDOWN_BACKLOG_SKIP_REASON
   fi

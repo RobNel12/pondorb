@@ -1462,7 +1462,7 @@ import threading as thread_lib
 
 
 class CutStream:
-    """A downlink that drops mid-header once the turn is under way.
+    """A downlink that drops mid-header once the turn is afoot.
 
     Held closed until the client has actually opened the turn, so the cut lands
     inside the turn being measured rather than before it, which is the sequence
@@ -3643,7 +3643,7 @@ assert_contains "$open_only" '"withheld_as_confidential": 0' \
 # The worker count is deliberately NOT open-only: a task keeps its runtime record
 # until teardown removes it, and that record is what "astir" counts. Asserted in
 # the same case as the pull request count so the two cannot quietly converge.
-assert_contains "$open_only" '"workers_on_deck": 3' \
+assert_contains "$open_only" '"homunculi_astir": 3' \
   "every live runtime record is still astir, finished or not"
 pass "a finished task's pull request is neither counted nor named"
 
@@ -3763,7 +3763,7 @@ mkdir -p "$bare"
 bare_out=$(python3 "$ROOT/bin/fm_voice_records.py" status --home "$bare") \
   || fail "an empty home should still answer"
 assert_contains "$bare_out" '"in_flight": 0' "an empty home should report no work"
-assert_contains "$bare_out" '"workers_on_deck": 0' "an empty home should report no workers"
+assert_contains "$bare_out" '"homunculi_astir": 0' "an empty home should report no workers"
 pass "a home with no records answers nothing rather than failing"
 
 # --- the whole round trip ----------------------------------------------------

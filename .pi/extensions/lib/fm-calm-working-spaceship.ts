@@ -4,7 +4,7 @@
 // follows the same contract shape the redesigned `.pi/extensions/fm-calm.ts` consumes:
 // a caller-owned animation, a temporary TUI widget bound to it, and the one working-row
 // slot shared with the boat and standalone Pi Calm. Unlike the boat, which exists only
-// while one logical agent run is under way, this presentation is ambient: while Calm is
+// while one logical agent run is afoot, this presentation is ambient: while Calm is
 // active and config/calm-ship selects it, the banner is present for the whole session
 // and drifts while idle.
 // `.pi/extensions/fm-calm.ts` owns when either presentation is installed and removed,
@@ -115,7 +115,7 @@ export type CalmWorkingSpaceshipAnimation = {
   starPhase(): number;
   /** True while a run is thinking: compact warp sprite, cruise, fast streaks. */
   isWorking(): boolean;
-  /** True while the settle ease back into the drift pace is still under way. */
+  /** True while the settle ease back into the drift pace is still afoot. */
   isGliding(): boolean;
   /**
    * Drive the mode from the same run-visibility signals the boat consumes.

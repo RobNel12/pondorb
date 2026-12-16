@@ -91,7 +91,7 @@ fm_transition_detail()       { fm_transition_field "$1" 6; }
 #                and otherwise sit until the stale-pane wedge timer.
 #   absorb     - do NOT wake, but CLEAR this pane's per-pane escalation dedupe
 #                marker so a later `->blocked` edge re-escalates. `working`
-#                (a coven resumed/started a turn) is the clearing edge.
+#                (a homunculus resumed/started a turn) is the clearing edge.
 #   defer      - do NOTHING on the fast path; leave it to the existing
 #                status/turn-end completion semantics and the poll backstop.
 #                `idle`/`done` blip transiently between tool calls, so

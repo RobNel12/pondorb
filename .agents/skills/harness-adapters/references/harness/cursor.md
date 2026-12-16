@@ -1,6 +1,6 @@
 # Cursor Agent
 
-Verified for coven and scout work on tmux on 2026-08-11 and Herdr on 2026-08-12, and for apprentice and primary work on 2026-08-13, with Cursor Agent CLI 2026.08.11-e8db854.
+Verified for homunculus and scout work on tmux on 2026-08-11 and Herdr on 2026-08-12, and for apprentice and primary work on 2026-08-13, with Cursor Agent CLI 2026.08.11-e8db854.
 Cross-harness provider and credential identity is owned by `references/common/model-and-effort.md`.
 
 ## Operating facts

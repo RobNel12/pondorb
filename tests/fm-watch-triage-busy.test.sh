@@ -653,7 +653,7 @@ test_busy_declared_pause_is_rechecked_not_wedge_escalated() {
 # classify. The busy-turn bound used to be the one stale path that ignored that,
 # running the wedge timer under afk and handing the daemon a wake already decorated
 # as a possible wedge. That decoration outranks the daemon's own pause verdict, so a
-# coven that declared the wait itself was wedge-escalated once per
+# homunculus that declared the wait itself was wedge-escalated once per
 # FM_STALE_ESCALATE_SECS for as long as the wait lasted, with the escalation count
 # climbing into demand-deep-inspection on a pane nobody needed to inspect.
 # Phase A pins the handoff: the plain window identity, no wedge timer, no escalation
@@ -782,7 +782,7 @@ SH
   touch -t 200001010000 "$state/afk-ticking-scout.meta"
   date '+%s' > "$state/.afk"
   # An undeclared busy phase already ran the wedge timer and escalated twice
-  # before the coven declared the wait.
+  # before the homunculus declared the wait.
   echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
   printf '2\n' > "$state/.wedge-escalations-$key"
   date +%s > "$state/.writing-since-$key"
@@ -939,7 +939,7 @@ test_nonterminal_stale_repairs_missing_or_corrupt_timer() {
 }
 
 # --- quiet pane, worktree still being written: deferred, never wedge-escalated -
-# The live 2026-08-14 case: one coven produced eight consecutive possible-wedge
+# The live 2026-08-14 case: one homunculus produced eight consecutive possible-wedge
 # escalations in an afternoon, three of them demanding deep inspection, while it
 # was demonstrably writing source, then tests, then documentation. The detector's
 # two inputs (pane quietness, run step) cannot see that, so the pane looks frozen.
@@ -974,7 +974,7 @@ test_wedge_escalation_deferred_while_worktree_is_written() {
   echo "$back" > "$state/.stale-since-$key"
   set_mtime "$back" "$state/.stale-since-$key"
 
-  # Phase A: the coven wrote a file after the idle window opened. Deferred.
+  # Phase A: the homunculus wrote a file after the idle window opened. Deferred.
   printf 'int main(void) { return 0; }\n' > "$wt/src/main.c"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=240 \
@@ -994,7 +994,7 @@ test_wedge_escalation_deferred_while_worktree_is_written() {
   ack_stopped_cycle "$state" || fail "could not acknowledge the intentional phase-A watcher stop"
 
   # Phase B: same fixture, same quiet pane, but nothing written during this idle
-  # window (the coven really is stalled). The unchanged schedule must still fire.
+  # window (the homunculus really is stalled). The unchanged schedule must still fire.
   set_mtime "$(( $(date +%s) - 900 ))" "$wt/src/main.c"
   echo "$back" > "$state/.stale-since-$key"
   set_mtime "$back" "$state/.stale-since-$key"
@@ -1004,7 +1004,7 @@ test_wedge_escalation_deferred_while_worktree_is_written() {
     FM_PAUSE_RESURFACE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
-  wait_for_exit "$pid" 100 || fail "a stalled coven that wrote nothing did not wedge-escalate on the existing schedule"
+  wait_for_exit "$pid" 100 || fail "a stalled homunculus that wrote nothing did not wedge-escalate on the existing schedule"
   grep -F "stale: $window" "$out" >/dev/null || fail "the stalled-coven escalation did not print a stale wake"
   grep -F "possible wedge" "$out" >/dev/null || fail "the stalled-coven escalation did not flag a possible wedge"
   [ "$(cat "$state/.wedge-escalations-$key" 2>/dev/null || true)" = 1 ] || fail "the stalled-coven escalation was not counted"
@@ -1074,7 +1074,7 @@ test_apprentice_home_supervision_churn_is_not_write_evidence() {
   printf 'Working... (12.3s)' > "$capture_file"
   printf 'window=%s\nkind=ship\nharness=pi\nworktree=%s\n' "$window" "$home" > "$state/mate.meta"
   record_pi_busy "$state" mate
-  # An ordinary coven recording a provisioned mate home is the route that actually
+  # An ordinary homunculus recording a provisioned mate home is the route that actually
   # reaches the probe: a kind=apprentice window of its own is triaged only under a
   # declared pause, and a declared pause takes the bounded recheck cadence instead of
   # the wedge timer. The home marker alone is what excludes the walk, so the exclusion
@@ -1154,7 +1154,7 @@ test_timer_repair_drops_a_finished_write_deferral_chain() {
   reap "$pid"
   ack_stopped_cycle "$state" || fail "could not acknowledge the intentional timer-repair watcher stop"
 
-  # The new quiet window now crosses the escalation threshold while the coven writes
+  # The new quiet window now crosses the escalation threshold while the homunculus writes
   # its worktree. That deferral must get a FRESH re-surface window rather than
   # inheriting the finished chain's age.
   back=$(( $(date +%s) - 500 ))

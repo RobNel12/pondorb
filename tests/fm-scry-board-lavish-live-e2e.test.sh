@@ -68,9 +68,9 @@ cat > "$LAB/payload.json" <<'JSON'
       "options": [{ "value": "yes", "label": "Yes" }]
     }
   ],
-  "underway": [],
+  "afoot": [],
   "landed": [],
-  "charted": []
+  "foreseen": []
 }
 JSON
 

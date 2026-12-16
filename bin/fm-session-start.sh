@@ -902,7 +902,7 @@ SUPERVISION_ARGS=(--harness "$PRIMARY_HARNESS" --read-only "$READ_ONLY" --afk "$
 if [ "$REEMIT" -eq 1 ]; then
   section "SUPERVISION OPERATING INSTRUCTIONS - primary harness: $PRIMARY_HARNESS"
   printf 'Not reprinted in a context re-emit; print them before arming, repairing, or ending a\n'
-  printf 'turn with work under way: FM_HOME=%q %q' "$FM_HOME" "$SCRIPT_DIR/fm-supervision-instructions.sh"
+  printf 'turn with work afoot: FM_HOME=%q %q' "$FM_HOME" "$SCRIPT_DIR/fm-supervision-instructions.sh"
   printf ' %q' "${SUPERVISION_ARGS[@]}"
   printf '\n'
 else
@@ -957,7 +957,7 @@ stage tower-state
 section "TOWER STATE"
 print_backlog_compact "$DATA/backlog.md" "data/backlog.md"
 
-subsection "Work under way (state/*.meta)"
+subsection "Work afoot (state/*.meta)"
 if [ "$REEMIT" -eq 1 ]; then
   printf 'Per task, only its endpoint is reprinted in a context re-emit. Its fields are in\n'
   printf '%s/<id>.meta and its wake-EVENT history in <id>.status (bin/fm-coven-state.sh <id>\n' "$STATE"

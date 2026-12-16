@@ -260,7 +260,7 @@ CONFIG_DIR=${CLAUDE_CONFIG_DIR:-${HOME:-}}
 # success the worker never sees. Refuse rather than guess at the worker's cwd.
 case ${CLAUDE_CONFIG_DIR:-} in
   '' | /*) ;;
-  *) refuse "CLAUDE_CONFIG_DIR '$CLAUDE_CONFIG_DIR' is a relative path, so the store the worker reads cannot be guaranteed to be the one written here; set it to an absolute path" ;;
+  *) refuse "CLAUDE_CONFIG_DIR '$CLAUDE_CONFIG_DIR' is a relative path, so the store the homunculus reads cannot be guaranteed to be the one written here; set it to an absolute path" ;;
 esac
 # fm-spawn forwards a set CLAUDE_CONFIG_DIR onto the launch without requiring it
 # to exist, because claude creates its own store directory. Create it here for

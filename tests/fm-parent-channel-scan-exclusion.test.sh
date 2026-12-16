@@ -262,7 +262,7 @@ test_heartbeat_backstop_skips_channel_in_remote_mate() {
     *parent-replies*) fail "the channel leaked into the heartbeat backstop: $FM_HEARTBEAT_SURFACE_ENDPOINTS" ;;
   esac
   # A genuine task's wizard-relevant line must keep reaching the backstop.
-  printf 'blocked [key=wedge]: the coven is stuck\n' >> "$dir/home/state/real-task.status"
+  printf 'blocked [key=wedge]: the homunculus is stuck\n' >> "$dir/home/state/real-task.status"
   heartbeat_scan_finds_actionable; rc=$?
   [ "$rc" -eq 0 ] || fail "a genuine task's decision must surface through the heartbeat backstop"
   case "$FM_HEARTBEAT_SURFACE_ENDPOINTS" in
@@ -367,7 +367,7 @@ test_daemon_heartbeat_backstop_skips_channel_in_remote_mate() {
     || fail "the daemon tracked the channel as a phantom parent-replies task"
 
   # A genuine task's wizard-relevant line must keep reaching the backstop.
-  printf 'blocked [key=wedge]: the coven is stuck\n' >> "$dir/home/state/real-task.status"
+  printf 'blocked [key=wedge]: the homunculus is stuck\n' >> "$dir/home/state/real-task.status"
   daemon_heartbeat_scan "$dir/home"
   buffer=$(cat "$dir/home/state/.subsuper-escalations" 2>/dev/null || true)
   printf '%s\n' "$buffer" | grep -F 'real-task.status' >/dev/null \

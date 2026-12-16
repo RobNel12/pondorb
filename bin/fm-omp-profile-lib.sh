@@ -11,7 +11,7 @@
 # scouts, other harnesses, and remote apprentices never do, and there is no
 # home-wide fallback file. It names an omp profile (`omp --profile <name>`,
 # omp's own isolated auth, sessions, settings, and caches); it is independent
-# of the worker account pin in bin/fm-worker-account-lib.sh, which pins a
+# of the homunculus account pin in bin/fm-worker-account-lib.sh, which pins a
 # runner's credential root rather than an omp profile.
 #
 # The pin is opt-in: an absent file is no pin, and the launch keeps today's

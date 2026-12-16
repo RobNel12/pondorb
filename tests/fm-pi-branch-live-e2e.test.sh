@@ -762,7 +762,7 @@ mkdirSync(agentDir, { recursive: true });
 const manager = SessionManager.create(process.cwd(), sessions);
 manager.appendMessage({
   role: "assistant",
-  content: [{ type: "text", text: "The retry safe-stopped; diagnosis is underway." }],
+  content: [{ type: "text", text: "The retry safe-stopped; diagnosis is afoot." }],
   api: "openai-completions",
   provider: "local-none",
   model: "no-provider-call",

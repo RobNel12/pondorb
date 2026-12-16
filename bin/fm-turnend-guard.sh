@@ -302,7 +302,7 @@ block_stop() {
       printf '●  X-mode relay polling needs supervision, but no live watcher holds this home lock (last beat: %s).\n' "$FM_SUP_BEACON_DESC"
     fi
     if [ "$CLAUDE_MODE" -eq 1 ]; then
-      printf '●  The Stop-owned auto-arm did not claim this home either, so recovery is NOT already under way.\n'
+      printf '●  The Stop-owned auto-arm did not claim this home either, so recovery is NOT already afoot.\n'
     fi
     printf '●  %s\n' "$reason"
     printf '●%s\n' "$rule"
@@ -517,7 +517,7 @@ terminal_fail_open() {
   # Re-check for a live open generation claim now that both locks are held: a
   # claimant that published "arming" between the pre-check above and the lock
   # acquisition is active recovery, and alarming over it would fire the
-  # episode's one attended fail-open while a continuation is under way.
+  # episode's one attended fail-open while a continuation is afoot.
   if fm_autoarm_claim_open "$STATE" "$GRACE"; then
     fm_lock_release "$BUDGET_LOCK"
     fm_lock_release "$OWNER_LOCK"

@@ -435,7 +435,7 @@ def tower_status(home=None, scope=None):
     answer = {
         "scope": scope,
         "basis": BASIS,
-        "workers_on_deck": len(workers),
+        "homunculi_astir": len(workers),
         "worker_states": states,
         "in_flight": len(in_flight),
         "queued": len(queued),

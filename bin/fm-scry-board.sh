@@ -72,7 +72,7 @@
 # the template may display the routing id. Anything else refuses before the
 # existing board is touched.
 #
-# Every Underway row likewise carries a non-empty `name`: the durable task name
+# Every Afoot row likewise carries a non-empty `name`: the durable task name
 # when known, otherwise its durable identifier.
 # A Foreseen Next row MAY carry `filed`, the durable filed date (YYYY-MM-DD, or
 # that date with a UTC timestamp) the template orders the section by, newest
@@ -172,7 +172,7 @@ validate_payload() {  # <data.json>
             | ([.options[].value] | index($recommend) != null))))
       and ([.options[].value] | index("reconcile") == null)
       and (if .type == "merge" then (.risk | nonempty_string) else true end);
-    def underway_item:
+    def afoot_item:
       type == "object" and repo_marker and name_marker and (.id | nonempty_string)
       and (.state | nonempty_string) and (.doing | nonempty_string) and (.kind | nonempty_string);
     def landed_item:
@@ -180,7 +180,7 @@ validate_payload() {  # <data.json>
       and (.what | nonempty_string) and (.owner | nonempty_string)
       and optional_https_url("pr_url")
       and optional_subject;
-    def charted_item:
+    def foreseen_item:
       type == "object" and repo_marker and (.id | slug(128))
       and (.title | nonempty_string) and (.reason | type == "string")
       and (.dispatchable | type == "boolean")
@@ -193,17 +193,17 @@ validate_payload() {  # <data.json>
     and (.generated | nonempty_string)
     and (.prs_live | type == "boolean")
     and (.wizards_call | type == "array")
-    and (.underway | type == "array")
+    and (.afoot | type == "array")
     and (.landed | type == "array")
-    and (.charted | type == "array")
-    and ((has("charted_more") | not)
-      or ((.charted_more | type == "number") and (.charted_more >= 0) and (.charted_more | floor == .)))
-    and ((has("charted_warning_more") | not)
-      or ((.charted_warning_more | type == "number") and (.charted_warning_more >= 0) and (.charted_warning_more | floor == .)))
+    and (.foreseen | type == "array")
+    and ((has("foreseen_more") | not)
+      or ((.foreseen_more | type == "number") and (.foreseen_more >= 0) and (.foreseen_more | floor == .)))
+    and ((has("foreseen_warning_more") | not)
+      or ((.foreseen_warning_more | type == "number") and (.foreseen_warning_more >= 0) and (.foreseen_warning_more | floor == .)))
     and ([.wizards_call[] | call_item] | all)
-    and ([.underway[] | underway_item] | all)
+    and ([.afoot[] | afoot_item] | all)
     and ([.landed[] | landed_item] | all)
-    and ([.charted[] | charted_item] | all)
+    and ([.foreseen[] | foreseen_item] | all)
   ' "$1" >/dev/null
 }
 

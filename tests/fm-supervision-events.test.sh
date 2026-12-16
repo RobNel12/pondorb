@@ -46,18 +46,18 @@ mkrec() {  # <pane_id> <status>
   fm_transition_record "$1" "wG" "" "$2" claude
 }
 
-# --- handle_push_transition: enqueue + wake for a non-paused blocked coven -----
+# --- handle_push_transition: enqueue + wake for a non-paused blocked homunculus -----
 
 reset_state
 fm_write_meta "$STATE_DIR/tk1.meta" "window=default:wG:pQ" "backend=herdr" "kind=ship"
 handle_push_transition herdr default "$(mkrec wG:pQ blocked)"
 [ -e "$STATE_DIR/.wake-queue" ] || fail "handle_push_transition should enqueue a wake for a blocked coven"
 grep -q 'stale' "$STATE_DIR/.wake-queue" || fail "the enqueued wake must be a stale record: $(cat "$STATE_DIR/.wake-queue")"
-grep -q 'default:wG:pQ' "$STATE_DIR/.wake-queue" || fail "the stale record must name the coven's window"
+grep -q 'default:wG:pQ' "$STATE_DIR/.wake-queue" || fail "the stale record must name the homunculus's window"
 grep -q 'herdr: agent blocked' "$STATE_DIR/.wake-queue" || fail "the stale payload must name the herdr-blocked cause"
 [ -s "$WAKE_LOG" ] || fail "handle_push_transition must wake the supervisor for a blocked coven"
 [ -e "$STATE_DIR/.herdr-escalated-default_wG_pQ" ] || fail "handle_push_transition must commit dedupe only after enqueue"
-pass "handle_push_transition: a blocked coven enqueues a stale wake naming its window and wakes the supervisor"
+pass "handle_push_transition: a blocked homunculus enqueues a stale wake naming its window and wakes the supervisor"
 
 reset_state
 rm -f "$STATE_DIR"/.rex-escalated-* 2>/dev/null || true
@@ -146,11 +146,11 @@ fm_write_meta "$STATE_DIR/tk2.meta" "window=default:wG:pQ" "backend=herdr" "kind
 printf 'paused: waiting on the upstream release\n' > "$STATE_DIR/tk2.status"
 handle_push_transition herdr default "$(mkrec wG:pQ blocked)"
 if [ -e "$STATE_DIR/.wake-queue" ] && grep -q 'stale' "$STATE_DIR/.wake-queue"; then
-  fail "a declared-pause coven must NOT be fast-escalated: $(cat "$STATE_DIR/.wake-queue")"
+  fail "a declared-pause homunculus must NOT be fast-escalated: $(cat "$STATE_DIR/.wake-queue")"
 fi
-[ ! -s "$WAKE_LOG" ] || fail "a declared-pause coven must not wake the supervisor from the event fast-path"
+[ ! -s "$WAKE_LOG" ] || fail "a declared-pause homunculus must not wake the supervisor from the event fast-path"
 grep -q 'absorbed push' "$STATE_DIR/.watch-triage.log" 2>/dev/null || fail "the paused absorb should be logged to the triage log"
-pass "handle_push_transition: a declared-pause coven is absorbed (no fast wake), left to the poll loop's long cadence"
+pass "handle_push_transition: a declared-pause homunculus is absorbed (no fast wake), left to the poll loop's long cadence"
 
 # --- handle_push_transition: absorb for a verified wizard-held transfer -------
 
@@ -159,11 +159,11 @@ fm_write_meta "$STATE_DIR/tk2h.meta" "window=default:wG:pQ" "backend=herdr" "kin
 printf 'wizard-held [key=route]: tracked by task-decision-route\n' > "$STATE_DIR/tk2h.status"
 handle_push_transition herdr default "$(mkrec wG:pQ blocked)"
 if [ -e "$STATE_DIR/.wake-queue" ] && grep -q 'stale' "$STATE_DIR/.wake-queue"; then
-  fail "a wizard-held coven must NOT be fast-escalated: $(cat "$STATE_DIR/.wake-queue")"
+  fail "a wizard-held homunculus must NOT be fast-escalated: $(cat "$STATE_DIR/.wake-queue")"
 fi
-[ ! -s "$WAKE_LOG" ] || fail "a wizard-held coven must not wake the supervisor from the event fast-path"
+[ ! -s "$WAKE_LOG" ] || fail "a wizard-held homunculus must not wake the supervisor from the event fast-path"
 grep -q 'absorbed push' "$STATE_DIR/.watch-triage.log" 2>/dev/null || fail "the wizard-held absorb should be logged to the triage log"
-pass "handle_push_transition: a wizard-held coven is absorbed (no fast wake), left to the poll loop's long cadence"
+pass "handle_push_transition: a wizard-held homunculus is absorbed (no fast wake), left to the poll loop's long cadence"
 
 # --- event_wait_or_sleep: apprentice windows are excluded from the pane list --
 
