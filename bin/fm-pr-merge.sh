@@ -1855,7 +1855,7 @@ case "$PROVIDER" in
       exit 1
     fi
     if [ "$FM_PR_GITHUB_MERGED" = true ]; then
-      printf 'verified: %s is merged (state=%s, merged=%s, isInMergeQueue=%s)\n' \
+      printf 'verified: %s is merged (state=%s, merged=%s, isInMergeQueue=%s) - so it is woven\n' \
         "$URL" "$FM_PR_GITHUB_STATE" "$FM_PR_GITHUB_MERGED" "$FM_PR_GITHUB_QUEUED"
     elif [ "$FM_PR_GITHUB_QUEUED" = true ]; then
       printf 'verified: %s is queued (state=%s, merged=%s, isInMergeQueue=%s)\n' \

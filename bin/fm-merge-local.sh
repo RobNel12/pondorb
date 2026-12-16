@@ -234,4 +234,4 @@ fm_lock_release "$MERGE_PROJECT_LOCK" || true
 MERGE_PROJECT_LOCK=
 # Opt-in tower activity ledger (docs/tower-ledger.md); off costs one file test.
 [ ! -e "${FM_CONFIG_OVERRIDE:-$FM_HOME/config}/tower-ledger" ] || FM_HOME=$FM_HOME FM_STATE_OVERRIDE=$STATE "$SCRIPT_DIR/fm-tower-ledger.sh" merged "$ID" local || true
-echo "merged $BRANCH into local $DEFAULT ($before -> $after) in $PROJ"
+echo "merged $BRANCH into local $DEFAULT ($before -> $after) in $PROJ - so it is woven"

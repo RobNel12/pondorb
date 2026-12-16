@@ -147,7 +147,7 @@ test_empty_tower_json() {
   ' >/dev/null \
     || fail "empty snapshot schema or absence markers wrong: $out"
   view=$(FM_HOME="$home" "$VIEW")
-  assert_contains "$view" "No live task metadata found." "empty tower view should say no live metadata"
+  assert_contains "$view" "No live task metadata found - no work afoot." "empty tower view should say no live metadata"
   pass "empty tower snapshot and view use explicit absence markers"
 }
 
