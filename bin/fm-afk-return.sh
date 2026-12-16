@@ -555,7 +555,7 @@ render_return_brief() {  # <evidence-file> <blockers-file> <since-epoch> <drain-
   if [ -n "$since" ]; then
     printf ' (away %s -> %s, %s)' "$(epoch_to_iso "$since")" "$(epoch_to_iso "$now")" "$(format_duration $((now - since)))"
   fi
-  printf ' ===\n'
+  printf ' - hark, the tower kept watch ===\n'
 
   # 1. health, first, always.
   printf 'Supervisor health:\n'
@@ -626,7 +626,7 @@ EOF
     printf '  escalated by the away session:\n'
     printf '%s\n' "$rows" | sed 's/^/  /'
   fi
-  [ "$count" -gt 0 ] || printf '  (nothing)\n'
+  [ "$count" -gt 0 ] || printf '  (nothing awaits your word)\n'
 
   # 4. tried and failed, or could not be fixed.
   printf 'Tried and failed, or could not be fixed:\n'
@@ -651,7 +651,7 @@ EOF
     count=$((count + 1))
     printf '  - %s: %s\n' "$task" "$(printf '%s' "$last" | clean_field)"
   done
-  [ "$count" -gt 0 ] || printf '  (nothing)\n'
+  [ "$count" -gt 0 ] || printf '  (nothing - the wards held)\n'
 
   # 5. landed, cleanup due: finished work whose task record is still live.
   # Listing it keeps a landed task that remains live past the return from being

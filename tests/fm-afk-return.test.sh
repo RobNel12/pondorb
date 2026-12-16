@@ -797,7 +797,7 @@ SH
     || fail "Scry did not carry the blockerless catch-up retention reason"
   waiting=$(printf '%s\n' "$out" | awk '/^Waiting on you:/{show=1} /^Tried and failed, or could not be fixed:/{show=0} show')
   assert_contains "$waiting" "held listing unavailable: $dir/home/data/backlog.md: synthetic held backlog failure; catch-up stays gated" "the failed held listing was not disclosed"
-  assert_not_contains "$waiting" '(nothing)' "an unavailable held set was also reported as empty"
+  assert_not_contains "$waiting" '(nothing awaits your word)' "an unavailable held set was also reported as empty"
   out=$(run_return "$dir" check) || fail "catch-up did not clear after the held-set reader recovered: $out"
   assert_contains "$out" 'catch-up clear' "the recovered held-set reader did not clear catch-up"
   [ ! -e "$gate" ] || fail "the recovered held-set reader left the return gate behind"
@@ -1004,7 +1004,7 @@ $now${tab}to-main${tab}the away session could not take this wake: the engine tur
     "the failures section did not name the latch, its time, and the window's engine errors"
   assert_contains "$section" "still paused at return: every wake reaches main until $(date -u -r "$retry" '+%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || date -u -d "@$retry" '+%Y-%m-%dT%H:%M:%SZ')" \
     "the failures section did not name the cooldown state"
-  assert_not_contains "$section" '(nothing)' "a latched window reported no failures"
+  assert_not_contains "$section" '(nothing - the wards held)' "a latched window reported no failures"
 
   # The latch cleared by a probe inside the window reads as recovered, and
   # engine errors without a trip are still reported.
@@ -1118,7 +1118,7 @@ $now${tab}latch${tab}errors=3${tab}cooldown=600s"
   section=$(printf '%s\n' "$out" | sed -n '/^Tried and failed, or could not be fixed:$/,/^Landed, cleanup due:$/p')
   assert_contains "$section" '  - the supervision session latched after engine errors and paused away supervision (trip time unavailable); still paused at return' \
     "a paused latch with no host ledger was not reported"
-  assert_not_contains "$section" '(nothing)' "a paused latch with no host ledger reported no failures"
+  assert_not_contains "$section" '(nothing - the wards held)' "a paused latch with no host ledger reported no failures"
   pass "the return brief's failures section names an engine latch inside the away window with its time, error count, and cooldown state"
 }
 
@@ -1251,7 +1251,7 @@ $second${tab}latch${tab}errors=3${tab}cooldown=300s" ;;
       one)
         assert_contains "$section" "latched at $(date -u -r "$first" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d "@$first" +%Y-%m-%dT%H:%M:%SZ) after 2 consecutive engine errors" \
           "a trip before the main restart disappeared"
-        assert_not_contains "$section" '(nothing)' "the first trip was lost" ;;
+        assert_not_contains "$section" '(nothing - the wards held)' "the first trip was lost" ;;
       two)
         [ "$(printf '%s\n' "$section" | grep -c '  - the supervision session latched at ')" -eq 2 ] || fail "both in-window trips must have their own line: $section"
         assert_contains "$section" "latched at $(date -u -r "$first" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d "@$first" +%Y-%m-%dT%H:%M:%SZ) after 2 consecutive engine errors" \
@@ -1278,7 +1278,7 @@ test_return_brief_without_a_record_reports_the_legacy_flag() {
   : > "$dir/home/state/.fake-drain"
   out=$(run_return "$dir" begin) || fail "a legacy-flag return with no blockers should clear: $out"
   assert_contains "$out" '(no away-posture record for this window; legacy away flag only)' "the legacy window was not named"
-  assert_contains "$out" ', 2h00m) ===' "the away window was not measured from the legacy flag's own timestamp"
+  assert_contains "$out" ', 2h00m) - hark, the tower kept watch ===' "the away window was not measured from the legacy flag's own timestamp"
   [ ! -e "$dir/home/state/.afk" ] || fail "the legacy flag survived the return"
   pass "a return with only the legacy away flag still renders the brief and measures the window from the flag"
 }
