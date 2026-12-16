@@ -215,7 +215,7 @@ fm_pr_forgejo_segment_valid() {
 # host accepted without being declared: every other host must be listed in this
 # home's config/github-hosts (fm_github_host_allowed), so a look-alike such as
 # github.com.evil or evilgithub.com is refused rather than armed as a watch that
-# can never succeed. That list is the captain's own statement that a host is a
+# can never succeed. That list is the wizard's own statement that a host is a
 # GitHub host this home uses, which no URL shape can prove on its own.
 # docs/configuration.md "GitHub Enterprise hosts" owns the file format.
 # An unreadable list, an absent one, and a host it does not name all refuse.
@@ -1044,10 +1044,10 @@ FIELDS
     return 1
   fi
 
-  # Consumed by bin/fm-crew-state.sh passed_pr_detail.
+  # Consumed by bin/fm-coven-state.sh passed_pr_detail.
   # shellcheck disable=SC2034
   FM_PR_RECORD_STATE=$state
-  # Consumed by bin/fm-crew-state.sh passed_pr_detail.
+  # Consumed by bin/fm-coven-state.sh passed_pr_detail.
   # shellcheck disable=SC2034
   FM_PR_RECORD_MERGED=$merged
 }
@@ -1067,26 +1067,26 @@ fm_pr_github_read_record_with_gh_axi() {  # <host> <owner> <repo> <number>
   fi
   case "$state" in
     MERGED|merged)
-      # Consumed by bin/fm-crew-state.sh passed_pr_detail.
+      # Consumed by bin/fm-coven-state.sh passed_pr_detail.
       # shellcheck disable=SC2034
       FM_PR_RECORD_STATE=MERGED
-      # Consumed by bin/fm-crew-state.sh passed_pr_detail.
+      # Consumed by bin/fm-coven-state.sh passed_pr_detail.
       # shellcheck disable=SC2034
       FM_PR_RECORD_MERGED=true
       ;;
     OPEN|open)
-      # Consumed by bin/fm-crew-state.sh passed_pr_detail.
+      # Consumed by bin/fm-coven-state.sh passed_pr_detail.
       # shellcheck disable=SC2034
       FM_PR_RECORD_STATE=OPEN
-      # Consumed by bin/fm-crew-state.sh passed_pr_detail.
+      # Consumed by bin/fm-coven-state.sh passed_pr_detail.
       # shellcheck disable=SC2034
       FM_PR_RECORD_MERGED=false
       ;;
     CLOSED|closed)
-      # Consumed by bin/fm-crew-state.sh passed_pr_detail.
+      # Consumed by bin/fm-coven-state.sh passed_pr_detail.
       # shellcheck disable=SC2034
       FM_PR_RECORD_STATE=CLOSED
-      # Consumed by bin/fm-crew-state.sh passed_pr_detail.
+      # Consumed by bin/fm-coven-state.sh passed_pr_detail.
       # shellcheck disable=SC2034
       FM_PR_RECORD_MERGED=false
       ;;
@@ -1372,10 +1372,10 @@ FIELDS
     return 1
   fi
 
-  # Consumed by bin/fm-crew-state.sh passed_pr_detail.
+  # Consumed by bin/fm-coven-state.sh passed_pr_detail.
   # shellcheck disable=SC2034
   FM_PR_RECORD_STATE=$state
-  # Consumed by bin/fm-crew-state.sh passed_pr_detail and bin/fm-teardown.sh.
+  # Consumed by bin/fm-coven-state.sh passed_pr_detail and bin/fm-teardown.sh.
   # shellcheck disable=SC2034
   FM_PR_RECORD_MERGED=$merged
   # Consumed by bin/fm-teardown.sh pr_is_merged; empty when the forge omitted it.
@@ -1464,10 +1464,10 @@ FIELDS
     return 1
   fi
 
-  # Consumed by bin/fm-crew-state.sh passed_pr_detail.
+  # Consumed by bin/fm-coven-state.sh passed_pr_detail.
   # shellcheck disable=SC2034
   FM_PR_RECORD_STATE=$state
-  # Consumed by bin/fm-crew-state.sh passed_pr_detail and bin/fm-teardown.sh.
+  # Consumed by bin/fm-coven-state.sh passed_pr_detail and bin/fm-teardown.sh.
   # shellcheck disable=SC2034
   FM_PR_RECORD_MERGED=$merged
   # Consumed by bin/fm-teardown.sh pr_is_merged.
@@ -1524,10 +1524,10 @@ fm_pr_gerrit_read_record() {  # <host> <number>
   [ -n "$state" ] || return 1
   [ "$state" != MERGED ] || merged=true
 
-  # Consumed by bin/fm-crew-state.sh passed_pr_detail.
+  # Consumed by bin/fm-coven-state.sh passed_pr_detail.
   # shellcheck disable=SC2034
   FM_PR_RECORD_STATE=$state
-  # Consumed by bin/fm-crew-state.sh passed_pr_detail.
+  # Consumed by bin/fm-coven-state.sh passed_pr_detail.
   # shellcheck disable=SC2034
   FM_PR_RECORD_MERGED=$merged
 }

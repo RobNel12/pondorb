@@ -27,7 +27,7 @@ NO_JQ_BIN="$TMP_ROOT/no-jq-bin"
 LOG="$TMP_ROOT/log"
 BRIEF="$TMP_ROOT/brief.md"
 BASE_RULES="$TMP_ROOT/rules.json"
-RULES="$HOME_DIR/config/crew-dispatch.json"
+RULES="$HOME_DIR/config/coven-dispatch.json"
 QUOTA="$TMP_ROOT/quota.json"
 BASE_PATH=$PATH
 mkdir -p "$HOME_DIR/config" "$LOG" "$NO_CURL_BIN" "$NO_SECURITY_BIN" "$NO_JQ_BIN"
@@ -67,7 +67,7 @@ cat > "$BASE_RULES" <<'JSON'
     },
     {
       "when": "Genuinely very difficult design or planning work.",
-      "approval": "captain",
+      "approval": "wizard",
       "use": { "harness": "claude", "model": "fable", "effort": "xhigh" }
     },
     {
@@ -334,7 +334,7 @@ test_preferred_provider() (
       decision='codex: not in matched profiles; preserve the selected rule' ;;
     config-override)
       override_dir="$TMP_ROOT/preferred-override"; mkdir -p "$override_dir"
-      jq '.preferred_provider = "claude"' "$TMP_ROOT/preferred-rules.json" > "$override_dir/crew-dispatch.json"
+      jq '.preferred_provider = "claude"' "$TMP_ROOT/preferred-rules.json" > "$override_dir/coven-dispatch.json"
       expected="--harness 'claude' --model 'opus'"
       decision='claude: prefer eligible family candidates' ;;
     prose-why)
@@ -343,7 +343,7 @@ test_preferred_provider() (
       rules_filter='del(.preferred_provider)'
       expected="--harness 'claude' --model 'opus'"; decision='' ;;
     approval)
-      rules_filter='.rules[3].approval = "captain"'
+      rules_filter='.rules[3].approval = "wizard"'
       status=escalate; expected=''; decision='' ;;
     tie)
       quota_filter='(.providers[] | select(.provider == "codex").quotaSemantics.effectiveAvailability[0].selection.spendPriority) = 0.2'
@@ -422,7 +422,7 @@ assert_equals 'Authorization: Bearer env-wins' "$(cat "$LOG/header")" "environme
 rm -f "$HOME_DIR/.env"
 OVERRIDE_CONFIG="$TMP_ROOT/override-config"
 mkdir -p "$OVERRIDE_CONFIG"
-cp "$BASE_RULES" "$OVERRIDE_CONFIG/crew-dispatch.json"
+cp "$BASE_RULES" "$OVERRIDE_CONFIG/coven-dispatch.json"
 reset_log
 TYPESAFE_API_KEY=$KEY FM_CONFIG_OVERRIDE="$OVERRIDE_CONFIG" run code out err "$BRIEF" --project pager
 assert_contains "$out" '  status: clear' "FM_CONFIG_OVERRIDE selects the canonical rules directory"
@@ -766,7 +766,7 @@ pass "provider isolation: each provider reads only its own declared service, and
 declare_source "$CRED" typesafe typesafe-svc
 OTHER_HOME="$TMP_ROOT/other-home"
 mkdir -p "$OTHER_HOME/config"
-cp "$BASE_RULES" "$OTHER_HOME/config/crew-dispatch.json"
+cp "$BASE_RULES" "$OTHER_HOME/config/coven-dispatch.json"
 PRIMARY_HOME=$HOME_DIR
 HOME_DIR=$OTHER_HOME
 reset_log
@@ -777,7 +777,7 @@ assert_contains "$err" "dispatch-resolve: off (TYPESAFE_API_KEY absent from the 
 assert_absent "$LOG/security.argv" "another home's declaration is never read"
 EFFECTIVE_CONFIG="$TMP_ROOT/effective-config"
 mkdir -p "$EFFECTIVE_CONFIG"
-cp "$BASE_RULES" "$EFFECTIVE_CONFIG/crew-dispatch.json"
+cp "$BASE_RULES" "$EFFECTIVE_CONFIG/coven-dispatch.json"
 declare_source "$EFFECTIVE_CONFIG/dispatch-credential-sources.json" typesafe effective-svc
 reset_log
 FM_CONFIG_OVERRIDE=$EFFECTIVE_CONFIG run code out err "$BRIEF" --project pager
@@ -1147,17 +1147,17 @@ NEVER_SEND="$HOME_DIR/config/dispatch-never-send"
 PRIVATE_BRIEF="$TMP_ROOT/private-brief.md"
 cat > "$PRIVATE_BRIEF" <<'MD'
 # Task
-## Captain's intent
+## Wizard's intent
 Fix the pager for the Acme-Ledger account 4417-2290.
 
-## Firstmate spec
+## Pondorb spec
 - Keep the change small.
 MD
 expect_withheld() {  # <label> <stderr fragment> [<value that must not print>...]
   local label=$1 fragment=$2
   shift 2
   expect_code 0 "$code" "$label exits 0"
-  assert_equals '' "$out" "$label prints nothing on stdout, so firstmate uses its existing intake"
+  assert_equals '' "$out" "$label prints nothing on stdout, so pondorb uses its existing intake"
   assert_contains "$err" "dispatch-resolve: off ($fragment" "$label names why on stderr"
   assert_contains "$err" 'nothing sent)' "$label says nothing was sent"
   assert_equals '1' "$(grep -c . <<<"$err")" "$label prints one diagnostic line"
@@ -1182,7 +1182,7 @@ TYPESAFE_API_KEY=$KEY run code out err "$PRIVATE_BRIEF" --project pager
 expect_withheld "a case-insensitive literal match" "brief text matches $NEVER_SEND line 3" 'acme-ledger' 'Acme-Ledger'
 
 WRAPPED_BRIEF="$TMP_ROOT/wrapped-brief.md"
-printf '# Task\n## Captain'"'"'s intent\nFix the pager for Example Client\nLtd before\tthe\xc2\xa0release.\n' > "$WRAPPED_BRIEF"
+printf '# Task\n## Wizard'"'"'s intent\nFix the pager for Example Client\nLtd before\tthe\xc2\xa0release.\n' > "$WRAPPED_BRIEF"
 printf '%s\n' 'example  client ltd' > "$NEVER_SEND"
 reset_log
 TYPESAFE_API_KEY=$KEY run code out err "$WRAPPED_BRIEF" --project pager
@@ -1203,19 +1203,19 @@ reset_log
 TYPESAFE_API_KEY=$KEY run code out err "$BRIEF" --project pager
 expect_withheld "a rule-criterion match" "brief text matches $NEVER_SEND line 1" 'stated root cause'
 
-SECOND_HOME="$TMP_ROOT/secondmate-home"
+SECOND_HOME="$TMP_ROOT/apprentice-home"
 mkdir -p "$SECOND_HOME/config"
 printf '%s\n' 'acme-ledger' > "$NEVER_SEND"
 # A child shell keeps the lib's own globals (such as out) out of this script
 # shellcheck disable=SC2016 # Expanded by the child shell
 bash -c '. "$1" && propagate_inheritable_config "$2" "$3"' _ \
   "$ROOT/bin/fm-config-inherit-lib.sh" "$HOME_DIR/config" "$SECOND_HOME/config" \
-  || fail "inheritance into the secondmate home failed"
+  || fail "inheritance into the apprentice home failed"
 PRIMARY_HOME=$HOME_DIR
 HOME_DIR=$SECOND_HOME
 reset_log
 TYPESAFE_API_KEY=$KEY run code out err "$PRIVATE_BRIEF" --project pager
-expect_withheld "an inherited list in a secondmate home" "brief text matches $SECOND_HOME/config/dispatch-never-send line 1" 'acme-ledger' 'Acme-Ledger'
+expect_withheld "an inherited list in an apprentice home" "brief text matches $SECOND_HOME/config/dispatch-never-send line 1" 'acme-ledger' 'Acme-Ledger'
 HOME_DIR=$PRIMARY_HOME
 
 rm -f "$NEVER_SEND"
@@ -1268,7 +1268,7 @@ reset_log
 TYPESAFE_API_KEY=$KEY run code out err "$BRIEF"
 expect_code 0 "$code" "absent rules file exits 0"
 assert_contains "$out" '  status: escalate' "absent rules file is non-clear"
-assert_contains "$out" '  reason: no rules to match' "absent rules file returns control to firstmate"
+assert_contains "$out" '  reason: no rules to match' "absent rules file returns control to pondorb"
 assert_not_contains "$out" '  profile:' "absent rules file emits no profile"
 assert_absent "$LOG/argv" "absent rules file never calls curl"
 assert_absent "$LOG/quota-axi.calls" "absent rules file never reads quota"
@@ -1283,7 +1283,7 @@ for direct_rules in "$DEFAULT_ONLY" "$EMPTY_RULES"; do
   TYPESAFE_API_KEY=$KEY run code out err "$BRIEF"
   expect_code 0 "$code" "no-rule resolution exits 0: $direct_rules"
   assert_contains "$out" '  status: escalate' "no-rule resolution is non-clear: $direct_rules"
-  assert_contains "$out" '  reason: no rules to match' "no-rule resolution returns control to firstmate: $direct_rules"
+  assert_contains "$out" '  reason: no rules to match' "no-rule resolution returns control to pondorb: $direct_rules"
   assert_not_contains "$out" '  profile:' "no-rule resolution emits no profile: $direct_rules"
   assert_absent "$LOG/argv" "no-rule resolution never calls curl: $direct_rules"
   assert_absent "$LOG/quota-axi.calls" "no-rule resolution never reads quota: $direct_rules"
@@ -1356,7 +1356,7 @@ TYPESAFE_API_KEY=$KEY run code out err "$BRIEF"
 assert_contains "$out" 'candidate: gemini:gemini-3.8-flash-high  provider=google  scope=all_models  remaining=72%  spendPriority=0.3  runway=through_reset  -> eligible' "Gemini resolves through its explicit provider"
 assert_contains "$out" "  profile: --harness 'gemini' --model 'gemini-3.8-flash-high'" "Gemini is a typed verified dispatch harness"
 
-cp "$ROOT/docs/examples/crew-dispatch.json" "$RULES"
+cp "$ROOT/docs/examples/coven-dispatch.json" "$RULES"
 cat > "$RESPONSE" <<'JSON'
 {"model":"jev-1.13.0","answers":{"rule":{"type":"choice","choice":"default","confidence":0.9,"probabilities":{"rule_1":0.02,"rule_2":0.02,"rule_3":0.02,"default":0.94}}},"usage":{"input_tokens":812,"output_tokens":60}}
 JSON
@@ -1504,10 +1504,10 @@ pass "per-rule confidence floors fall to the most probable runner-up that clears
 SCAFFOLD_BRIEF="$TMP_ROOT/scaffold-brief.md"
 cat > "$SCAFFOLD_BRIEF" <<'MD'
 # Task
-## Captain's intent
+## Wizard's intent
 Add a flag to the pager.
 
-## Firstmate spec
+## Pondorb spec
 Touch pager.sh only.
 ```sh
 # Not a heading inside a fence
@@ -1519,32 +1519,32 @@ Anything else.
 # Setup
 BOILERPLATE-SETUP never push to the default branch.
 
-## Captain intent authorized for --intent
+## Wizard intent authorized for --intent
 BOILERPLATE-DUPLICATE
 MD
 reset_log
 write_response "$RESPONSE" rule_4 0.9
 TYPESAFE_API_KEY=$KEY run code out err "$SCAFFOLD_BRIEF"
 sent=$(jq -r .state.task.brief "$LOG/body")
-assert_contains "$sent" $'## Captain\'s intent\nAdd a flag to the pager.' "the captain's intent section is sent"
-assert_contains "$sent" $'## Firstmate spec\nTouch pager.sh only.' "the Firstmate spec section is sent"
+assert_contains "$sent" $'## Wizard\'s intent\nAdd a flag to the pager.' "the wizard's intent section is sent"
+assert_contains "$sent" $'## Pondorb spec\nTouch pager.sh only.' "the Pondorb spec section is sent"
 assert_contains "$sent" $'# Not a heading inside a fence\n## Setup\n```\n### Out of scope\nAnything else.' "fenced lines and subheadings stay inside the section"
 assert_not_contains "$sent" 'BOILERPLATE' "scaffold boilerplate after the task sections is not sent"
 assert_not_contains "$sent" '# Task' "the enclosing Task heading is not sent"
 assert_not_contains "$sent" 'Brief kind:' "a brief without a scout contract line gets no kind line"
 
 SPEC_ONLY_BRIEF="$TMP_ROOT/spec-only-brief.md"
-printf '%s\n' '# Task' '## Firstmate spec' 'Spec text.' '## Rules' 'RULES-TEXT' > "$SPEC_ONLY_BRIEF"
+printf '%s\n' '# Task' '## Pondorb spec' 'Spec text.' '## Rules' 'RULES-TEXT' > "$SPEC_ONLY_BRIEF"
 reset_log
 TYPESAFE_API_KEY=$KEY run code out err "$SPEC_ONLY_BRIEF"
-assert_equals $'## Firstmate spec\nSpec text.' "$(jq -r .state.task.brief "$LOG/body")" "one recognized section is enough"
+assert_equals $'## Pondorb spec\nSpec text.' "$(jq -r .state.task.brief "$LOG/body")" "one recognized section is enough"
 
-printf '%s\n' '# Task' '## Firstmate spec   ' 'Spec text.' '## Rules' 'RULES-TEXT' > "$SPEC_ONLY_BRIEF"
+printf '%s\n' '# Task' '## Pondorb spec   ' 'Spec text.' '## Rules' 'RULES-TEXT' > "$SPEC_ONLY_BRIEF"
 reset_log
 TYPESAFE_API_KEY=$KEY run code out err "$SPEC_ONLY_BRIEF"
 assert_equals "$(cat "$SPEC_ONLY_BRIEF")" "$(jq -r .state.task.brief "$LOG/body")" "a heading with trailing blanks is not a section, matching spawn validation"
 
-printf '%s\n' 'Preamble.' '## Firstmate spec' 'Spec text.' > "$SPEC_ONLY_BRIEF"
+printf '%s\n' 'Preamble.' '## Pondorb spec' 'Spec text.' > "$SPEC_ONLY_BRIEF"
 reset_log
 TYPESAFE_API_KEY=$KEY run code out err "$SPEC_ONLY_BRIEF"
 assert_equals "$(cat "$SPEC_ONLY_BRIEF")" "$(jq -r .state.task.brief "$LOG/body")" "a section outside the Task heading is not a task section"
@@ -1554,7 +1554,7 @@ KIND_BRIEF="$TMP_ROOT/kind-brief.md"
 reset_log
 TYPESAFE_API_KEY=$KEY run code out err "$KIND_BRIEF"
 sent=$(jq -r .state.task.brief "$LOG/body")
-assert_contains "$sent" $'## Captain\'s intent\nAdd a flag to the pager.' "a ship brief still sends its task sections"
+assert_contains "$sent" $'## Wizard\'s intent\nAdd a flag to the pager.' "a ship brief still sends its task sections"
 assert_not_contains "$sent" 'Brief kind:' "a ship brief gets no kind line"
 assert_not_contains "$sent" 'mode=' "a ship brief's delivery mode is not sent"
 
@@ -1562,7 +1562,7 @@ assert_not_contains "$sent" 'mode=' "a ship brief's delivery mode is not sent"
 reset_log
 TYPESAFE_API_KEY=$KEY run code out err "$KIND_BRIEF"
 sent=$(jq -r .state.task.brief "$LOG/body")
-assert_contains "$sent" $'Brief kind: scout (report only)\n\n## Captain\'s intent' "a scout brief's contract line names its kind"
+assert_contains "$sent" $'Brief kind: scout (report only)\n\n## Wizard\'s intent' "a scout brief's contract line names its kind"
 assert_not_contains "$sent" 'This is a SCOUT task' "the scout contract line itself is not sent"
 
 reset_log
@@ -1570,16 +1570,16 @@ TYPESAFE_API_KEY=$KEY run code out err "$BRIEF"
 assert_equals "$(cat "$BRIEF")" "$(jq -r .state.task.brief "$LOG/body")" "a brief with neither heading is sent whole"
 pass "only the brief's task sections and scout tag reach the model, with a whole-brief fallback"
 
-# --- escalate: captain approval ------------------------------------------------
+# --- escalate: wizard approval ------------------------------------------------
 reset_log
 write_response "$RESPONSE" rule_3 0.95
 TYPESAFE_API_KEY=$KEY run code out err "$BRIEF"
 expect_code 0 "$code" "escalate exits 0"
 assert_contains "$out" '  status: escalate' "approval-gated rule escalates"
-assert_contains "$out" "  reason: rule requires the captain's explicit approval before dispatch" "escalate names the approval gate"
+assert_contains "$out" "  reason: rule requires the wizard's explicit approval before dispatch" "escalate names the approval gate"
 assert_contains "$out" 'candidate: claude:fable  provider=claude  scope=model:fable  remaining=15%  spendPriority=-0.79  runway=projected_exhaustion  bounds=all_models:79%/projected_exhaustion,model:fable:15%/projected_exhaustion  -> eligible' "approval escalation preserves matched candidate evidence"
 assert_not_contains "$out" '  profile:' "escalate emits no profile line"
-pass "escalate: a rule declared approval: captain never yields a profile"
+pass "escalate: a rule declared approval: wizard never yields a profile"
 
 # --- rule floor fails: fall through to default -------------------------------
 reset_log
@@ -1956,7 +1956,7 @@ TYPESAFE_API_KEY=$KEY run code out err "$BRIEF"
 expect_code 2 "$code" "non-JSON rules exits 2"
 assert_contains "$err" 'not JSON' "non-JSON rules is named"
 for bad in \
-  '{"rules":[{"when":"x","use":{"harness":"claude"},"approval":"firstmate"}]}|approval must be "captain" when present' \
+  '{"rules":[{"when":"x","use":{"harness":"claude"},"approval":"pondorb"}]}|approval must be "wizard" when present' \
   '{"rules":[{"when":"x","use":{"harness":"claude"},"select":"mystery"}]}|unknown select: mystery' \
   '{"shared_quota":"yes","rules":[{"when":"x","use":{"harness":"claude"}}]}|shared_quota must be true or false when present' \
   '{"shared_quota":1,"rules":[{"when":"x","use":{"harness":"claude"}}]}|shared_quota must be true or false when present' \

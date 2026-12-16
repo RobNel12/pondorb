@@ -2,7 +2,7 @@
 # Behavior tests for the semantic busy-state contract (bin/fm-busy-lib.sh and
 # its only writer bin/fm-busy-event.sh).
 #
-# Covers the captain-approved redesign invariants: busy/idle/unknown/dead with
+# Covers the wizard-approved redesign invariants: busy/idle/unknown/dead with
 # explicit source attribution; missing, malformed, stale (gen-mismatch), and
 # untrusted (source-mismatch) semantic data classify unknown - never idle;
 # adapter isolation (one adapter's writer or Grok's regex can never classify
@@ -68,7 +68,7 @@ test_apply_current_gen_reset() {
     || fail "apply unknown failed"
   out=$(fm_busy_classify tmux w1 pi t1 "$state")
   [ "$out" = "unknown fm-recovery" ] || fail "expected 'unknown fm-recovery', got '$out'"
-  pass "firstmate-owned interrupt and recovery events bind to the current gen"
+  pass "pondorb-owned interrupt and recovery events bind to the current gen"
 }
 
 test_apply_if_seq_never_overwrites_a_newer_event() {
@@ -696,7 +696,7 @@ test_tern_native_busy_only() {
 }
 
 # The record parser runs inside sourcing callers (the watcher, the daemon, the
-# crew-state reader), so it must not disturb their shell: no clobbered
+# coven-state reader), so it must not disturb their shell: no clobbered
 # positional parameters and no changed glob setting.
 test_record_read_leaves_caller_shell_intact() {
   local state out

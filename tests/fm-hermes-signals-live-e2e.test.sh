@@ -69,7 +69,7 @@ PROJ="$LAB/project"
 ID=hermes-live
 fm_test_spawn_home "$H" hermes
 fm_git_worktree "$PROJ" "$WT" hermes-live
-fm_test_spawn_brief "$H" "$ID" "Runtime verification only: use your terminal tool to write the sum of 12345 and 67890 into answer.txt. Run '$ROOT/bin/fm-harness.sh' and write its output into harness.txt. Append 'working: harmless live check' to '$H/state/$ID.status'. Do no other work, use no memory tools, do not delegate, send no messages, and do no domain work. Later read and acknowledge Firstmate's instruction inbox when its doorbell arrives."
+fm_test_spawn_brief "$H" "$ID" "Runtime verification only: use your terminal tool to write the sum of 12345 and 67890 into answer.txt. Run '$ROOT/bin/fm-harness.sh' and write its output into harness.txt. Append 'working: harmless live check' to '$H/state/$ID.status'. Do no other work, use no memory tools, do not delegate, send no messages, and do no domain work. Later read and acknowledge Pondorb's instruction inbox when its doorbell arrives."
 fakebin=$(make_spawn_fakebin "$LAB/fake" claude)
 ln -s "$HERMES_BIN" "$fakebin/hermes"
 # Allocation is fixture-owned here; after staging, the real pane below must
@@ -95,8 +95,8 @@ printf '#!/bin/sh\nexec "%s" -S "%s" "$@"\n' "$REAL_TMUX" "$SOCKET" > "$LAB/bin/
 chmod +x "$LAB/bin/tmux"
 export PATH="$LAB/bin:$PATH" FM_HOME="$H"
 unset FM_ROOT_OVERRIDE FM_STATE_OVERRIDE FM_DATA_OVERRIDE FM_CONFIG_OVERRIDE FM_PROJECTS_OVERRIDE
-TARGET="firstmate:fm-$ID"
-"$REAL_TMUX" -S "$SOCKET" new-session -d -s firstmate -n "fm-$ID" -x 140 -y 44 -c "$WT" \
+TARGET="pondorb:fm-$ID"
+"$REAL_TMUX" -S "$SOCKET" new-session -d -s pondorb -n "fm-$ID" -x 140 -y 44 -c "$WT" \
   "/bin/sh '$LAB/launch.sh'; exec /bin/bash --noprofile --norc" || fail 'could not launch visible pane'
 capture() { tmux capture-pane -p -e -t "$TARGET"; }
 wait_file() {
@@ -125,7 +125,7 @@ wait_idle
 capture > "$LAB/idle.ansi"
 [ "$(fm_backend_composer_state tmux "$TARGET")" = empty ] || fail 'idle composer not empty'
 pass "$VERSION: interactive brief, native profile, tools, status, identity, busy and turn-end"
-"$ROOT/bin/fm-send.sh" "$ID" 'Runtime steering check: write 1147 into steer.txt. Read this exact instruction record through your Firstmate inbox and acknowledge it by moving its .msg into handled/. Use no memory, do not delegate or message anyone.' > "$LAB/send.log" 2>&1 || fail "steer: $(cat "$LAB/send.log")"
+"$ROOT/bin/fm-send.sh" "$ID" 'Runtime steering check: write 1147 into steer.txt. Read this exact instruction record through your Pondorb inbox and acknowledge it by moving its .msg into handled/. Use no memory, do not delegate or message anyone.' > "$LAB/send.log" 2>&1 || fail "steer: $(cat "$LAB/send.log")"
 wait_file "$WT/steer.txt"
 wait_file "$H/state/$ID.inbox/handled/001.msg"
 wait_idle

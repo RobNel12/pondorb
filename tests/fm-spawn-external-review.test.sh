@@ -25,7 +25,7 @@ make_case() {
   POOL_DIR="$CASE_DIR/pool"
   FAKEBIN_DIR=$(make_spawn_fakebin "$CASE_DIR/fake")
   mkdir -p "$HOME_DIR/data/$id" "$HOME_DIR/projects" "$HOME_DIR/state" "$HOME_DIR/config"
-  printf 'codex\n' > "$HOME_DIR/config/crew-harness"
+  printf 'codex\n' > "$HOME_DIR/config/coven-harness"
   # shellcheck disable=SC2016 # Backticks are literal adapter text.
   printf '%s\n' 'Run `review-tool upload --draft`.' > "$HOME_DIR/config/external-review.md"
   printf -- '- project [%s] - fixture (added 2026-01-01)\n' "$tokens" > "$HOME_DIR/data/projects.md"
@@ -33,17 +33,17 @@ make_case() {
   git init --quiet -b main "$PROJECT_DIR"
   printf 'base\n' > "$PROJECT_DIR/README.md"
   git -C "$PROJECT_DIR" add README.md
-  git -C "$PROJECT_DIR" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qm initial
+  git -C "$PROJECT_DIR" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm initial
   git clone --quiet --bare "$PROJECT_DIR" "$ORIGIN_DIR"
   git -C "$PROJECT_DIR" remote add origin "file://$ORIGIN_DIR"
   git -C "$PROJECT_DIR" fetch --quiet origin
   git -C "$PROJECT_DIR" worktree add --quiet --detach "$POOL_DIR" "$(git -C "$PROJECT_DIR" rev-parse HEAD)"
   cat > "$HOME_DIR/data/$id/brief.md" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 Ship a change through the review tool.
 
-## Firstmate spec
+## Pondorb spec
 Exercise the external review spawn path.
 
 # Definition of done

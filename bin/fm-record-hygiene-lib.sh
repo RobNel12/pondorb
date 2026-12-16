@@ -64,7 +64,7 @@ record_hygiene_report() {
     [ -f "$file" ] && [ ! -L "$file" ] || continue
     id=${file##*/}
     id=${id%.meta}
-    [ "$(fm_meta_get "$file" kind)" = secondmate ] && continue
+    [ "$(fm_meta_get "$file" kind)" = apprentice ] && continue
     [ -n "$(fm_meta_get "$file" remote_host)" ] && continue
     if [ -z "$(fm_meta_get "$file" window)" ]; then
       echo "RECORD_HYGIENE: metadata has no tab: $id"

@@ -250,7 +250,7 @@ test_watcher_exit_removes_index_stamp() {
   append_wake "$dir/state" check stamp 'check: wake before the cycle ends' \
     || fail "could not append the wake"
   PATH="$dir/fakebin:$PATH" TMPDIR="$dir/tmp" FM_HOME="$dir" FM_STATE_OVERRIDE="$dir/state" \
-    FM_CREW_STATE_BIN="$dir/fakebin/fm-crew-state.sh" \
+    FM_COVEN_STATE_BIN="$dir/fakebin/fm-coven-state.sh" \
     FM_POLL=1 FM_SIGNAL_GRACE=1 FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 \
     "$ROOT/bin/fm-watch.sh" > "$dir/watch.out" 2>&1 &
   pid=$!

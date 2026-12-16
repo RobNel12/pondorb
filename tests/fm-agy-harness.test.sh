@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Behavior tests for the verified Antigravity CLI crewmate/scout adapter.
+# Behavior tests for the verified Antigravity CLI homunculus/scout adapter.
 #
 # The facts pinned here are the ones an agy release could silently change and
 # the ones a wrong guess would make dangerous:
@@ -24,7 +24,7 @@
 #      ready on an unregistered path until the dialog has been answered (the
 #      Herdr native-busy-before-dialog race), and fails the spawn with endpoint
 #      cleanup when the brief cannot be confirmed to run in the worktree.
-#   5. agy is a crewmate/scout adapter only: a secondmate launch is refused,
+#   5. agy is a homunculus/scout adapter only: an apprentice launch is refused,
 #      and nothing is armed as busy wiring because no writer could clear it.
 #   6. The busy signature is the pinned `esc to cancel` status row alone; the
 #      free-floating `Generating...` word must never read busy on its own.
@@ -261,7 +261,7 @@ test_agy_control_mechanics_are_the_verified_ones() {
   [ "$(fm_control_harness_family agy)" = agy ] || fail "agy must map to its own family"
   fm_control_harness_supports_kind agy scout || fail "agy must run scouts"
   fm_control_harness_supports_kind agy ship || fail "agy must run ships"
-  fm_control_harness_supports_kind agy secondmate || fail "agy must run secondmates"
+  fm_control_harness_supports_kind agy apprentice || fail "agy must run apprentices"
   [ "$(fm_control_interrupt_key agy)" = Escape ] || fail "agy must interrupt on Escape"
   [ "$(fm_control_interrupt_repeat agy)" = 1 ] || fail "agy must interrupt on a single press"
   [ -z "$(fm_control_interrupt_clear_key agy)" ] || fail "agy must need no clear key"
@@ -663,7 +663,7 @@ test_agy_trust_refuses_out_of_scope_paths() {
 # in the trustedWorkspaces array of the store the spawn just wrote.
 # FM_FAKE_AGY_IGNORE_TRUST=1 models a vendor that stopped honouring the store;
 # FM_FAKE_AGY_ASSUME_TRUSTED=1 models a pane that never shows the dialog even
-# though firstmate could not register the path (a busy verdict with no proof
+# though pondorb could not register the path (a busy verdict with no proof
 # of where the turn runs);
 # FM_FAKE_AGY_RACE=1 models Herdr's native busy verdict rendering one capture
 # before the dialog paints; FM_FAKE_AGY_ANSWER=stuck models a dialog whose
@@ -704,7 +704,7 @@ case "$*" in
   *"#{cursor_y}"*) printf '1\n'; exit 0 ;;
 esac
 case "${1:-}" in
-  display-message) printf 'firstmate\n'; exit 0 ;;
+  display-message) printf 'pondorb\n'; exit 0 ;;
   list-windows)
     [ ! -s "$FM_FAKE_AGY_STATE.window" ] || cat "$FM_FAKE_AGY_STATE.window"
     exit 0 ;;
@@ -793,13 +793,13 @@ make_agy_spawn_case() {
   mkdir -p "$home/data/$id" "$home/projects" "$home/state" "$home/config"
   cat > "$home/data/$id/brief.md" <<'EOF'
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise Antigravity dispatch.
 
-## Firstmate spec
+## Pondorb spec
 Verify launch and delivery behavior.
 EOF
-  printf 'agy\n' > "$home/config/crew-harness"
+  printf 'agy\n' > "$home/config/coven-harness"
   mkdir -p "$home/.gemini/antigravity-cli"
   printf '%s\n' '{"model":"Gemini 3.8 Flash (High)","trustedWorkspaces":["/home/someone/elsewhere"]}' \
     > "$home/.gemini/antigravity-cli/settings.json"
@@ -1084,16 +1084,16 @@ test_agy_missing_binary_refuses_before_pane_creation() {
   pass "fm-spawn: a missing agy executable refuses before pane creation"
 }
 
-test_agy_secondmate_launch_pre_trusts_home_and_records_meta() {
+test_agy_apprentice_launch_pre_trusts_home_and_records_meta() {
   local id rec sm_home out rc store meta
-  id="agy-secondmate-z6-$$"
-  rec=$(make_agy_spawn_case secondmate-launch "$id")
+  id="agy-apprentice-z6-$$"
+  rec=$(make_agy_spawn_case apprentice-launch "$id")
   read_agy_spawn_record "$rec"
   sm_home="$CASE_DIR/sm-home"
   mkdir -p "$sm_home/bin" "$sm_home/data" "$sm_home/state" "$sm_home/config" "$sm_home/projects"
   : > "$sm_home/AGENTS.md"
-  printf '%s\n' "$id" > "$sm_home/.fm-secondmate-home"
-  printf '# Charter\n\nSecondmate charter for %s.\n' "$id" > "$sm_home/data/charter.md"
+  printf '%s\n' "$id" > "$sm_home/.fm-apprentice-home"
+  printf '# Charter\n\nApprentice charter for %s.\n' "$id" > "$sm_home/data/charter.md"
   printf 'projects/\nstate/\ndata/\nconfig/\n.no-mistakes/\n' > "$sm_home/.gitignore"
   git -C "$sm_home" init -q -b main
   rc=0
@@ -1107,15 +1107,15 @@ test_agy_secondmate_launch_pre_trusts_home_and_records_meta() {
     FM_FAKE_AGY_SETTINGS="$HOME_DIR/.gemini/antigravity-cli/settings.json" \
     FM_AGY_READY_POLLS=4 FM_AGY_POLL_INTERVAL=0 FM_AGY_MODELS_TIMEOUT=1 \
     PATH="$FAKEBIN_DIR:$BASE_PATH" \
-    "$SPAWN" "$id" "$sm_home" --secondmate agy 2>&1) || rc=$?
-  expect_code 0 "$rc" "agy secondmate spawn should succeed ($out)"
+    "$SPAWN" "$id" "$sm_home" --apprentice agy 2>&1) || rc=$?
+  expect_code 0 "$rc" "agy apprentice spawn should succeed ($out)"
   store="$HOME_DIR/.gemini/antigravity-cli/settings.json"
-  assert_agy_trusted "$store" "$sm_home" "agy secondmate home was not pre-trusted"
+  assert_agy_trusted "$store" "$sm_home" "agy apprentice home was not pre-trusted"
   meta="$HOME_DIR/state/$id.meta"
-  [ -f "$meta" ] || fail "agy secondmate spawn wrote no state/$id.meta"
-  grep -Fq 'kind=secondmate' "$meta" || fail "agy secondmate meta missing kind=secondmate"
-  grep -Fq 'harness=agy' "$meta" || fail "agy secondmate meta missing harness=agy"
-  pass "fm-spawn: agy secondmate pre-trusts the secondmate home and records kind=secondmate"
+  [ -f "$meta" ] || fail "agy apprentice spawn wrote no state/$id.meta"
+  grep -Fq 'kind=apprentice' "$meta" || fail "agy apprentice meta missing kind=apprentice"
+  grep -Fq 'harness=agy' "$meta" || fail "agy apprentice meta missing harness=agy"
+  pass "fm-spawn: agy apprentice pre-trusts the apprentice home and records kind=apprentice"
 }
 
 test_agy_spawn_arms_no_busy_wiring() {
@@ -1169,5 +1169,5 @@ test_agy_unregistered_path_ignores_busy_until_the_dialog_is_answered
 test_agy_unregistered_path_without_a_dialog_fails_the_spawn
 test_agy_pre_trusted_path_that_never_turns_busy_fails_the_spawn
 test_agy_missing_binary_refuses_before_pane_creation
-test_agy_secondmate_launch_pre_trusts_home_and_records_meta
+test_agy_apprentice_launch_pre_trusts_home_and_records_meta
 test_agy_spawn_arms_no_busy_wiring

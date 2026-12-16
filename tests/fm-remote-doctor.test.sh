@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tests/fm-remote-doctor.test.sh - the remote second-mate readiness gate.
+# tests/fm-remote-doctor.test.sh - the remote apprentice readiness gate.
 #
 # Drives the real bin/fm-remote-doctor.sh against a controlled account fixture:
 # a private HOME, a fake launchctl backed by state files, a fake herdr CLI, a
@@ -19,11 +19,11 @@ command -v jq >/dev/null 2>&1 || { echo "skip: jq not found (the herdr adapter p
 command -v python3 >/dev/null 2>&1 || { echo "skip: python3 not found (plistlib parses the owned launch-agent contract)"; exit 0; }
 
 TMP_ROOT=$(fm_test_tmproot fm-remote-doctor)
-LABEL=dev.firstmate.herdr.fm-remote
-INTERACTIVE_LABEL=dev.firstmate.herdr
+LABEL=dev.pondorb.herdr.fm-remote
+INTERACTIVE_LABEL=dev.pondorb.herdr
 mkdir -p "$TMP_ROOT"
 TMP_ROOT=$(cd "$TMP_ROOT" && pwd -P)
-JOB_LABEL=dev.firstmate.remote-job
+JOB_LABEL=dev.pondorb.remote-job
 CASE_N=0
 DOCTOR_WORKER_PID=
 HOLDER_PIDS=()
@@ -54,9 +54,9 @@ hold() { # <marker-env...> -> HOLDER_PID
   eval "exec ${HOLDER_FD}>\"\$fifo\""
   HOLDER_FD=$((HOLDER_FD + 1))
 }
-hold XPC_SERVICE_NAME=dev.firstmate.herdr.fm-remote
+hold XPC_SERVICE_NAME=dev.pondorb.herdr.fm-remote
 AQUA_HOLDER_PID=$HOLDER_PID
-hold XPC_SERVICE_NAME=dev.firstmate.herdr.fm-remote
+hold XPC_SERVICE_NAME=dev.pondorb.herdr.fm-remote
 BACKGROUND_HOLDER_PID=$HOLDER_PID
 hold XPC_SERVICE_NAME=0
 XPC_ZERO_HOLDER_PID=$HOLDER_PID
@@ -94,8 +94,8 @@ new_case() {
   CASE_PLIST="$CASE_HOME/Library/LaunchAgents/$LABEL.plist"
   CASE_INTERACTIVE_PLIST="$CASE_HOME/Library/LaunchAgents/$INTERACTIVE_LABEL.plist"
   CASE_JOB_PLIST="$CASE_HOME/Library/LaunchAgents/$JOB_LABEL.plist"
-  mkdir -p "$CASE_BIN" "$CASE_HOME" "$CASE_PROJECT_HOME" "$CASE_STATE" "$CASE_HOME/.firstmate"
-  printf '%s\n' "$ROOT" > "$CASE_HOME/.firstmate/remote-herdr-owner"
+  mkdir -p "$CASE_BIN" "$CASE_HOME" "$CASE_PROJECT_HOME" "$CASE_STATE" "$CASE_HOME/.pondorb"
+  printf '%s\n' "$ROOT" > "$CASE_HOME/.pondorb/remote-herdr-owner"
   printf 'false\n' > "$CASE_HERDR_RUNNING"
   : > "$CASE_LAUNCHCTL_LOG"
   : > "$CASE_FORBIDDEN_LOG"
@@ -120,11 +120,11 @@ case "${1:-}" in
         [ -f "$FM_FAKE_STATE/user-loaded-$label" ] || exit 113
         cat "$FM_FAKE_STATE/user-loaded-$label"
         ;;
-      */dev.firstmate.herdr.fm-remote)
+      */dev.pondorb.herdr.fm-remote)
         [ -f "$loaded" ] || exit 113
         cat "$loaded"
         ;;
-      */dev.firstmate.herdr)
+      */dev.pondorb.herdr)
         [ -f "$FM_FAKE_STATE/interactive-loaded" ] || exit 113
         printf 'interactive default job\n'
         ;;
@@ -136,8 +136,8 @@ case "${1:-}" in
   bootout)
     [ ! -f "$FM_FAKE_STATE/bootout-fail" ] || { printf 'Boot-out failed: operation not permitted\n' >&2; exit 6; }
     case "$domain" in
-      */dev.firstmate.herdr.fm-remote) rm -f "$loaded" ;;
-      */dev.firstmate.herdr) rm -f "$FM_FAKE_STATE/interactive-loaded" ;;
+      */dev.pondorb.herdr.fm-remote) rm -f "$loaded" ;;
+      */dev.pondorb.herdr) rm -f "$FM_FAKE_STATE/interactive-loaded" ;;
       *) rm -f "$loaded" ;;
     esac
     exit 0
@@ -152,7 +152,7 @@ case "${1:-}" in
     loaded="$FM_FAKE_STATE/loaded-$label"
     [ ! -f "$loaded" ] || { printf 'Bootstrap failed: service already loaded\n' >&2; exit 5; }
     case "$label" in
-      dev.firstmate.remote-job)
+      dev.pondorb.remote-job)
         cat > "$loaded" <<EOF
 path = $FM_FAKE_JOB_PLIST
 program = $FM_FAKE_JOB_WORKER
@@ -161,8 +161,8 @@ EOF
         ;;
       *)
         case "$label" in
-          dev.firstmate.herdr.fm-remote) session=fm-remote ;;
-          dev.firstmate.herdr.fm-remote-*) session=fm-remote-${label##*-} ;;
+          dev.pondorb.herdr.fm-remote) session=fm-remote ;;
+          dev.pondorb.herdr.fm-remote-*) session=fm-remote-${label##*-} ;;
           *) session=fm-remote ;;
         esac
         plist="$FM_FAKE_HOME/Library/LaunchAgents/$label.plist"
@@ -197,7 +197,7 @@ EOF
     ;;
   kickstart)
     if [ -f "$FM_FAKE_STATE/interrupt-takeover" ]; then
-      marker="$FM_FAKE_HOME/.firstmate/remote-herdr-takeover-fm-remote"
+      marker="$FM_FAKE_HOME/.pondorb/remote-herdr-takeover-fm-remote"
       { IFS= read -r doctor_pid; IFS= read -r doctor_start; } < "$marker" || exit 7
       [ -n "$doctor_start" ] || exit 7
       kill -"$(cat "$FM_FAKE_STATE/interrupt-takeover")" "$doctor_pid"
@@ -211,15 +211,15 @@ EOF
       label=${domain##*/}
     fi
     case "$label" in
-      dev.firstmate.remote-job) : ;;
+      dev.pondorb.remote-job) : ;;
       *)
         # The real job execs the guard, which stops a foreign server and
         # becomes the Aqua-born owner; the fixture models that outcome. A
         # forced kickstart kills the running server, and every pane with it.
         [ "$forced" -eq 0 ] || rm -f "$FM_FAKE_STATE/panes.json"
         case "$label" in
-          dev.firstmate.herdr.fm-remote) session=fm-remote ;;
-          dev.firstmate.herdr.fm-remote-*) session=fm-remote-${label##*-} ;;
+          dev.pondorb.herdr.fm-remote) session=fm-remote ;;
+          dev.pondorb.herdr.fm-remote-*) session=fm-remote-${label##*-} ;;
           *) session=fm-remote ;;
         esac
         printf '%s\n' "$FM_FAKE_AQUA_PID" > "$FM_FAKE_STATE/socket-owner"
@@ -412,7 +412,7 @@ EOF
 }
 
 # Parse the doctor's owned launch-agent plist and assert the login-shell
-# argv contract. The plist is Firstmate's output, so semantic structure is
+# argv contract. The plist is Pondorb's output, so semantic structure is
 # in bounds; never match the XML source as a substring.
 plist_value() { # <plist> <key>
   python3 -c 'import plistlib,sys; value=plistlib.load(open(sys.argv[1], "rb"))[sys.argv[2]]; print(value)' "$1" "$2"
@@ -525,11 +525,11 @@ assert_contains "$DOCTOR_OUT" 'check remote-job-worker=ok:' "--fix did not insta
 assert_contains "$DOCTOR_OUT" 'check remote-job-worker-loaded=ok:' "--fix did not load the remote job worker"
 assert_present "$CASE_PLIST" "--fix reported success without writing the plist"
 assert_present "$CASE_JOB_PLIST" "--fix reported success without writing the remote job worker plist"
-[ "$(cat "$CASE_HOME/.firstmate/remote-herdr-owner")" = "$ROOT" ] \
+[ "$(cat "$CASE_HOME/.pondorb/remote-herdr-owner")" = "$ROOT" ] \
   || fail "the primary service owner marker does not record its code root"
 assert_herdr_launch_agent_contract "$CASE_PLIST" "$CASE_BIN/herdr"
 [ "$(plist_value "$CASE_JOB_PLIST" Label)" = "$JOB_LABEL" ] \
-  || fail "the worker plist does not carry the Firstmate label"
+  || fail "the worker plist does not carry the Pondorb label"
 [ "$(plist_value "$CASE_JOB_PLIST" LimitLoadToSessionType)" = Aqua ] \
   || fail "the worker plist is not Aqua-scoped"
 [ "$(plist_first_value "$CASE_JOB_PLIST" ProgramArguments)" = "$ROOT/bin/fm-remote-job-worker.sh" ] \
@@ -562,7 +562,7 @@ printf 'false\n' > "$CASE_STATE/detached-server-daemon"
 doctor --fix
 expect_code 0 "$DOCTOR_RC" "a launch-agent server that herdr saved machines refuse failed readiness"
 assert_contains "$DOCTOR_OUT" 'check herdr-detached=note:' "a darwin server reporting detached_server_daemon=false was not noted"
-assert_contains "$DOCTOR_OUT" 'action: herdr-detached: none for second mates' "the darwin note did not say no Firstmate repair applies"
+assert_contains "$DOCTOR_OUT" 'action: herdr-detached: none for apprentices' "the darwin note did not say no Pondorb repair applies"
 assert_not_contains "$DOCTOR_OUT" 'live-handoff' "the darwin note offered a handoff that would move the server out of the launch agent"
 assert_not_contains "$DOCTOR_OUT" 'fix herdr-detached=' "--fix acted on a note"
 [ ! -s "$CASE_LAUNCHCTL_LOG" ] || assert_no_regex '^(bootout|bootstrap|kickstart)' "$CASE_LAUNCHCTL_LOG" \
@@ -574,7 +574,7 @@ pass "a darwin launch-agent server that herdr saved machines refuse is a note wi
 
 new_case Darwin with-herdr gui
 mkdir -p "$(dirname "$CASE_PLIST")" "$CASE_STATE/owner-root/bin" "$CASE_DIR/second-root/bin"
-printf '%s\n' "$CASE_STATE/owner-root" > "$CASE_HOME/.firstmate/remote-herdr-owner"
+printf '%s\n' "$CASE_STATE/owner-root" > "$CASE_HOME/.pondorb/remote-herdr-owner"
 printf '#!/bin/sh\n' > "$CASE_STATE/owner-root/bin/fm-remote-herdr-guard.sh"
 printf '#!/bin/sh\n' > "$CASE_DIR/second-root/bin/fm-remote-herdr-guard.sh"
 cat > "$CASE_PLIST" <<XML
@@ -600,7 +600,7 @@ printf 'true\n' > "$CASE_HERDR_RUNNING"
 CASE_ROOT_OVERRIDE="$CASE_DIR/second-root"
 doctor --fix
 SECOND_ROOT_ID=$(printf '%s' "$CASE_DIR/second-root" | shasum -a 256 | awk '{print substr($1, 1, 16)}')
-assert_contains "$DOCTOR_OUT" "dev.firstmate.herdr.fm-remote-$SECOND_ROOT_ID.plist" \
+assert_contains "$DOCTOR_OUT" "dev.pondorb.herdr.fm-remote-$SECOND_ROOT_ID.plist" \
   "the second root did not resolve a separately named launch agent"
 ! grep -Fx "bootout gui/$(id -u)/$LABEL" "$CASE_LAUNCHCTL_LOG" >/dev/null \
   || fail "the second root booted out the shared launch agent"
@@ -610,9 +610,9 @@ assert_grep "$CASE_STATE/owner-root" "$CASE_PLIST" "the primary launch agent no 
 PRIMARY_COMMAND=$(python3 -c 'import plistlib,sys; print(plistlib.load(open(sys.argv[1], "rb"))["ProgramArguments"][3])' "$CASE_PLIST")
 [ "$PRIMARY_COMMAND" = "exec '$CASE_STATE/owner-root/bin/fm-remote-herdr-guard.sh' '$CASE_BIN/herdr' 'fm-remote'" ] \
   || fail "the primary launch agent's session name changed"
-SECOND_PLIST="$CASE_HOME/Library/LaunchAgents/dev.firstmate.herdr.fm-remote-$SECOND_ROOT_ID.plist"
+SECOND_PLIST="$CASE_HOME/Library/LaunchAgents/dev.pondorb.herdr.fm-remote-$SECOND_ROOT_ID.plist"
 assert_present "$SECOND_PLIST" "the second root did not install its own launch agent"
-[ "$(plist_value "$SECOND_PLIST" Label)" = "dev.firstmate.herdr.fm-remote-$SECOND_ROOT_ID" ] \
+[ "$(plist_value "$SECOND_PLIST" Label)" = "dev.pondorb.herdr.fm-remote-$SECOND_ROOT_ID" ] \
   || fail "the second launch agent has the wrong label"
 SECOND_COMMAND=$(python3 -c 'import plistlib,sys; print(plistlib.load(open(sys.argv[1], "rb"))["ProgramArguments"][3])' "$SECOND_PLIST")
 case "$SECOND_COMMAND" in *"$CASE_DIR/second-root/bin/fm-remote-herdr-guard.sh"*"fm-remote-$SECOND_ROOT_ID"*) ;; *) fail "the second launch agent does not target its own guard and session" ;; esac
@@ -653,7 +653,7 @@ pass "a second code root reaches readiness through the shared entrypoint and the
 new_case Darwin with-herdr gui
 doctor --fix
 expect_code 0 "$DOCTOR_RC" "the legacy-owner fixture did not initialize"
-rm -f "$CASE_HOME/.firstmate/remote-herdr-owner"
+rm -f "$CASE_HOME/.pondorb/remote-herdr-owner"
 : > "$CASE_LAUNCHCTL_LOG"
 doctor
 expect_code 1 "$DOCTOR_RC" "a legacy service without its durable owner marker was reported ready"
@@ -666,7 +666,7 @@ assert_no_grep "bootout gui/$(id -u)/$LABEL" "$CASE_LAUNCHCTL_LOG" \
 doctor --fix
 expect_code 0 "$DOCTOR_RC" "the legacy owner could not be adopted without a restart"
 assert_contains "$DOCTOR_OUT" 'fix herdr-owner=applied:' "the metadata-only adoption was not reported"
-[ "$(cat "$CASE_HOME/.firstmate/remote-herdr-owner")" = "$ROOT" ] \
+[ "$(cat "$CASE_HOME/.pondorb/remote-herdr-owner")" = "$ROOT" ] \
   || fail "the legacy service owner marker was not adopted"
 ! grep -Eq -- '^(bootout|bootstrap|kickstart) ' "$CASE_LAUNCHCTL_LOG" || fail "legacy adoption reloaded or restarted an empty healthy service"
 pass "a legacy service is adopted by its matching guard without service control"
@@ -726,7 +726,7 @@ assert_contains "$DOCTOR_OUT" 'check launchagent=ok:' "the repaired launch-agent
 assert_herdr_launch_agent_contract "$CASE_PLIST" "$CASE_BIN/herdr"
 assert_grep "bootout gui/$(id -u)/$LABEL" "$CASE_LAUNCHCTL_LOG" "the operator's repair did not replace the stale loaded job"
 ! grep -Eq -- "kickstart -k gui/$(id -u)/$LABEL$" "$CASE_LAUNCHCTL_LOG" || fail "the operator's repair force-restarted the fresh server"
-assert_absent "$CASE_HOME/.firstmate/remote-herdr-takeover-fm-remote" "the operator's takeover authorization outlived its repair"
+assert_absent "$CASE_HOME/.pondorb/remote-herdr-takeover-fm-remote" "the operator's takeover authorization outlived its repair"
 pass "an operator's --fix repairs a running service this root owns once its pane list proves it empty"
 
 # --- live panes make a launch-agent mismatch a refusal, not a restart --------
@@ -961,7 +961,7 @@ assert_contains "$DOCTOR_OUT" "check herdr-server=human: session fm-remote is se
 assert_not_contains "$DOCTOR_OUT" 'fix herdr-server=applied' "automatic readiness took over a running server"
 ! grep -Eq -- "^(bootout|kickstart.*) gui/$(id -u)/$LABEL$" "$CASE_LAUNCHCTL_LOG" \
   || fail "automatic readiness controlled the launch agent over a foreign server"
-assert_absent "$CASE_HOME/.firstmate/remote-herdr-takeover-fm-remote" "automatic readiness authorized a guard takeover"
+assert_absent "$CASE_HOME/.pondorb/remote-herdr-takeover-fm-remote" "automatic readiness authorized a guard takeover"
 
 doctor --fix
 expect_code 0 "$DOCTOR_RC" "the operator's --fix did not hand the session back to the launch agent"
@@ -969,7 +969,7 @@ assert_contains "$DOCTOR_OUT" 'fix herdr-server=applied:' "--fix did not report 
 assert_grep "kickstart gui/$(id -u)/$LABEL" "$CASE_LAUNCHCTL_LOG" "the takeover did not go through launchd"
 assert_contains "$DOCTOR_OUT" "check herdr-server=ok: session fm-remote is running in the Aqua login session (pid $AQUA_HOLDER_PID, launchd)" \
   "the launch-agent-owned server was not confirmed after the takeover"
-assert_absent "$CASE_HOME/.firstmate/remote-herdr-takeover-fm-remote" "the operator's takeover authorization outlived its repair"
+assert_absent "$CASE_HOME/.pondorb/remote-herdr-takeover-fm-remote" "the operator's takeover authorization outlived its repair"
 assert_no_dangerous_calls "the takeover reached for auto-login, FileVault, or the keychain"
 
 printf '%s\n' "$SSH_HOLDER_PID" > "$CASE_STATE/socket-owner"
@@ -988,7 +988,7 @@ for interruption in 'HUP 129' 'INT 130' 'TERM 143'; do
   printf '%s\n' "${interruption%% *}" > "$CASE_STATE/interrupt-takeover"
   doctor --fix
   expect_code "${interruption#* }" "$DOCTOR_RC" "the doctor did not handle ${interruption%% *} during takeover"
-  assert_absent "$CASE_HOME/.firstmate/remote-herdr-takeover-fm-remote" "handled ${interruption%% *} left takeover permission behind"
+  assert_absent "$CASE_HOME/.pondorb/remote-herdr-takeover-fm-remote" "handled ${interruption%% *} left takeover permission behind"
 done
 rm -f "$CASE_STATE/interrupt-takeover"
 
@@ -1013,7 +1013,7 @@ assert_not_contains "$DOCTOR_OUT" 'fix herdr-server=applied' "--fix claimed to h
 assert_contains "$DOCTOR_OUT" 'action: gui-session:' "the login-session gap came with no operator action"
 assert_contains "$DOCTOR_OUT" 'automatic login' "the login-session action did not name the operator step"
 assert_present "$CASE_PLIST" "--fix skipped the automatable launch-agent gap because a human gap existed"
-assert_contains "$DOCTOR_OUT" 'error: this host is not ready for a remote second mate' \
+assert_contains "$DOCTOR_OUT" 'error: this host is not ready for a remote apprentice' \
   "a remaining human gap did not fail the readiness verdict"
 assert_no_dangerous_calls "the doctor tried to create a login session by force"
 pass "human gaps are reported with their operator step and never claimed as fixed"
@@ -1090,13 +1090,13 @@ pass "repeated repair reuses one resolved login shell and remains a no-op"
 # --- an unowned legacy server stays untouched until its owner is proven ------
 
 new_case Linux with-herdr no-gui
-rm -f "$CASE_HOME/.firstmate/remote-herdr-owner"
+rm -f "$CASE_HOME/.pondorb/remote-herdr-owner"
 printf 'true\n' > "$CASE_HERDR_RUNNING"
 doctor --fix
 expect_code 1 "$DOCTOR_RC" "a legacy server with unknown ownership was accepted"
 assert_contains "$DOCTOR_OUT" 'owner cannot be proven' "the unknown legacy owner was not reported"
 assert_not_contains "$DOCTOR_OUT" 'fix herdr-server=applied:' "the doctor took over the legacy server"
-assert_absent "$CASE_HOME/.firstmate/remote-herdr-owner" "the doctor claimed an unproven legacy server"
+assert_absent "$CASE_HOME/.pondorb/remote-herdr-owner" "the doctor claimed an unproven legacy server"
 [ "$(cat "$CASE_HERDR_RUNNING")" = true ] || fail "the doctor changed the legacy server state"
 pass "a legacy service without a provable owner is reported and never taken over"
 
@@ -1113,7 +1113,7 @@ doctor --fix
 expect_code 0 "$DOCTOR_RC" "--fix did not start the herdr server on linux"
 assert_contains "$DOCTOR_OUT" 'fix herdr-server=applied:' "--fix did not report starting the server"
 assert_contains "$DOCTOR_OUT" 'check herdr-server=ok:' "the started server was not confirmed by the re-check"
-[ "$(cat "$CASE_HOME/.firstmate/remote-herdr-owner")" = "$ROOT" ] \
+[ "$(cat "$CASE_HOME/.pondorb/remote-herdr-owner")" = "$ROOT" ] \
   || fail "the Linux server owner marker does not record its code root"
 [ ! -s "$CASE_LAUNCHCTL_LOG" ] || fail "the linux path invoked launchctl"
 assert_not_contains "$DOCTOR_OUT" 'herdr-detached' "a server that does not report the detached capability was noted"
@@ -1127,7 +1127,7 @@ doctor --fix
 expect_code 0 "$DOCTOR_RC" "a linux server that herdr saved machines refuse failed readiness"
 assert_contains "$DOCTOR_OUT" "check herdr-detached=note: session fm-remote's server does not lead its own session (detached_server_daemon=false)" \
   "a linux server reporting detached_server_daemon=false was not noted"
-assert_contains "$DOCTOR_OUT" "(set -C; : > '$CASE_STATE/firstmate-server-replacing') && { herdr --session fm-remote server live-handoff; rm -f '$CASE_STATE/firstmate-server-replacing'; }" \
+assert_contains "$DOCTOR_OUT" "(set -C; : > '$CASE_STATE/pondorb-server-replacing') && { herdr --session fm-remote server live-handoff; rm -f '$CASE_STATE/pondorb-server-replacing'; }" \
   "the linux note's action is not the marker-guarded live handoff"
 # Run the printed action against a recording herdr: it hands off and removes
 # only its own marker, and refuses while another replacement holds the marker.
@@ -1139,12 +1139,12 @@ printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >> %q\n' "$CASE_STATE/handoff.
 chmod +x "$handoff_bin/herdr"
 PATH="$handoff_bin:$PATH" bash -c "$handoff_action" || fail "the handoff action failed with no marker present"
 [ "$(cat "$CASE_STATE/handoff.log")" = "--session fm-remote server live-handoff" ] || fail "the handoff action did not hand off exactly once"
-[ ! -e "$CASE_STATE/firstmate-server-replacing" ] || fail "the handoff action left its own marker behind"
-printf 'held\n' > "$CASE_STATE/firstmate-server-replacing"
+[ ! -e "$CASE_STATE/pondorb-server-replacing" ] || fail "the handoff action left its own marker behind"
+printf 'held\n' > "$CASE_STATE/pondorb-server-replacing"
 if PATH="$handoff_bin:$PATH" bash -c "$handoff_action" 2>/dev/null; then fail "the handoff action ran while another replacement held the marker"; fi
-[ "$(cat "$CASE_STATE/firstmate-server-replacing")" = held ] || fail "the handoff action removed a marker another replacement holds"
+[ "$(cat "$CASE_STATE/pondorb-server-replacing")" = held ] || fail "the handoff action removed a marker another replacement holds"
 [ "$(wc -l < "$CASE_STATE/handoff.log" | tr -d ' ')" = 1 ] || fail "the handoff action handed off while another replacement held the marker"
-rm -f "$CASE_STATE/firstmate-server-replacing" "$CASE_STATE/handoff.log"
+rm -f "$CASE_STATE/pondorb-server-replacing" "$CASE_STATE/handoff.log"
 assert_not_contains "$DOCTOR_OUT" 'server stop' "the linux note offered a stop"
 assert_not_contains "$DOCTOR_OUT" 'fix herdr-detached=' "--fix acted on a note"
 assert_not_contains "$DOCTOR_OUT" 'fix herdr-server=' "--fix restarted a running server over a note"
@@ -1207,8 +1207,8 @@ expect_code 0 "$DOCTOR_RC" "--fix did not create a wrapper for the discoverable 
 assert_contains "$DOCTOR_OUT" 'fix required-tasks-axi=applied:' "--fix did not report the owned wrapper"
 assert_contains "$DOCTOR_OUT" "required tasks-axi=$CASE_HOME/.local/bin/tasks-axi" \
   "the worker PATH did not resolve the generated wrapper"
-assert_grep '# Firstmate remote tool wrapper v1' "$CASE_HOME/.local/bin/tasks-axi" \
-  "the generated wrapper is not marked Firstmate-owned"
+assert_grep '# Pondorb remote tool wrapper v1' "$CASE_HOME/.local/bin/tasks-axi" \
+  "the generated wrapper is not marked Pondorb-owned"
 assert_grep "$MANAGER_BIN/tasks-axi" "$CASE_HOME/.local/bin/tasks-axi" \
   "the generated wrapper does not execute the discovered absolute target"
 assert_absent "$CASE_HOME/.local/bin/codex" "--fix wrapped an alternate harness when claude already satisfied readiness"
@@ -1226,7 +1226,7 @@ printf 'operator wrapper\n' > "$CASE_HOME/.local/bin/treehouse"
 doctor --fix
 expect_code 1 "$DOCTOR_RC" "--fix overwrote an operator-owned reserved wrapper"
 assert_contains "$DOCTOR_OUT" 'fix required-treehouse=failed:' \
-  "the non-Firstmate wrapper refusal was not reported"
+  "the non-Pondorb wrapper refusal was not reported"
 [ "$(cat "$CASE_HOME/.local/bin/treehouse")" = 'operator wrapper' ] \
   || fail "--fix overwrote an operator-owned wrapper"
 pass "--fix creates only owned version-manager wrappers and never clobbers an operator file"
@@ -1243,14 +1243,14 @@ HOME="$CASE_HOME" FM_ROOT_OVERRIDE="$ROOT" FM_REMOTE_JOB_PLATFORM_OVERRIDE=Linux
   "$ROOT/bin/fm-remote-job-worker.sh" > "$CASE_STATE/worker.out" 2> "$CASE_STATE/worker.err" &
 DOCTOR_WORKER_PID=$!
 for _ in $(seq 1 100); do
-  [ -f "$CASE_HOME/.firstmate/remote-job/worker.ready" ] && break
+  [ -f "$CASE_HOME/.pondorb/remote-job/worker.ready" ] && break
   sleep 0.05
 done
-assert_present "$CASE_HOME/.firstmate/remote-job/worker.ready" "the stale-identity fixture worker did not start"
-printf 'stale-worker-identity\n' > "$CASE_HOME/.firstmate/remote-job/worker.identity"
+assert_present "$CASE_HOME/.pondorb/remote-job/worker.ready" "the stale-identity fixture worker did not start"
+printf 'stale-worker-identity\n' > "$CASE_HOME/.pondorb/remote-job/worker.identity"
 doctor
 expect_code 1 "$DOCTOR_RC" "doctor accepted a live worker with stale code identity"
-assert_contains "$DOCTOR_OUT" 'check remote-job-worker=fixable: the running remote job worker does not match the current Firstmate code' \
+assert_contains "$DOCTOR_OUT" 'check remote-job-worker=fixable: the running remote job worker does not match the current Pondorb code' \
   "doctor did not classify stale worker identity as fixable"
 assert_contains "$DOCTOR_OUT" 'check remote-job-probe=fixable: the remote job worker identity is stale' \
   "doctor probed through stale worker code"
@@ -1272,7 +1272,7 @@ expect_code 1 "$DOCTOR_RC" "an OUTDATED tasks-axi probed through the worker was 
 assert_contains "$DOCTOR_OUT" 'required tasks-axi=OUTDATED (incompatible)' "the worker probe lost the OUTDATED status"
 assert_contains "$DOCTOR_OUT" 'check remote-job-probe=ok: the remote job worker completed the required-tool probe' \
   "the worker probe rejected an OUTDATED result as invalid"
-DOCTOR_WORKER_PID=$(cat "$CASE_HOME/.firstmate/remote-job/worker.pid")
+DOCTOR_WORKER_PID=$(cat "$CASE_HOME/.pondorb/remote-job/worker.pid")
 kill -TERM "$DOCTOR_WORKER_PID"
 for _ in $(seq 1 100); do
   kill -0 "$DOCTOR_WORKER_PID" 2>/dev/null || break
@@ -1337,7 +1337,7 @@ expect_code 0 "$DOCTOR_RC" "a rex host was not ready after --fix"
 assert_contains "$DOCTOR_OUT" 'check remote-job-worker-loaded=ok:' "--fix did not load the remote job worker for rex"
 assert_not_contains "$DOCTOR_OUT" 'fix herdr-server=' "--fix touched a herdr server on the rex backend"
 assert_not_contains "$DOCTOR_OUT" 'fix launchagent=' "--fix wrote a Herdr launch agent on the rex backend"
-assert_no_grep 'dev.firstmate.herdr' "$CASE_LAUNCHCTL_LOG" \
+assert_no_grep 'dev.pondorb.herdr' "$CASE_LAUNCHCTL_LOG" \
   "--fix bootstrapped a herdr launch agent on the rex backend"
 assert_no_dangerous_calls "the rex repair reached for auto-login, FileVault, or the keychain"
 pass "a rex-verified host checks rex, its persistent server, and the backend-independent worker"
@@ -1375,7 +1375,7 @@ assert_contains "$DOCTOR_OUT" 'fix rex-server=applied: started a persistent rex 
 assert_contains "$DOCTOR_OUT" 'check rex-server=ok: persistent rex server' \
   "the started rex server was not confirmed persistent by the re-check"
 assert_grep 'rex server start' "$CASE_STATE/rexfake/log" "--fix never ran rex server start"
-assert_no_grep 'dev.firstmate.herdr' "$CASE_LAUNCHCTL_LOG" \
+assert_no_grep 'dev.pondorb.herdr' "$CASE_LAUNCHCTL_LOG" \
   "the rex server repair touched a herdr launch agent"
 pass "--fix starts a missing rex server as the persistent shape"
 
@@ -1404,7 +1404,7 @@ pass "--fix never stops an answering exit-empty rex server and reports the opera
 
 # Readiness contract: only a successful whoami with boolean false proves
 # persistence. Reject unreadable settings and false-like/missing values; the
-# captain's refusal decision is the oracle, not the fake's default settings.
+# wizard's refusal decision is the oracle, not the fake's default settings.
 new_case Linux no-herdr
 install_case_rex
 touch "$CASE_STATE/rexfake/whoami-fail"

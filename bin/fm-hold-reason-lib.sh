@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# fm-hold-reason-lib.sh - the one reversible encoding of a captain-hold reason.
+# fm-hold-reason-lib.sh - the one reversible encoding of a wizard-hold reason.
 #
 # tasks-axi stores a hold reason as one markdown line inside a parenthesised tag,
 # so its own `hold` refuses parentheses and line breaks. A decision reason is
-# ordinary prose, so bin/fm-captain-hold.sh encodes the reason where it writes
+# ordinary prose, so bin/fm-wizard-hold.sh encodes the reason where it writes
 # it and every reader that shows it decodes it again, instead of banning the
 # characters. Stored reasons use the reserved fm-hold-v1: prefix followed by
 # base64-encoded UTF-8 text. Unmarked reasons are plain text. Readers decode only

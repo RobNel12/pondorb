@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# fm-lab-home.sh - mint a disposable firstmate "lab" home.
+# fm-lab-home.sh - mint a disposable pondorb "lab" home.
 #
 # A lab home is a throwaway FM_HOME that a no-mistakes GATE agent may drive
-# through the fleet lifecycle entrypoints: bin/fm-gate-refuse-lib.sh refuses
+# through the tower lifecycle entrypoints: bin/fm-gate-refuse-lib.sh refuses
 # those calls inside a gate agent unless FM_HOME carries the marker file this
 # helper writes (the lib owns the marker format and authorization decision;
 # this script is the supported writer).

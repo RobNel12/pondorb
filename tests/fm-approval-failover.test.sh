@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Behavior tests for the firstmate-invoked persistent fallback command.
+# Behavior tests for the pondorb-invoked persistent fallback command.
 set -eu
 # shellcheck source=tests/lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -149,7 +149,7 @@ for harness in codex claude; do
   rm "$home/config/$setting" "$home/state/.lease-task" "$home/state/.lock"
   pass "$harness honors live leases before saving and releases its guard before child control"
 
-  # No timestamp or detector state is needed: firstmate supplies the observed
+  # No timestamp or detector state is needed: pondorb supplies the observed
   # failure, including for an existing worker predating launch-mode metadata.
   printf 'harness=%s\n' "$harness" > "$home/state/task.meta"
   run_apply >/dev/null || fail 'manual recovery unnecessarily required detector metadata'

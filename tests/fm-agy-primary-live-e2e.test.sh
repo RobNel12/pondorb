@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Opt-in live guard for Antigravity CLI (agy) as a firstmate PRIMARY and
-# SECONDMATE.
+# Opt-in live guard for Antigravity CLI (agy) as a pondorb PRIMARY and
+# APPRENTICE.
 #
 # Exercises live agy CLI invocation with .agents/hooks.json in an isolated
-# temporary Firstmate home so SessionStart, PreToolUse, and Stop hooks run
+# temporary Pondorb home so SessionStart, PreToolUse, and Stop hooks run
 # end-to-end against the installed agy binary, then pre-seeds workspace trust
-# for a --secondmate agy home and launches agy into it.
+# for a --apprentice agy home and launches agy into it.
 # FM_AGY_LIVE_MODEL selects a model; without it agy uses its own default.
 # FM_AGY_LIVE_USE_LOGIN_HOME=1 uses the signed-in user home, with synthetic
 # workspace trust supplied through agy's session-only --settings option.
@@ -142,7 +142,7 @@ rm -f "$HOME_DIR/state/.lock"
 (
   export HOME="$AGY_LOGIN_HOME" FM_HOME="$HOME_DIR" FM_POLL=1 FM_SIGNAL_GRACE=0
   printf -v launch '%q ' "$AGY_BIN" --prompt-interactive \
-    'Reply with the single word formed by joining FMAGY and FIRST. If you later receive a firstmate watcher wake, handle and acknowledge it as instructed, then reply with the single word formed by joining FMAGY and WOKE.' \
+    'Reply with the single word formed by joining FMAGY and FIRST. If you later receive a pondorb watcher wake, handle and acknowledge it as instructed, then reply with the single word formed by joining FMAGY and WOKE.' \
     --settings "$AGY_SETTINGS" \
     ${AGY_MODEL_ARGS[@]+"${AGY_MODEL_ARGS[@]}"} --effort low --dangerously-skip-permissions
   tmux -S "$LIVE_SOCKET" -f /dev/null new-session -d -s agy -x 120 -y 36 -c "$HOME_DIR" "exec $launch"
@@ -202,7 +202,7 @@ rm -f "$HOME_DIR/state/.lock" "$HOME_DIR/state/.agy-park-owner" \
   done
 ) &
 WAKE_PID=$!
-OUT=$(run_agy "$HOME_DIR" "If you have not yet seen a firstmate watcher wake message in this conversation, reply with the single word READY and end your turn without running any command. Once you receive a firstmate watcher wake message, reply with the single word DONE and end your turn without running any command." \
+OUT=$(run_agy "$HOME_DIR" "If you have not yet seen a pondorb watcher wake message in this conversation, reply with the single word READY and end your turn without running any command. Once you receive a pondorb watcher wake message, reply with the single word DONE and end your turn without running any command." \
   FM_POLL=1 FM_SIGNAL_GRACE=0 FM_AGY_PARK_TIMEOUT=30 FM_AGY_TURNEND_LOOP_CEILING=2)
 wait "$WAKE_PID" 2>/dev/null || true
 [ -s "$HOME_DIR/state/.agy-park-owner" ] \
@@ -214,24 +214,24 @@ rm -f "$HOME_DIR/state/live-task.meta" "$HOME_DIR/state/.wake-queue" "$HOME_DIR/
 stop_watchers
 pass "agy primary live: Stop hook parks on a real watcher and delivers its wake to a follow-up turn"
 
-# --- --secondmate agy trust pre-seeding and launch -----------------------------
+# --- --apprentice agy trust pre-seeding and launch -----------------------------
 git -C "$HOME_DIR" worktree add -q -b "fm/$SM_ID" "$SM_HOME" >/dev/null 2>&1 \
-  || fail "could not create the secondmate home worktree"
+  || fail "could not create the apprentice home worktree"
 mkdir -p "$SM_HOME/state" "$SM_HOME/data" "$SM_HOME/config" "$SM_HOME/projects"
-printf '%s\n' "$SM_ID" > "$SM_HOME/.fm-secondmate-home"
+printf '%s\n' "$SM_ID" > "$SM_HOME/.fm-apprentice-home"
 printf 'Live marker: %s\n' "$SM_MARKER" > "$SM_HOME/data/learnings.md"
-printf '# Charter\n\nLive secondmate charter.\n' > "$SM_HOME/data/charter.md"
+printf '# Charter\n\nLive apprentice charter.\n' > "$SM_HOME/data/charter.md"
 
-HOME="$AGY_USER_HOME" "$SM_HOME/bin/fm-agy-trust.sh" --secondmate-home "$SM_HOME" "$SM_ID" >/dev/null \
-  || fail "fm-agy-trust.sh --secondmate-home refused the seeded secondmate home"
+HOME="$AGY_USER_HOME" "$SM_HOME/bin/fm-agy-trust.sh" --apprentice-home "$SM_HOME" "$SM_ID" >/dev/null \
+  || fail "fm-agy-trust.sh --apprentice-home refused the seeded apprentice home"
 jq -e --arg p "$SM_HOME" '.trustedWorkspaces | index($p) != null' \
   "$AGY_USER_HOME/.gemini/antigravity-cli/settings.json" >/dev/null 2>&1 \
-  || fail "secondmate home was not recorded in agy trustedWorkspaces"
+  || fail "apprentice home was not recorded in agy trustedWorkspaces"
 
 OUT=$(run_agy "$SM_HOME" "Reply with the exact live marker token from session start context and nothing else.")
-[ -f "$SM_HOME/state/.lock" ] || fail "SessionStart hook did not create state/.lock in the live secondmate home"
-assert_contains "$OUT" "$SM_MARKER" "a pre-trusted secondmate home did not reach its own SessionStart digest in live agy"
-pass "agy secondmate live: pre-seeded workspace trust launches straight into the secondmate home's digest"
+[ -f "$SM_HOME/state/.lock" ] || fail "SessionStart hook did not create state/.lock in the live apprentice home"
+assert_contains "$OUT" "$SM_MARKER" "a pre-trusted apprentice home did not reach its own SessionStart digest in live agy"
+pass "agy apprentice live: pre-seeded workspace trust launches straight into the apprentice home's digest"
 
 cleanup_all
 trap - EXIT

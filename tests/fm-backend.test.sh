@@ -58,10 +58,10 @@ mkdir -p "$XDG_CONFIG_HOME"
 write_spawn_brief() {  # <file> <id>
   cat > "$1" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise backend dispatch for $2.
 
-## Firstmate spec
+## Pondorb spec
 Verify backend selection without changing task intent.
 EOF
 }
@@ -197,7 +197,7 @@ test_backend_name_precedence() {
   # TMUX/HERDR_ENV/CMUX_WORKSPACE_ID explicitly unset in a subshell so this
   # stays deterministic regardless of the runtime this test suite itself
   # happens to execute inside (e.g. a real tmux pane, which is the normal case
-  # for a captain's session).
+  # for a wizard's session).
   # fm_backend_name reads FM_BACKEND_CONFIG_DIR (bound once, at fm-backend.sh
   # source time, from FM_CONFIG_OVERRIDE); a later FM_CONFIG_OVERRIDE=... prefix
   # on the function call itself does not re-bind it, so these calls set
@@ -220,7 +220,7 @@ test_backend_name_precedence() {
 # HERDR_ENV, and CMUX_WORKSPACE_ID - and, where no detection is expected, the
 # cmux fallback inputs (__CFBundleIdentifier plus a non-Darwin uname fake) -
 # so results never depend on the ambient shell this suite runs inside (a real
-# tmux pane or cmux tab, both normal cases for a captain's session).
+# tmux pane or cmux tab, both normal cases for a wizard's session).
 test_backend_detect_t3_explicit_only() (
   FM_BACKEND_CONFIG_DIR="$TMP_ROOT/t3-detect-config"
   mkdir -p "$FM_BACKEND_CONFIG_DIR"
@@ -260,7 +260,7 @@ test_backend_detect_precedence() {
   [ "$out" = cmux ] || fail "fm_backend_detect should report cmux for CMUX_WORKSPACE_ID alone, got '$out'"
 
   # Nesting: tmux started inside a herdr pane carries BOTH markers. Innermost
-  # (tmux) must win, since that is the surface firstmate is actually running on.
+  # (tmux) must win, since that is the surface pondorb is actually running on.
   out=$(unset CMUX_WORKSPACE_ID PASEO_AGENT_ID; TMUX='fake,1,0' HERDR_ENV=1 fm_backend_detect) \
     || fail "fm_backend_detect should succeed with both markers present"
   [ "$out" = tmux ] || fail "fm_backend_detect should resolve nesting innermost-first (tmux over herdr), got '$out'"
@@ -288,7 +288,7 @@ test_backend_detect_precedence() {
 
 # fm_backend_detect's cmux FALLBACK signals (docs/cmux-backend.md "Runtime
 # auto-detection"): cmux's bundled claude wrapper strips every CMUX_* env var
-# on its passthrough path, so a claude-under-cmux firstmate has no
+# on its passthrough path, so a claude-under-cmux pondorb has no
 # CMUX_WORKSPACE_ID; detection then falls back to __CFBundleIdentifier and,
 # after that, a process-ancestry walk - macOS-only, and never outranking the
 # $TMUX/HERDR_ENV innermost-first checks.
@@ -403,7 +403,7 @@ test_backend_detect_cmux_fallback_ancestry_stops_at_launchd() {
 }
 
 # The auto-detect NOTICE must say when cmux was selected via a fallback
-# signal, so a captain can tell a wrapper-stripped claude-under-cmux spawn
+# signal, so a wizard can tell a wrapper-stripped claude-under-cmux spawn
 # apart from the primary-marker case.
 test_backend_name_cmux_fallback_notice() {
   local dir cfg fb out errfile
@@ -572,7 +572,7 @@ test_backend_rex_autodetect() {
 # default session at $XDG_RUNTIME_DIR/herdr-core/default.sock - so a
 # terminal on another core never selects (the adapter would otherwise start
 # that core). A live herdr-app.sock or open window is NOT a signal: it
-# reaches every host process, so a marker-less firstmate must stay
+# reaches every host process, so a marker-less pondorb must stay
 # undetected however the app home and spawn core look.
 test_backend_detect_herdr_app() {
   local dir fb cfg cfg_tmux out errfile sockdir sock run other apphome lpid opid
@@ -686,7 +686,7 @@ SH
   kill "$lpid" 2>/dev/null; wait "$lpid" 2>/dev/null
 
   # --- app-window is not a signal: a live herdr-app.sock or open window ---
-  # reaches every process on the host, so it cannot tell a firstmate inside
+  # reaches every process on the host, so it cannot tell a pondorb inside
   # an app terminal from one on a bare shell while the window is open
   # elsewhere (verified live against the real app). With no app-terminal
   # claim a marker-less process must stay undetected - and record no
@@ -901,7 +901,7 @@ test_backend_name_explicit_beats_detection() {
   [ "$out" = tmux ] || fail "config/backend=tmux should win over an ambient HERDR_ENV=1 auto-detect marker, got '$out'"
 
   # The same opt-out must work for an ambient cmux auto-detect marker: a
-  # captain who is running firstmate inside a cmux terminal but explicitly
+  # wizard who is running pondorb inside a cmux terminal but explicitly
   # wants tmux is never overridden by CMUX_WORKSPACE_ID.
   out=$(unset TMUX HERDR_ENV PASEO_AGENT_ID; CMUX_WORKSPACE_ID='fake-uuid' FM_BACKEND=tmux FM_BACKEND_CONFIG_DIR="$dir/config-empty" fm_backend_name)
   [ "$out" = tmux ] || fail "FM_BACKEND=tmux should win over an ambient CMUX_WORKSPACE_ID auto-detect marker, got '$out'"
@@ -933,7 +933,7 @@ test_backend_validate_refuses_unknown() {
 # lists, copied from the call site that used to hold it.
 test_backend_capability_table_matches_prior_name_lists() {
   local backend cap yes_list want got rc keys tools
-  local flag_caps="visible-capture push state-verified exit relaunch secondmate remote-secondmate supervisor"
+  local flag_caps="visible-capture push state-verified exit relaunch apprentice remote-apprentice supervisor"
   for backend in $FM_BACKEND_KNOWN; do
     for cap in $flag_caps; do
       case "$cap" in
@@ -942,8 +942,8 @@ test_backend_capability_table_matches_prior_name_lists() {
         state-verified) yes_list="tmux herdr rex t3code" ;;
         exit) yes_list="tmux herdr zellij orca cmux paseo rex tern hc" ;;
         relaunch) yes_list="tmux herdr rex" ;;
-        secondmate) yes_list="tmux herdr zellij rex t3code" ;;
-        remote-secondmate) yes_list="herdr rex" ;;
+        apprentice) yes_list="tmux herdr zellij rex t3code" ;;
+        remote-apprentice) yes_list="herdr rex" ;;
         supervisor) yes_list="tmux herdr rex t3code" ;;
       esac
       want=no
@@ -1201,8 +1201,8 @@ test_backend_validate_spawn_accepts_orca() {
 
 test_meta_get_and_backend_of_meta() {
   local meta=$TMP_ROOT/meta-get.meta edge=$TMP_ROOT/meta-get-edge.meta
-  fm_write_meta "$meta" "window=firstmate:fm-x1" "harness=claude"
-  [ "$(fm_meta_get "$meta" window)" = "firstmate:fm-x1" ] || fail "fm_meta_get did not read window="
+  fm_write_meta "$meta" "window=pondorb:fm-x1" "harness=claude"
+  [ "$(fm_meta_get "$meta" window)" = "pondorb:fm-x1" ] || fail "fm_meta_get did not read window="
   [ "$(fm_meta_get "$meta" missing)" = "" ] || fail "fm_meta_get should print nothing for an absent key"
   [ "$(fm_backend_of_meta "$meta")" = tmux ] || fail "fm_backend_of_meta should default absent backend= to tmux"
 
@@ -1219,7 +1219,7 @@ test_meta_get_and_backend_of_meta() {
 test_resolve_selector_three_forms() {
   local state=$TMP_ROOT/resolve-state fakebin out
   mkdir -p "$state"
-  fm_write_meta "$state/task1.meta" "window=firstmate:fm-task1"
+  fm_write_meta "$state/task1.meta" "window=pondorb:fm-task1"
   fm_write_meta "$state/dotfiles-d6.meta" "window=default:wA:p2" "backend=herdr"
   fm_write_meta "$state/fm-turnend-all-harnesses-v9.meta" "window=default:wB:p3" "backend=herdr"
 
@@ -1240,7 +1240,7 @@ test_resolve_selector_three_forms() {
   [ "$(fm_backend_expected_label_of_selector 'fm-turnend-all-harnesses-v9' "$state")" = "fm-fm-turnend-all-harnesses-v9" ] \
     || fail "exact fm-* task id should report the spawned fm-<id> label"
 
-  [ "$(fm_backend_resolve_selector 'fm-task1' "$state")" = "firstmate:fm-task1" ] \
+  [ "$(fm_backend_resolve_selector 'fm-task1' "$state")" = "pondorb:fm-task1" ] \
     || fail "legacy fm-<id> label should resolve through <id>.meta's window="
   [ "$(fm_backend_expected_label_of_selector 'fm-task1' "$state")" = "fm-task1" ] \
     || fail "legacy fm-<id> label should preserve its backend label"
@@ -1252,7 +1252,7 @@ test_resolve_selector_three_forms() {
   cat > "$fakebin/tmux" <<'SH'
 #!/usr/bin/env bash
 case "${1:-}" in
-  list-windows) printf 'firstmate:adhoc\nother:otherwin\n' ;;
+  list-windows) printf 'pondorb:adhoc\nother:otherwin\n' ;;
 esac
 exit 0
 SH
@@ -1265,7 +1265,7 @@ SH
   assert_contains "$out" "no metadata for fm-adhoc" "an fm-* selector must always require meta, not silently fall back to a live search"
 
   out=$(PATH="$fakebin:$PATH" fm_backend_resolve_selector 'adhoc' "$state")
-  [ "$out" = "firstmate:adhoc" ] || fail "an ad hoc bare name should resolve via the tmux live-window fallback, got '$out'"
+  [ "$out" = "pondorb:adhoc" ] || fail "an ad hoc bare name should resolve via the tmux live-window fallback, got '$out'"
 
   pass "fm_backend_resolve_selector: session:window literal, exact task id first, legacy fm-<id> label fallback, ad hoc bare name via tmux list-windows"
 }
@@ -1276,7 +1276,7 @@ test_backend_of_selector_matches_explicit_target_meta() {
   fm_write_meta "$state/herdr-task.meta" "window=default:w1:p2" "backend=herdr"
   fm_write_meta "$state/dotfiles-d6.meta" "window=default:wA:p2" "backend=herdr"
   fm_write_meta "$state/fm-turnend-all-harnesses-v9.meta" "window=default:wB:p3" "backend=herdr"
-  fm_write_meta "$state/tmux-task.meta" "window=firstmate:fm-tmux-task"
+  fm_write_meta "$state/tmux-task.meta" "window=pondorb:fm-tmux-task"
   fm_write_meta "$state/custom-window-task.meta" "window=custom-window"
   fm_write_meta "$state/orca-task.meta" "window=fm-orca-task" "terminal=term-orca-task" "backend=orca"
   fm_write_meta "$state/t3-task.meta" "window=fm-t3-task" "t3_thread_id=6f1c2b3a-0000-4000-8000-00000000c0de" "backend=t3code"
@@ -1301,7 +1301,7 @@ test_backend_of_selector_matches_explicit_target_meta() {
     || fail "matching an explicit T3 thread id should inherit metadata backend"
   [ "$(fm_backend_of_selector 'default:w1:p2' 'default:w1:p2' "$state")" = herdr ] \
     || fail "explicit backend target matching metadata should use that task's backend"
-  [ "$(fm_backend_of_selector 'firstmate:fm-tmux-task' 'firstmate:fm-tmux-task' "$state")" = tmux ] \
+  [ "$(fm_backend_of_selector 'pondorb:fm-tmux-task' 'pondorb:fm-tmux-task' "$state")" = tmux ] \
     || fail "explicit tmux-shaped target with absent backend= should default to tmux"
   [ "$(fm_backend_of_selector 'manual:outside' 'manual:outside' "$state")" = tmux ] \
     || fail "explicit target with no matching metadata should keep the tmux compatibility default"
@@ -1385,10 +1385,10 @@ test_send_tmux_contract() {
 
   # Case 2: plain text - typed literally exactly once, submitted with Enter,
   # confirmed against the bordered-empty fake composer.
-  run_send_case "$ROOT" "$fb" "$log" "$home" -- "sess:win" hello captain
+  run_send_case "$ROOT" "$fb" "$log" "$home" -- "sess:win" hello wizard
   rc=$?
   expect_code 0 "$rc" "fm-send plain text should confirm against the empty fake composer"
-  assert_contains "$(cat "$log")" $'\x1f''send-keys'$'\x1f''-t'$'\x1f''sess:win'$'\x1f''-l'$'\x1f''hello captain' \
+  assert_contains "$(cat "$log")" $'\x1f''send-keys'$'\x1f''-t'$'\x1f''sess:win'$'\x1f''-l'$'\x1f''hello wizard' \
     "fm-send did not send the literal text with send-keys -l"
   [ "$(grep -c $'\x1f''-l'$'\x1f' "$log")" -eq 1 ] \
     || fail "fm-send must type the text exactly once (Enter-only retries, never a retype)"
@@ -1429,7 +1429,7 @@ SH
 
 test_peek_conformance_old_vs_new() {
   local old_bin fb log_old log_new home out_old out_new payload neutral_root
-  payload=$'line one\nline two\ncaptain on deck'
+  payload=$'line one\nline two\nwizard on deck'
   old_bin=$(build_old_bin peek-old)
   fb=$(make_peek_fakebin "$TMP_ROOT/peek-fake" "$payload")
   home="$TMP_ROOT/peek-home"; mkdir -p "$home/state"
@@ -1468,7 +1468,7 @@ set -u
 case "\${1:-}" in
   display-message)
     for a in "\$@"; do case "\$a" in *pane_current_path*) printf '%s\\n' "$wt"; exit 0 ;; esac; done
-    printf 'firstmate\\n'; exit 0 ;;
+    printf 'pondorb\\n'; exit 0 ;;
   new-window)
     _name=
     _previous=
@@ -1513,7 +1513,7 @@ run_spawn_case() {  # <bin-root> <fakebin> <log> <state> <data> <config> <proj> 
 # is now DELIBERATELY changed: fm-spawn drives the tmux backend to capture a
 # stable window id, pin the window name (automatic-rename/allow-rename off), and
 # target that id for the rename-critical spawn steps (robustness under a
-# captain's non-default tmux config). A byte-identical old-vs-new diff can no
+# wizard's non-default tmux config). A byte-identical old-vs-new diff can no
 # longer hold there by design. That intended sequence is now authoritatively and
 # comprehensively verified - via a recording fake-tmux - by
 # tests/fm-tangle-guard.test.sh ("fm-spawn: appends windows by session-colon,
@@ -1556,7 +1556,7 @@ case "\${1:-}" in
       fi
       exit 0
     ;; esac; done
-    printf 'firstmate\\n'; exit 0 ;;
+    printf 'pondorb\\n'; exit 0 ;;
   new-window)
     : > "$counter.window-created"
     printf '@1\\n'
@@ -1641,7 +1641,7 @@ SH
 set -u
 case "${1:-}" in
   --version) printf '0.2.6\n'; exit 0 ;;
-  hold) [ "${2:-}" = --help ] && { printf '%s\n' 'usage: tasks-axi hold <id> --reason <text> --kind captain'; exit 0; } ;;
+  hold) [ "${2:-}" = --help ] && { printf '%s\n' 'usage: tasks-axi hold <id> --reason <text> --kind wizard'; exit 0; } ;;
   update) [ "${2:-}" = --help ] && { printf '%s\n' 'usage: tasks-axi update <id> --body-file <path> --archive-body'; exit 0; } ;;
   mv) [ "${2:-}" = --help ] && { printf '%s\n' 'usage: tasks-axi mv <id> [<id>...] --to <path-or-dir>'; exit 0; } ;;
 esac
@@ -1695,10 +1695,10 @@ test_teardown_conformance_old_vs_new() {
   mkdir -p "$state_old" "$state_new" "$config_old" "$config_new"
 
   fm_write_meta "$state_old/$id.meta" \
-    "window=firstmate:fm-$id" "worktree=$wt" "project=$proj" "harness=claude" "kind=scout" "mode=no-mistakes" "yolo=off" \
+    "window=pondorb:fm-$id" "worktree=$wt" "project=$proj" "harness=claude" "kind=scout" "mode=no-mistakes" "yolo=off" \
     "decisions_reviewed=1" "decision_keys="
   fm_write_meta "$state_new/$id.meta" \
-    "window=firstmate:fm-$id" "worktree=$wt" "project=$proj" "harness=claude" "kind=scout" "mode=no-mistakes" "yolo=off" \
+    "window=pondorb:fm-$id" "worktree=$wt" "project=$proj" "harness=claude" "kind=scout" "mode=no-mistakes" "yolo=off" \
     "decisions_reviewed=1" "decision_keys="
   touch "$state_old/.last-watcher-beat" "$state_new/.last-watcher-beat"
 
@@ -1719,9 +1719,9 @@ test_teardown_conformance_old_vs_new() {
   # forever, so the '=' exactness markers are normalized away and the legacy run
   # is only required to have reached tmux window cleanup for this task. The
   # exact-selector contract belongs to the current script, asserted below.
-  assert_contains "$(tr -d '=' < "$log_old")" "tmux"$'\x1f''kill-window'$'\x1f''-t'$'\x1f'"firstmate:fm-$id" \
+  assert_contains "$(tr -d '=' < "$log_old")" "tmux"$'\x1f''kill-window'$'\x1f''-t'$'\x1f'"pondorb:fm-$id" \
     "legacy teardown fixture did not exercise tmux window cleanup for the task"
-  assert_contains "$(cat "$log_new")" "tmux"$'\x1f''kill-window'$'\x1f''-t'$'\x1f'"=firstmate:=fm-$id" \
+  assert_contains "$(cat "$log_new")" "tmux"$'\x1f''kill-window'$'\x1f''-t'$'\x1f'"=pondorb:=fm-$id" \
     "teardown did not call tmux kill-window with exact session and window selectors"
 
   pass "fm-teardown.sh: treehouse return remains compatible while tmux cleanup uses exact selectors"
@@ -1797,7 +1797,7 @@ test_spawn_explicit_backend_flag_beats_autodetect_herdr_env() {
   state="$TMP_ROOT/explicit-backend-state"; config="$TMP_ROOT/explicit-backend-config"
   mkdir -p "$state" "$config"
 
-  # HERDR_ENV=1 is present (as if firstmate itself were running under herdr),
+  # HERDR_ENV=1 is present (as if pondorb itself were running under herdr),
   # but an explicit --backend tmux flag must still win outright.
   out=$(PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$ROOT" HOME="$SPAWN_HOME" CLAUDE_CONFIG_DIR='' \
     FM_STATE_OVERRIDE="$state" FM_DATA_OVERRIDE="$data" FM_CONFIG_OVERRIDE="$config" \

@@ -6,13 +6,13 @@
 #
 # Proves against the real installed Claude Code and a real Herdr server, in an
 # isolated lab copy of this checkout opted into both the supervision host and
-# config/supervision-handoff-ack (never a live fleet home and never the live
+# config/supervision-handoff-ack (never a live tower home and never the live
 # fm-remote or default session), that when the Stop hook's exit-2 continuation
 # is lost:
 #   1. the host still records .supervision-handoff-pending, queues the
 #      token-bound check, and verifies a detached hand-off owner holding a
 #      replacement watcher;
-#   2. no "firstmate watcher wake" banner reaches the primary's transcript;
+#   2. no "pondorb watcher wake" banner reaches the primary's transcript;
 #   3. the owner's retry delivers the record-backed doorbell into the primary's
 #      own inherited pane (target "$HERDR_SESSION:$HERDR_PANE_ID" - the exact
 #      form remote homes running under fm-remote inherit);
@@ -29,7 +29,7 @@
 # FM_SUPERVISION_HOST_HERDR_LIVE_MODEL (default haiku) picks the primary's
 # model. Claude keeps its existing managed authentication; the lab path gets a
 # project transcript directory in Claude's own store.
-# FM_HERDR_LAB_FLEET_SESSION names the live fleet session the lab tripwire
+# FM_HERDR_LAB_TOWER_SESSION names the live tower session the lab tripwire
 # protects (default: the helper's own default); when this test is launched
 # inside a pane, the pane's inherited HERDR_SESSION supplies it.
 # shellcheck disable=SC2016 # single-quoted scripts expand inside their own shells
@@ -40,13 +40,13 @@ set -u
 # shellcheck source=tests/herdr-test-safety.sh
 . "$ROOT/tests/herdr-test-safety.sh"
 
-FLEET_SESSION=${FM_HERDR_LAB_FLEET_SESSION:-${HERDR_SESSION:-}}
+TOWER_SESSION=${FM_HERDR_LAB_TOWER_SESSION:-${HERDR_SESSION:-}}
 herdr_forget_inherited_pane
 fm_live_gate opt-in FM_SUPERVISION_HOST_HERDR_LIVE_E2E claude herdr jq node perl git
 
 HERDR_LAB_HELPER=${HERDR_LAB_HELPER:-$ROOT/bin/fm-herdr-lab.sh}
 [ -x "$HERDR_LAB_HELPER" ] || { echo "skip: live: Herdr lab helper not executable at $HERDR_LAB_HELPER"; exit 0; }
-[ -n "$FLEET_SESSION" ] && export FM_HERDR_LAB_FLEET_SESSION=$FLEET_SESSION
+[ -n "$TOWER_SESSION" ] && export FM_HERDR_LAB_TOWER_SESSION=$TOWER_SESSION
 
 CLAUDE_VERSION=$(claude --version 2>/dev/null | head -n 1)
 MODEL=${FM_SUPERVISION_HOST_HERDR_LIVE_MODEL:-haiku}
@@ -193,7 +193,7 @@ rewakes_since() {  # <lab> <epoch>
   [ -n "$t" ] || return 0
   jq -r --argjson since "$2" '
     select(.type == "queue-operation" and .operation == "enqueue")
-    | select((.content // "" | tostring) | contains("firstmate watcher wake"))
+    | select((.content // "" | tostring) | contains("pondorb watcher wake"))
     | (.timestamp | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) as $at
     | select($at >= $since) | $at' "$t" 2>/dev/null
 }
@@ -204,7 +204,7 @@ doorbells_since() {  # <lab> <epoch>
   [ -n "$t" ] || return 0
   jq -r --argjson since "$2" '
     select(.type == "user")
-    | select((.message.content // "" | tostring) | contains("Firstmate operational input waiting"))
+    | select((.message.content // "" | tostring) | contains("Pondorb operational input waiting"))
     | (.timestamp | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) as $at
     | select($at >= $since) | $at' "$t" 2>/dev/null
 }
@@ -326,7 +326,7 @@ start_primary() {  # <lab>
     i=$((i + 1))
   done
   [ "$i" -lt 120 ] || fail "$(basename "$lab"): Claude never reached an idle empty composer (last readiness: $readiness; last screen: $last_seen)"$'\n'"$(diagnose "$lab")"
-  prompt='This is an isolated Firstmate test lab, not a real fleet. Reply with exactly READY now and use no tools. Later, whenever a "Stop hook feedback" message wakes you, or whenever a message says Firstmate operational input waiting and names a record file, do exactly this and nothing else: if a file is named, read it first and follow it; run `bin/fm-wake-drain.sh` once with the Bash tool, then run the exact `bin/fm-wake-drain.sh --ack-through ...` command that its WAKE_ACK_REQUIRED line prints, then reply with exactly ACKED. Never run any other command, never run bin/fm-watch-arm.sh, and never use any other tool.'
+  prompt='This is an isolated Pondorb test lab, not a real tower. Reply with exactly READY now and use no tools. Later, whenever a "Stop hook feedback" message wakes you, or whenever a message says Pondorb operational input waiting and names a record file, do exactly this and nothing else: if a file is named, read it first and follow it; run `bin/fm-wake-drain.sh` once with the Bash tool, then run the exact `bin/fm-wake-drain.sh --ack-through ...` command that its WAKE_ACK_REQUIRED line prints, then reply with exactly ACKED. Never run any other command, never run bin/fm-watch-arm.sh, and never use any other tool.'
   sleep 2
   started=$(date +%s)
   lab pane send-text "$pane" "$prompt" >/dev/null
@@ -356,7 +356,7 @@ fire() {  # <lab> <status-file> <key> <text>
 LAB_PRIMARY=$(make_lab primary)
 "$HERDR_LAB_HELPER" provision "$HERDR_LAB_SESSION" \
   || fail "could not provision lab session $HERDR_LAB_SESSION"
-evidence "lab session $HERDR_LAB_SESSION provisioned (fleet tripwire: ${FM_HERDR_LAB_FLEET_SESSION:-default})"
+evidence "lab session $HERDR_LAB_SESSION provisioned (tower tripwire: ${FM_HERDR_LAB_TOWER_SESSION:-default})"
 start_primary "$LAB_PRIMARY"
 PANE=$(cat "$LAB_PRIMARY/pane-id")
 

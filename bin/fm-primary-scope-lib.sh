@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Shared task-worker-exclusion and marker-or-plain-checkout predicate for
-# tracked hooks that must act only in a genuine firstmate primary home.
+# tracked hooks that must act only in a genuine pondorb primary home.
 # This file is sourced by hook entrypoints and has no side effects on source.
 # fm_primary_root_matches is split out so a caller can confirm primary-home
 # identity before its gitignored state dir exists, such as to create it.
 
-# Return 0 when $1 carries a genuine secondmate-home marker.
-fm_root_is_secondmate_home() {
-  local marker="$1/.fm-secondmate-home" id LC_ALL=C
+# Return 0 when $1 carries a genuine apprentice-home marker.
+fm_root_is_apprentice_home() {
+  local marker="$1/.fm-apprentice-home" id LC_ALL=C
   [ -L "$marker" ] && return 1
   [ -f "$marker" ] || return 1
   IFS= read -r id < "$marker" 2>/dev/null || return 1
@@ -21,12 +21,12 @@ fm_root_is_secondmate_home() {
 
 # Return 0 when $1 is a genuine primary root, regardless of whether its state
 # dir exists yet. A pane that FM_TASK_ID marks as a task worker never matches.
-# A valid secondmate marker force-includes a linked secondmate home. Otherwise
+# A valid apprentice marker force-includes a linked apprentice home. Otherwise
 # only a plain checkout is primary, never a linked task worktree.
 fm_primary_root_matches() {
   local root=$1 git_dir git_common_dir
   [ -z "${FM_TASK_ID:-}" ] || return 1
-  if ! fm_root_is_secondmate_home "$root"; then
+  if ! fm_root_is_apprentice_home "$root"; then
     git_dir=$(git -C "$root" rev-parse --git-dir 2>/dev/null) || return 1
     git_common_dir=$(git -C "$root" rev-parse --git-common-dir 2>/dev/null) || return 1
     [ "$git_dir" = "$git_common_dir" ] || return 1

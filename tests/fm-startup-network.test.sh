@@ -10,7 +10,7 @@
 #     which is what would strand a session-open hook behind the worker
 #   - a durable acknowledgement after harvest prints a finished result suppresses
 #     the wake, while an unacknowledged result always produces one
-#   - mutating sweeps are refused when the fleet lock no longer names the session
+#   - mutating sweeps are refused when the tower lock no longer names the session
 #     that requested them, and the refusal is reported rather than silent
 #   - the aggregate bound turns a wedged sweep into an actionable line
 #   - an abandoned `running` record is reported as needing a rerun rather than
@@ -32,7 +32,7 @@ FM_TEST_CLEANUP_DIRS+=("$TMP_ROOT")
 trap fm_test_cleanup EXIT
 
 # new_world <name>: an FM_HOME plus a fake code root whose bin/ is a real
-# firstmate bin/ except for fm-bootstrap.sh, which is replaced by a scriptable
+# pondorb bin/ except for fm-bootstrap.sh, which is replaced by a scriptable
 # stand-in. The stage's contract is about WHEN and WHETHER the network half runs
 # and how its result is published; bin/fm-bootstrap.sh's own behavior is owned by
 # tests/fm-bootstrap.test.sh, so pinning it here would duplicate that owner and
@@ -311,7 +311,7 @@ EOF
   pass "fm-startup-network: a report-publication failure is failed, diagnosed, and still wakes"
 }
 
-# A clean success is not captain-facing progress (AGENTS.md section 8): it must
+# A clean success is not wizard-facing progress (AGENTS.md section 8): it must
 # never become a main-blocking wake row, whether or not a session was there to
 # claim and harvest it inline. The result stays durable and readable through
 # `report` either way.
@@ -379,7 +379,7 @@ EOF
   pass "fm-startup-network: an actionable state=done report still queues a wake"
 }
 
-test_deferred_invalid_secondmate_markers_queue_durable_findings() {
+test_deferred_invalid_apprentice_markers_queue_durable_findings() {
   local kind rec home root log target report err seq generation
   for kind in malformed symlink; do
     rec=$(new_world "deferred-invalid-marker-$kind")
@@ -388,15 +388,15 @@ $rec
 EOF
     printf '%s\n' $$ > "$home/state/.lock"
     if [ "$kind" = malformed ]; then
-      printf '../other-home\n' > "$home/.fm-secondmate-home"
+      printf '../other-home\n' > "$home/.fm-apprentice-home"
     else
       target="$TMP_ROOT/deferred-invalid-marker-$kind/marker-target"
       printf 'mate\n' > "$target"
-      ln -s "$target" "$home/.fm-secondmate-home"
+      ln -s "$target" "$home/.fm-apprentice-home"
     fi
 
     FM_FAKE_BOOTSTRAP_LOG="$log" run_stage "$home" "$root" run --locked 1
-    assert_grep $'check\tinactive-reconcile-diagnostic:invalid-secondmate-home\t' "$home/state/.wake-queue" \
+    assert_grep $'check\tinactive-reconcile-diagnostic:invalid-apprentice-home\t' "$home/state/.wake-queue" \
       "$kind marker finding was swallowed by the deferred startup stage"
     report=$(run_stage "$home" "$root" report)
     assert_contains "$report" "(silent - no problems found)" \
@@ -410,10 +410,10 @@ EOF
       || fail "$kind marker wake did not issue a durable acknowledgement"
     FM_HOME="$home" FM_STATE_OVERRIDE="$home/state" "$DRAIN" \
       --ack-through "$seq" --recovery-generation "$generation" >/dev/null
-    assert_no_grep 'inactive-reconcile-diagnostic:invalid-secondmate-home' "$home/state/.wake-queue" \
+    assert_no_grep 'inactive-reconcile-diagnostic:invalid-apprentice-home' "$home/state/.wake-queue" \
       "$kind marker wake could not be acknowledged"
   done
-  pass "fm-startup-network: deferred invalid secondmate markers produce durable wakes"
+  pass "fm-startup-network: deferred invalid apprentice markers produce durable wakes"
 }
 
 # The worker outlives the command that launched it. If another session took the
@@ -431,7 +431,7 @@ EOF
   assert_grep 'network=only detect_only=1' "$log" \
     "the worker ran mutating sweeps for a lock it no longer held"
   report=$(run_stage "$home" "$root" report)
-  assert_contains "$report" "NETWORK_CHECKS: the recorded fleet lock holder changed after these were requested" \
+  assert_contains "$report" "NETWORK_CHECKS: the recorded tower lock holder changed after these were requested" \
     "the downgrade to a read-only probe was not reported"
 
   # A detached start captures the lock itself and may run the mutating phase.
@@ -489,7 +489,7 @@ EOF
   report=$(run_stage "$home" "$root" report)
   assert_contains "$report" "NETWORK_CHECKS: the deferred check worker stopped before publishing" \
     "an abandoned run still read as in progress: $report"
-  assert_contains "$report" "dead-secondmate relaunch" \
+  assert_contains "$report" "dead-apprentice relaunch" \
     "the abandoned run did not name the checks that never completed"
 
   # A record older than the whole aggregate bound is abandoned even when its pid
@@ -514,7 +514,7 @@ test_locked_start_is_not_satisfied_by_an_inflight_probe() {
 $rec
 EOF
   printf '%s\n' $$ > "$home/state/.lock"
-  printf '../other-home\n' > "$home/.fm-secondmate-home"
+  printf '../other-home\n' > "$home/.fm-apprentice-home"
 
   FM_FAKE_BOOTSTRAP_LOG="$log" FM_FAKE_BOOTSTRAP_SLEEP=6 \
     run_stage "$home" "$root" start --locked 0 --harvest-pid $$
@@ -531,7 +531,7 @@ EOF
     || fail "the locked request never published"
   assert_grep 'network=only detect_only=0' "$log" \
     "the in-flight probe-only worker suppressed the locked sweeps"
-  assert_grep $'check\tinactive-reconcile-diagnostic:invalid-secondmate-home\t' "$home/state/.wake-queue" \
+  assert_grep $'check\tinactive-reconcile-diagnostic:invalid-apprentice-home\t' "$home/state/.wake-queue" \
     "the in-flight probe-only worker suppressed the locked inactive scan"
   pass "fm-startup-network: locked requests supersede in-flight probe-only workers"
 }
@@ -644,9 +644,9 @@ EOF
     || fail "lock takeover still failed after the sweep released its lease"
   new_owner=$(cat "$home/state/.lock")
   assert_contains "$out" "lock acquired: harness pid $new_owner" \
-    "the fleet lock did not record the harness owner reported by acquisition"
+    "the tower lock did not record the harness owner reported by acquisition"
   [ "$new_owner" != "$$" ] || fail "the prior harness still owned the lock after takeover"
-  pass "fm-startup-network: fleet-lock takeover cannot overlap a mutating sweep"
+  pass "fm-startup-network: tower-lock takeover cannot overlap a mutating sweep"
 }
 
 # Every record carries a start offset from ONE origin, so the artifact reads as a
@@ -702,12 +702,12 @@ EOF
   printf '%s\n' $$ > "$home/state/.lock"
 
   FM_FAKE_BOOTSTRAP_LOG="$log" FM_FAKE_BOOTSTRAP_OUT='sweep finding' \
-    FM_FAKE_TIMING_PHASE=fleet-sync FM_FAKE_TIMING_DETAIL=dotfiles-private \
+    FM_FAKE_TIMING_PHASE=tower-sync FM_FAKE_TIMING_DETAIL=dotfiles-private \
     run_stage "$home" "$root" run --locked 1
 
   assert_present "$home/state/.startup-network.timings" \
     "a finished run published no timing record"
-  assert_grep 'fleet-sync' "$home/state/.startup-network.timings" \
+  assert_grep 'tower-sync' "$home/state/.startup-network.timings" \
     "the stage did not publish what the sweep recorded"
   assert_grep 'stage	network-checks' "$home/state/.startup-network.timings" \
     "the stage did not record its own bounded total"
@@ -715,7 +715,7 @@ EOF
   report_out=$(run_stage "$home" "$root" report)
   assert_contains "$report_out" "sweep finding" "report stopped printing the sweep result"
   assert_contains "$report_out" "TIMINGS" "report did not print the per-step timings"
-  assert_contains "$report_out" "fleet-sync dotfiles-private" \
+  assert_contains "$report_out" "tower-sync dotfiles-private" \
     "report did not attribute the elapsed time to the clone that spent it"
   assert_contains "$report_out" "slowest:" "report did not surface the slowest steps"
 
@@ -741,14 +741,14 @@ EOF
 
   FM_STARTUP_NETWORK_TIMEOUT=1 FM_SESSION_START_TIMEOUT=2 \
     FM_FAKE_BOOTSTRAP_LOG="$log" FM_FAKE_BOOTSTRAP_SLEEP=20 \
-    FM_FAKE_TIMING_PHASE=secondmate-liveness FM_FAKE_TIMING_DETAIL='mate-a@host-one' \
+    FM_FAKE_TIMING_PHASE=apprentice-liveness FM_FAKE_TIMING_DETAIL='mate-a@host-one' \
     run_stage "$home" "$root" run --locked 1
 
   [ "$(sed -n 's/^state=//p' "$home/state/.startup-network.status")" = timeout ] \
     || fail "the bounded run did not record itself as timed out"
   report_out=$(run_stage "$home" "$root" report)
   assert_contains "$report_out" "hit the 1s bound" "the bound stopped being reported"
-  assert_contains "$report_out" "secondmate-liveness mate-a@host-one" \
+  assert_contains "$report_out" "apprentice-liveness mate-a@host-one" \
     "a timed-out run discarded the partial timings its sweeps had already recorded"
   pass "fm-startup-network: a timed-out run still publishes the partial timings it recorded"
 }
@@ -765,7 +765,7 @@ $rec
 EOF
   printf '%s\n' $$ > "$home/state/.lock"
 
-  FM_FAKE_BOOTSTRAP_LOG="$log" FM_FAKE_TIMING_PHASE=secondmate-sync \
+  FM_FAKE_BOOTSTRAP_LOG="$log" FM_FAKE_TIMING_PHASE=apprentice-sync \
     FM_FAKE_TIMING_DETAIL="ssh -i /key host	v1	forged	0	9999
 GITHUB_TOKEN=ghp_supersecretvalue" \
     run_stage "$home" "$root" run --locked 1
@@ -784,7 +784,7 @@ GITHUB_TOKEN=ghp_supersecretvalue" \
 
   # The step itself is still measured - only its untrustworthy label is refused,
   # so a sweep that mislabels itself still shows up as time spent.
-  assert_grep 'secondmate-sync' "$home/state/.startup-network.timings" \
+  assert_grep 'apprentice-sync' "$home/state/.startup-network.timings" \
     "refusing the label also discarded the measurement"
 
   report_out=$(run_stage "$home" "$root" report)
@@ -866,7 +866,7 @@ test_a_claimant_crash_after_publish_still_queues_the_wake
 test_a_report_publication_failure_is_failed_and_still_wakes
 test_a_successful_result_never_queues_a_wake
 test_an_actionable_successful_result_still_queues_a_wake
-test_deferred_invalid_secondmate_markers_queue_durable_findings
+test_deferred_invalid_apprentice_markers_queue_durable_findings
 test_mutating_sweeps_are_refused_when_the_lock_changed_hands
 test_the_stage_bound_is_reported_not_swallowed
 test_an_abandoned_run_reads_as_needing_a_rerun

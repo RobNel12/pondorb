@@ -4,8 +4,8 @@
 # Usage: fm-home-summary-refresh.sh [--best-effort]
 #
 # The published state/home-summary.json is the exact
-# `fm-fleet-snapshot.sh --secondmate-home-summary` document for this FM_HOME.
-# Its schema remains `fm-secondmate-home-summary.v1`, declares the current hold
+# `fm-tower-snapshot.sh --apprentice-home-summary` document for this FM_HOME.
+# Its schema remains `fm-apprentice-home-summary.v1`, declares the current hold
 # classifier contract, and includes both the existing generated timestamp and
 # generated_epoch for freshness arithmetic.
 #
@@ -131,7 +131,7 @@ home_summary_refresh_once() {
     FM_DATA_OVERRIDE="$DATA" \
     FM_CONFIG_OVERRIDE="$CONFIG" \
     FM_PROJECTS_OVERRIDE="$PROJECTS" \
-    "$SCRIPT_DIR/fm-fleet-snapshot.sh" --secondmate-home-summary \
+    "$SCRIPT_DIR/fm-tower-snapshot.sh" --apprentice-home-summary \
       > "$HOME_SUMMARY_TMP" 2> "$HOME_SUMMARY_ERR_TMP"; then
     producer_rc=0
   else
@@ -150,8 +150,8 @@ home_summary_refresh_once() {
   rm -f -- "$HOME_SUMMARY_ERR_TMP"
   HOME_SUMMARY_ERR_TMP=
   if ! jq -e --arg home "$FM_HOME" '
-    .schema == "fm-secondmate-home-summary.v1"
-    and .hold_classifier_schema == "fm-captain-hold-buckets.v1"
+    .schema == "fm-apprentice-home-summary.v1"
+    and .hold_classifier_schema == "fm-wizard-hold-buckets.v1"
     and .home == $home
     and (.generated | type) == "string"
     and (.generated | length) > 0

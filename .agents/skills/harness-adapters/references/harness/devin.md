@@ -1,7 +1,7 @@
 # Devin CLI
 
 Verified on 2026-09-21 and 2026-09-22 with Devin CLI 3000.11.1 (cc4e349ca55e).
-The router owns the crewmate/scout-only boundary; primary and secondmate integration is unsupported.
+The router owns the homunculus/scout-only boundary; primary and apprentice integration is unsupported.
 [Verification evidence](../../../../../docs/verification/devin.md) and its live guard refresh the vendor facts below.
 
 ## Operating facts
@@ -11,17 +11,17 @@ The router owns the crewmate/scout-only boundary; primary and secondmate integra
 | Busy state | Native `UserPromptSubmit` opens, `Stop` closes normal completion, and `SessionEnd` closes shutdown through the generation-bound writer; `../../../bin/fm-busy-lib.sh` owns trust. |
 | Exit command | `/quit`, with the shared slash-command settle before Enter; prints `devin -r <session-id>`. |
 | Interrupt | One Esc, then a second only after the running turn renders `esc again to interrupt` and at least 0.5 seconds later; no restored draft and no clear key. An idle agent gets one press and `cancel=not-running`, because a fast idle pair opens the `/revert` picker, where Enter reverts file changes. |
-| Skill invocation | `/<skill>`, for example `/no-mistakes`; Devin discovers Firstmate's user skills from `~/.agents/skills`, and `fm-send` types the slash form through its popup settle. |
+| Skill invocation | `/<skill>`, for example `/no-mistakes`; Devin discovers Pondorb's user skills from `~/.agents/skills`, and `fm-send` types the slash form through its popup settle. |
 | Resume | `devin -r <session-id>`; `--model` may switch the resumed session's model. |
 | Model flag | `--model <model-id>`, including `swe-2-medium` and account-listed `fusion-<lead>-sidekick-swe-2-medium` ids. |
-| Effort flag | None; effort is encoded in the model id, and Firstmate records the independent axis without passing it. |
+| Effort flag | None; effort is encoded in the model id, and Pondorb records the independent axis without passing it. |
 | Model discovery | `devin models list`; authentication preflight is `devin auth status`. |
 | Marker | None; anchored native `devin` ancestry identifies the adapter and outranks foreign inherited markers. |
 | Trust dialogs | The launch skips workspace trust for this run; the spawn owner carries the exact flags. |
-| Imported config | The worker config sets `read_config_from.claude` false, so no Claude Code hook, `CLAUDE.md` rule, `.claude/skills`, or Claude MCP entry is imported; `AGENTS.md` and `.agents/skills` still load. |
-| Commit attribution | Unless the home sets `config/keep-ai-trailers` (`../../../../../docs/configuration.md` "Commit attribution"), the worker config sets `attribution` false, Devin's switch for its `Co-Authored-By` trailer and `Generated with Devin` line; with the flag, the user config's setting (default on) is kept. |
+| Imported config | The homunculus config sets `read_config_from.claude` false, so no Claude Code hook, `CLAUDE.md` rule, `.claude/skills`, or Claude MCP entry is imported; `AGENTS.md` and `.agents/skills` still load. |
+| Commit attribution | Unless the home sets `config/keep-ai-trailers` (`../../../../../docs/configuration.md` "Commit attribution"), the homunculus config sets `attribution` false, Devin's switch for its `Co-Authored-By` trailer and `Generated with Devin` line; with the flag, the user config's setting (default on) is kept. |
 
-## Worker lifecycle limits
+## Homunculus lifecycle limits
 
 An armed double Esc renders `Canceled. What should Devin do?` and restores the empty composer but emits no `Stop` hook on this version.
 The control plane therefore invalidates the interrupted incarnation to `unknown`, with `cancel=unconfirmed`; it never fabricates semantic idle from a delivered key.
@@ -44,5 +44,5 @@ The shared slash-command settling path also handles `/quit` autocomplete.
 ## Primary integration
 
 No primary Stop guard, watcher protocol, pre-tool protection, or session-start contract was verified for Devin.
-Do not launch a primary or secondmate with this adapter.
+Do not launch a primary or apprentice with this adapter.
 ACP, quota-provider integration, and native Fusion subagent accounting remain separate follow-ups.

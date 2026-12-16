@@ -30,9 +30,9 @@
 #
 # Provision snapshots the REAL user core state - the file inventory of
 # ${XDG_STATE_HOME:-$HOME/.local/state}/herdr-core, /run/user/$UID/herdr-core,
-# and, when set, $XDG_RUNTIME_DIR/herdr-core - as a fleet tripwire, recorded inside the
-# session's own lab directory as fleet-state.txt plus the resolved root list
-# in fleet-roots.txt (recorded once, so a caller that repoints XDG for its own
+# and, when set, $XDG_RUNTIME_DIR/herdr-core - as a tower tripwire, recorded inside the
+# session's own lab directory as tower-state.txt plus the resolved root list
+# in tower-roots.txt (recorded once, so a caller that repoints XDG for its own
 # children cannot shift what the tripwire watches). The snapshot is file
 # metadata only (never an `hc` call: hc auto-starts a stopped core on
 # contact, which would itself disturb the state being verified). Teardown
@@ -42,7 +42,7 @@
 # flock on its core.lock held by a process that still has that core.lock open
 # and whose executable is the herdr-core binary this helper resolves (by
 # realpath, since a process can rename itself but not its executable).
-# Provision records each such "<pid> <session-dir>" in fleet-live.txt, and
+# Provision records each such "<pid> <session-dir>" in tower-live.txt, and
 # both snapshots skip only that session's terminals.tmp, the rename source of
 # the terminals.json a live core rewrites on its own. Teardown requires every
 # recorded holder to still hold its lock, and then accepts a change only to a
@@ -124,15 +124,15 @@ fm_hclab_socket() { # <session>
 }
 
 fm_hclab_tripwire_path() { # <session>
-  printf '%s/fleet-state.txt' "$(fm_hclab_session_dir "$1")"
+  printf '%s/tower-state.txt' "$(fm_hclab_session_dir "$1")"
 }
 
 fm_hclab_roots_path() { # <session>
-  printf '%s/fleet-roots.txt' "$(fm_hclab_session_dir "$1")"
+  printf '%s/tower-roots.txt' "$(fm_hclab_session_dir "$1")"
 }
 
 fm_hclab_live_path() { # <session>
-  printf '%s/fleet-live.txt' "$(fm_hclab_session_dir "$1")"
+  printf '%s/tower-live.txt' "$(fm_hclab_session_dir "$1")"
 }
 
 fm_hclab_lab_ids_path() { # <session>
@@ -184,12 +184,12 @@ fm_hclab_real_state_roots() {
   printf '%s\n' "/run/user/${UID}/herdr-core"
 }
 
-# fm_hclab_fleet_state: a sorted metadata inventory of the real core state:
+# fm_hclab_tower_state: a sorted metadata inventory of the real core state:
 # path, inode, mtime, size for every file under the roots passed as arguments.
 # This is a pure filesystem read - deliberately NOT an `hc` call, because
 # contacting a stopped core auto-starts it and would itself dirty the
 # tripwire. The root list is resolved once at provision and recorded in
-# fleet-roots.txt, because a caller may legitimately repoint XDG_STATE_HOME
+# tower-roots.txt, because a caller may legitimately repoint XDG_STATE_HOME
 # (the liveness test does) and the tripwire must always compare the SAME
 # real-state roots provision saw.
 if [ "$(uname 2>/dev/null)" = Darwin ]; then
@@ -198,7 +198,7 @@ else
   fm_hclab_file_meta() { stat -c '%n %i %Y %s' "$1" 2>/dev/null; }
 fi
 
-fm_hclab_fleet_state() ( # <root> [<skipped-path>...]
+fm_hclab_tower_state() ( # <root> [<skipped-path>...]
   set -o pipefail
   local root=$1 files f path prune=()
   shift
@@ -215,14 +215,14 @@ fm_hclab_fleet_state() ( # <root> [<skipped-path>...]
   done
 )
 
-fm_hclab_fleet_state_recorded() ( # <roots-file> <live-file>
+fm_hclab_tower_state_recorded() ( # <roots-file> <live-file>
   set -o pipefail
   local skip=() line
   while IFS= read -r line; do
     skip+=("${line#* }/terminals.tmp")
   done < "$2" || return 1
   cat "$1" | while IFS= read -r root; do
-    fm_hclab_fleet_state "$root" ${skip[@]+"${skip[@]}"} || return 1
+    fm_hclab_tower_state "$root" ${skip[@]+"${skip[@]}"} || return 1
   done | LC_ALL=C sort
 )
 
@@ -289,19 +289,19 @@ fm_hclab_check_tripwire() { # <session>
   roots_file=$(fm_hclab_roots_path "$name")
   live_file=$(fm_hclab_live_path "$name")
   [ -f "$tripwire" ] || {
-    fm_hclab_error "missing fleet-state tripwire for '$name'; refusing unverified teardown"
+    fm_hclab_error "missing tower-state tripwire for '$name'; refusing unverified teardown"
     return 1
   }
   [ -f "$roots_file" ] || {
-    fm_hclab_error "missing fleet-state roots record for '$name'; refusing unverified teardown"
+    fm_hclab_error "missing tower-state roots record for '$name'; refusing unverified teardown"
     return 1
   }
   [ -f "$live_file" ] || {
     fm_hclab_error "missing live-session record for '$name'; refusing unverified teardown"
     return 1
   }
-  if ! before=$(cat "$tripwire") || ! after=$(fm_hclab_fleet_state_recorded "$roots_file" "$live_file"); then
-    fm_hclab_error "could not read complete fleet-state snapshot; refusing unverified teardown"
+  if ! before=$(cat "$tripwire") || ! after=$(fm_hclab_tower_state_recorded "$roots_file" "$live_file"); then
+    fm_hclab_error "could not read complete tower-state snapshot; refusing unverified teardown"
     return 1
   fi
   # A skipped session is only proven untouched by the lab while the process
@@ -311,12 +311,12 @@ fm_hclab_check_tripwire() { # <session>
     return 1
   }
   [ -z "$gone" ] || {
-    fm_hclab_error "FLEET-STATE TRIPWIRE FAILED: a live real session stopped or changed holder during lab work"
+    fm_hclab_error "TOWER-STATE TRIPWIRE FAILED: a live real session stopped or changed holder during lab work"
     printf '%s\n' "$gone" >&2
     return 1
   }
   [ "$before" = "$after" ] || fm_hclab_core_rewrites "$name" "$before" "$after" "$live_file" || {
-    fm_hclab_error "FLEET-STATE TRIPWIRE FAILED: real herdr-core state changed during lab work"
+    fm_hclab_error "TOWER-STATE TRIPWIRE FAILED: real herdr-core state changed during lab work"
     fm_hclab_error "before: $(printf '%s' "$before" | wc -l | tr -d ' ') files; after: $(printf '%s' "$after" | wc -l | tr -d ' ') files"
     diff <(printf '%s\n' "$before") <(printf '%s\n' "$after") >&2 || true
     return 1
@@ -336,7 +336,7 @@ fm_hclab_provision() { # <session>
   mkdir -p "$dir/env/xdg-state" "$dir/env/xdg-config" "$dir/env/xdg-data" || return 1
   fm_hclab_real_state_roots > "$(fm_hclab_roots_path "$name")" || {
     rm -rf "$dir"
-    fm_hclab_error "could not record the fleet-state roots"
+    fm_hclab_error "could not record the tower-state roots"
     return 1
   }
   fm_hclab_live_sessions "$(fm_hclab_roots_path "$name")" > "$(fm_hclab_live_path "$name")" || {
@@ -344,9 +344,9 @@ fm_hclab_provision() { # <session>
     fm_hclab_error "could not record the live real sessions"
     return 1
   }
-  fm_hclab_fleet_state_recorded "$(fm_hclab_roots_path "$name")" "$(fm_hclab_live_path "$name")" > "$(fm_hclab_tripwire_path "$name")" || {
+  fm_hclab_tower_state_recorded "$(fm_hclab_roots_path "$name")" "$(fm_hclab_live_path "$name")" > "$(fm_hclab_tripwire_path "$name")" || {
     rm -rf "$dir"
-    fm_hclab_error "could not record the fleet-state tripwire"
+    fm_hclab_error "could not record the tower-state tripwire"
     return 1
   }
   fm_hclab_cli "$name" server start --json >/dev/null 2>&1 || {
@@ -374,7 +374,7 @@ fm_hclab_run() { # <session> <hc arguments...>
   fm_hclab_validate_name "$name" || return 1
   [ "$#" -gt 0 ] || { fm_hclab_error "run requires hc arguments"; return 1; }
   [ -f "$(fm_hclab_tripwire_path "$name")" ] || {
-    fm_hclab_error "missing fleet-state tripwire for '$name'; refusing to drive a session this lab does not own"
+    fm_hclab_error "missing tower-state tripwire for '$name'; refusing to drive a session this lab does not own"
     return 1
   }
   case "$1" in
@@ -406,7 +406,7 @@ fm_hclab_stop() { # <session>
   local name=$1
   fm_hclab_validate_name "$name" || return 1
   [ -f "$(fm_hclab_tripwire_path "$name")" ] || {
-    fm_hclab_error "missing fleet-state tripwire for '$name'; refusing stop"
+    fm_hclab_error "missing tower-state tripwire for '$name'; refusing stop"
     return 1
   }
   fm_hclab_cli "$name" server stop --json
@@ -453,7 +453,7 @@ fm_hclab_teardown() { # <session>
   fm_hclab_validate_name "$name" || return 1
   dir=$(fm_hclab_session_dir "$name")
   [ -f "$(fm_hclab_tripwire_path "$name")" ] || {
-    fm_hclab_error "missing fleet-state tripwire for '$name'; refusing destructive calls"
+    fm_hclab_error "missing tower-state tripwire for '$name'; refusing destructive calls"
     return 1
   }
   # Appended, so a retried teardown keeps the ids its first run read before

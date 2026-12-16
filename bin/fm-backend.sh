@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # fm-backend.sh - runtime-backend selection, meta helpers, selector resolution,
-# and dispatch for firstmate's session-provider abstraction.
+# and dispatch for pondorb's session-provider abstraction.
 #
 # Design: data/fm-backend-design-d7/report.md ("Backend Interface") and
 # data/fm-backend-design-d7/herdr-addendum.md ("Events as the core
@@ -10,7 +10,7 @@
 # (tmux) path stays byte-identical. P2 adds bin/backends/herdr.sh, a verified
 # spawn-capable backend with its own required CI lane, behind `--backend
 # herdr`/`FM_BACKEND=herdr`/`config/backend`, and behind runtime auto-detection
-# when firstmate itself is running inside herdr with no explicit backend setting;
+# when pondorb itself is running inside herdr with no explicit backend setting;
 # see herdr-addendum.md and data/fm-backend-design-d7/herdr-verification-p2.md for
 # its empirical basis.
 # P3 adds bin/backends/zellij.sh, also EXPERIMENTAL and spawn-capable, behind
@@ -21,7 +21,7 @@
 # for its empirical basis. P4 makes Orca spawn-capable: Orca owns both the
 # task worktree and the terminal endpoint. P5 adds bin/backends/cmux.sh, also
 # EXPERIMENTAL and spawn-capable, behind `--backend cmux`/`FM_BACKEND=cmux`/
-# `config/backend`, and behind runtime auto-detection when firstmate itself is
+# `config/backend`, and behind runtime auto-detection when pondorb itself is
 # running inside a cmux-spawned terminal (primary CMUX_WORKSPACE_ID marker, or
 # the documented macOS fallback signals when cmux's claude wrapper strips that
 # marker) with no explicit backend setting - unlike Orca, which stays
@@ -34,7 +34,7 @@
 # marker is not a selection; see docs/paseo-backend.md. P7 adds
 # bin/backends/rex.sh, also EXPERIMENTAL and spawn-capable, behind `--backend
 # rex`/`FM_BACKEND=rex`/config/backend, and behind runtime auto-detection when
-# firstmate itself runs directly inside a Rex block (TERM_PROGRAM=rex with
+# pondorb itself runs directly inside a Rex block (TERM_PROGRAM=rex with
 # REX_BLOCK); see docs/rex-backend.md.
 # The experimental T3 Code adapter owns agent sessions over T3's /mcp while
 # Treehouse owns task worktrees. It is selected explicitly only.
@@ -59,13 +59,13 @@
 #
 # Event-source framing (herdr-addendum "Events as the core abstraction"): a
 # backend's supervision surface is conceptually an EVENT SOURCE - it produces
-# task events (status-changed, went-stale, exited) that map onto firstmate's
+# task events (status-changed, went-stale, exited) that map onto pondorb's
 # existing signal/stale/check/heartbeat wake vocabulary. The tmux adapter has
 # no native event push, so fm-watch.sh's poll loop over the pull primitives
 # below (capture, list-live, busy-state via regex) IS the default event-source
 # implementation that synthesizes those events; P1 only names that seam, it
 # does not change the loop's behavior. The pull primitives also stay available
-# on their own for on-demand reads (fm-peek.sh, fm-crew-state.sh).
+# on their own for on-demand reads (fm-peek.sh, fm-coven-state.sh).
 
 FM_BACKEND_SCRIPT=${BASH_SOURCE[0]:-$0}
 FM_BACKEND_LIB_DIR="$(d=${FM_BACKEND_SCRIPT%/*}; [ "$d" != "$FM_BACKEND_SCRIPT" ] || d=.; cd "${d:-/}" && pwd)"
@@ -121,7 +121,7 @@ fm_backend_is_known() {  # <name>
   fm_backend_list_contains "$FM_BACKEND_KNOWN" "$1"
 }
 
-# fm_backend_detect: detect the runtime firstmate itself is CURRENTLY executing
+# fm_backend_detect: detect the runtime pondorb itself is CURRENTLY executing
 # inside, from verified environment markers (mirrors bin/fm-harness.sh's
 # env-marker detection layer for harnesses). Prints the detected backend name
 # and returns 0, or returns 1 when nothing is detected. Nesting resolves
@@ -159,7 +159,7 @@ fm_backend_is_known() {  # <name>
 # cmux FALLBACK signals (docs/cmux-backend.md "Runtime auto-detection" owns
 # the empirical record): cmux's bundled `claude` PATH shim routes through
 # cmux-claude-wrapper, whose passthrough path unsets every CMUX_* variable
-# before exec'ing the real binary - so a claude-harness firstmate launched in
+# before exec'ing the real binary - so a claude-harness pondorb launched in
 # a cmux tab can have NO CMUX_WORKSPACE_ID at all. When that primary marker is
 # absent (and only then), two macOS-only fallback signals are consulted:
 #   1. __CFBundleIdentifier == com.cmuxterm.app - LaunchServices' app-identity
@@ -201,7 +201,7 @@ fm_backend_is_known() {  # <name>
 #      container_ensure STARTS a missing core - so a terminal on some other
 #      core never steers the spawn.
 # A live herdr-app.sock or an open window is deliberately NOT a signal:
-# every process on the host sees it, so it cannot tell a firstmate inside
+# every process on the host sees it, so it cannot tell a pondorb inside
 # an app terminal from one on a bare shell while the window happens to be
 # open elsewhere - verified live against the real app, where marker-less
 # processes selected hc only because a window existed. The toolchain gate
@@ -258,10 +258,10 @@ fm_backend_detect() {
   # Paseo is deliberately NOT detected here. Its PASEO_* markers and the
   # sh.paseo.desktop bundle id reach every descendant process, including a
   # tmux server started from a Paseo tab, so their presence never proves the
-  # captain chose Paseo (docs/paseo-backend.md "Selection is explicit").
+  # wizard chose Paseo (docs/paseo-backend.md "Selection is explicit").
   # Tern is likewise NOT detected here. TERM_PROGRAM=tern and TERN_PANE reach
   # every descendant process of a Tern block, including a tmux server or Herdr
-  # client started inside it, so their presence never proves the captain chose
+  # client started inside it, so their presence never proves the wizard chose
   # Tern (docs/tern-backend.md "Selection is explicit").
   # Bare hc markers without the Herdr app claim above are not a selection
   # either: HC_TERMINAL_ID reaches every process an hc terminal starts
@@ -272,7 +272,7 @@ fm_backend_detect() {
 # fm_backend_unix_sock_live: a process is accepting unix-socket connections
 # at <path> right now - a real connect, not liveness by file shape: a stale
 # socket file refuses, an absent one never binds. python3 is required
-# (firstmate's toolchain already relies on it); nc's -U/-z flags are
+# (pondorb's toolchain already relies on it); nc's -U/-z flags are
 # unreliable for this on macOS.
 fm_backend_unix_sock_live() {  # <path>
   command -v python3 >/dev/null 2>&1 || return 1
@@ -438,7 +438,7 @@ fm_backend_explicit_name() {
 # fm_backend_resolve: resolve the ACTIVE backend for a NEW spawn into
 # FM_BACKEND_RESOLVED, absent an explicit per-task override. Precedence:
 # FM_BACKEND env, then config/backend (a single word on its first non-empty
-# line, mirroring config/crew-harness), then runtime auto-detection
+# line, mirroring config/coven-harness), then runtime auto-detection
 # (fm_backend_detect), then default tmux. A per-task `--backend` flag is
 # parsed by the caller (fm-spawn.sh) and takes precedence over this
 # resolution entirely; it is not read here. Auto-detect fires only when
@@ -538,10 +538,10 @@ fm_backend_validate_spawn() {  # <name>
 #                      (fm_control_backend_exit_supported).
 #   relaunch           flag: a replacement agent can be launched into the
 #                      task's endpoint (fm_control_backend_relaunch_supported).
-#   secondmate         flag: bin/fm-spawn.sh accepts a --secondmate spawn.
-#   remote-secondmate  flag: a remote secondmate's endpoint can run on it
-#                      (bin/fm-remote-secondmate-control.sh says why).
-#   supervisor         flag: the away-mode daemon can supervise a firstmate
+#   apprentice         flag: bin/fm-spawn.sh accepts a --apprentice spawn.
+#   remote-apprentice  flag: a remote apprentice's endpoint can run on it
+#                      (bin/fm-remote-apprentice-control.sh says why).
+#   supervisor         flag: the away-mode daemon can supervise a pondorb
 #                      pane on it (bin/fm-supervise-daemon.sh says why).
 #   required-tools     list: the backend-specific CLI tools a home on it needs
 #                      (fm_backend_required_tools says why each is).
@@ -552,66 +552,66 @@ fm_backend_validate_spawn() {  # <name>
 fm_backend_capability() {  # <backend> <cap>
   local backend=${1-} cap=${2-} kind answer
   local cap_visible_capture cap_push cap_keys cap_state_verified cap_exit cap_relaunch
-  local cap_secondmate cap_remote_secondmate cap_supervisor cap_required_tools
+  local cap_apprentice cap_remote_apprentice cap_supervisor cap_required_tools
   case "$backend" in
     tmux)
       cap_visible_capture=yes cap_push=no cap_keys='Escape Enter C-c C-u'
       cap_state_verified=yes cap_exit=yes cap_relaunch=yes
-      cap_secondmate=yes cap_remote_secondmate=no cap_supervisor=yes
+      cap_apprentice=yes cap_remote_apprentice=no cap_supervisor=yes
       cap_required_tools='tmux treehouse'
       ;;
     herdr)
       cap_visible_capture=yes cap_push=yes cap_keys='Escape Enter C-c C-u'
       cap_state_verified=yes cap_exit=yes cap_relaunch=yes
-      cap_secondmate=yes cap_remote_secondmate=yes cap_supervisor=yes
+      cap_apprentice=yes cap_remote_apprentice=yes cap_supervisor=yes
       cap_required_tools='herdr jq treehouse'
       ;;
     zellij)
       cap_visible_capture=yes cap_push=no cap_keys='Escape Enter C-c C-u'
       cap_state_verified=no cap_exit=yes cap_relaunch=no
-      cap_secondmate=yes cap_remote_secondmate=no cap_supervisor=no
+      cap_apprentice=yes cap_remote_apprentice=no cap_supervisor=no
       cap_required_tools='zellij jq treehouse'
       ;;
     orca)
       cap_visible_capture=no cap_push=no cap_keys='Enter C-c'
       cap_state_verified=no cap_exit=yes cap_relaunch=no
-      cap_secondmate=no cap_remote_secondmate=no cap_supervisor=no
+      cap_apprentice=no cap_remote_apprentice=no cap_supervisor=no
       cap_required_tools='orca'
       ;;
     cmux)
       cap_visible_capture=no cap_push=no cap_keys='Escape Enter C-c C-u'
       cap_state_verified=no cap_exit=yes cap_relaunch=no
-      cap_secondmate=no cap_remote_secondmate=no cap_supervisor=no
+      cap_apprentice=no cap_remote_apprentice=no cap_supervisor=no
       cap_required_tools='cmux jq treehouse'
       ;;
     paseo)
       cap_visible_capture=no cap_push=no cap_keys='Escape Enter C-c C-u'
       cap_state_verified=no cap_exit=yes cap_relaunch=no
-      cap_secondmate=no cap_remote_secondmate=no cap_supervisor=no
+      cap_apprentice=no cap_remote_apprentice=no cap_supervisor=no
       cap_required_tools='paseo jq treehouse'
       ;;
     rex)
       cap_visible_capture=yes cap_push=yes cap_keys='Escape Enter C-c C-u'
       cap_state_verified=yes cap_exit=yes cap_relaunch=yes
-      cap_secondmate=yes cap_remote_secondmate=yes cap_supervisor=yes
+      cap_apprentice=yes cap_remote_apprentice=yes cap_supervisor=yes
       cap_required_tools='rex jq treehouse'
       ;;
     t3code)
       cap_visible_capture=no cap_push=yes cap_keys='Escape Enter C-c'
       cap_state_verified=yes cap_exit=no cap_relaunch=no
-      cap_secondmate=yes cap_remote_secondmate=no cap_supervisor=yes
+      cap_apprentice=yes cap_remote_apprentice=no cap_supervisor=yes
       cap_required_tools='node treehouse'
       ;;
     tern)
       cap_visible_capture=yes cap_push=no cap_keys='Escape Enter C-c C-u'
       cap_state_verified=no cap_exit=yes cap_relaunch=no
-      cap_secondmate=no cap_remote_secondmate=no cap_supervisor=no
+      cap_apprentice=no cap_remote_apprentice=no cap_supervisor=no
       cap_required_tools='tern jq treehouse'
       ;;
     hc)
       cap_visible_capture=yes cap_push=no cap_keys='Escape Enter C-c C-u'
       cap_state_verified=no cap_exit=yes cap_relaunch=no
-      cap_secondmate=no cap_remote_secondmate=no cap_supervisor=no
+      cap_apprentice=no cap_remote_apprentice=no cap_supervisor=no
       cap_required_tools='hc jq treehouse'
       ;;
     *)
@@ -626,8 +626,8 @@ fm_backend_capability() {  # <backend> <cap>
     state-verified) kind=flag answer=$cap_state_verified ;;
     exit) kind=flag answer=$cap_exit ;;
     relaunch) kind=flag answer=$cap_relaunch ;;
-    secondmate) kind=flag answer=$cap_secondmate ;;
-    remote-secondmate) kind=flag answer=$cap_remote_secondmate ;;
+    apprentice) kind=flag answer=$cap_apprentice ;;
+    remote-apprentice) kind=flag answer=$cap_remote_apprentice ;;
     supervisor) kind=flag answer=$cap_supervisor ;;
     required-tools) kind=list answer=$cap_required_tools ;;
     *)
@@ -679,8 +679,8 @@ fm_backend_capable() {  # <backend> <cap> [word]
   return 2
 }
 
-# fm_backend_required_tools: the backend-SPECIFIC CLI tools a firstmate home on
-# <backend> genuinely requires, beyond firstmate's universal toolchain (owned by
+# fm_backend_required_tools: the backend-SPECIFIC CLI tools a pondorb home on
+# <backend> genuinely requires, beyond pondorb's universal toolchain (owned by
 # docs/configuration.md "Toolchain" and bootstrap's COMMON list). The sets are
 # the required-tools answers in fm_backend_capability's table, the single owner
 # of the per-backend dependency delta, so bootstrap follows the RESOLVED
@@ -787,7 +787,7 @@ fm_backend_endpoint_atom_valid() {  # <value>
 
 # An Orca worktree id is the composite `<orca id>::<absolute worktree path>`
 # that Orca itself returns, so the `:` and `/` characters every real value
-# carries make the simple-atom check reject it. Firstmate hands the id back to
+# carries make the simple-atom check reject it. Pondorb hands the id back to
 # Orca opaquely and resolves it through Orca before removing anything, so this
 # proves only the shape that can name one worktree: both halves of the first
 # `::` split present, and the path half absolute.
@@ -1429,7 +1429,7 @@ fm_backend_source() {  # <name>
 # fm_backend_resolve_selector: resolve a raw fm-send.sh/fm-peek.sh style
 # selector to a live session-provider target. Four forms, in order:
 #   target with ":"   used as-is (the escape hatch for a window/pane outside
-#                      this firstmate home) - backend-independent, a literal string.
+#                      this pondorb home) - backend-independent, a literal string.
 #   exact task id      routed through <state-dir>/<id>.meta's backend target
 #                      (`window=` normally, `terminal=` for Orca,
 #                      `t3_thread_id=` for T3 Code) -
@@ -1460,7 +1460,7 @@ fm_backend_resolve_selector() {  # <raw-target> <state-dir>
   fi
   case "$raw" in
     fm-*)
-      echo "error: no metadata for $raw in $state; pass session:window to target a window outside this firstmate home" >&2
+      echo "error: no metadata for $raw in $state; pass session:window to target a window outside this pondorb home" >&2
       return 1
       ;;
     *)
@@ -1733,8 +1733,8 @@ fm_backend_composer_state() {  # <backend> <target> [expected-label] -> empty|pe
 # probe). A gone tmux window or an unqueryable herdr pane (server down, pane
 # closed), missing zellij pane, unreadable Orca terminal, or absent Tern block
 # simply fails, which IS "does not exist" for this purpose.
-# Owns fm-crew-state.sh's pane_readable check too, so callers that only need a
-# fast alive/dead read (recovery digests, the session-start fleet digest) do
+# Owns fm-coven-state.sh's pane_readable check too, so callers that only need a
+# fast alive/dead read (recovery digests, the session-start tower digest) do
 # not re-derive it inline.
 # For tmux, TARGET accepts `%pane`, `@window`, `session:@window`, a bare exact
 # session, and `session:window`, `session:index`, or a window index with
@@ -1757,7 +1757,7 @@ fm_backend_target_exists() {  # <backend> <target> [expected-label]
       # already bound on the machine - it silently queries whatever server IS
       # running instead. fm_backend_herdr_cli appends the required --session
       # flag on top, so this check is correctly scoped even when the caller's
-      # own ambient session (e.g. the primary firstmate's default session) is
+      # own ambient session (e.g. the primary pondorb's default session) is
       # a DIFFERENT one than the target's.
       fm_backend_herdr_cli "$session" pane get "$pane" >/dev/null 2>&1
       ;;
@@ -1821,8 +1821,8 @@ fm_backend_target_exists() {  # <backend> <target> [expected-label]
 # structured process view (foreground process and ancestors) through the same
 # shared classifier and reads a structured not-found as `missing`. Zellij
 # remains unverified because
-# its secondmate ghost-tab and agent-process recovery path has not been
-# empirically validated. Orca, cmux, paseo, and tern do not support secondmate
+# its apprentice ghost-tab and agent-process recovery path has not been
+# empirically validated. Orca, cmux, paseo, and tern do not support apprentice
 # spawns. The t3code adapter maps the thread's V2 status through its one status
 # table (bin/backends/t3code.sh); there is no process to attribute locally.
 # Tern answers through the same process classifier from `tern process`, but

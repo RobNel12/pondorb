@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for bin/fm-pr-merge.sh: the one path firstmate uses to merge a task's
+# Tests for bin/fm-pr-merge.sh: the one path pondorb uses to merge a task's
 # PR, which must record pr= and any available pr_head= into the task's meta so
 # fm-teardown.sh's landed-check has a PR reference to verify against, even on
 # repos with no PR CI where the usual "checks green" fm-pr-check.sh trigger
@@ -1795,7 +1795,7 @@ test_extra_merge_args_forwarded() {
   rc=$?
   set -e
   expect_code 1 "$rc" "extra-args: branch deletion must be refused without --attended-override"
-  assert_grep 'pass --attended-override only for an explicit captain instruction' "$case_dir/stderr" \
+  assert_grep 'pass --attended-override only for an explicit wizard instruction' "$case_dir/stderr" \
     "extra-args: refusal did not name --attended-override"
   assert_no_grep 'pr merge' "$case_dir/gh.log" \
     "extra-args: gh pr merge ran despite the denylist"
@@ -1992,7 +1992,7 @@ test_bundled_repo_override_args_refuse_before_recording() {
   rc=$?
   set -e
   expect_code 1 "$rc" "bundled-non-repo-cluster: -d is branch deletion and must be refused"
-  assert_grep 'pass --attended-override only for an explicit captain instruction' "$case_dir/stderr" \
+  assert_grep 'pass --attended-override only for an explicit wizard instruction' "$case_dir/stderr" \
     "bundled-non-repo-cluster: refusal did not name --attended-override"
 
   case_dir=$(make_case bundled-delete-attended)
@@ -2127,7 +2127,7 @@ test_gitlab_extra_args_forwarded() {
   rc=$?
   set -e
   expect_code 1 "$rc" "gitlab-extra-args: source-branch deletion must be refused without --attended-override"
-  assert_grep 'pass --attended-override only for an explicit captain instruction' "$case_dir/stderr" \
+  assert_grep 'pass --attended-override only for an explicit wizard instruction' "$case_dir/stderr" \
     "gitlab-extra-args: refusal did not name --attended-override"
   [ ! -s "$case_dir/glab.log" ] || fail "gitlab-extra-args: glab ran despite the denylist"
 
@@ -3055,14 +3055,14 @@ test_expected_head_keeps_existing_refusals() {
   case_dir=$(make_case expected-head-hold)
   mkdir -p "$case_dir/wt"
   add_gh_mocks "$case_dir" "$head"
-  # Queued is enough. The hold check reads the captain-hold mark, and
+  # Queued is enough. The hold check reads the wizard-hold mark, and
   # fm-tasks-axi.sh refuses add --start without a dispatch record.
   FM_HOME="$case_dir/home" FM_STATE_OVERRIDE="$case_dir/state" \
     "$ROOT/bin/fm-tasks-axi.sh" add task-x1 "Held merge" --kind ship --repo example \
     > "$case_dir/hold-add.out" 2> "$case_dir/hold-add.err" \
     || fail "expected-head-hold: could not add the task: $(cat "$case_dir/hold-add.err")"
   FM_HOME="$case_dir/home" FM_STATE_OVERRIDE="$case_dir/state" \
-    "$ROOT/bin/fm-captain-hold.sh" hold task-x1 --reason "captain merge approval pending" \
+    "$ROOT/bin/fm-wizard-hold.sh" hold task-x1 --reason "wizard merge approval pending" \
     > "$case_dir/hold.out" 2> "$case_dir/hold.err" \
     || fail "expected-head-hold: could not hold the task: $(cat "$case_dir/hold.err")"
   set +e
@@ -3071,8 +3071,8 @@ test_expected_head_keeps_existing_refusals() {
     > "$case_dir/stdout" 2> "$case_dir/stderr"
   rc=$?
   set -e
-  expect_code 1 "$rc" "expected-head-hold: a captain hold must still refuse"
-  assert_grep 'still held for the captain' "$case_dir/stderr" \
+  expect_code 1 "$rc" "expected-head-hold: a wizard hold must still refuse"
+  assert_grep 'still held for the wizard' "$case_dir/stderr" \
     "expected-head-hold: the hold refusal was skipped"
   assert_no_grep 'pr merge' "$case_dir/gh.log" \
     "expected-head-hold: gh pr merge ran while the task was held"
@@ -3154,7 +3154,7 @@ test_expected_head_keeps_existing_refusals() {
 # behavior through the real merge entrypoint.
 
 # make_home_case <name> [<route> [<parent-home>]]: a case dir whose home is a
-# secondmate home bound to a parent, or a plain main home when no route is
+# apprentice home bound to a parent, or a plain main home when no route is
 # given. Echoes the case dir; the home is "$case_dir/home".
 make_home_case() {
   local name=$1 route=${2:-} parent=${3:-} case_dir home
@@ -3162,12 +3162,12 @@ make_home_case() {
   home="$case_dir/home"
   mkdir -p "$home" "$case_dir/wt"
   if [ -n "$route" ]; then
-    printf '%s\n' mate-x >"$home/.fm-secondmate-home"
+    printf '%s\n' mate-x >"$home/.fm-apprentice-home"
     {
-      printf 'schema=fm-secondmate-parent.v1\n'
+      printf 'schema=fm-apprentice-parent.v1\n'
       printf 'route=%s\n' "$route"
       [ "$route" != local ] || printf 'parent_home=%s\n' "$parent"
-    } >"$home/.fm-secondmate-parent"
+    } >"$home/.fm-apprentice-parent"
   fi
   printf '%s\n' "$case_dir"
 }
@@ -3176,54 +3176,54 @@ parent_reply_lines() {  # <file> <url>
   grep -c -F "$2" "$1" 2>/dev/null || true
 }
 
-test_secondmate_merge_reports_upward_once() {
+test_apprentice_merge_reports_upward_once() {
   local case_dir replies url
   url=https://github.com/example/repo/pull/61
-  case_dir=$(make_home_case secondmate-merge-reports remote)
+  case_dir=$(make_home_case apprentice-merge-reports remote)
   add_gh_mocks "$case_dir" 5555555555555555555555555555555555555555
   : >"$case_dir/gh-axi.log"
   replies="$case_dir/state/parent-replies.status"
 
   FM_TEST_HOME="$case_dir/home" run_pr_merge "$case_dir" task-x1 "$url" \
-    >"$case_dir/stdout" 2>"$case_dir/stderr" || fail "secondmate-merge-reports: merge failed"
+    >"$case_dir/stdout" 2>"$case_dir/stderr" || fail "apprentice-merge-reports: merge failed"
 
   assert_grep "done [key=merged-task-x1]: merged task-x1 $url" <(sed -E 's/ \[at=[0-9]+\]//' "$replies") \
-    "secondmate-merge-reports: the landed PR was not reported upward"
+    "apprentice-merge-reports: the landed PR was not reported upward"
   [ "$(grep -c 'merged-task-x1' "$replies")" -eq 1 ] \
-    || fail "secondmate-merge-reports: one merge produced more than one upward merge line"
+    || fail "apprentice-merge-reports: one merge produced more than one upward merge line"
   # The merge path registers the PR first, and that registration publishes the
   # child's ready line on the same channel from fm-pr-check itself.
   assert_grep "done [key=child-pr-task-x1]: child task-x1 PR ready: $url" <(sed -E 's/ \[at=[0-9]+\]//' "$replies") \
-    "secondmate-merge-reports: the registration's ready line was not reported upward"
+    "apprentice-merge-reports: the registration's ready line was not reported upward"
 
   # The same merge again: the forge accepts it in this fixture, so only the
   # at-most-once contract can keep the parent from being told twice.
   FM_TEST_HOME="$case_dir/home" run_pr_merge "$case_dir" task-x1 "$url" \
-    >"$case_dir/stdout2" 2>"$case_dir/stderr2" || fail "secondmate-merge-reports: repeat merge failed"
+    >"$case_dir/stdout2" 2>"$case_dir/stderr2" || fail "apprentice-merge-reports: repeat merge failed"
   [ "$(grep -c 'merged-task-x1' "$replies")" -eq 1 ] \
-    || fail "secondmate-merge-reports: a repeat merge of the same PR duplicated the upward line"
+    || fail "apprentice-merge-reports: a repeat merge of the same PR duplicated the upward line"
   [ "$(parent_reply_lines "$replies" "$url")" -eq 2 ] \
-    || fail "secondmate-merge-reports: a repeat merge changed the upward lines: $(cat "$replies")"
-  pass "a merge a secondmate home performs itself is reported upward exactly once"
+    || fail "apprentice-merge-reports: a repeat merge changed the upward lines: $(cat "$replies")"
+  pass "a merge an apprentice home performs itself is reported upward exactly once"
 }
 
-test_secondmate_merge_reports_on_the_local_route() {
+test_apprentice_merge_reports_on_the_local_route() {
   local case_dir parent_status url
   url=https://github.com/example/repo/pull/62
-  case_dir=$(make_home_case secondmate-merge-local local "$TMP_ROOT/secondmate-merge-local/parent")
-  mkdir -p "$TMP_ROOT/secondmate-merge-local/parent/state"
+  case_dir=$(make_home_case apprentice-merge-local local "$TMP_ROOT/apprentice-merge-local/parent")
+  mkdir -p "$TMP_ROOT/apprentice-merge-local/parent/state"
   add_gh_mocks "$case_dir" 6666666666666666666666666666666666666666
   : >"$case_dir/gh-axi.log"
-  parent_status="$TMP_ROOT/secondmate-merge-local/parent/state/mate-x.status"
+  parent_status="$TMP_ROOT/apprentice-merge-local/parent/state/mate-x.status"
 
   FM_TEST_HOME="$case_dir/home" run_pr_merge "$case_dir" task-x1 "$url" \
-    >"$case_dir/stdout" 2>"$case_dir/stderr" || fail "secondmate-merge-local: merge failed"
+    >"$case_dir/stdout" 2>"$case_dir/stderr" || fail "apprentice-merge-local: merge failed"
 
   assert_grep "done [key=merged-task-x1]: merged task-x1 $url" <(sed -E 's/ \[at=[0-9]+\]//' "$parent_status") \
-    "secondmate-merge-local: the landed PR did not reach the parent home's channel"
+    "apprentice-merge-local: the landed PR did not reach the parent home's channel"
   [ ! -e "$case_dir/state/parent-replies.status" ] \
-    || fail "secondmate-merge-local: a local-route report also wrote the remote reply channel"
-  pass "a locally routed secondmate home reports the landed PR into its parent's own channel"
+    || fail "apprentice-merge-local: a local-route report also wrote the remote reply channel"
+  pass "a locally routed apprentice home reports the landed PR into its parent's own channel"
 }
 
 test_failed_merge_reports_nothing() {
@@ -3250,8 +3250,8 @@ test_gitlab_refusal_reports_nothing() {
   local case_dir rc
   case_dir=$(make_gitlab_case gitlab-refusal-silent state=merged)
   mkdir -p "$case_dir/home"
-  printf '%s\n' mate-x >"$case_dir/home/.fm-secondmate-home"
-  printf 'schema=fm-secondmate-parent.v1\nroute=remote\n' >"$case_dir/home/.fm-secondmate-parent"
+  printf '%s\n' mate-x >"$case_dir/home/.fm-apprentice-home"
+  printf 'schema=fm-apprentice-parent.v1\nroute=remote\n' >"$case_dir/home/.fm-apprentice-parent"
 
   set +e
   FM_TEST_HOME="$case_dir/home" run_pr_merge "$case_dir" task-x1 "$MR_URL" \
@@ -3271,8 +3271,8 @@ test_gitlab_merge_reports_upward() {
   local case_dir url
   case_dir=$(make_gitlab_case gitlab-merge-reports)
   mkdir -p "$case_dir/home"
-  printf '%s\n' mate-x >"$case_dir/home/.fm-secondmate-home"
-  printf 'schema=fm-secondmate-parent.v1\nroute=remote\n' >"$case_dir/home/.fm-secondmate-parent"
+  printf '%s\n' mate-x >"$case_dir/home/.fm-apprentice-home"
+  printf 'schema=fm-apprentice-parent.v1\nroute=remote\n' >"$case_dir/home/.fm-apprentice-parent"
   url=$MR_URL
 
   FM_TEST_HOME="$case_dir/home" run_pr_merge "$case_dir" task-x1 "$url" \
@@ -3376,7 +3376,7 @@ test_distinct_merged_prs_keep_distinct_wakes() {
     "distinct-merge-wakes: queue deduplication collapsed the first PR"
   assert_grep "$second_url" "$case_dir/drain.out" \
     "distinct-merge-wakes: queue deduplication collapsed the second PR"
-  pass "distinct merged PRs for one task retain distinct captain-facing wakes"
+  pass "distinct merged PRs for one task retain distinct wizard-facing wakes"
 }
 
 test_uncommitted_marker_retry_is_never_silent() {
@@ -3426,15 +3426,15 @@ SH
   pass "an uncommitted marker retry preserves at least one durable outcome"
 }
 
-test_secondmate_without_parent_binding_is_loud() {
+test_apprentice_without_parent_binding_is_loud() {
   local case_dir rc url
   url=https://github.com/example/repo/pull/65
-  case_dir=$(make_home_case unbound-secondmate)
+  case_dir=$(make_home_case unbound-apprentice)
   add_gh_mocks "$case_dir" 8888888888888888888888888888888888888888
   : >"$case_dir/gh-axi.log"
-  # A secondmate identity with no parent binding: exactly the seeding gap that
+  # An apprentice identity with no parent binding: exactly the seeding gap that
   # let three real merges land in silence.
-  printf '%s\n' mate-x >"$case_dir/home/.fm-secondmate-home"
+  printf '%s\n' mate-x >"$case_dir/home/.fm-apprentice-home"
 
   set +e
   FM_TEST_HOME="$case_dir/home" run_pr_merge "$case_dir" task-x1 "$url" \
@@ -3442,12 +3442,12 @@ test_secondmate_without_parent_binding_is_loud() {
   rc=$?
   set -e
 
-  expect_code 0 "$rc" "unbound-secondmate: the merge itself landed and must not be reported as failed"
+  expect_code 0 "$rc" "unbound-apprentice: the merge itself landed and must not be reported as failed"
   assert_grep 'could not report it upward' "$case_dir/stderr" \
-    "unbound-secondmate: a merge that could not be reported upward said nothing about it"
+    "unbound-apprentice: a merge that could not be reported upward said nothing about it"
   assert_absent "$case_dir/state/.wake-queue" \
-    "unbound-secondmate: a secondmate home fell back to the main-home record"
-  pass "a secondmate home that cannot report upward says so instead of merging in silence"
+    "unbound-apprentice: an apprentice home fell back to the main-home record"
+  pass "an apprentice home that cannot report upward says so instead of merging in silence"
 }
 
 test_github_behind_update_refuses_concurrent_head_change() {
@@ -3620,8 +3620,8 @@ test_forgejo_rejected_merge_is_never_trusted_by_exit_status
 test_forgejo_transient_confirm_read_failure_still_persists_authority
 test_forgejo_merge_method_and_extra_args
 
-# The merge gate asks whether the task is still held for the captain. A home
-# that carries no backlog records no captain calls at all, so nothing can be
+# The merge gate asks whether the task is still held for the wizard. A home
+# that carries no backlog records no wizard calls at all, so nothing can be
 # held and the merge must proceed; a backlog that EXISTS but cannot be read may
 # hide a live hold, so that one must refuse. The two states are distinct and
 # only the second is a refusal.
@@ -3640,8 +3640,8 @@ test_absent_backlog_still_merges() {
   set -e
 
   expect_code 0 "$rc" "absent-backlog-merges: a home with no backlog must still merge"
-  assert_no_grep 'held for the captain' "$case_dir/stderr" \
-    "absent-backlog-merges: an absent backlog was read as a captain hold"
+  assert_no_grep 'held for the wizard' "$case_dir/stderr" \
+    "absent-backlog-merges: an absent backlog was read as a wizard hold"
   assert_logged_gh_merge "$case_dir" 61 example/repo --squash
   pass "fm-pr-merge proceeds when the home carries no backlog at all"
 }
@@ -4432,7 +4432,7 @@ test_allow_red_is_refused_while_away() {
   pass "fm-pr-merge rechecks away presence before an attended red merge"
 }
 
-# A quiet-mode record is a present captain, not an away posture: the attended
+# A quiet-mode record is a present wizard, not an away posture: the attended
 # red-check waiver still works and the merge is recorded as attended.
 test_quiet_record_keeps_merges_attended() {
   local case_dir head url
@@ -4614,7 +4614,7 @@ test_away_branch_actor_merges_green_under_the_record() {
 }
 
 # The race this closes: a branch merge passes the opening partition
-# because the live record exists, then the captain returns and archives that
+# because the live record exists, then the wizard returns and archives that
 # record during the slow forge preflight. The locked authority recheck must
 # treat that archive as absence and refuse the branch before gh pr merge.
 # An empty away-record-after-view file is the mock's archive-during-view hook.
@@ -4772,7 +4772,7 @@ test_unreadable_away_record_refuses_merge() {
 }
 
 # The race this closes: the away record is read for merge authority and the
-# forge is called afterwards, so an archive (the captain's return) or a
+# forge is called afterwards, so an archive (the wizard's return) or a
 # replacement of the words landing in between would merge on authority that no
 # longer holds.
 # away_change_script writes the change the gh mock attempts from inside the
@@ -4794,7 +4794,7 @@ away_change_script() {  # <case-dir> <name>; script body on stdin
 }
 
 # Two away-record changes, each attempted from inside the merge's critical
-# section: the archive a captain return performs, and the replacement /afk with
+# section: the archive a wizard return performs, and the replacement /afk with
 # new words performs. Neither may land there, and the merge must still complete
 # on the authority it read.
 test_away_record_cannot_change_between_the_authority_read_and_the_merge() {
@@ -4828,7 +4828,7 @@ SH
   assert_grep "merge landed: task-x1 https://github.com/example/repo/pull/71 away" \
     "$case_dir/state/.wake-queue" \
     "away-archive-at-merge: the landed merge was not recorded under the away authority it read"
-  # The lock goes with the merge rather than leaking: the captain's return
+  # The lock goes with the merge rather than leaking: the wizard's return
   # archives the record on its first try once the merge is done.
   FM_HOME="$case_dir/home" FM_STATE_OVERRIDE="$case_dir/state" \
     "$ROOT/bin/fm-afk-contract.sh" archive >/dev/null \
@@ -5513,8 +5513,8 @@ test_allow_no_pipeline_is_attended_only_and_gitlab_only() {
 }
 
 test_gitlab_head_override_args_refuse_before_recording
-test_secondmate_merge_reports_upward_once
-test_secondmate_merge_reports_on_the_local_route
+test_apprentice_merge_reports_upward_once
+test_apprentice_merge_reports_on_the_local_route
 test_gitlab_merge_reports_upward
 test_queued_gitlab_merge_leaves_the_poll_armed
 test_failed_merge_reports_nothing
@@ -5523,7 +5523,7 @@ test_main_home_merge_leaves_a_durable_wake
 test_queued_github_merge_leaves_the_poll_armed
 test_distinct_merged_prs_keep_distinct_wakes
 test_uncommitted_marker_retry_is_never_silent
-test_secondmate_without_parent_binding_is_loud
+test_apprentice_without_parent_binding_is_loud
 test_absent_backlog_still_merges
 test_unreadable_backlog_refuses_the_merge
 test_unreadable_backend_config_refuses_the_merge

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Stable PreToolUse transport for the cd-guard command policy.
 #
-# A stray persistent top-level `cd projects/<clone>` in the PRIMARY firstmate
-# shell silently relocates the shell, so a later firstmate-owned command (a
+# A stray persistent top-level `cd projects/<clone>` in the PRIMARY pondorb
+# shell silently relocates the shell, so a later pondorb-owned command (a
 # backlog write, an fm-* lifecycle call, tasks-axi) runs inside a project clone
 # instead of the home. This seatbelt denies such a command before it runs.
 # bin/fm-cd-command-policy.mjs is the sole owner of the block/allow decision; it
@@ -29,7 +29,7 @@
 #   DENY, --cursor - exit 0 and Cursor's own decision object on stdout. Cursor
 #          reads the returned object rather than the exit status.
 #   INERT - not the real primary checkout (a pane FM_TASK_ID marks as a task
-#           worker, a crewmate/scout task worktree, or a non-firstmate repo):
+#           worker, a homunculus/scout task worktree, or a non-pondorb repo):
 #           exit 0 with no output, exactly like ALLOW, in every harness mode.
 #   FAIL OPEN - malformed or empty stdin, missing jq for stdin transport,
 #               missing Node or policy owner, or an invalid policy response.
@@ -55,8 +55,8 @@ Usage: fm-cd-pretool-check.sh [--command <cmd>] [--claude|--cursor|--agy]
 With no --command, reads a PreToolUse-style JSON payload on stdin (Grok
 toolInput.command, Antigravity toolCall.args.CommandLine/command, or
 Claude/Codex tool_input.command).
-Fires only in the real primary firstmate checkout; it is a silent no-op in a
-crewmate/scout task worktree or any non-firstmate repo.
+Fires only in the real primary pondorb checkout; it is a silent no-op in a
+homunculus/scout task worktree or any non-pondorb repo.
 Exits 0 to allow and 2 to deny a persistent top-level cwd change.
 A cd whose single literal absolute target resolves to this checkout itself is
 allowed, because it cannot move the shell out of the home.
@@ -182,11 +182,11 @@ esac
 SCRIPT_DIR=$(CDPATH='' cd -- "$SELF_DIR" 2>/dev/null && pwd -P) || exit 0
 FM_ROOT=${FM_ROOT_OVERRIDE:-$(CDPATH='' cd -- "$SCRIPT_DIR/.." 2>/dev/null && pwd -P)} || exit 0
 
-# Scope to a plain, non-worktree firstmate checkout, where git-dir equals
-# git-common-dir. A crewmate/scout task worktree - the shape bin/fm-spawn.sh
+# Scope to a plain, non-worktree pondorb checkout, where git-dir equals
+# git-common-dir. A homunculus/scout task worktree - the shape bin/fm-spawn.sh
 # always hands out - is a linked git worktree where the two differ. This guard
-# does not inspect .fm-secondmate-home, so it applies in a git-cloned secondmate
-# home but remains inert when the secondmate home is itself a treehouse-leased
+# does not inspect .fm-apprentice-home, so it applies in a git-cloned apprentice
+# home but remains inert when the apprentice home is itself a treehouse-leased
 # linked worktree. docs/cd-guard.md owns this scope; docs/turnend-guard.md owns
 # the turn-end guard's separate marker-aware scope. Any failure to confirm the
 # checkout is inert (exit 0), never a block, so a broken environment never

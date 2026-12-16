@@ -7,7 +7,7 @@
 # shapes come from vendor-rendered screens, and the adapter anchors them on the
 # cursor position Rex reports, falling back to the cursorless bottom-most shape
 # when that read is unknown (fm_backend_rex_composer_state). Per
-# .agents/skills/firstmate-coding-guidelines that must be proven against the
+# .agents/skills/pondorb-coding-guidelines that must be proven against the
 # REAL harnesses on a REAL Rex server. This guard launches every INSTALLED
 # verified harness idle in its own tab of one fm-test- session and requires:
 #   - the adapter's verdict to reach `empty`, failing loudly with the harness

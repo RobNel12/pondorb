@@ -7,7 +7,7 @@
 # bin/fm-cd-pretool-check.sh is the stable transport: it scopes the guard to the
 # real primary checkout, then drives all five harness entry forms. This suite
 # proves the decision matrix, the harness-output shaping, the primary-checkout
-# scoping (including the deliberate secondmate-home difference from the turn-end
+# scoping (including the deliberate apprentice-home difference from the turn-end
 # guard), the fail-open transport behavior, the prefilter fast path, the
 # end-to-end cwd-leak regression, and the per-harness wiring. No harness is
 # spawned; live per-harness evidence lives in docs/cd-guard.md.
@@ -22,7 +22,7 @@ TMP_ROOT=$(fm_test_tmproot fm-cd-pretool-check)
 # A primary-shaped checkout: plain (non-worktree) git repo, AGENTS.md, bin/ with
 # the transport plus both policy files (fm-cd-command-policy.mjs imports the
 # shared classifier from fm-arm-command-policy.mjs). This is what the transport's
-# scoping treats as the real primary firstmate checkout.
+# scoping treats as the real primary pondorb checkout.
 install_cd_scripts() {
   local dir=$1
   mkdir -p "$dir/bin"
@@ -42,16 +42,16 @@ make_primary_fixture() {
   printf '%s\n' "$dir"
 }
 
-# Same shape as primary plus the .fm-secondmate-home marker: a secondmate's own
+# Same shape as primary plus the .fm-apprentice-home marker: an apprentice's own
 # primary session, which the cd-guard DOES guard (unlike the turn-end guard).
-make_secondmate_fixture() {
+make_apprentice_fixture() {
   local dir=$1
   make_primary_fixture "$dir" >/dev/null
-  printf 'sm-cd-1\n' > "$dir/.fm-secondmate-home"
+  printf 'sm-cd-1\n' > "$dir/.fm-apprentice-home"
   printf '%s\n' "$dir"
 }
 
-# A genuine linked git worktree - the shape bin/fm-spawn.sh hands crewmate/scout
+# A genuine linked git worktree - the shape bin/fm-spawn.sh hands homunculus/scout
 # tasks. git-dir and git-common-dir differ, so the guard must be inert.
 make_child_worktree_fixture() {
   local base=$1 dir=$2
@@ -230,13 +230,13 @@ test_full_acceptance_matrix() {
 
 # --- primary-checkout scoping ----------------------------------------------
 
-test_fires_in_secondmate_home() {
+test_fires_in_apprentice_home() {
   local dir out rc
-  dir=$(make_secondmate_fixture "$TMP_ROOT/secondmate")
+  dir=$(make_apprentice_fixture "$TMP_ROOT/apprentice")
   out=$("$dir/bin/fm-cd-pretool-check.sh" --claude --command 'cd projects/foo' 2>&1); rc=$?
-  expect_code 2 "$rc" "cd-guard must fire in a secondmate's own primary session (unlike the turn-end guard)"
-  assert_contains "$out" '[persistent-cd]' "secondmate-home block must carry the reason code"
-  pass "cd-guard: fires in a secondmate home (its own primary session is a primary)"
+  expect_code 2 "$rc" "cd-guard must fire in an apprentice's own primary session (unlike the turn-end guard)"
+  assert_contains "$out" '[persistent-cd]' "apprentice-home block must carry the reason code"
+  pass "cd-guard: fires in an apprentice home (its own primary session is a primary)"
 }
 
 test_inert_in_child_worktree() {
@@ -245,9 +245,9 @@ test_inert_in_child_worktree() {
   dir="$TMP_ROOT/child-wt"
   make_child_worktree_fixture "$base" "$dir" >/dev/null
   out=$("$dir/bin/fm-cd-pretool-check.sh" --claude --command 'cd projects/foo' 2>&1); rc=$?
-  expect_code 0 "$rc" "cd-guard must be inert in a crewmate/scout linked worktree"
+  expect_code 0 "$rc" "cd-guard must be inert in a homunculus/scout linked worktree"
   [ -z "$out" ] || fail "cd-guard produced output in a child worktree: $out"
-  pass "cd-guard: inert in a crewmate/scout task worktree (linked git worktree)"
+  pass "cd-guard: inert in a homunculus/scout task worktree (linked git worktree)"
 }
 
 # A worker inherits FM_HOME and an FM_ROOT_OVERRIDE naming the plain primary
@@ -281,16 +281,16 @@ test_task_marker_stands_down_with_inherited_root_override() {
   pass "cd-guard: stands down under FM_TASK_ID despite an inherited override, still denies unmarked"
 }
 
-test_inert_when_not_firstmate_repo() {
+test_inert_when_not_pondorb_repo() {
   local dir out rc
-  dir="$TMP_ROOT/not-firstmate"
+  dir="$TMP_ROOT/not-pondorb"
   git init -q "$dir"
   git -C "$dir" commit -q --allow-empty -m init
   install_cd_scripts "$dir"   # bin/ present but no AGENTS.md
   out=$("$dir/bin/fm-cd-pretool-check.sh" --claude --command 'cd projects/foo' 2>&1); rc=$?
-  expect_code 0 "$rc" "cd-guard must be inert without AGENTS.md (not a firstmate checkout)"
-  [ -z "$out" ] || fail "cd-guard produced output outside a firstmate checkout: $out"
-  pass "cd-guard: inert in a non-firstmate repo (no AGENTS.md)"
+  expect_code 0 "$rc" "cd-guard must be inert without AGENTS.md (not a pondorb checkout)"
+  [ -z "$out" ] || fail "cd-guard produced output outside a pondorb checkout: $out"
+  pass "cd-guard: inert in a non-pondorb repo (no AGENTS.md)"
 }
 
 test_inert_when_not_a_git_repo() {
@@ -315,7 +315,7 @@ test_e2e_cwd_leak_regression() {
   printf '## In flight\n' > "$home/data/backlog.md"
 
   # Without the guard, the persistent primary shell's cwd leaks: a stray
-  # `cd projects/clone` makes the next firstmate-owned backlog write land in the
+  # `cd projects/clone` makes the next pondorb-owned backlog write land in the
   # clone, and the home backlog is never updated.
   (
     cd "$home" || fail "cannot enter home"
@@ -560,10 +560,10 @@ test_scripts_are_shellcheck_clean() {
 }
 
 test_full_acceptance_matrix
-test_fires_in_secondmate_home
+test_fires_in_apprentice_home
 test_inert_in_child_worktree
 test_task_marker_stands_down_with_inherited_root_override
-test_inert_when_not_firstmate_repo
+test_inert_when_not_pondorb_repo
 test_inert_when_not_a_git_repo
 test_e2e_cwd_leak_regression
 test_fail_open_empty_stdin

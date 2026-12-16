@@ -31,7 +31,7 @@ make_remote_home() {  # <name>
   git -C "$project" worktree add -q -b "fm/$TASK" "$worktree" main
 
   fm_write_meta "$home/state/$TASK.meta" \
-    "window=firstmate:fm-$TASK" \
+    "window=pondorb:fm-$TASK" \
     "endpoint_task_id=$TASK" \
     "worktree=$worktree" \
     "project=$project" \

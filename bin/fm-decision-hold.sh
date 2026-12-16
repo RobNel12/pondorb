@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# fm-decision-hold.sh - transitional compatibility shim over bin/fm-captain-hold.sh.
+# fm-decision-hold.sh - transitional compatibility shim over bin/fm-wizard-hold.sh.
 #
-# The separate "decision" concept collapsed into the one primitive the captain
-# cares about: a task held for the captain. bin/fm-captain-hold.sh owns every
+# The separate "decision" concept collapsed into the one primitive the wizard
+# cares about: a task held for the wizard. bin/fm-wizard-hold.sh owns every
 # surviving behavior; this shim only maps the retired command surface onto it so
 # in-flight work briefed before the collapse keeps working for one release, and
 # it will be removed in the release after the collapse lands.
@@ -31,7 +31,7 @@ set -eu
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FM_ROOT="${FM_ROOT_OVERRIDE:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 FM_HOME="${FM_HOME:-${FM_ROOT_OVERRIDE:-$FM_ROOT}}"
-CAPTAIN_HOLD="$SCRIPT_DIR/fm-captain-hold.sh"
+WIZARD_HOLD="$SCRIPT_DIR/fm-wizard-hold.sh"
 
 usage() {
   awk '
@@ -120,26 +120,26 @@ command_resolve() {
   id=$(compose "$origin" "$key")
   [ -n "$decision_file" ] || fail "--decision-file is required"
   [ -f "$decision_file" ] || fail "decision file does not exist: $decision_file"
-  [ -n "$routed" ] || fail "at least one --routed-to task is required; use answer when the captain's answer routes no work"
+  [ -n "$routed" ] || fail "at least one --routed-to task is required; use answer when the wizard's answer routes no work"
   routed=$(printf '%s\n' "$routed" | tr ' ' '\n' | sed '/^$/d' | LC_ALL=C sort -u | paste -sd' ' -)
   routed_csv=$(printf '%s' "$routed" | tr ' ' ',')
   decision_text=$(cat "$decision_file")
   [ -n "$decision_text" ] || fail "decision file must not be empty"
   decision_digest=$(sha256_text "$decision_text")
-  hold_show=$(task_show "$id") || fail "captain decision $id does not exist in the active home"
+  hold_show=$(task_show "$id") || fail "wizard decision $id does not exist in the active home"
   hold_body=$(show_field "$hold_show" body)
   case "$hold_body" in
     *"Resolution recorded by fm-decision-hold."*"Routed identities: "*)
       recorded_digest=$(recorded_field "$hold_body" "Decision digest" || true)
       recorded_routes=$(recorded_field "$hold_body" "Routed identities" || true)
       [ "$recorded_digest" = "$decision_digest" ] \
-        || fail "captain decision $id records a different captain decision"
+        || fail "wizard decision $id records a different wizard decision"
       [ "$recorded_routes" = "$routed_csv" ] \
-        || fail "captain decision $id records different routed work"
+        || fail "wizard decision $id records different routed work"
       resolution_recorded=1
       legacy_replay=1
       ;;
-    *"Resolution recorded by fm-captain-hold."*)
+    *"Resolution recorded by fm-wizard-hold."*)
       resolution_recorded=1
       ;;
   esac
@@ -153,15 +153,15 @@ command_resolve() {
       || fail "routed task $dep is not durably blocked by $id"
   done
   tmp=$(umask 077; mktemp "${TMPDIR:-/tmp}/fm-decision-hold-resolve.XXXXXX") \
-    || fail "cannot stage the captain decision"
+    || fail "cannot stage the wizard decision"
   if ! { cat "$decision_file" && printf '\n\nRouted work:\n' \
     && printf '%s\n' "$routed" | tr ' ' '\n' | sed 's/^/- /'; } > "$tmp"; then
     rm -f -- "$tmp"
-    fail "cannot stage the captain decision for $id"
+    fail "cannot stage the wizard decision for $id"
   fi
   answer_file=$tmp
   [ "$legacy_replay" = 0 ] || answer_file=$decision_file
-  if ! "$CAPTAIN_HOLD" answer "$id" --decision-file "$answer_file"; then
+  if ! "$WIZARD_HOLD" answer "$id" --decision-file "$answer_file"; then
     rm -f -- "$tmp"
     exit 1
   fi
@@ -182,14 +182,14 @@ command_complete() {
   validate_slug origin-id "$origin"
   shift
   if [ "$#" -eq 1 ] && [ "$1" = --none ]; then
-    exec "$CAPTAIN_HOLD" complete "$origin" --none
+    exec "$WIZARD_HOLD" complete "$origin" --none
   fi
   for key in "$@"; do
     [ "$key" != --none ] || fail "--none cannot be combined with decision keys"
     mapped="${mapped}${mapped:+ }$(compose "$origin" "$key")"
   done
   # shellcheck disable=SC2086  # mapped is a validated space-separated slug list.
-  exec "$CAPTAIN_HOLD" complete "$origin" $mapped
+  exec "$WIZARD_HOLD" complete "$origin" $mapped
 }
 
 command_close() {  # <origin> <key> <flag-args...>
@@ -205,7 +205,7 @@ command_close() {  # <origin> <key> <flag-args...>
     esac
     shift
   done
-  exec "$CAPTAIN_HOLD" answer "$id" --decision-file "$decision_file"
+  exec "$WIZARD_HOLD" answer "$id" --decision-file "$decision_file"
 }
 
 command_hold() {
@@ -213,20 +213,20 @@ command_hold() {
   [ "$#" -ge 2 ] || { usage >&2; exit 2; }
   id=$(compose "$origin" "$key")
   shift 2
-  exec "$CAPTAIN_HOLD" hold "$id" --origin "$origin" "$@"
+  exec "$WIZARD_HOLD" hold "$id" --origin "$origin" "$@"
 }
 
 case "${1:-}" in
   id) shift; [ "$#" -eq 2 ] || { usage >&2; exit 2; }; compose "$1" "$2"; printf '\n' ;;
   hold) shift; command_hold "$@" ;;
   complete) shift; command_complete "$@" ;;
-  verify) shift; exec "$CAPTAIN_HOLD" verify "$@" ;;
+  verify) shift; exec "$WIZARD_HOLD" verify "$@" ;;
   resolve) shift; command_resolve "$@" ;;
   answer|decline|repair) shift; command_close "$@" ;;
-  answers) shift; exec "$CAPTAIN_HOLD" answers "$@" ;;
-  bind) shift; exec "$CAPTAIN_HOLD" bind "$@" ;;
-  unbind) shift; exec "$CAPTAIN_HOLD" unbind "$@" ;;
-  binding) shift; exec "$CAPTAIN_HOLD" binding "$@" ;;
+  answers) shift; exec "$WIZARD_HOLD" answers "$@" ;;
+  bind) shift; exec "$WIZARD_HOLD" bind "$@" ;;
+  unbind) shift; exec "$WIZARD_HOLD" unbind "$@" ;;
+  binding) shift; exec "$WIZARD_HOLD" binding "$@" ;;
   -h|--help) usage ;;
   *) usage >&2; exit 2 ;;
 esac

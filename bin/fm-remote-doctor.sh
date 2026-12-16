@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
-# Check, and optionally repair, one remote account's second-mate readiness.
+# Check, and optionally repair, one remote account's apprentice readiness.
 #
 # Usage:
-#   bin/fm-on.sh <secondmate-id|ssh-alias> fm-remote-doctor.sh [--fix [--automatic]] [--backend herdr|rex|any]
+#   bin/fm-on.sh <apprentice-id|ssh-alias> fm-remote-doctor.sh [--fix [--automatic]] [--backend herdr|rex|any]
 #
 # Run it through fm-on.sh so the fixed entrypoint invokes this readiness owner
 # over its plain SSH bootstrap. The command reports the same filesystem-composed
 # PATH used by worker jobs while retaining authority to inspect and repair the
 # worker itself.
 #
-# A remote second mate runs on one session-provider backend: herdr (the
+# A remote apprentice runs on one session-provider backend: herdr (the
 # default) uses the shared fm-remote session and launch-agent label for the
 # primary code root; each additional code root uses its own isolated session
 # and launch-agent label. Rex uses the host's own persistent rex server in a
 # 2ndmate-<id>-<hash> session. --backend names the one to verify; the default
 # `any` resolves herdr when its CLI is present, then
 # rex, so a host offering both is still verified for the default backend. On
-# the Herdr backend the account needs the Firstmate-owned Aqua Herdr agent plus
-# the sibling dev.firstmate.remote-job worker that runs normal fm-on commands
+# the Herdr backend the account needs the Pondorb-owned Aqua Herdr agent plus
+# the sibling dev.pondorb.remote-job worker that runs normal fm-on commands
 # through the Aqua or Linux job-worker path. On darwin, that Herdr agent runs
 # bin/fm-remote-herdr-guard.sh through the remote account's login shell
 # (`-l -c`) so the server inherits the account's own environment; the
@@ -81,7 +81,7 @@
 # symlink, and may add an owned ~/.local/bin wrapper for a required tool it can
 # discover under nvm, asdf, or mise. It does not install packages, create a
 # login session, write an auto-login password,
-# changes FileVault, stores an account password, or replaces a non-Firstmate
+# changes FileVault, stores an account password, or replaces a non-Pondorb
 # wrapper; those remain reported gaps.
 set -eu
 
@@ -107,16 +107,16 @@ FM_ROOT="${FM_ROOT_OVERRIDE:-$(CDPATH='' cd "$SCRIPT_DIR/.." && pwd -P)}"
 REQUIRED_TOOLS=()
 HARNESS_TOOLS=(claude codex opencode pi pi-signed grok kimi omp)
 OPTIONAL_TOOLS=(tmux no-mistakes gh)
-# The server API revision Firstmate's rex adapter is verified against
+# The server API revision Pondorb's rex adapter is verified against
 # (bin/backends/rex.sh's FM_BACKEND_REX_MIN_API).
 REX_MIN_API=5
-# The dedicated remote-secondmate session and its launch-agent label, resolved
+# The dedicated remote-apprentice session and its launch-agent label, resolved
 # per code root by bin/fm-remote-herdr-identity-lib.sh once the backend is
 # known. The user's interactive Herdr work remains in the separate default
 # session, which this readiness check never requires or changes.
 HERDR_SESSION_NAME=fm-remote
-LAUNCH_AGENT_LABEL=dev.firstmate.herdr.fm-remote
-HERDR_OWNER_DIR="${HOME:-}/.firstmate"
+LAUNCH_AGENT_LABEL=dev.pondorb.herdr.fm-remote
+HERDR_OWNER_DIR="${HOME:-}/.pondorb"
 HERDR_OWNER_FILE="$HERDR_OWNER_DIR/remote-herdr-owner"
 HERDR_OWNER_ROOT=
 LAUNCH_AGENT_DIR="${HOME:-}/Library/LaunchAgents"
@@ -397,7 +397,7 @@ resolve_launch_agent_shell() {
   printf '%s' /bin/sh
 }
 
-# Login-shell command that execs the Firstmate-owned guard, which in turn execs
+# Login-shell command that execs the Pondorb-owned guard, which in turn execs
 # the resolved herdr so launchd keeps one foreground process in the Aqua
 # session, or exits 0 when an Aqua-born server already owns the session.
 # KeepAlive={SuccessfulExit=false} is load-bearing for that exit: an
@@ -487,7 +487,7 @@ launch_agent_loaded_contract_matches() { # <resolved-login-shell>
 
 remote_job_existing_state() {
   local root
-  root=${FM_REMOTE_JOB_STATE_ROOT:-${HOME:-}/.firstmate/remote-job}
+  root=${FM_REMOTE_JOB_STATE_ROOT:-${HOME:-}/.pondorb/remote-job}
   root=$(fm_remote_job_canonical_existing_dir "$root") || return 1
   fm_remote_job_canonical_existing_dir "$root/jobs" >/dev/null || return 1
   # shellcheck disable=SC2034 # The sourceable worker helpers consume the validated state root.
@@ -516,8 +516,8 @@ check_remote_job_worker() {
   local worker
   worker="$FM_ROOT/bin/fm-remote-job-worker.sh"
   if [ ! -f "$worker" ] || [ -L "$worker" ] || [ ! -x "$worker" ]; then
-    record remote-job-worker "human: the configured Firstmate code root has no safe remote job worker" \
-      "update the remote Firstmate checkout, then rerun this command with --fix"
+    record remote-job-worker "human: the configured Pondorb code root has no safe remote job worker" \
+      "update the remote Pondorb checkout, then rerun this command with --fix"
     record remote-job-worker-loaded "skip: no worker executable is available"
     record remote-job-probe "skip: no worker executable is available"
     return 0
@@ -525,10 +525,10 @@ check_remote_job_worker() {
   if [ "$PLATFORM" = darwin ]; then
     fm_remote_job_launchagent_paths "${HOME:-}"
     if fm_remote_job_launchagent_contract_matches "$FM_ROOT" "${HOME:-}"; then
-      record remote-job-worker "ok: $FM_REMOTE_JOB_LAUNCH_AGENT_PLIST matches the Firstmate-owned Aqua worker contract"
+      record remote-job-worker "ok: $FM_REMOTE_JOB_LAUNCH_AGENT_PLIST matches the Pondorb-owned Aqua worker contract"
     else
-      record remote-job-worker "fixable: $FM_REMOTE_JOB_LAUNCH_AGENT_PLIST does not match the Firstmate-owned Aqua worker contract" \
-        "rerun this command with --fix to write dev.firstmate.remote-job"
+      record remote-job-worker "fixable: $FM_REMOTE_JOB_LAUNCH_AGENT_PLIST does not match the Pondorb-owned Aqua worker contract" \
+        "rerun this command with --fix to write dev.pondorb.remote-job"
     fi
     if [ -z "$UID_NUM" ] || ! command -v launchctl >/dev/null 2>&1; then
       record remote-job-worker-loaded "human: the remote job worker cannot be inspected without launchctl and an account uid" \
@@ -544,7 +544,7 @@ check_remote_job_worker() {
     fi
   else
     local pid
-    pid=$(cat "${FM_REMOTE_JOB_STATE_ROOT:-${HOME:-}/.firstmate/remote-job}/worker.pid" 2>/dev/null || true)
+    pid=$(cat "${FM_REMOTE_JOB_STATE_ROOT:-${HOME:-}/.pondorb/remote-job}/worker.pid" 2>/dev/null || true)
     if [ "${FM_REMOTE_JOB_ACTIVE:-}" = 1 ] ||
       { remote_job_existing_state && case "$pid" in ''|*[!0-9]*) false ;; *) kill -0 "$pid" 2>/dev/null ;; esac; }; then
       record remote-job-worker "ok: the Linux remote job worker is running"
@@ -559,7 +559,7 @@ check_remote_job_worker() {
     record remote-job-probe "fixable: the remote job worker has not reported a fresh probe" \
       "rerun this command with --fix to restart the worker, then rerun through fm-on.sh"
   elif ! remote_job_identity_ok; then
-    set_check remote-job-worker "fixable: the running remote job worker does not match the current Firstmate code" \
+    set_check remote-job-worker "fixable: the running remote job worker does not match the current Pondorb code" \
       "rerun this command with --fix to reload the current worker"
     record remote-job-probe "fixable: the remote job worker identity is stale, so its runtime cannot be probed" \
       "rerun this command with --fix to reload the current worker"
@@ -649,12 +649,12 @@ report_required_tools_from_worker() {
   fm_remote_job_reap "${HOME:-}" "$job_id" 2>/dev/null || true
 }
 
-wrapper_is_firstmate_owned() { # <path>
+wrapper_is_pondorb_owned() { # <path>
   local path=$1 first second
   [ -f "$path" ] && [ ! -L "$path" ] || return 1
   IFS= read -r first < "$path" || return 1
   IFS= read -r second < <(tail -n +2 "$path") || return 1
-  [ "$first" = '#!/usr/bin/env bash' ] && [ "$second" = '# Firstmate remote tool wrapper v1' ]
+  [ "$first" = '#!/usr/bin/env bash' ] && [ "$second" = '# Pondorb remote tool wrapper v1' ]
 }
 
 repair_tool_wrapper() { # <tool>
@@ -666,8 +666,8 @@ repair_tool_wrapper() { # <tool>
   [ -n "$target" ] || return 1
   wrapper="${HOME:-}/.local/bin/$tool"
   if [ -e "$wrapper" ] || [ -L "$wrapper" ]; then
-    if ! wrapper_is_firstmate_owned "$wrapper"; then
-      fix_report "required-$tool" failed "$wrapper exists and is not Firstmate-owned"
+    if ! wrapper_is_pondorb_owned "$wrapper"; then
+      fix_report "required-$tool" failed "$wrapper exists and is not Pondorb-owned"
       return 1
     fi
   else
@@ -679,7 +679,7 @@ repair_tool_wrapper() { # <tool>
   tmp="${HOME:-}/.local/bin/.$tool.tmp.$$"
   {
     printf '%s\n' '#!/usr/bin/env bash'
-    printf '%s\n' '# Firstmate remote tool wrapper v1'
+    printf '%s\n' '# Pondorb remote tool wrapper v1'
     printf 'exec %q "$@"\n' "$target"
   } > "$tmp" || { rm -f -- "$tmp"; fix_report "required-$tool" failed "cannot write $wrapper"; return 1; }
   if ! chmod 0700 "$tmp" || ! mv -f -- "$tmp" "$wrapper"; then
@@ -731,14 +731,14 @@ check_herdr() {
     return 0
   fi
   record herdr "human: the herdr CLI does not resolve on the remote runtime PATH" \
-    "install herdr from https://herdr.dev on that account, or add a ~/.local/bin wrapper for it; the remote second mate's herdr backend needs this CLI"
+    "install herdr from https://herdr.dev on that account, or add a ~/.local/bin wrapper for it; the remote apprentice's herdr backend needs this CLI"
 }
 
 # Reported only when no supported backend CLI resolves at all: one session-
 # provider gap rather than one gap per missing CLI.
 check_backend() {
   record backend "human: neither the herdr nor the rex CLI resolves on the remote runtime PATH" \
-    "install herdr from https://herdr.dev or Rex on that account, or add a ~/.local/bin wrapper for one; a remote second mate needs one session-provider backend"
+    "install herdr from https://herdr.dev or Rex on that account, or add a ~/.local/bin wrapper for one; a remote apprentice needs one session-provider backend"
 }
 
 # Rex server calls below read through a resolved rex CLI that can never
@@ -765,14 +765,14 @@ check_rex() {
   local rex raw client_api
   if ! rex=$(rex_bin) || [ ! -x "$rex" ]; then
     record rex "human: the rex CLI does not resolve on the remote runtime PATH" \
-      "install Rex on that account, or add a ~/.local/bin wrapper for it; the remote second mate's rex backend needs this CLI"
+      "install Rex on that account, or add a ~/.local/bin wrapper for it; the remote apprentice's rex backend needs this CLI"
     return 0
   fi
   raw=$("$rex" version 2>/dev/null || true)
   client_api=$(printf '%s\n' "$raw" | sed -n 's/^api: revision \([0-9][0-9]*\).*/\1/p' | head -1)
   case "$client_api" in
     '' | *[!0-9]*)
-      record rex "human: the rex CLI at $rex reports no parsable API revision; Firstmate refuses an unverified build" \
+      record rex "human: the rex CLI at $rex reports no parsable API revision; Pondorb refuses an unverified build" \
         "install a Rex build whose 'rex version' reports 'api: revision N' with N >= $REX_MIN_API, then rerun this command"
       ;;
     *)
@@ -801,7 +801,7 @@ check_rex_server() {
   server_api=$(printf '%s' "$status" | jq -r '.api_revision // empty' 2>/dev/null)
   case "$server_api" in
     '' | *[!0-9]*)
-      record rex-server "human: the running rex server reports no parsable API revision; Firstmate refuses an unverified build" \
+      record rex-server "human: the running rex server reports no parsable API revision; Pondorb refuses an unverified build" \
         "update Rex on that account, then rerun this command"
       return 0
       ;;
@@ -825,15 +825,15 @@ check_rex_server() {
       return 0
       ;;
     *)
-      record rex-server "human: the rex server endpoint '$endpoint' is not a local unix socket; remote second mates stay on the account's personal unix:// server" \
+      record rex-server "human: the rex server endpoint '$endpoint' is not a local unix socket; remote apprentices stay on the account's personal unix:// server" \
         "reconfigure that account's rex to serve the default unix:// endpoint, then rerun this command"
       return 0
       ;;
   esac
   exit_empty=$(printf '%s' "$whoami" | jq -r '.exit_empty | select(type == "boolean")' 2>/dev/null) || exit_empty=
   if [ "$exit_empty" = true ]; then
-    record rex-server "human: the rex server at $endpoint exits when empty, so a second mate's session would not survive an idle stretch" \
-      "at a time when nothing runs on that account's rex server, run 'rex server stop' and then 'rex server start' there to bring it back as a persistent server, then rerun this command; Firstmate never stops an answering server, because that ends every process in its sessions"
+    record rex-server "human: the rex server at $endpoint exits when empty, so an apprentice's session would not survive an idle stretch" \
+      "at a time when nothing runs on that account's rex server, run 'rex server stop' and then 'rex server start' there to bring it back as a persistent server, then rerun this command; Pondorb never stops an answering server, because that ends every process in its sessions"
     return 0
   fi
   if [ "$exit_empty" != false ]; then
@@ -869,7 +869,7 @@ check_gui_session() {
   fi
   if [ -z "$UID_NUM" ]; then
     record gui-session "human: the account uid could not be read, so its login session cannot be inspected" \
-      "run 'id -u' on that account and report the failure; Firstmate cannot address gui/<uid> without it"
+      "run 'id -u' on that account and report the failure; Pondorb cannot address gui/<uid> without it"
     return 0
   fi
   if ! command -v launchctl >/dev/null 2>&1; then
@@ -882,7 +882,7 @@ check_gui_session() {
     return 0
   fi
   record gui-session "human: no Aqua login session exists for uid $UID_NUM" \
-    "log that account in once at the console, and enable automatic login in System Settings > Users & Groups if the machine runs headless; SSH cannot create a GUI session, and Firstmate never writes an auto-login password or changes FileVault"
+    "log that account in once at the console, and enable automatic login in System Settings > Users & Groups if the machine runs headless; SSH cannot create a GUI session, and Pondorb never writes an auto-login password or changes FileVault"
 }
 
 check_launch_agent() { # <resolved-login-shell>
@@ -895,12 +895,12 @@ check_launch_agent() { # <resolved-login-shell>
   fi
   if [ -f "$LAUNCH_AGENT_PLIST" ] && [ ! -L "$LAUNCH_AGENT_PLIST" ]; then
     if launch_agent_contract_matches "$shell"; then
-      record launchagent "ok: $LAUNCH_AGENT_PLIST matches the Firstmate-owned contract"
+      record launchagent "ok: $LAUNCH_AGENT_PLIST matches the Pondorb-owned contract"
     elif launch_agent_replace_blocked; then
       record launchagent "human: cannot repair $LAUNCH_AGENT_PLIST because $HERDR_SERVICE_BLOCK_REASON (owner: ${HERDR_OWNER_ROOT:-unknown})" \
         "$(herdr_blocked_action)"
     else
-      record launchagent "fixable: $LAUNCH_AGENT_PLIST does not match the current Firstmate-owned contract" \
+      record launchagent "fixable: $LAUNCH_AGENT_PLIST does not match the current Pondorb-owned contract" \
         "rerun this command with --fix to rewrite its label, program arguments, session scope, restart policy, and log paths"
     fi
     if launch_agent_is_aqua; then
@@ -917,7 +917,7 @@ check_launch_agent() { # <resolved-login-shell>
       "$(herdr_blocked_action)"
     record launchagent-scope "skip: no launch agent is installed yet"
   else
-    record launchagent "fixable: no Firstmate herdr launch agent at $LAUNCH_AGENT_PLIST" \
+    record launchagent "fixable: no Pondorb herdr launch agent at $LAUNCH_AGENT_PLIST" \
       "rerun this command with --fix to install it"
     record launchagent-scope "skip: no launch agent is installed yet"
   fi
@@ -938,7 +938,7 @@ check_launch_agent_loaded() { # <resolved-login-shell>
       record launchagent-loaded "human: cannot reload gui/$UID_NUM/$LAUNCH_AGENT_LABEL because $HERDR_SERVICE_BLOCK_REASON (owner: ${HERDR_OWNER_ROOT:-unknown})" \
         "$(herdr_blocked_action)"
     else
-      record launchagent-loaded "fixable: gui/$UID_NUM/$LAUNCH_AGENT_LABEL does not match the effective Firstmate-owned contract" \
+      record launchagent-loaded "fixable: gui/$UID_NUM/$LAUNCH_AGENT_LABEL does not match the effective Pondorb-owned contract" \
         "rerun this command with --fix to replace the loaded job with the current launch-agent contract"
     fi
     return 0
@@ -959,21 +959,21 @@ check_launch_agent_loaded() { # <resolved-login-shell>
 
 # `herdr machine add` refuses to save a host whose server reports
 # capabilities.detached_server_daemon false, which herdr derives once, at server
-# start, from whether the server leads its own session. Second-mate readiness
+# start, from whether the server leads its own session. Apprentice readiness
 # never needs a saved machine, so this is a note rather than a gap. Its only
 # repair keeps every pane: a live handoff, whose replacement herdr starts as a
 # session leader, held behind the replacement marker that
 # fm_backend_herdr_server_ensure honors; never a stop. On darwin the Aqua launch
 # agent's job owns the server, and launchd keeps its jobs in launchd's own
-# session, so no Firstmate repair applies there.
+# session, so no Pondorb repair applies there.
 check_herdr_detached() {
   local status detached socket marker quoted_marker
   status=$(herdr_server_status_json) || return 0
   detached=$(printf '%s' "$status" | jq -r '.server.capabilities.detached_server_daemon | if type == "boolean" then tostring else empty end' 2>/dev/null) || return 0
   [ "$detached" = false ] || return 0
   if [ "$PLATFORM" = darwin ]; then
-    record herdr-detached "note: session $HERDR_SESSION_NAME's server does not lead its own session (detached_server_daemon=false), so herdr machine add refuses this host as a saved SSH machine; second-mate readiness is unaffected" \
-      "none for second mates; launchd keeps the Aqua launch agent's server in its own session, and a live handoff would move the server out of that job, so Firstmate offers no repair here"
+    record herdr-detached "note: session $HERDR_SESSION_NAME's server does not lead its own session (detached_server_daemon=false), so herdr machine add refuses this host as a saved SSH machine; apprentice readiness is unaffected" \
+      "none for apprentices; launchd keeps the Aqua launch agent's server in its own session, and a live handoff would move the server out of that job, so Pondorb offers no repair here"
     return 0
   fi
   socket=$(printf '%s' "$status" | jq -r '.server.socket // empty' 2>/dev/null) || socket=
@@ -983,7 +983,7 @@ check_herdr_detached() {
     marker="<session directory>/$FM_BACKEND_HERDR_SERVER_REPLACING_MARKER"
   fi
   quoted_marker=$(launch_agent_shell_quote "$marker")
-  record herdr-detached "note: session $HERDR_SESSION_NAME's server does not lead its own session (detached_server_daemon=false), so herdr machine add refuses this host as a saved SSH machine; second-mate readiness is unaffected" \
+  record herdr-detached "note: session $HERDR_SESSION_NAME's server does not lead its own session (detached_server_daemon=false), so herdr machine add refuses this host as a saved SSH machine; apprentice readiness is unaffected" \
     "only to save this host in herdr, replace the server by live handoff, which keeps every pane but briefly interrupts herdr clients and is experimental in herdr, never by a stop, creating the replacement marker exclusively so a replacement already in progress is refused and only this command's own marker is removed: (set -C; : > $quoted_marker) && { herdr --session $HERDR_SESSION_NAME server live-handoff; rm -f $quoted_marker; }"
 }
 
@@ -996,7 +996,7 @@ check_herdr_server() {
   if herdr_server_running; then
     check_herdr_detached
     if [ -z "$HERDR_OWNER_ROOT" ]; then
-      record herdr-server "human: session $HERDR_SESSION_NAME is running but its Firstmate code-root owner cannot be proven; leaving the legacy service untouched" \
+      record herdr-server "human: session $HERDR_SESSION_NAME is running but its Pondorb code-root owner cannot be proven; leaving the legacy service untouched" \
         "identify the code root that owns this Herdr service before attempting a repair"
       return 0
     fi
@@ -1072,7 +1072,7 @@ check_entrypoint_link() {
     return 0
   fi
   # Every call names its code root in the protocol arguments, so another
-  # Firstmate checkout's entrypoint serves this root too; keeping it leaves the
+  # Pondorb checkout's entrypoint serves this root too; keeping it leaves the
   # account's other roots reachable.
   if [ -L "$ENTRYPOINT_LINK" ] && shared_entrypoint_valid "$(readlink "$ENTRYPOINT_LINK")"; then
     record entrypoint-link "ok: $ENTRYPOINT_LINK is the account's shared entrypoint at $(readlink "$ENTRYPOINT_LINK"), which dispatches to this code root"
@@ -1080,7 +1080,7 @@ check_entrypoint_link() {
   fi
   if [ -e "$ENTRYPOINT_LINK" ] || [ -L "$ENTRYPOINT_LINK" ]; then
     record entrypoint-link "human: $ENTRYPOINT_LINK exists but is not the symlink to $want" \
-      "inspect that path yourself and replace it with 'ln -sfn $want $ENTRYPOINT_LINK' if it is stale; Firstmate never overwrites a file it did not create there"
+      "inspect that path yourself and replace it with 'ln -sfn $want $ENTRYPOINT_LINK' if it is stale; Pondorb never overwrites a file it did not create there"
     return 0
   fi
   record entrypoint-link "fixable: no entrypoint symlink at $ENTRYPOINT_LINK" \
@@ -1434,14 +1434,14 @@ done
 if [ "${#MISSING[@]}" -gt 0 ]; then
   printf 'error: required tools do not resolve on the remote runtime PATH: %s\n' "${MISSING[*]}" >&2
   printf 'fix: install each one where it resolves on the path reported above, or put a wrapper script for it in %s/.local/bin, which is always on that PATH.\n' "${HOME:-~}" >&2
-  printf 'fix: tools in an unselected nvm version or outside the discovered asdf or mise paths need an absolute wrapper; see docs/remote-secondmates.md for the wrapper recipe.\n' >&2
+  printf 'fix: tools in an unselected nvm version or outside the discovered asdf or mise paths need an absolute wrapper; see docs/remote-apprentices.md for the wrapper recipe.\n' >&2
 fi
 if [ "${#MISSING[@]}" -gt 0 ] || [ "${#GAPS[@]}" -gt 0 ]; then
   NAMES=
   for i in ${GAPS[@]+"${GAPS[@]}"}; do
     NAMES="${NAMES:+$NAMES }${CHECK_NAMES[$i]}"
   done
-  printf 'error: this host is not ready for a remote second mate%s\n' "${NAMES:+; unresolved: $NAMES}" >&2
+  printf 'error: this host is not ready for a remote apprentice%s\n' "${NAMES:+; unresolved: $NAMES}" >&2
   exit 1
 fi
-printf 'ok: remote second-mate readiness confirmed on this host\n'
+printf 'ok: remote apprentice readiness confirmed on this host\n'

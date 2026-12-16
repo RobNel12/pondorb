@@ -22,7 +22,7 @@
 #
 # Safety (2026-07-02 incident): every test-owned Herdr operation goes through
 # bin/fm-herdr-lab.sh, which appends the named session flag and verifies the
-# configured fleet session is unchanged after teardown. Never replace the helper
+# configured tower session is unchanged after teardown. Never replace the helper
 # with an ambient HERDR_SESSION-only command.
 set -u
 
@@ -98,10 +98,10 @@ mkdir -p "$STATE" "$DATA/$ID" "$CONFIG"
 printf 'off\n' > "$CONFIG/herdr-presentation-spaces"
 cat > "$DATA/$ID/brief.md" <<'EOF'
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise Herdr backend auto-detection.
 
-## Firstmate spec
+## Pondorb spec
 Verify the real spawn path selects Herdr.
 EOF
 
@@ -110,7 +110,7 @@ mkdir -p "$PROJ"
 git -C "$PROJ" init -q
 printf '# scratch\n' > "$PROJ/README.md"
 git -C "$PROJ" add README.md
-git -C "$PROJ" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qm initial
+git -C "$PROJ" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm initial
 git clone --quiet --bare "$PROJ" "$PROJ.origin.git"
 git -C "$PROJ" remote add origin "file://$PROJ.origin.git"
 
@@ -183,7 +183,7 @@ pass "real herdr: teardown completes the auto-detected spawn/teardown cycle (met
 
 if ! cleanup_all; then
   trap - EXIT
-  fail "isolated Herdr lab teardown failed or the configured fleet session changed"
+  fail "isolated Herdr lab teardown failed or the configured tower session changed"
 fi
 trap - EXIT
-pass "real herdr: isolated lab session removed and configured fleet session unchanged"
+pass "real herdr: isolated lab session removed and configured tower session unchanged"

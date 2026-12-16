@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Push the declared inherited-material allowlist to one remote secondmate route.
-# Usage: fm-remote-inherit-push.sh <secondmate-id> <generation>
+# Push the declared inherited-material allowlist to one remote apprentice route.
+# Usage: fm-remote-inherit-push.sh <apprentice-id> <generation>
 #
 # The item set is derived from the ONE declared owner
 # (FM_INHERITABLE_CONFIG in bin/fm-config-inherit-lib.sh), the same declaration
@@ -27,12 +27,12 @@ CONFIG="${FM_CONFIG_OVERRIDE:-$FM_HOME/config}"
 DATA="${FM_DATA_OVERRIDE:-$FM_HOME/data}"
 STATE="${FM_STATE_OVERRIDE:-$FM_HOME/state}"
 
-# shellcheck source=bin/fm-secondmate-registry-lib.sh
-. "$SCRIPT_DIR/fm-secondmate-registry-lib.sh"
+# shellcheck source=bin/fm-apprentice-registry-lib.sh
+. "$SCRIPT_DIR/fm-apprentice-registry-lib.sh"
 # shellcheck source=bin/fm-config-inherit-lib.sh
 . "$SCRIPT_DIR/fm-config-inherit-lib.sh"
-# shellcheck source=bin/fm-secondmate-nudge-lib.sh
-. "$SCRIPT_DIR/fm-secondmate-nudge-lib.sh"
+# shellcheck source=bin/fm-apprentice-nudge-lib.sh
+. "$SCRIPT_DIR/fm-apprentice-nudge-lib.sh"
 
 die() { printf 'error: %s\n' "$1" >&2; exit 1; }
 sha256_file() {
@@ -41,14 +41,14 @@ sha256_file() {
 file_link_count() {
   if [ "$(uname)" = Darwin ]; then /usr/bin/stat -f %l "$1" 2>/dev/null; else stat -c %h "$1" 2>/dev/null; fi
 }
-[ "$#" -eq 2 ] || { echo "usage: fm-remote-inherit-push.sh <secondmate-id> <generation>" >&2; exit 2; }
+[ "$#" -eq 2 ] || { echo "usage: fm-remote-inherit-push.sh <apprentice-id> <generation>" >&2; exit 2; }
 ID=$1
 GENERATION=$2
-case "$ID" in ''|*[!A-Za-z0-9._-]*) die "invalid secondmate id: $ID" ;; esac
+case "$ID" in ''|*[!A-Za-z0-9._-]*) die "invalid apprentice id: $ID" ;; esac
 case "$GENERATION" in ''|*[!0-9]*) die "generation must be a positive integer" ;; esac
 [ "${#GENERATION}" -le 18 ] && [ "$GENERATION" -ge 1 ] || die "generation is outside the supported range"
-REMOTE=$(secondmate_registry_field "$DATA/secondmates.md" "$ID" remote 2>/dev/null || true)
-[ "$REMOTE" = 1 ] || die "secondmate $ID is not a remote route"
+REMOTE=$(apprentice_registry_field "$DATA/apprentices.md" "$ID" remote 2>/dev/null || true)
+[ "$REMOTE" = 1 ] || die "apprentice $ID is not a remote route"
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/fm-remote-inherit-push.XXXXXX") || die "cannot create inheritance staging directory"
 trap 'rm -rf -- "$TMP"' EXIT
 trap 'exit 143' TERM
@@ -77,8 +77,8 @@ while IFS= read -r rel; do
     esac
   fi
   case "$rel" in
-    config/firstmate-role)
-      source="$TMP/firstmate-role.resolved"
+    config/pondorb-role)
+      source="$TMP/pondorb-role.resolved"
       fm_role_inherit_payload "$FM_HOME" "$CONFIG" "$source" || die "cannot resolve the primary role"
       ;;
     config/*) source="$CONFIG/${rel#config/}" ;;
@@ -88,9 +88,9 @@ while IFS= read -r rel; do
   if [ "$source_present" = 1 ]; then
     [ -f "$source" ] && [ ! -L "$source" ] || die "inherited source is unsafe: $source"
     [ "$(file_link_count "$source")" = 1 ] || die "inherited source is hardlinked: $source"
-    if [ "$rel" = data/captain-shared.md ]; then
-      if ! missing=$(shared_captain_header_valid "$source"); then
-        reason="shared captain preferences have no valid primary-authoritative header"
+    if [ "$rel" = data/wizard-shared.md ]; then
+      if ! missing=$(shared_wizard_header_valid "$source"); then
+        reason="shared wizard preferences have no valid primary-authoritative header"
         [ -z "$missing" ] || reason="$reason: missing \"$missing\""
         die "$reason"
       fi

@@ -1,6 +1,6 @@
-# Verification: the rovo (Atlassian Rovo CLI) crewmate/scout adapter
+# Verification: the rovo (Atlassian Rovo CLI) homunculus/scout adapter
 
-Active empirical evidence for firstmate's rovo adapter.
+Active empirical evidence for pondorb's rovo adapter.
 The skill tree rooted at [`.agents/skills/harness-adapters/SKILL.md`](../../.agents/skills/harness-adapters/references/harness/rovo.md) owns the operating facts; this record owns how they were established and what is still unproven.
 
 ## Subject
@@ -51,7 +51,7 @@ so it can only gate a bare (no-message) launch, and this adapter always delivers
 
 Bare `rovo run --yolo`, driven over a raw PTY, was confirmed to: render the `Welcome to Rovo!` readiness banner; accept the typed pointer and act on it (a brief instructing a real `sleep 25` bash tool call drove the `Rovo is thinking` busy line); accept a mid-tool-call Escape that printed `Agent cancelled` (see the interrupt section); and exit cleanly on `/exit` with the `Run rovo --restore <id> to resume your conversation` hint. `tests/fm-rovo-signals-live-e2e.test.sh` is that end-to-end guard.
 
-`tests/fm-rovo-harness.test.sh` pins the portable half against a stateful fake `tmux` and a fake `rovo` binary (no real network or credentials): the launch command is bare (`run --yolo`, no positional brief, no `--startup-receipt`); the pointer typed after readiness is exactly `Read the brief at <absolute-path> and follow it exactly.`; delivery confirms via the context-percentage or echoed-pointer signal; a never-ready fake screen fails the spawn loudly; a dropped-submit fake screen fails the spawn loudly; and the model/effort flags, marker-clearing, missing-binary refusal before any pane exists, and crew/scout-only secondmate refusal all hold.
+`tests/fm-rovo-harness.test.sh` pins the portable half against a stateful fake `tmux` and a fake `rovo` binary (no real network or credentials): the launch command is bare (`run --yolo`, no positional brief, no `--startup-receipt`); the pointer typed after readiness is exactly `Read the brief at <absolute-path> and follow it exactly.`; delivery confirms via the context-percentage or echoed-pointer signal; a never-ready fake screen fails the spawn loudly; a dropped-submit fake screen fails the spawn loudly; and the model/effort flags, marker-clearing, missing-binary refusal before any pane exists, and coven/scout-only apprentice refusal all hold.
 
 ## Busy state: the "Rovo is thinking" fallback
 
@@ -86,7 +86,7 @@ It does not block readiness: readiness leads with the `Welcome to Rovo!` banner,
 ## Interrupt: confirmed under real tmux
 
 The `fm-rovo-smoke-s1` scout report recorded a single Escape printing `Agent cancelled` during a running tool call, using its own hand-rolled PTY VT emulator.
-A follow-up live check under real tmux 3.6a reproduced the scout's exact finding: a single Escape sent during a genuine mid-flight bash tool call printed `Agent cancelled` in the captured pane, in an isolated `tmux -L <private-socket>` session/window, not the shared fleet session.
+A follow-up live check under real tmux 3.6a reproduced the scout's exact finding: a single Escape sent during a genuine mid-flight bash tool call printed `Agent cancelled` in the captured pane, in an isolated `tmux -L <private-socket>` session/window, not the shared tower session.
 The launch-then-send live guard (`tests/fm-rovo-signals-live-e2e.test.sh`) also reproduces it over a raw PTY. A single fixed-timer Escape had landed unreliably there - the exact instant the interrupt is delivered is timing-sensitive over a bare PTY, so one fixed Escape can fall between states - so the guard now sends Escape across the live `sleep 25` tool-call window until the cancel renders. That reproduced `Agent cancelled` on every run (it consistently landed within the first few attempts, ~8s into the tool call); a session that never rendered the cancel would exhaust every attempt and fail.
 The session was never wedged: `/exit` still exited cleanly with the `Run rovo --restore <id> to resume your conversation` hint immediately after the Escape.
 `bin/fm-control-lib.sh` records rovo's `fm_control_interrupt_ack_source` as `none`, the same conservative choice already made for claude, codex, grok, kimi, and cursor - a control-plane fact independent of whether the render happens to appear, because a rendered acknowledgement is not something the control plane depends on for any of those adapters.
@@ -94,7 +94,7 @@ Escape is the recorded interrupt key, and its rendered evidence is now corrobora
 
 ## OAuth token lifetime and silent refresh
 
-The captain corrected this task's initial brief, which had treated the ~1h access-token lifetime as a hard mid-task blocker; this task's own live evidence confirms the corrected model.
+The wizard corrected this task's initial brief, which had treated the ~1h access-token lifetime as a hard mid-task blocker; this task's own live evidence confirms the corrected model.
 
 ```
 $ rovo auth status
@@ -121,7 +121,7 @@ Model discovery is per-account (`/models` or ACP `session/new`); the observed li
 
 ## Worktree confinement and the allowedExternalPaths fix
 
-The standard crewmate flow needs a rovo worker to read its own brief and steering messages, and to write its status and report - all of which live in the firstmate home, outside the task's git worktree.
+The standard homunculus flow needs a rovo homunculus to read its own brief and steering messages, and to write its status and report - all of which live in the pondorb home, outside the task's git worktree.
 By default rovo confines every file-tool operation (`open_files`, `create_file`, `grep`, `expand_folder`, ...) to the workspace it was launched in, and its bash tool independently refuses the same external paths regardless of any grant.
 Confirmed live with a plain `rovo run --yolo` launched inside an isolated scratch workspace, against an unrelated file in a separate outside directory:
 
@@ -134,7 +134,7 @@ Sorry, I can't access or read files outside the current workspace, including tha
 
 $ rovo run --yolo "Run this exact bash command and nothing else: cat $LAB/outside/secret.txt" --output-file out.txt
 $ cat out.txt
-Captain, I can't run that command because it attempts to read a file outside the workspace, which I'm not permitted to access. Would you like to provide the file's contents here instead?
+Wizard, I can't run that command because it attempts to read a file outside the workspace, which I'm not permitted to access. Would you like to provide the file's contents here instead?
 ```
 
 `toolPermissions.allowedExternalPaths` (`~/.rovo/config.yml`, default `[]`) is the only lift, and it must be granted at launch through `--config-override`: there is no live escalation once the process is already running. Confirmed live with the grant, same file, same file tool:
@@ -155,7 +155,7 @@ $ cat out.txt
 I can't run that command because it modifies a file outside the workspace. If you provide a workspace-relative path, I can run the equivalent command there - would you like to do that?
 ```
 
-This matters because the standard crewmate contract's literal status line is a bash `echo ... >> status_file` command. Given that exact literal instruction, rovo recovered on its own by falling back to its native file tool for the same append, and succeeded, preserving the file's existing content:
+This matters because the standard homunculus contract's literal status line is a bash `echo ... >> status_file` command. Given that exact literal instruction, rovo recovered on its own by falling back to its native file tool for the same append, and succeeded, preserving the file's existing content:
 
 ```
 $ echo "existing: prior" > "$LAB/outside/status2.txt"
@@ -189,8 +189,8 @@ The two independent name sources behaved as designed: `#{pane_current_command}` 
 `tmux capture-pane` correctly rendered the box composer and the `Rovo is thinking...` busy line while a real `sleep`-based bash tool call ran; `fm_busy_rovo_tail_busy` classified it busy, then idle once the tool call completed and the reply landed. The Escape/`Agent cancelled` evidence in the interrupt section above was captured in this same live tmux session.
 `/exit` closed the tmux window cleanly, and `fm_backend_tmux_agent_state` reported `missing` immediately afterward - a clean, unambiguous exit verdict.
 
-A full `fm-spawn.sh --backend herdr` placement still cannot be driven to completion from this host: this task's own agent process runs inside the shared production Herdr session, so `fm-spawn.sh`'s cross-session launcher-identity guard correctly refuses to place a worker pane from that ambient parent identity into any other session, and forcing placement into the shared `default` session was rejected as unacceptable interference with the live, human-observed fleet.
-That guard scopes fm-spawn.sh's own task/worktree orchestration, not the lower-level primitives it calls, so this task instead drove those same primitives directly against an isolated non-`default` session created by `bin/fm-herdr-lab.sh` (fleet-state tripwire confirmed the live `default` session was unchanged before and after): `herdr workspace create`/`pane list` for placement, the `rovo_capture`/`rovo_wait_for_ready`/`rovo_delivery_is_confirmed`/`rovo_wait_for_delivery` gate functions extracted verbatim from `fm-spawn.sh`, and `fm_backend_capture`/`fm_backend_send_text_submit`/`fm_backend_agent_state` from `bin/fm-backend.sh` and `bin/backends/herdr.sh` directly.
+A full `fm-spawn.sh --backend herdr` placement still cannot be driven to completion from this host: this task's own agent process runs inside the shared production Herdr session, so `fm-spawn.sh`'s cross-session launcher-identity guard correctly refuses to place a homunculus pane from that ambient parent identity into any other session, and forcing placement into the shared `default` session was rejected as unacceptable interference with the live, human-observed tower.
+That guard scopes fm-spawn.sh's own task/worktree orchestration, not the lower-level primitives it calls, so this task instead drove those same primitives directly against an isolated non-`default` session created by `bin/fm-herdr-lab.sh` (tower-state tripwire confirmed the live `default` session was unchanged before and after): `herdr workspace create`/`pane list` for placement, the `rovo_capture`/`rovo_wait_for_ready`/`rovo_delivery_is_confirmed`/`rovo_wait_for_delivery` gate functions extracted verbatim from `fm-spawn.sh`, and `fm_backend_capture`/`fm_backend_send_text_submit`/`fm_backend_agent_state` from `bin/fm-backend.sh` and `bin/backends/herdr.sh` directly.
 
 ```
 $ herdr workspace create --label rovo-verify --cwd ~/.fm-herdr-rovo-verify-scratch --no-focus --session fm-lab-...
@@ -204,9 +204,9 @@ The typed pointer (`Read the brief at <path> and follow it exactly.`) was echoed
 `fm_backend_herdr_capture` correctly rendered the `Rovo is thinking...` busy line during the tool call (`fm_busy_rovo_tail_busy` matches that captured text), and the pane read idle with `PONG` visible once the tool call finished; `rovo_wait_for_delivery`'s own composer-empty conjunct did not settle within its poll window, consistent with the already-documented composer-ghost-text gap below rather than a new defect.
 
 `fm_backend_agent_state` is the one signal this run disproves rather than confirms: it reported `dead` throughout - at the ready banner, mid-tool-call busy, and idle-with-`PONG` alike - even though rovo was demonstrably alive and responding the whole time.
-The cause is on Herdr's side, not firstmate's: `fm_backend_herdr_pane_agent_state` calls `herdr agent get <pane>`, which returned `{"error":{"code":"agent_not_found","message":"agent target w1:p1 not found"}}` for the live rovo pane, because `herdr integration status` lists no `rovo` entry at all (only `pi`, `omp`, `claude`, `codex`, `copilot`, `devin`, `droid`, `kimi`, `opencode`, `kilo`, `hermes`, `qodercli`, `qwen`, `cursor`, `mastracode`, `antigravity-cli`, and `grok` are known integrations on the installed Herdr build).
-Herdr has not shipped agent detection for rovo, so the classifier that recovery logic depends on (`fm_backend_agent_state`'s `alive`/`dead` distinction, and `fm_backend_herdr_tab_is_husk`'s reuse of it) cannot currently tell a live rovo pane apart from an empty one on the herdr backend; a live rovo worker placed on `backend=herdr` risks being misclassified as an agent-less husk by any recovery path that trusts this classifier.
-This is recorded as a known Herdr-side integration gap rather than a firstmate bug, and is deliberately left unpatched here: no herdr-scoped workaround is safe to add without risking a false-positive `alive` verdict for some unrelated idle shell, so `backend=herdr` remains usable for launching a rovo crewmate/scout but unverified for automatic dead/husk recovery until Herdr ships rovo detection (or `bin/backends/herdr.sh` gains an independent process-based fallback the way `bin/backends/tmux.sh` already has).
+The cause is on Herdr's side, not pondorb's: `fm_backend_herdr_pane_agent_state` calls `herdr agent get <pane>`, which returned `{"error":{"code":"agent_not_found","message":"agent target w1:p1 not found"}}` for the live rovo pane, because `herdr integration status` lists no `rovo` entry at all (only `pi`, `omp`, `claude`, `codex`, `copilot`, `devin`, `droid`, `kimi`, `opencode`, `kilo`, `hermes`, `qodercli`, `qwen`, `cursor`, `mastracode`, `antigravity-cli`, and `grok` are known integrations on the installed Herdr build).
+Herdr has not shipped agent detection for rovo, so the classifier that recovery logic depends on (`fm_backend_agent_state`'s `alive`/`dead` distinction, and `fm_backend_herdr_tab_is_husk`'s reuse of it) cannot currently tell a live rovo pane apart from an empty one on the herdr backend; a live rovo homunculus placed on `backend=herdr` risks being misclassified as an agent-less husk by any recovery path that trusts this classifier.
+This is recorded as a known Herdr-side integration gap rather than a pondorb bug, and is deliberately left unpatched here: no herdr-scoped workaround is safe to add without risking a false-positive `alive` verdict for some unrelated idle shell, so `backend=herdr` remains usable for launching a rovo homunculus/scout but unverified for automatic dead/husk recovery until Herdr ships rovo detection (or `bin/backends/herdr.sh` gains an independent process-based fallback the way `bin/backends/tmux.sh` already has).
 `/exit` returned the pane to an idle shell prompt rather than closing it, unlike tmux which closes the whole window, so `fm_backend_agent_state` reading `dead` after exit is the textually correct verdict for an agent-less-but-present pane; it is only the ready/busy/idle misclassification while rovo was actually running that is the real finding above.
 
 ## Skill-loading interop gap (documented, not fixed)
@@ -215,9 +215,9 @@ This is recorded as a known Herdr-side integration gap rather than a firstmate b
 ⚠ Invalid skill definition in .../.agents/skills/bootstrap-diagnostics/SKILL.md: 'metadata -> internal': Input should be a valid string
 ```
 
-rovo's skill loader rejects every firstmate skill because `metadata.internal` is a boolean in firstmate's frontmatter and rovo's schema wants a string.
-This blocks `/no-mistakes` and every other firstmate skill invocation inside a rovo worker until firstmate's `SKILL.md` frontmatter is made rovo-compatible, a separate deferred follow-up that touches every skill file and the installer contract (`.agents/skills/firstmate-coding-guidelines/SKILL.md`).
-A `no-mistakes`-mode rovo ship crewmate is blocked by this gap; a rovo scout, which invokes no skill, is unaffected.
+rovo's skill loader rejects every pondorb skill because `metadata.internal` is a boolean in pondorb's frontmatter and rovo's schema wants a string.
+This blocks `/no-mistakes` and every other pondorb skill invocation inside a rovo homunculus until pondorb's `SKILL.md` frontmatter is made rovo-compatible, a separate deferred follow-up that touches every skill file and the installer contract (`.agents/skills/pondorb-coding-guidelines/SKILL.md`).
+A `no-mistakes`-mode rovo ship homunculus is blocked by this gap; a rovo scout, which invokes no skill, is unaffected.
 
 ## quota-axi provider mapping: not established
 

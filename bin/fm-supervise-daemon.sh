@@ -3,11 +3,11 @@
 #
 # Wraps bin/fm-watch.sh: runs it as a child, presents and classifies every
 # durable wake after an actionable close, acknowledges only after routing, and
-# either SELF-HANDLES the routine majority in bash (no firstmate turn) or
+# either SELF-HANDLES the routine majority in bash (no pondorb turn) or
 # ESCALATES a batched, distilled digest to the supervisor endpoint on
-# captain-relevant events plus bounded declared-wait rechecks. This is the
+# wizard-relevant events plus bounded declared-wait rechecks. This is the
 # token-efficient replacement for the prior always-inject daemon: routine
-# signal/stale/heartbeat wakes cost zero firstmate context; routing is owned by
+# signal/stale/heartbeat wakes cost zero pondorb context; routing is owned by
 # .agents/skills/afk/SKILL.md (Classification policy).
 # Escalated events reach the LLM as one pre-read digest per
 # batch window. That digest is byte-bounded (see escalate_flush); when it cuts
@@ -17,7 +17,7 @@
 # PRESENCE-GATING (the /afk contract). The daemon is the away-mode engine: it
 # injects ONLY when the durable away-mode flag state/.afk is present. Invoking
 # the /afk skill sets that flag and starts this daemon; any real (unmarked)
-# user message clears it and firstmate resumes full responsiveness.
+# user message clears it and pondorb resumes full responsiveness.
 # When afk is off, normal fm-watch.sh always-on triage is the active mechanism.
 # Any buffered daemon escalations that remain while afk is off survive in
 # state/.subsuper-escalations and are flushed on the next "while you were out"
@@ -31,10 +31,10 @@
 # (fm_operational_harness_needs_record, Claude Code) instead receives the
 # owner's record-backed doorbell: the envelope is written to this home's
 # state/operational-inbox and only a plain doorbell line naming it is typed.
-# Firstmate's contract: a message that starts with the current prefix, a
+# Pondorb's contract: a message that starts with the current prefix, a
 # legacy bare-marker daemon escalation, or a doorbell whose record this home
 # holds (a verbatim pasted copy of a live doorbell included) is internal (stay
-# afk); any other message means the captain is back
+# afk); any other message means the wizard is back
 # (exit afk, flush catch-up, resume per-wake responsiveness). The prefix and busy-guard solve the same problem - the
 # daemon and the human share one input channel - so they live together under
 # /afk.
@@ -50,24 +50,24 @@
 #     routine is escalated.
 #   - Bounded wedge latency: ordinary pane staleness without a declared wait escalates
 #     only after it has been idle for STALE_ESCALATE_SECS
-#     (configurable), rechecked once. A wedged crewmate is therefore detected
+#     (configurable), rechecked once. A wedged homunculus is therefore detected
 #     within STALE_ESCALATE_SECS + a tick, never lost. A declared wait - either a
-#     paused: external wait or a verified captain-held transfer, per
+#     paused: external wait or a verified wizard-held transfer, per
 #     fm-classify-lib.sh's combined predicate - instead gets its own longer
 #     PAUSE_RESURFACE_SECS recheck, never a wedge escalation, whether its pane
 #     reads idle or busy; only a status append that stops declaring the wait
-#     ends that routing. A captain-held transfer is not rechecked at all while
+#     ends that routing. A wizard-held transfer is not rechecked at all while
 #     an away record (state/.afk-contract, never quiet mode's) exists: nobody
 #     is there to answer it, and the return brief lists it.
-#     Crewmates are autonomous, so a delayed stale response does not stall a
-#     healthy crewmate's own progress.
+#     Homunculi are autonomous, so a delayed stale response does not stall a
+#     healthy homunculus's own progress.
 #     Buffered escalation delivery also has a max-defer alarm: if a digest stays
 #     undelivered past FM_MAX_DEFER_SECS, the daemon retries a normal flush and
 #     writes state/.subsuper-inject-wedged and attempts a configurable active
 #     alert if submit still cannot be confirmed.
 #   - Cheap heartbeat catch-all: every HEARTBEAT_SCAN_SECS the daemon greps the
-#     state dir's task status logs for a captain-relevant line the per-wake
-#     classifier might have missed (e.g. a status verb outside CAPTAIN_RE) and
+#     state dir's task status logs for a wizard-relevant line the per-wake
+#     classifier might have missed (e.g. a status verb outside WIZARD_RE) and
 #     escalates it.
 #
 # The robustness shell from the prior always-inject version is preserved:
@@ -84,7 +84,7 @@
 #                                   $HERDR_PANE_ID under herdr,
 #                                   "<session-uuid>:<block-uuid>" from
 #                                   $REX_BLOCK and its resolved session under rex, or the
-#                                   home's one live T3 thread - then firstmate:0
+#                                   home's one live T3 thread - then pondorb:0
 #                                   fallback). Accepts a tmux target, a herdr
 #                                   "<session>:<pane-id>", a rex target, or a T3
 #                                   thread id; which one it's read as is decided
@@ -104,7 +104,7 @@
 #          FM_INJECT_SKIP           |-prefixes force-self-handle bypassing
 #                                   classification (default "heartbeat"); empty
 #                                   disables. Use sparingly: it overrides the
-#                                   captain-relevant escalation for matching
+#                                   wizard-relevant escalation for matching
 #                                   kinds.
 #          FM_STALE_ESCALATE_SECS   idle seconds before a stale pane escalates
 #                                   as a possible wedge (default 240)
@@ -112,7 +112,7 @@
 #                                   idle or busy, before it re-surfaces as a
 #                                   recheck (default 14400, four hours); an
 #                                   `until` time cannot extend this bound, and a
-#                                   captain-held transfer is never rechecked
+#                                   wizard-held transfer is never rechecked
 #                                   while an away record exists
 #          FM_ESCALATE_BATCH_SECS   buffer window for batched escalation
 #                                   digests; 0 = flush immediately (default 90)
@@ -182,25 +182,25 @@ FM_HOME="${FM_HOME:-${FM_ROOT_OVERRIDE:-$FM_ROOT}}"
 # shellcheck source=bin/fm-watch-key-lib.sh
 . "$FM_DAEMON_DIR/fm-watch-key-lib.sh"
 
-# Canonical construction and parsing for every Firstmate operational input.
+# Canonical construction and parsing for every Pondorb operational input.
 # shellcheck source=bin/fm-operational-input.sh
 . "$FM_DAEMON_DIR/fm-operational-input.sh"
 
-# Shared wake classifier (last_status_line, status_is_captain_relevant,
+# Shared wake classifier (last_status_line, status_is_wizard_relevant,
 # window_to_task, and the status-span reader). The SAME library backs the
-# always-on watcher's triage, so the captain-relevant verb set and the
+# always-on watcher's triage, so the wizard-relevant verb set and the
 # classification predicates have exactly one definition.
 # shellcheck source=bin/fm-classify-lib.sh
 . "$FM_DAEMON_DIR/fm-classify-lib.sh"
 # The away-posture record owner: while state/.afk-contract exists an item held
-# for the captain is never rechecked (the watcher applies the same rule).
+# for the wizard is never rechecked (the watcher applies the same rule).
 # shellcheck source=bin/fm-afk-contract.sh
 . "$FM_DAEMON_DIR/fm-afk-contract.sh"
 
 # Supervisor-pane discovery (FM_SUPERVISOR_TARGET_DEFAULT,
 # FM_SUPERVISOR_BACKEND_DEFAULT, discover_supervisor_target,
 # discover_supervisor_backend). Shared with the script-owned away launcher
-# (bin/fm-afk-launch.sh) so the captain-pane resolution has exactly one owner.
+# (bin/fm-afk-launch.sh) so the wizard-pane resolution has exactly one owner.
 # shellcheck source=bin/fm-supervisor-target-lib.sh
 . "$FM_DAEMON_DIR/fm-supervisor-target-lib.sh"
 
@@ -212,7 +212,7 @@ FM_HOME="${FM_HOME:-${FM_ROOT_OVERRIDE:-$FM_ROOT}}"
 # --- tunables ---------------------------------------------------------------
 # Supervisor backends this daemon knows how to inject into today. rex goes
 # through the same dispatcher primitives as herdr (bin/backends/rex.sh). zellij,
-# orca, cmux, paseo, and tern are real backends elsewhere in firstmate
+# orca, cmux, paseo, and tern are real backends elsewhere in pondorb
 # (bin/fm-backend.sh) but this daemon has no verified composer/busy primitives
 # wired up for them yet - see docs/herdr-backend.md and AGENTS.md section 4's
 # harness-verification discipline. Selecting one refuses loudly at startup
@@ -247,8 +247,8 @@ INJECT_SUBMIT_ATTEMPTED=0
 # The latest submit's verdict and the exact text it submitted.
 INJECT_LAST_VERDICT=
 INJECT_SENT_MSG=
-# The captain-relevant verb set and the status classifiers (last_status_line,
-# status_is_captain_relevant, window_to_task, and the status-span reader) now
+# The wizard-relevant verb set and the status classifiers (last_status_line,
+# status_is_wizard_relevant, window_to_task, and the status-span reader) now
 # live in bin/fm-classify-lib.sh, shared with the always-on watcher.
 # Composer-empty detection, submit acknowledgement, and the harness-scoped
 # supervisor-pane busy guard live in bin/fm-tmux-lib.sh.
@@ -264,7 +264,7 @@ LOG_MAX_BYTES_DEFAULT=1048576
 LOG_KEEP_LINES_DEFAULT=2000
 
 # --- presence-gating --------------------------------------------------------
-# bin/fm-operational-input.sh owns the U+2063 FIRSTMATE_OP bytes and typed
+# bin/fm-operational-input.sh owns the U+2063 PONDORB_OP bytes and typed
 # away-supervisor construction. The away-exit predicate intentionally retains
 # its landed leading-U+2063 compatibility behavior.
 AFK_FLAG_NAME=".afk"
@@ -299,7 +299,7 @@ afk_active() {  # <state>
 }
 
 # afk_enter / afk_exit: write/clear the away-mode flag. Called by the /afk
-# skill (enter) and by firstmate on user return (exit). Durable: a plain file,
+# skill (enter) and by pondorb on user return (exit). Durable: a plain file,
 # so recovery (§5) re-enters afk if it is present after a restart.
 afk_enter() {  # <state>
   mkdir -p "$1"
@@ -310,16 +310,16 @@ afk_exit() {  # <state>
   rm -f "$1/$AFK_FLAG_NAME"
 }
 
-# should_exit_afk: encodes firstmate's afk-exit contract as a testable function.
+# should_exit_afk: encodes pondorb's afk-exit contract as a testable function.
 #   away posture inactive   -> 1 (nothing to exit; the posture is the record
 #                              bin/fm-afk-contract.sh owns, or the legacy flag)
 #   message has marker, or is a doorbell for a record in this home
 #                           -> 1 (internal escalation; stay afk)
 #   message is /afk command -> 1 (re-entering/extending afk; stay afk)
-#   anything else           -> 0 (captain is back; exit afk)
+#   anything else           -> 0 (wizard is back; exit afk)
 # Bias toward exit: only the marker, a doorbell this home's record backs, and an
 # explicit /afk invocation keep afk alive. A false exit is self-correcting (the
-# captain re-runs /afk).
+# wizard re-runs /afk).
 should_exit_afk() {  # <state> <message-text>
   local state=$1 msg=$2
   afk_active "$state" || fm_afk_contract_present "$state" || return 1
@@ -332,9 +332,9 @@ should_exit_afk() {  # <state> <message-text>
 
 # message_is_injection: 0 if the given message text starts with the sentinel
 # marker, or is a record-backed doorbell whose record sits in <state>'s own
-# operational inbox (a daemon escalation), 1 otherwise (a real user message). Firstmate's
+# operational inbox (a daemon escalation), 1 otherwise (a real user message). Pondorb's
 # afk-exit contract uses this: a marker or backed doorbell stays afk; other
-# messages return the captain. Bias ambiguous cases toward exit (a false exit
+# messages return the wizard. Bias ambiguous cases toward exit (a false exit
 # is self-correcting).
 message_is_injection() {  # <message-text> [state]
   # The record resolver writes its validated kind through this output variable.
@@ -348,7 +348,7 @@ message_is_injection() {  # <message-text> [state]
 }
 
 # strip_injection_marker: remove a current typed away envelope, the landed
-# untyped FIRSTMATE_OP prefix, or the legacy bare sentinel. Current grammar is
+# untyped PONDORB_OP prefix, or the legacy bare sentinel. Current grammar is
 # delegated to its owner rather than reimplemented here.
 strip_injection_marker() {  # <message-text>
   local msg=$1 body
@@ -375,10 +375,10 @@ _collapse_newlines() {  # <text>
 # discover_supervisor_target / discover_supervisor_backend are owned by
 # bin/fm-supervisor-target-lib.sh (sourced above). fm_super_main below calls
 # them exactly as before; the away launcher reuses the identical resolution to
-# pass the captain pane in as FM_SUPERVISOR_TARGET.
+# pass the wizard pane in as FM_SUPERVISOR_TARGET.
 
 # --- classification helpers (PURE: no side effects, testable) ---------------
-# last_status_line, status_is_captain_relevant, window_to_task, and the
+# last_status_line, status_is_wizard_relevant, window_to_task, and the
 # status-span reader come from bin/fm-classify-lib.sh (sourced above),
 # the single classifier shared with bin/fm-watch.sh. The decision-string wrappers
 # and dedup state below layer the daemon's escalation-digest concerns on top.
@@ -386,7 +386,7 @@ _collapse_newlines() {  # <text>
 # Decision protocol: every classifier prints exactly one line on stdout of the
 # form "<action>|<distilled>" where action is "self" or "escalate". The distilled
 # field for "self" is informational (logged); for "escalate" it is the pre-read
-# summary firstmate would otherwise have to re-read.
+# summary pondorb would otherwise have to re-read.
 
 classify_signal() {  # <reason-after-colon> <state>
   local reason=$1 state=$2 f last event record rest endpoint ident rc distilled="" rel="" seen_rel="" task sig marker
@@ -423,11 +423,11 @@ classify_signal() {  # <reason-after-colon> <state>
     last=$(last_status_line "$f")
     [ -n "$last" ] || continue
     distilled="${distilled}$(basename "$f"): ${last} | "
-    # Nothing captain-relevant is left ahead of the recorded offset. When the log
-    # nonetheless ends on a captain-relevant line, this signal is a re-notification
+    # Nothing wizard-relevant is left ahead of the recorded offset. When the log
+    # nonetheless ends on a wizard-relevant line, this signal is a re-notification
     # of something already escalated, not a routine one; position is the whole
     # dedupe, so no separate seen-marker comparison is needed.
-    status_is_captain_relevant "$last" && seen_rel=1
+    status_is_wizard_relevant "$last" && seen_rel=1
   done
   # strip a trailing " | " separator so the distilled line is clean
   distilled="${distilled% | }"
@@ -467,25 +467,25 @@ classify_stale() {  # <window> <state> [<span-record> <span-status>]
     return
   fi
   declared=$(status_declared_wait_line "$state/$task.status")
-  if [ -n "$declared" ] && status_is_paused_or_captain_held "$declared"; then
-    # A DECLARED external-wait pause or a verified captain-held transfer
+  if [ -n "$declared" ] && status_is_paused_or_wizard_held "$declared"; then
+    # A DECLARED external-wait pause or a verified wizard-held transfer
     # (fm-classify-lib.sh owns which declarations qualify): an idle pane is
     # EXPECTED, so this is not a wedge. The caller records a pause marker (long
     # re-surface cadence in housekeeping) rather than a wedge stale marker. Cheap:
-    # a status-file read, no fm-crew-state.sh call, mirroring the
+    # a status-file read, no fm-coven-state.sh call, mirroring the
     # daemon's existing status-log classification.
     printf 'pause|paused (awaiting external), rechecked on a long cadence: %s' "$declared"
     return
   fi
-  if [ -n "$last" ] && status_is_captain_relevant "$last"; then
-    # Independent of free-text captain-relevant matching: a nonterminal progress
+  if [ -n "$last" ] && status_is_wizard_relevant "$last"; then
+    # Independent of free-text wizard-relevant matching: a nonterminal progress
     # verb (working:) must never take the terminal stale path. Seen-status dedupe
     # must not permanently suppress or clear possible-wedge aging merely because
-    # prose once looked captain-relevant. Real terminal verbs and legacy free-text
-    # captain lines without those verbs keep the terminal escalate/dedupe path.
+    # prose once looked wizard-relevant. Real terminal verbs and legacy free-text
+    # wizard lines without those verbs keep the terminal escalate/dedupe path.
     if ! status_is_terminal_verb "$last"; then
       case "$(status_line_verb "$last")" in
-        working|resolved|captain-held)
+        working|resolved|wizard-held)
           printf 'self|transient stale (%s): %s' "$win" "$last"
           return
           ;;
@@ -499,7 +499,7 @@ classify_stale() {  # <window> <state> [<span-record> <span-status>]
   printf 'self|transient stale (%s): %s' "$win" "${last:-no status}"
 }
 
-classify_check() {  # <full reason>  — check scripts print only when firstmate should wake
+classify_check() {  # <full reason>  — check scripts print only when pondorb should wake
   printf 'escalate|%s' "$1"
 }
 
@@ -591,7 +591,7 @@ stale_dialog_name() {  # <stale-detail>
 }
 
 # Pause marker: state/.subsuper-paused-<key> holds the epoch a declared wait (a
-# paused: external wait or a verified captain-held transfer) was first observed
+# paused: external wait or a verified wizard-held transfer) was first observed
 # declared, whether its pane read idle or busy. Housekeeping ages it against
 # PAUSE_RESURFACE_SECS (much longer than a wedge) and re-surfaces the wait once
 # per window. Recording is create-if-absent so the timestamp is stable across a
@@ -640,7 +640,7 @@ reconcile_pause_tracking() {  # <window> <state> <last-status-line>
   key=$(_stale_key "$task")
   marker="$state/.subsuper-paused-$key"
   watcher_key=$(window_key "$win")
-  if status_is_paused_or_captain_held "$last"; then
+  if status_is_paused_or_wizard_held "$last"; then
     stale_marker_remove "$win" "$state"
     pause_marker_record "$win" "$state"
   elif [ -e "$marker" ] || [ -e "$state/.paused-$watcher_key" ]; then
@@ -658,7 +658,7 @@ migrate_watcher_pause_markers() {  # <state>
     key=$(_stale_key "$task")
     watcher_key=$(window_key "$win")
     last=$(status_declared_wait_line "$state/$task.status")
-    if status_is_paused_or_captain_held "$last" || [ -e "$state/.subsuper-paused-$key" ] || [ -e "$state/.paused-$watcher_key" ]; then
+    if status_is_paused_or_wizard_held "$last" || [ -e "$state/.subsuper-paused-$key" ] || [ -e "$state/.paused-$watcher_key" ]; then
       reconcile_pause_tracking "$win" "$state" "$last"
     fi
   done
@@ -741,7 +741,7 @@ mark_escalated_seen() {  # <state> <captured-endpoint-file>
 # make the primary read busy.
 #
 # A daemon launched in its own terminal (bin/fm-afk-launch.sh) is outside the
-# captain's process tree, so the launcher names the captain's harness in
+# wizard's process tree, so the launcher names the wizard's harness in
 # FM_DAEMON_PRIMARY_HARNESS; detection covers a harness-native daemon.
 # Resolved lazily and memoized: harness detection walks process ancestry, which
 # is too heavy to pay on every source of this library (the unit tests and the
@@ -1025,10 +1025,10 @@ escalate_flush() {  # <state>
 # client-side OSD with no cross-backend equivalent, so a wedged non-tmux primary
 # (the 2026-07-10 overnight incident: a claude-on-herdr primary) got NO active
 # signal - only the passive state/.subsuper-inject-wedged marker, which nothing
-# surfaces until the next fleet action (that night, 20 escalations sat buffered
+# surfaces until the next tower action (that night, 20 escalations sat buffered
 # for 8.5h). These helpers add a configurable active alert that does not depend
 # on any pane or its backend status-line: an OS-level macOS notification, a
-# herdr notification, or a captain-supplied command (push to a phone, etc.).
+# herdr notification, or a wizard-supplied command (push to a phone, etc.).
 # Every channel is best-effort - a missing or failing channel logs and is
 # skipped, never crashing the daemon loop - and the durable marker plus the tmux
 # flash stay exactly as before.
@@ -1072,8 +1072,8 @@ wedge_alarm_configured_channels() {
 }
 
 # Resolve the platform's default OS-level channel for `auto`. macOS reaches the
-# captain via an osascript Notification Center banner; other platforms have no
-# built-in OS channel (the captain wires a command: directive), so this prints
+# wizard via an osascript Notification Center banner; other platforms have no
+# built-in OS channel (the wizard wires a command: directive), so this prints
 # nothing and wedge_alarm_notify logs that the marker is the only signal.
 wedge_alarm_platform_default() {
   case "$(uname)" in
@@ -1129,7 +1129,7 @@ wedge_alarm_stop_active_notifier() {
 # The single execution seam for every configured notifier channel.
 # FM_WEDGE_ALARM_EXEC, when set, REPLACES the real notifier: the resolved channel
 # name and summary are handed to that command instead of ever invoking osascript
-# or herdr or a captain-supplied command. This is the one injection point the test harness forces to a recorder
+# or herdr or a wizard-supplied command. This is the one injection point the test harness forces to a recorder
 # so no test can post a real desktop notification - the library-mode guard at the
 # foot of this file defaults it to "discard" whenever the daemon is SOURCED
 # rather than executed, which is the only way a test reaches these functions. The
@@ -1157,7 +1157,7 @@ wedge_alarm_os_notifier_override() {  # <channel> <summary>
 # notification. Best-effort: logs and returns 1 on failure.
 wedge_alarm_via_osascript() {  # <summary>
   local summary=$1 rc sound=${WEDGE_ALARM_SOUND:-Basso}
-  local script='display notification (item 1 of argv) with title "firstmate: away-mode escalations WEDGED"'
+  local script='display notification (item 1 of argv) with title "pondorb: away-mode escalations WEDGED"'
   local -a args=("$summary")
   if [ "$sound" != off ]; then
     script="$script sound name (item 2 of argv)"
@@ -1190,15 +1190,15 @@ wedge_alarm_via_herdr() {  # <summary>
   esac
   command -v herdr >/dev/null 2>&1 || {
     log "wedge alarm: herdr not found; cannot post a herdr notification"; return 1; }
-  wedge_alarm_run_bounded herdr herdr notification show "firstmate: away-mode escalations WEDGED" \
+  wedge_alarm_run_bounded herdr herdr notification show "pondorb: away-mode escalations WEDGED" \
     --body "$summary" --sound request >/dev/null 2>&1 && return 0
   log "wedge alarm: herdr notification failed"
   return 1
 }
 
-# Raise Firstmate's own Rex alert on the supervisor pane: a blocked program-status
+# Raise Pondorb's own Rex alert on the supervisor pane: a blocked program-status
 # record (id=fm-wedge) plus an OSC 777 desktop notification, which badges that tab
-# and returns the captain to the pane (bin/backends/rex.sh fm_backend_rex_alert).
+# and returns the wizard to the pane (bin/backends/rex.sh fm_backend_rex_alert).
 # Used only when config/wedge-alarm names `rex`; `auto` never adds it. Needs the
 # supervisor backend to be rex. Best-effort: logs and returns 1 on failure.
 WEDGE_ALARM_REX_RAISED=0
@@ -1216,7 +1216,7 @@ wedge_alarm_via_rex() {  # <summary>
     log "wedge alarm: rex channel needs a Rex supervisor pane (supervisor backend is ${backend:-unset})"; return 1; }
   fm_backend_source rex >/dev/null 2>&1 || {
     log "wedge alarm: the rex adapter could not be loaded"; return 1; }
-  if wedge_alarm_run_bounded rex fm_backend_rex_alert "$target" "firstmate: away-mode escalations WEDGED" "$summary" >/dev/null 2>&1; then
+  if wedge_alarm_run_bounded rex fm_backend_rex_alert "$target" "pondorb: away-mode escalations WEDGED" "$summary" >/dev/null 2>&1; then
     WEDGE_ALARM_REX_RAISED=1
     return 0
   fi
@@ -1232,8 +1232,8 @@ wedge_alarm_rex_clear() {
   fm_backend_rex_alert_clear "${FM_SUPERVISOR_TARGET:-$FM_SUPERVISOR_TARGET_DEFAULT}" >/dev/null 2>&1 || true
 }
 
-# Run a captain-supplied command with the summary on $1 and on stdin, so an
-# alert can reach a phone/pager (ntfy, Slack, SMS) even when the captain is away
+# Run a wizard-supplied command with the summary on $1 and on stdin, so an
+# alert can reach a phone/pager (ntfy, Slack, SMS) even when the wizard is away
 # from the machine entirely. Best-effort: logs and returns 1 on failure.
 wedge_alarm_via_command() {  # <cmd> <summary>
   local cmd=$1 summary=$2 rc
@@ -1303,7 +1303,7 @@ wedge_alarm_notify() {  # <summary> <marker>
 # max-defer (the supervisor endpoint is genuinely busy/wedged, the initial send
 # fails, or the submit's Enter is swallowed). The daemon must NEVER silently
 # wedge: this logs an ERROR naming the last delivery failure, drops a durable
-# marker firstmate/recovery can surface, flashes the tmux supervisor client's
+# marker pondorb/recovery can surface, flashes the tmux supervisor client's
 # status line when applicable, and attempts a
 # configurable backend-independent active alert (wedge_alarm_notify). Nothing
 # is lost - the buffer and the
@@ -1339,7 +1339,7 @@ inject_wedge_alarm() {  # <state> <age-seconds>
     tmux display-message -t "$target" "fm: away-mode escalations WEDGED ${age}s — see $marker" 2>/dev/null || true
   fi
   # Backend-independent active alert. Unlike the tmux flash above (skipped on
-  # every non-tmux backend), this can reach the captain even when every endpoint and
+  # every non-tmux backend), this can reach the wizard even when every endpoint and
   # its backend status-line is unreadable - the gap the 2026-07-10 overnight
   # incident fell through. Configurable and best-effort; the marker above stays
   # the durable record whether or not any channel fires.
@@ -1360,7 +1360,7 @@ _oldest_line_age() {  # <buf> -> seconds since the oldest buffered item first ar
 }
 
 # --- housekeeping (runs every tick while the watcher is mid-cycle) ----------
-# Four cheap jobs, each guarded so an empty/quiet fleet costs near zero:
+# Four cheap jobs, each guarded so an empty/quiet tower costs near zero:
 #  1) batch flush: if the escalation buffer's oldest content is older than
 #     ESCALATE_BATCH_SECS (or batching is disabled), inject one digest.
 #  1b) max-defer escape: if the buffer is STILL undelivered past MAX_DEFER_SECS,
@@ -1376,7 +1376,7 @@ _oldest_line_age() {  # <buf> -> seconds since the oldest buffered item first ar
 #  3) heartbeat scan: every HEARTBEAT_SCAN_SECS, run the catch-all status scan in
 #     the block below and escalate what it finds; that block owns its file set.
 reconcile_overdue_pause() {  # <state> <task> -> reconcile worker events after overdue decision
-  local state=$1 task=$2 statusf="$1/$2.status" marker="$1/.paused-overdue-$2" identity marker_identity offset size added line verb key resume=0 rc prior_pause new_pause pause_verb=${FM_CLASSIFY_PAUSED_VERB:-$FM_CLASSIFY_PAUSED_VERB_DEFAULT} resolve_verb=${FM_CLASSIFY_RESOLVE_VERB:-$FM_CLASSIFY_RESOLVE_VERB_DEFAULT} legacy_re="^[[:space:]]*(${FM_CAPTAIN_RE:-$FM_CLASSIFY_CAPTAIN_RE_DEFAULT})"
+  local state=$1 task=$2 statusf="$1/$2.status" marker="$1/.paused-overdue-$2" identity marker_identity offset size added line verb key resume=0 rc prior_pause new_pause pause_verb=${FM_CLASSIFY_PAUSED_VERB:-$FM_CLASSIFY_PAUSED_VERB_DEFAULT} resolve_verb=${FM_CLASSIFY_RESOLVE_VERB:-$FM_CLASSIFY_RESOLVE_VERB_DEFAULT} legacy_re="^[[:space:]]*(${FM_WIZARD_RE:-$FM_CLASSIFY_WIZARD_RE_DEFAULT})"
   fm_pause_ceiling_enabled || return 1
   [ -f "$marker" ] || return 1
   [ -f "$statusf" ] || return 2
@@ -1482,7 +1482,7 @@ housekeeping() {  # <state>
     fi
     task=$(window_to_task "$win" "$state")
     last=$(status_declared_wait_line "$state/$task.status")
-    if [ -n "$last" ] && status_is_paused_or_captain_held "$last"; then
+    if [ -n "$last" ] && status_is_paused_or_wizard_held "$last"; then
       reconcile_pause_tracking "$win" "$state" "$last"
       continue
     fi
@@ -1514,18 +1514,18 @@ housekeeping() {  # <state>
   done
 
   # (2b) pause re-surface recheck. A declared wait is waiting, not wedged (fm-classify-lib.sh's
-  # status_is_paused_or_captain_held owns which declarations qualify), so it is
+  # status_is_paused_or_wizard_held owns which declarations qualify), so it is
   # rechecked on a much longer cadence than a wedge (PAUSE_RESURFACE_SECS) and never
   # escalated as one - but it MUST re-surface, so neither a forgotten pause nor a
-  # forgotten captain hold can rot invisibly. Past the window: gone -> drop; still
+  # forgotten wizard hold can rot invisibly. Past the window: gone -> drop; still
   # declaring the wait -> escalate a recheck digest and reset the marker so the window
-  # repeats. The digest names WHICH human the wait is on, because the captain is the
-  # one reading it: an external dependency for a paused: declaration, and the captain
+  # repeats. The digest names WHICH human the wait is on, because the wizard is the
+  # one reading it: an external dependency for a paused: declaration, and the wizard
   # themself for a verified hold transfer.
   # Pane busy state does NOT end the wait. A declared wait can legitimately hold a
   # pane busy - a worker parked on a long foreground call it keeps live for as long
-  # as the wait lasts - so reading busy as "the crew resumed" retires the window of
-  # exactly the declaration that needs it. The crew's own latest status line is the
+  # as the wait lasts - so reading busy as "the coven resumed" retires the window of
+  # exactly the declaration that needs it. The coven's own latest status line is the
   # authority, and the loop head above already drops the marker the moment that line
   # stops declaring the wait.
   pause_secs=${FM_PAUSE_RESURFACE_SECS:-$FM_PAUSE_RESURFACE_SECS_DEFAULT}
@@ -1546,7 +1546,7 @@ housekeeping() {  # <state>
       pause_size=$(_fm_status_file_size "$state/$task.status") || continue
     fi
     last=$(status_declared_wait_line "$state/$task.status")
-    if [ -z "$last" ] || ! status_is_paused_or_captain_held "$last"; then
+    if [ -z "$last" ] || ! status_is_paused_or_wizard_held "$last"; then
       reconcile_pause_tracking "$win" "$state" "$last"
       continue
     fi
@@ -1556,7 +1556,7 @@ housekeeping() {  # <state>
     due="$state/.subsuper-pause-until-due-$key"
     until=
     bounded_until=0
-    if status_is_captain_held "$last" && fm_afk_contract_away_present "$state"; then
+    if status_is_wizard_held "$last" && fm_afk_contract_away_present "$state"; then
       continue
     fi
     status_mtime=$(_stat_file_mtime "$state/$task.status" 2>/dev/null || echo "$now")
@@ -1609,8 +1609,8 @@ housekeeping() {  # <state>
       2) rm -f "$marker" ;;
       *)
         last=$(status_declared_wait_line "$state/$task.status")
-        if [ -n "$last" ] && status_is_captain_held "$last"; then
-          if escalate_add "$state" "captain-held ${age}s (awaiting the captain, answer the held decision or release the hold): $win"; then
+        if [ -n "$last" ] && status_is_wizard_held "$last"; then
+          if escalate_add "$state" "wizard-held ${age}s (awaiting the wizard, answer the held decision or release the hold): $win"; then
             _now > "$marker"
           fi
         elif [ -n "$last" ] && status_is_paused "$last"; then
@@ -1632,9 +1632,9 @@ housekeeping() {  # <state>
     esac
   done
 
-  # (3) heartbeat scan (catch-all for a captain-relevant status the per-wake
+  # (3) heartbeat scan (catch-all for a wizard-relevant status the per-wake
   #     classifier may have missed). Cheap: status files only, no tmux. It walks
-  #     every log rather than only those whose LAST line looks captain-relevant,
+  #     every log rather than only those whose LAST line looks wizard-relevant,
   #     because the event this backstop most needs to catch is precisely one a
   #     later routine append has already moved past; fm-classify-lib.sh's span
   #     read decides relevance, and the classified-through offset is the dedup.
@@ -1722,7 +1722,7 @@ inject_msg() {  # <message> [state] [exact] [request-id]
   local msg=$1 state target backend retries sleep_s verdict composer reason encoded bytes errf err='' body exact=${3:-} request_id=${4:-}
   state="${2:-$(_state_root)}"
   # (1) Presence-gate: inject ONLY when afk is active. When afk is off, the
-  # daemon self-handles and stays quiet; firstmate drives the normal always-on
+  # daemon self-handles and stays quiet; pondorb drives the normal always-on
   # watcher triage. Escalations buffer and survive for the next catch-up flush.
   INJECT_LAST_FAILURE=
   INJECT_LAST_VERDICT=
@@ -1783,7 +1783,7 @@ inject_msg() {  # <message> [state] [exact] [request-id]
   #   c) A primary that strips invisible characters from submitted prompts gets
   #      the owner's record-backed doorbell instead of the typed envelope, so
   #      the away-mode return check can still tell this escalation from the
-  #      captain. The record is written only once every guard has passed.
+  #      wizard. The record is written only once every guard has passed.
   if [ "$exact" != exact ] && fm_operational_harness_needs_record "$(fm_daemon_primary_harness)"; then
     if ! fm_operational_record_write "$state" away-supervisor "$body" msg; then
       INJECT_LAST_FAILURE="could not publish the away-supervisor record under $state"
@@ -1880,7 +1880,7 @@ handle_wake() {  # <reason> <state>
                 *) arg="${reason#signal: }" ;;
               esac
               decision=$(FM_STATUS_SPAN_ENDPOINT_FILE="$capture" classify_signal "$arg" "$state") ;;
-    stale:*" (unread firstmate instruction: stuck-busy "*|stale:*" (steering-inbox busy bookkeeping unwritable: "*)
+    stale:*" (unread pondorb instruction: stuck-busy "*|stale:*" (steering-inbox busy bookkeeping unwritable: "*)
               decision="escalate|${reason#stale: }" ;;
     stale:*)  kind=stale; arg="${reason#stale: }"; stale_detail="${arg#"$arg"}"
               case "$arg" in *" ("*) stale_detail="${arg#*" ("}"; arg="${arg%% \(*}" ;; esac
@@ -1919,7 +1919,7 @@ handle_wake() {  # <reason> <state>
               # and its "do not re-absorb on the run-step/pane state alone" demand,
               # so it outranks this daemon's cheaper status-log absorption - EXCEPT
               # under a current declared wait. A `pause` verdict is not run-step or
-              # pane state at all: it is the crew's own declaration that this pane
+              # pane state at all: it is the coven's own declaration that this pane
               # waits by design, which is the one question the wedge timer cannot
               # answer for itself. Overriding it escalated healthy declared waits
               # once per STALE_ESCALATE_SECS for as long as the wait lasted.
@@ -1933,7 +1933,7 @@ handle_wake() {  # <reason> <state>
                 *) case "$stale_detail" in
                      idle\ *s,\ possible\ wedge,\ escalation\ *)
                        last=$(status_declared_wait_line "$state/$task.status")
-                       status_is_paused_or_captain_held "$last" \
+                       status_is_paused_or_wizard_held "$last" \
                          || { [ -e "${FM_CONFIG_OVERRIDE:-$FM_HOME/config}/wedge-defer-worker-wait" ] \
                                 && status_worker_wait_verb "$state/$task.status" >/dev/null; } \
                          || decision="escalate|${reason#stale: }"
@@ -1975,7 +1975,7 @@ handle_wake() {  # <reason> <state>
       fi
       ;;
     pause)
-      # Declared wait, an external-wait pause or a verified captain-held transfer:
+      # Declared wait, an external-wait pause or a verified wizard-held transfer:
       # record a pause marker (long re-surface cadence in housekeeping) and drop any
       # wedge stale marker, so a pane that transitioned working->declared-wait is not
       # still wedge-aged. Only stale produces this action.
@@ -1987,22 +1987,22 @@ handle_wake() {  # <reason> <state>
       ;;
     *)
       # Transient (non-terminal) stale: record/refresh the wedge marker so
-      # housekeeping can age it, and drop any pause marker (a crew that left its
+      # housekeeping can age it, and drop any pause marker (a coven that left its
       # pause reverts to normal wedge aging). The persistence recheck, not this
       # wake, escalates a wedge.
       if [ "$kind" = "stale" ]; then
         task=$(window_to_task "$arg" "$state")
         last=$(last_status_line "$state/$task.status")
-        # Clear wedge aging only for terminal (or legacy free-text) captain lines.
+        # Clear wedge aging only for terminal (or legacy free-text) wizard lines.
         # Nonterminal progress verbs keep possible-wedge markers even if free text
-        # once looked captain-relevant or was written into a seen marker.
+        # once looked wizard-relevant or was written into a seen marker.
         _clear_wedge=0
-        if [ -n "$last" ] && status_is_captain_relevant "$last"; then
+        if [ -n "$last" ] && status_is_wizard_relevant "$last"; then
           if status_is_terminal_verb "$last"; then
             _clear_wedge=1
           else
             case "$(status_line_verb "$last")" in
-              working|resolved|captain-held) _clear_wedge=0 ;;
+              working|resolved|wizard-held) _clear_wedge=0 ;;
               *) _clear_wedge=1 ;;
             esac
           fi
@@ -2163,19 +2163,19 @@ fm_super_main() {
   # refusal the task calls for, instead of a confusing "does not resolve to a
   # tmux pane" error.
   if ! fm_backend_capable "$BACKEND" supervisor; then
-    echo "error: away-mode daemon does not support supervisor backend '$BACKEND' yet (supported: $FM_SUPERVISOR_SUPPORTED_BACKENDS); set FM_SUPERVISOR_BACKEND=tmux|herdr|rex|t3code and FM_SUPERVISOR_TARGET to run firstmate's own pane under a supported backend" >&2
+    echo "error: away-mode daemon does not support supervisor backend '$BACKEND' yet (supported: $FM_SUPERVISOR_SUPPORTED_BACKENDS); set FM_SUPERVISOR_BACKEND=tmux|herdr|rex|t3code and FM_SUPERVISOR_TARGET to run pondorb's own pane under a supported backend" >&2
     log "startup failed: unsupported supervisor backend '$BACKEND' (source=$backend_source)"
     fm_lock_release "$LOCK" 2>/dev/null || true
     rm -f "$PIDFILE" 2>/dev/null || true
     exit 1
   fi
 
-  # --- auto-discover the supervisor target (the endpoint running firstmate) ---
+  # --- auto-discover the supervisor target (the endpoint running pondorb) ---
   # Priority: FM_SUPERVISOR_TARGET override > $TMUX_PANE (tmux; inherited from
-  # the pane that launched the daemon, normally firstmate's own) >
+  # the pane that launched the daemon, normally pondorb's own) >
   # $HERDR_PANE_ID (herdr, composed into "<session>:<pane-id>") >
   # $REX_BLOCK (rex, with its server-resolved session, composed into "<session-uuid>:<block-uuid>") >
-  # the live T3 thread in this home (t3code) > firstmate:0 fallback. Exporting
+  # the live T3 thread in this home (t3code) > pondorb:0 fallback. Exporting
   # the result into FM_SUPERVISOR_TARGET makes inject_msg (which reads that env
   # var) use the discovered endpoint without an extra global.
   local discovered target_source resolved=1
@@ -2191,11 +2191,11 @@ fm_super_main() {
     elif [ "$resolved" = 1 ]; then
       target_source="T3_THREAD"
     else
-      target_source="FALLBACK(firstmate:0)"
+      target_source="FALLBACK(pondorb:0)"
     fi
   fi
   if [ "$resolved" != 1 ]; then
-    echo "warn: could not auto-discover supervisor pane (no FM_SUPERVISOR_TARGET, TMUX_PANE, HERDR_ENV/HERDR_PANE_ID, Rex block, or single live T3 thread in this home); falling back to '$discovered' - verify this is firstmate's pane" >&2
+    echo "warn: could not auto-discover supervisor pane (no FM_SUPERVISOR_TARGET, TMUX_PANE, HERDR_ENV/HERDR_PANE_ID, Rex block, or single live T3 thread in this home); falling back to '$discovered' - verify this is pondorb's pane" >&2
   fi
   FM_SUPERVISOR_TARGET="$discovered"
   local TARGET="$FM_SUPERVISOR_TARGET"
@@ -2268,7 +2268,7 @@ fm_super_main() {
     # With the #29 watcher's enqueue-before-suppress, a wake is no longer
     # swallowed by running the watcher with no injection target. We still back
     # off while the pane is gone: self-handling needs no pane, but escalation
-    # has nowhere to go, and firstmate itself is the consumer of escalations.
+    # has nowhere to go, and pondorb itself is the consumer of escalations.
     # Catch-up signals persist in state/*.status and flow on the next run, so
     # this delays rather than loses work.
     if ! fm_backend_target_exists "$BACKEND" "$TARGET"; then
@@ -2321,7 +2321,7 @@ fm_super_main() {
     # The watcher child runs on its own FM_POLL cadence internally; we only need
     # to detect its exit (the kill -0 above) promptly and run housekeeping often
     # enough that batch flushes, stale rechecks, and the catch-all scan fire on
-    # cadence. Gating keeps a large fleet cheap between ticks.
+    # cadence. Gating keeps a large tower cheap between ticks.
     sleep 1
     if [ "$(_file_age "$STATE/.subsuper-last-housekeep")" -ge "${FM_HOUSEKEEPING_TICK:-$HOUSEKEEPING_TICK_DEFAULT}" ]; then
       _now > "$STATE/.subsuper-last-housekeep"

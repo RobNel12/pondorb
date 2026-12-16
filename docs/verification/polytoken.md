@@ -1,12 +1,12 @@
-# Polytoken CLI worker verification
+# Polytoken CLI homunculus verification
 
 Audience: maintainer verification.
 
 The [adapter reference](../../.agents/skills/harness-adapters/references/harness/polytoken.md) owns operating facts; executable owners carry launch and state mechanics.
 The adapter selects capabilities from the installed binary and has no Polytoken version gate.
 The release numbers below identify evidence, not requirements.
-This record covers crewmates and scouts on the tmux TUI-pane-plus-REST-control path.
-Primary, secondmate, and native Herdr pane placement are outside this guarantee.
+This record covers homunculi and scouts on the tmux TUI-pane-plus-REST-control path.
+Primary, apprentice, and native Herdr pane placement are outside this guarantee.
 
 ## Refresh commands
 
@@ -25,7 +25,7 @@ It stages a copy of provider/model configuration without operator MCP services, 
 No license acceptance is created or extended, and no trust or license dialog is answered.
 All Polytoken session, configuration, cache, and log writes stay in that lab.
 The guard uses a scratch clone and a `treehouse` stand-in rather than touching a shared worktree pool.
-Its real Firstmate verbs cover spawn, durable inbox delivery and acknowledgement, interrupt, relaunch, exit, and teardown.
+Its real Pondorb verbs cover spawn, durable inbox delivery and acknowledgement, interrupt, relaunch, exit, and teardown.
 Failures identify the installed Polytoken version.
 
 ## Session model proof
@@ -34,7 +34,7 @@ On 2026-10-14, macOS arm64 with `polytoken 0.9.0`, a canonical spawn used `--mod
 The daemon's `GET /state` returned this projection:
 
 ```json
-{"active_model":"zai/glm-5.3-flash","active_reasoning_effort":"low","active_facet":"firstmate-worker"}
+{"active_model":"zai/glm-5.3-flash","active_reasoning_effort":"low","active_facet":"pondorb-worker"}
 ```
 
 The retained session log recorded a model selection before the user prompt:
@@ -53,7 +53,7 @@ The portable regression verifies nearest-level mapping and refusal of an unavail
 
 The same live task wrote `80235` from a shell calculation, and a real tool subprocess running `bin/fm-harness.sh` wrote `polytoken`.
 The semantic record became `idle polytoken-hook stop`, and the turn-ended marker existed.
-A lab watcher emitted both the task status and turn-ended marker as a signal; `bin/fm-crew-state.sh` reported `state: done` from the task's completion status.
+A lab watcher emitted both the task status and turn-ended marker as a signal; `bin/fm-coven-state.sh` reported `state: done` from the task's completion status.
 A durable `fm-send` message was read and moved into `handled/` before interrupt verification.
 `fm-control interrupt` reported `verified=agent-alive cancel=cancelled`, and the semantic record became `idle fm-interrupt interrupt`.
 Relaunch bound a different session and completed the requested calculation with `493`.
@@ -85,4 +85,4 @@ That refusal held after adding `<cfg>/permissions.yaml` with `filesystem.allow` 
 `polytoken doctor` with a deliberately invalid key in that file failed its permissions check, so the file was loaded in every run; under `standard` the rule did let a direct `file_read` through.
 `tool_flow` refuses `file_write` outright (`tool 'file_write' is not eligible for tool_flow`).
 `polytoken new --help`, `polytoken print schema app-config`, `polytoken print schema facet-frontmatter`, and `polytoken print openapi` expose no other session path grant.
-The worker facet therefore tells the model to use the direct file tools or the shell for the Firstmate task directory.
+The homunculus facet therefore tells the model to use the direct file tools or the shell for the Pondorb task directory.

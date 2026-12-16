@@ -17,7 +17,7 @@ Kinds the relay sends down to the client:
   T  JSON {"role": ..., "text": ...}, one transcript line
   V  JSON {"event": ..., ...}, a notice such as a queued request or a failed turn
   M  JSON {"mark": ..., "since_talk_end": ..., "tool_calls": ...}, one relay-side
-     timing mark. since_talk_end is seconds from the moment the captain stopped
+     timing mark. since_talk_end is seconds from the moment the wizard stopped
      talking, which is the instant every figure in this build is measured from.
      The marks the relay sends are tool_use, first_audio, first_audio_wire,
      tool_answered and reply_end; bin/fm-voice-relay.py owns what each means.

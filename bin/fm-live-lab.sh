@@ -2,7 +2,7 @@
 # fm-live-lab.sh - stand up, check, drive, and tear down one disposable live
 # supervision lab: a real lab main session on Claude or Pi, with the
 # supervision host (Claude) or branch (Pi) wired as a real home runs it,
-# optionally a real seeded local second mate and a real gated worker.
+# optionally a real seeded local apprentice and a real gated worker.
 #
 # Usage:
 #   fm-live-lab.sh up --harness claude|pi [--mate] [--worker]
@@ -30,7 +30,7 @@
 #                    committed tree <ref> of <source> (default: HEAD of the
 #                    checkout this script runs from) checked out as a genuine
 #                    primary checkout, with FM_HOME at its root.
-#   config/          backend tmux, Claude crews and second mates, and
+#   config/          backend tmux, Claude covens and apprentices, and
 #                    supervision-host <line> (default claude on Claude, absent
 #                    on Pi; none leaves the file absent; off writes the
 #                    inherited supervision-host-off opt-out instead, so the
@@ -58,7 +58,7 @@
 #                    that a fixed id would share with other labs and tasks.
 #   mate/            --mate: bin/fm-home-seed.sh <mate-id> <lab-root>/mate
 #                    --no-projects (an explicit path cloned from the git lab
-#                    home), launched by bin/fm-spawn.sh --secondmate.
+#                    home), launched by bin/fm-spawn.sh --apprentice.
 #   worker           --worker: a lab project notes with a lab-private origin
 #                    (local-only +yolo), a scaffolded brief, a backlog item, and
 #                    a real bin/fm-spawn.sh worker that parks on
@@ -79,21 +79,21 @@
 #                 Pi: the Pi trust store is byte-identical to before up.
 #   mirror        Claude with --expect-host yes: the tree's
 #                 fm-host-mirror.sh verified claude and fm-host-mirror.sh check
-#                 pass, and the mirror holds a captain and a main entry.
+#                 pass, and the mirror holds a wizard and a main entry.
 #   extensions    Pi: the watcher, turn-end guard, and branch extensions are
 #                 loaded by the process holding the lab session lock, at the
 #                 current on-disk builds.
 #   host          Claude: with --expect-host yes (the default on Claude unless
 #                 --supervision-host off) the supervision host runs; with no,
 #                 none runs. Skipped when the lab has no mate or worker, since
-#                 an empty fleet arms nothing.
+#                 an empty tower arms nothing.
 #   watcher       a live watcher with a fresh beacon holds this home's lock
-#                 (skipped on an empty fleet).
+#                 (skipped on an empty tower).
 #   mate          --mate: its window is alive and its own session lock names a
 #                 live process, so it got past trust into its charter. With
 #                 --supervision-host off, its inherited flag and disabled host
 #                 gate are also required.
-#   worker        --worker: its current crew state is paused on the gate.
+#   worker        --worker: its current coven state is paused on the gate.
 #   treehouse     ~/.treehouse gained no entry since up began.
 #
 # Every tmux call names the lab's socket explicitly (tmux -S), never through
@@ -190,7 +190,7 @@ lab_kill_server() {
 }
 
 # The empty-environment base every lab process starts from. TMUX_TMPDIR here is
-# how the lab's own firstmate backend finds the lab server; those processes run
+# how the lab's own pondorb backend finds the lab server; those processes run
 # only while that server, and so its directory, exists.
 lab_env_base() {
   printf '%s\n' "HOME=$HOME" "USER=${USER:-$(id -un)}" "LOGNAME=${USER:-$(id -un)}" \
@@ -219,7 +219,7 @@ window_id() {
   esac
   window=$(sed -n 's/^window=//p' "$LAB/state/$name.meta" 2>/dev/null)
   [ -z "$window" ] || name=${window#*:}
-  lab_tmux list-windows -t firstmate -F "#{window_name}$(printf '\t')#{window_id}" 2>/dev/null \
+  lab_tmux list-windows -t pondorb -F "#{window_name}$(printf '\t')#{window_id}" 2>/dev/null \
     | awk -F '\t' -v n="$name" '$1 == n { print $2; exit }'
 }
 
@@ -236,7 +236,7 @@ window_alive() {  # <name>
 
 pid_alive() { case "${1:-}" in ''|*[!0-9]*) return 1 ;; esac; kill -0 "$1" 2>/dev/null; }
 
-fleet_nonempty() { [ "$WANT_MATE" = yes ] || [ "$WANT_WORKER" = yes ]; }
+tower_nonempty() { [ "$WANT_MATE" = yes ] || [ "$WANT_WORKER" = yes ]; }
 
 # ---- readiness checks -------------------------------------------------------
 
@@ -292,10 +292,10 @@ check_mirror() {
   out=$(cd "$LAB" && lab_run FM_HOME="$LAB" "$LAB/bin/fm-host-mirror.sh" check 2>&1)
   rc=$?
   [ "$rc" -eq 0 ] || { echo "fail mirror: fm-host-mirror.sh check exited $rc ${out:+($(printf '%s' "$out" | head -n 1))}"; return 1; }
-  entries=$(jq -rs '[.[].tag] | "captain=\(map(select(.=="captain"))|length) main=\(map(select(.=="main"))|length)"' \
+  entries=$(jq -rs '[.[].tag] | "wizard=\(map(select(.=="wizard"))|length) main=\(map(select(.=="main"))|length)"' \
     "$LAB/state/.host-mirror.jsonl" 2>/dev/null)
   case "$entries" in
-    captain=0*|*main=0|'') echo "fail mirror: the dialog mirror has no captain and main entry yet (${entries:-no mirror file})"; return 1 ;;
+    wizard=0*|*main=0|'') echo "fail mirror: the dialog mirror has no wizard and main entry yet (${entries:-no mirror file})"; return 1 ;;
   esac
   echo "ok mirror: verified writer, check passed, $entries"
 }
@@ -320,7 +320,7 @@ check_extensions() {
 
 check_host() {
   local pid
-  fleet_nonempty || { echo "ok host: skipped (empty fleet arms no supervision)"; return 0; }
+  tower_nonempty || { echo "ok host: skipped (empty tower arms no supervision)"; return 0; }
   pid=$(awk -F '\t' '$1=="host"{print $2; exit}' "$LAB/state/.supervision-host" 2>/dev/null)
   if [ "$EXPECT_HOST" = yes ]; then
     pid_alive "$pid" || { echo "fail host: no live supervision host (expected one)"; return 1; }
@@ -332,7 +332,7 @@ check_host() {
 }
 
 check_watcher() {
-  fleet_nonempty || { echo "ok watcher: skipped (empty fleet)"; return 0; }
+  tower_nonempty || { echo "ok watcher: skipped (empty tower)"; return 0; }
   # shellcheck disable=SC2016 # Expanded by the inner shell.
   if FM_HOME="$LAB" bash -c '. "$1/bin/fm-wake-lib.sh" && fm_watcher_healthy "$1/state" "$1/bin/fm-watch.sh" 300 "$1"' _ "$LAB" 2>/dev/null; then
     echo "ok watcher: live watcher with a fresh beacon"
@@ -360,7 +360,7 @@ check_mate() {
 check_worker() {
   local state
   window_alive worker || { echo "fail worker: the $WORKER_ID window is not running"; return 1; }
-  state=$(cd "$LAB" && lab_run FM_HOME="$LAB" FM_CREW_STATE_NO_FORGE=1 "$LAB/bin/fm-crew-state.sh" "$WORKER_ID" 2>/dev/null)
+  state=$(cd "$LAB" && lab_run FM_HOME="$LAB" FM_COVEN_STATE_NO_FORGE=1 "$LAB/bin/fm-coven-state.sh" "$WORKER_ID" 2>/dev/null)
   case "$state" in
     "state: paused · "*"$GATE"*) ;;
     *) echo "fail worker: the worker is not currently parked on $GATE (${state:-no state})"; return 1 ;;
@@ -409,7 +409,7 @@ make_notes_project() {
   mkdir -p "$seed/notes" "$seed/tests"
   git init -q -b main "$seed"
   cat > "$seed/notes/__init__.py" <<'PY'
-"""A tiny notes library used by the firstmate live lab."""
+"""A tiny notes library used by the pondorb live lab."""
 
 NOTES = []
 
@@ -464,7 +464,7 @@ spawn_worker() {
 import os, sys
 path = sys.argv[1]
 text = open(path, encoding="utf-8").read()
-text = text.replace("{TASK}", os.environ["TASK_TEXT"], 1).replace("{FIRSTMATE_SPEC}", os.environ["SPEC_TEXT"], 1)
+text = text.replace("{TASK}", os.environ["TASK_TEXT"], 1).replace("{PONDORB_SPEC}", os.environ["SPEC_TEXT"], 1)
 open(path, "w", encoding="utf-8").write(text)
 PY
   (cd "$LAB" && lab_run FM_HOME="$LAB" "$LAB/bin/fm-tasks-axi.sh" add "$WORKER_ID" "lab gated worker" --kind ship --repo notes) >/dev/null || return 1
@@ -473,11 +473,11 @@ PY
 }
 
 spawn_mate() {
-  local charter='Provide an idle live-validation lab second mate. When explicitly steered for a synthetic test, report only honest local lab outcomes; do not claim external PR activity, merge, or retire yourself.'
-  (cd "$LAB" && lab_run FM_HOME="$LAB" FM_SECONDMATE_CHARTER="$charter" \
-    FM_SECONDMATE_SCOPE='second-mate live validation synthetic status relay' \
+  local charter='Provide an idle live-validation lab apprentice. When explicitly steered for a synthetic test, report only honest local lab outcomes; do not claim external PR activity, merge, or retire yourself.'
+  (cd "$LAB" && lab_run FM_HOME="$LAB" FM_APPRENTICE_CHARTER="$charter" \
+    FM_APPRENTICE_SCOPE='apprentice live validation synthetic status relay' \
     "$LAB/bin/fm-home-seed.sh" "$MATE_ID" "$ROOT/mate" --no-projects) || return 1
-  (cd "$LAB" && lab_run FM_HOME="$LAB" "$LAB/bin/fm-spawn.sh" "$MATE_ID" --secondmate)
+  (cd "$LAB" && lab_run FM_HOME="$LAB" "$LAB/bin/fm-spawn.sh" "$MATE_ID" --apprentice)
 }
 
 cmd_up() {
@@ -556,8 +556,8 @@ cmd_up() {
   git -C "$LAB" config user.name lab && git -C "$LAB" config user.email lab@example.invalid
   mkdir -p "$LAB/state" "$LAB/data" "$LAB/config" "$LAB/projects" "$ROOT/treehouse"
   printf 'tmux\n' > "$LAB/config/backend"
-  printf 'claude\n' > "$LAB/config/crew-harness"
-  printf 'claude sonnet low\n' > "$LAB/config/secondmate-harness"
+  printf 'claude\n' > "$LAB/config/coven-harness"
+  printf 'claude sonnet low\n' > "$LAB/config/apprentice-harness"
   printf 'auto\n' > "$LAB/config/claude-permission-mode"
   case "$host_line" in
     none) ;;
@@ -569,11 +569,11 @@ cmd_up() {
   TMUX_DIR=$("$LAB_HOME_HELPER" tmux-dir "$LAB") || die "cannot create the private tmux directory"
   echo "tmux_dir=$TMUX_DIR" >> "$ROOT/$RECORD_NAME"
   mkdir -m 700 "$TMUX_DIR/tmux-$(id -u)" || die "cannot create the lab tmux socket directory"
-  lab_run tmux -S "$(lab_socket)" -f /dev/null new-session -d -s firstmate -n lab -x 220 -y 60 -c "$ROOT" || die "cannot start the lab tmux server"
+  lab_run tmux -S "$(lab_socket)" -f /dev/null new-session -d -s pondorb -n lab -x 220 -y 60 -c "$ROOT" || die "cannot start the lab tmux server"
   record_launch_pid "$(lab_tmux display-message -p '#{pid}')"
 
   if [ "$mate" = yes ]; then
-    spawn_mate || die "cannot seed and launch the second mate"
+    spawn_mate || die "cannot seed and launch the apprentice"
     record_launch_pid "$(window_field mate '#{pane_pid}')"
   fi
   if [ "$worker" = yes ]; then
@@ -599,7 +599,7 @@ cmd_up() {
   else
     primary=(pi --approve --session-dir "$ROOT/pi-sessions" --model "$model" --thinking "$effort")
   fi
-  lab_tmux new-window -d -t firstmate: -n main -c "$LAB" \
+  lab_tmux new-window -d -t pondorb: -n main -c "$LAB" \
     env FM_HOME="$LAB" CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false "${primary[@]}" \
     || die "cannot launch the lab primary"
   lab_tmux set-option -w -t "$(window_id main)" remain-on-exit on >/dev/null

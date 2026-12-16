@@ -3,7 +3,7 @@
 # herdr-core (`hc`). Mirrors tests/tern-test-safety.sh's role, adapted to
 # Core's shape: sessions are isolated state/socket domains and the ONLY real
 # sessions a test may touch are ones bin/fm-hc-lab.sh owns - named fm-hclab-*,
-# holding that helper's fleet-state tripwire inside their session directory.
+# holding that helper's tower-state tripwire inside their session directory.
 # The user's own sessions (default in particular) are never enumerated,
 # adopted, stopped, or killed.
 #
@@ -23,7 +23,7 @@ hc_test_lab_dir() {
 
 # hc_test_refuse_if_unsafe: 0 (SAFE to drive) only when <session> names a
 # lab-owned core session - the fm-hclab- prefix plus the session directory
-# and its fleet-state tripwire both present. 1 (REFUSE) otherwise.
+# and its tower-state tripwire both present. 1 (REFUSE) otherwise.
 hc_test_refuse_if_unsafe() {  # <session>
   local name=${1:-} dir
   case "$name" in
@@ -41,8 +41,8 @@ hc_test_refuse_if_unsafe() {  # <session>
     echo "hc safety guard: refusing - no lab directory $dir; '$name' is not this helper's session" >&2
     return 1
   }
-  [ -f "$dir/fleet-state.txt" ] && [ -f "$dir/fleet-roots.txt" ] || {
-    echo "hc safety guard: refusing - $dir lacks the fleet-state tripwire pair; the lab does not own '$name'" >&2
+  [ -f "$dir/tower-state.txt" ] && [ -f "$dir/tower-roots.txt" ] || {
+    echo "hc safety guard: refusing - $dir lacks the tower-state tripwire pair; the lab does not own '$name'" >&2
     return 1
   }
   return 0
@@ -50,8 +50,8 @@ hc_test_refuse_if_unsafe() {  # <session>
 
 # hc_test_safe_teardown: the ONLY sanctioned way for a test to tear down a
 # lab core session. Guards first (hc_test_refuse_if_unsafe), then delegates
-# to bin/fm-hc-lab.sh teardown, which re-checks its own guards and the fleet
-# tripwire. The teardown's own result propagates - a fleet-tripwire failure
+# to bin/fm-hc-lab.sh teardown, which re-checks its own guards and the tower
+# tripwire. The teardown's own result propagates - a tower-tripwire failure
 # or surviving session processes are real failures and the caller's EXIT
 # trap must preserve that nonzero result rather than mask it.
 hc_test_safe_teardown() {  # <root> <session>

@@ -40,13 +40,13 @@ FAKE_CLAUDE="$FAKEBIN/claude"
 # The stub engine. It records its environment and arguments, then acts like a
 # branch turn through the real scripts according to $FM_HOME/stub-mode:
 #   handle      drain, claim the task's lease, report, acknowledge, release
-#   captain     the same as handle, but report verdict captain naming the rows
+#   wizard     the same as handle, but report verdict wizard naming the rows
 #               the drain presented
-#   captain-last the same as captain, then clean up the task's record as a
+#   wizard-last the same as wizard, then clean up the task's record as a
 #               branch closing a finished scout does, leaving nothing in flight
 #   hold-lease  the same, but leave the lease held (the host must release it),
 #               logging its check line while held
-#   return      handle, but the captain returns (the record is archived) before
+#   return      handle, but the wizard returns (the record is archived) before
 #               the turn ends
 #   return-silent the same, but the routine outcome is silent
 #   return-fail the same, then exit nonzero without a result
@@ -54,17 +54,17 @@ FAKE_CLAUDE="$FAKEBIN/claude"
 #   return-many handle, then seed more than 1,000 same-turn receipts after an
 #               early visible outcome
 #   return-lookup-fail handle, then corrupt the store before the return lookup
-#   return-first the captain returns first, then handle, then block until the
+#   return-first the wizard returns first, then handle, then block until the
 #               host is stopped (an owner killing its host at the turn's end)
 #   noack       the same as handle, but skip the acknowledgement
 #   held        handle, but first block reading the $FM_HOME/stub-release FIFO
 #               until the test writes to it, so the test chooses when the turn
 #               ends
-#   captain-held the same, but record a captain outcome before the turn ends
+#   wizard-held the same, but record a wizard outcome before the turn ends
 #   emptyresult the same as handle, but print {} as its result
 #   noreport    drain and exit cleanly without a report
-#   go-away     the captain goes away (the record is written) mid-turn, then
-#               the turn reports verdict captain
+#   go-away     the wizard goes away (the record is written) mid-turn, then
+#               the turn reports verdict wizard
 #   fail        exit nonzero at once, with no result and no report (an engine
 #               error the latch counts)
 #   hang        before anything else, start a descendant in a process group of
@@ -87,7 +87,7 @@ n=$(( $(ls "$FM_HOME"/engine-call.* 2>/dev/null | wc -l) + 1 ))
     "${FM_LEASE_HOLDER_PID:-}" "${FM_SUPERVISION_PRIMARY_HARNESS:-}" "${FM_BRANCH_REPORT_TURN:-}"
   for a in "$@"; do printf 'arg=%s\n' "$a"; done
 } > "$FM_HOME/engine-call.$n"
-case "$mode" in held|captain-held) printf 'ready\n' > "$FM_HOME/stub-ready" ;; esac
+case "$mode" in held|wizard-held) printf 'ready\n' > "$FM_HOME/stub-ready" ;; esac
 # Like Claude, the reported cost is the conversation's running total.
 result() {
   printf '{"type":"result","subtype":"success","is_error":false,"num_turns":3,"total_cost_usd":%s,' "$(awk -v n="$n" 'BEGIN { print n * 0.25 }')"
@@ -103,20 +103,20 @@ drain=$("$FM_REPO/bin/fm-wake-drain.sh" 2>&1)
 printf '%s\n' "$drain" > "$FM_HOME/engine-drain.$n"
 ack=$(printf '%s\n' "$drain" | sed -n 's/^WAKE_ACK_REQUIRED: after handling completes run bin\/fm-wake-drain.sh //p' | tail -1)
 task=$(sed -n 's/^tasks=//p' "$STATE/.supervision-host-turn" | awk '{ print $1 }')
-[ -n "$task" ] || task=fleet
+[ -n "$task" ] || task=tower
 verdict=routine
-[ "$mode" != go-away ] || verdict=captain
+[ "$mode" != go-away ] || verdict=wizard
 case "$mode" in
   fail) exit 3 ;;
-  handle|captain|captain-last|captain-close-before-return|held|captain-held|hold-lease|hold-marker|return|return-silent|return-fail|return-fail-silent|return-many|return-lookup-fail|return-first|noack|emptyresult|go-away)
-    case "$mode" in held|captain-held) read -r _ < "$FM_HOME/stub-release" ;; esac
+  handle|wizard|wizard-last|wizard-close-before-return|held|wizard-held|hold-lease|hold-marker|return|return-silent|return-fail|return-fail-silent|return-many|return-lookup-fail|return-first|noack|emptyresult|go-away)
+    case "$mode" in held|wizard-held) read -r _ < "$FM_HOME/stub-release" ;; esac
     [ "$mode" != return-first ] || "$FM_REPO/bin/fm-afk-contract.sh" archive >> "$FM_HOME/engine-return.log" 2>&1
     [ "$mode" != go-away ] || "$FM_REPO/bin/fm-afk-contract.sh" enter --words 'gone mid-turn' >> "$FM_HOME/engine-return.log" 2>&1
     "$FM_REPO/bin/fm-lease.sh" claim "$task" >> "$FM_HOME/engine-lease.log" 2>&1
     [ "$mode" != hold-lease ] || "$FM_REPO/bin/fm-lease.sh" check "$task" >> "$FM_HOME/engine-lease.log" 2>&1
-    if [ "$mode" = captain ] || [ "$mode" = captain-last ] || [ "$mode" = captain-held ] \
-      || [ "$mode" = captain-close-before-return ]; then
-      "$FM_REPO/bin/fm-branch-report.sh" --task "$task" --verdict captain \
+    if [ "$mode" = wizard ] || [ "$mode" = wizard-last ] || [ "$mode" = wizard-held ] \
+      || [ "$mode" = wizard-close-before-return ]; then
+      "$FM_REPO/bin/fm-branch-report.sh" --task "$task" --verdict wizard \
         --summary "stub escalated: $(printf '%s\n' "$drain" | grep -v '^WAKE_' | tr '\n' ' ' | cut -c1-400)" \
         >> "$FM_HOME/engine-report.log" 2>&1
     else
@@ -141,7 +141,7 @@ case "$mode" in
     fi
     # shellcheck disable=SC2086 # the printed acknowledgement arguments
     [ -z "$ack" ] || [ "$mode" = noack ] || "$FM_REPO/bin/fm-wake-drain.sh" $ack >> "$FM_HOME/engine-ack.log" 2>&1
-    case "$mode" in captain-close-before-return)
+    case "$mode" in wizard-close-before-return)
       watcher=$(cat "$STATE/.watch.lock/pid" 2>/dev/null || true)
       [ -z "$watcher" ] || kill -TERM "$watcher" 2>/dev/null || true
       i=0
@@ -152,7 +152,7 @@ case "$mode" in
       ;;
     esac
     [ "$mode" = hold-lease ] || "$FM_REPO/bin/fm-lease.sh" release "$task" >> "$FM_HOME/engine-lease.log" 2>&1
-    [ "$mode" != captain-last ] || rm -f "$STATE/$task.meta"
+    [ "$mode" != wizard-last ] || rm -f "$STATE/$task.meta"
     case "$mode" in
       return|return-silent|return-fail|return-fail-silent|return-many|return-lookup-fail) "$FM_REPO/bin/fm-afk-contract.sh" archive >> "$FM_HOME/engine-return.log" 2>&1 ;;
     esac
@@ -238,20 +238,20 @@ make_home() {  # <name> <attended|away|quiet> [config line]
   # wakes are the status appends each case makes.
   printf '#!/usr/bin/env bash\nexit 1\n' > "$home/fakebin/tmux"
   chmod +x "$home/fakebin/tmux"
-  make_fake_crew_state "$home/fakebin" >/dev/null
+  make_fake_coven_state "$home/fakebin" >/dev/null
   printf '%s\n' "${3:-}" > "$home/config/supervision-host"
   [ -n "${3:-}" ] || : > "$home/config/supervision-host"
   printf 'project=demo\nwindow=fm-demo\nharness=claude\n' > "$home/state/demo.meta"
   echo handle > "$home/stub-mode"
-  # The captain has spoken in this session, so an attended wake has a mirror.
+  # The wizard has spoken in this session, so an attended wake has a mirror.
   [ "$2" = away ] \
-    || printf '{"hook_event_name":"UserPromptSubmit","prompt_id":"p0","prompt":"watch the fleet for me"}' > "$home/mirror-seed.0"
+    || printf '{"hook_event_name":"UserPromptSubmit","prompt_id":"p0","prompt":"watch the tower for me"}' > "$home/mirror-seed.0"
   if [ "$2" = away ]; then
-    FM_HOME="$home" "$CONTRACT" enter --words 'watch the fleet; merge nothing' >/dev/null 2>&1 \
+    FM_HOME="$home" "$CONTRACT" enter --words 'watch the tower; merge nothing' >/dev/null 2>&1 \
       || fail "fixture: could not record the away posture"
   fi
   # Quiet mode's record with no daemon flag: a quiet entry whose daemon never
-  # started or stopped, left beside a present captain.
+  # started or stopped, left beside a present wizard.
   if [ "$2" = quiet ]; then
     FM_HOME="$home" FM_AFK_MODE=quiet "$CONTRACT" enter --words 'keep routine wakes off my main' >/dev/null 2>&1 \
       || fail "fixture: could not record quiet mode"
@@ -275,7 +275,7 @@ ln -s "$ROOT/bin" "$MIRROR_ROOT/bin"
 start_host() {  # <home> [park options...]
   local home=$1
   shift
-  FM_HOME="$home" FM_CREW_STATE_BIN="$home/fakebin/fm-crew-state.sh" PATH="$home/fakebin:$PATH" \
+  FM_HOME="$home" FM_COVEN_STATE_BIN="$home/fakebin/fm-coven-state.sh" PATH="$home/fakebin:$PATH" \
     MIRROR_ROOT="$MIRROR_ROOT" "$FAKE_CLAUDE" -c '
       printf "%s\n" "$$" > "$FM_HOME/state/.lock"
       printf "%s\n" "$$" >> "$FM_HOME/claude-pids"
@@ -406,7 +406,7 @@ outcome_row() {  # <seq> <epoch> <task> <verdict> <summary>
 }
 
 
-# A host home whose drain has presented a captain outcome twice without an
+# A host home whose drain has presented a wizard outcome twice without an
 # acknowledgement: the read cursor is past it and the processed marker is
 # still absent. Sets PRESENTED_HOME.
 present_unacknowledged_outcome_twice() {  # <name>
@@ -414,11 +414,11 @@ present_unacknowledged_outcome_twice() {  # <name>
   PRESENTED_HOME="$TMP_ROOT/$1"
   mkdir -p "$PRESENTED_HOME/state" "$PRESENTED_HOME/config"
   : > "$PRESENTED_HOME/config/supervision-host"
-  FM_HOME="$PRESENTED_HOME" "$ROOT/bin/fm-branch-outcome.sh" append --task epsilon --verdict captain \
-    --summary 'epsilon PR is ready to merge' >/dev/null || fail "fixture: could not record the captain outcome"
+  FM_HOME="$PRESENTED_HOME" "$ROOT/bin/fm-branch-outcome.sh" append --task epsilon --verdict wizard \
+    --summary 'epsilon PR is ready to merge' >/dev/null || fail "fixture: could not record the wizard outcome"
   for _ in 1 2; do
     drained=$(FM_HOME="$PRESENTED_HOME" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
-    assert_contains "$drained" "epsilon: epsilon PR is ready to merge" "fixture: the drain must present the captain outcome"
+    assert_contains "$drained" "epsilon: epsilon PR is ready to merge" "fixture: the drain must present the wizard outcome"
   done
   [ "$(cat "$PRESENTED_HOME/state/.branch-outcomes-cursor")" = 1 ] || fail "fixture: the drain did not advance the read cursor"
   assert_absent "$PRESENTED_HOME/state/.branch-outcomes-processed" "fixture: nothing acknowledged the outcome"
@@ -485,7 +485,7 @@ make_primary_home() {  # <name>
 # status and stderr (the rewake banner Claude delivers on exit 2).
 start_hook_session() {  # <home>
   local home=$1
-  FM_HOME="$home" FM_ROOT_OVERRIDE="$home" FM_CREW_STATE_BIN="$home/fakebin/fm-crew-state.sh" \
+  FM_HOME="$home" FM_ROOT_OVERRIDE="$home" FM_COVEN_STATE_BIN="$home/fakebin/fm-coven-state.sh" \
     PATH="$home/fakebin:$PATH" "$FAKE_CLAUDE" -c '
       printf "%s\n" "$$" > "$FM_HOME/state/.lock"
       printf "%s\n" "$$" >> "$FM_HOME/claude-pids"
@@ -535,7 +535,7 @@ main_drain() {  # <home>; prints the drain and sets MAIN_ACK
 
 assert_rewoke_main() {  # <home> <label>
   expect_code 2 "$(cat "$1/hook.rc")" "$2: the Stop hook must rewake main: $(cat "$1/hook.err"; cat "$1/state/.watcher-down" 2>/dev/null)"
-  assert_grep 'firstmate watcher wake - one supervision event needs a handling turn now.' "$1/hook.err" "$2: the rewake banner is missing"
+  assert_grep 'pondorb watcher wake - one supervision event needs a handling turn now.' "$1/hook.err" "$2: the rewake banner is missing"
   assert_re '^epoch=[0-9]+ owner_pid=[0-9]+ outcome=rewake ' "$1/state/.claude-autoarm-epoch" "$2: the auto-arm ledger must record the rewake"
 }
 
@@ -597,7 +597,7 @@ SH
     watcher_live "$home" || fail "the repaired hand-back must keep its successor alive"
   else
     expect_code 2 "$(cat "$home/hook.rc")" "restore refusal must notify main rather than exit silently"
-    assert_grep 'firstmate watcher auto-arm FAILED' "$home/hook.err" "the failure notice must reach main"
+    assert_grep 'pondorb watcher auto-arm FAILED' "$home/hook.err" "the failure notice must reach main"
     assert_re 'pass-through[[:space:]]+downtime-unrestored' "$home/state/.supervision-host.log" \
       "fixture: the inherited episode restore did not fail"
     assert_re 'outcome=failed ' "$home/state/.claude-autoarm-epoch" "the failure notice must be committed"
@@ -612,7 +612,7 @@ stale_handled_after_resolved() {  # <home> <posture>
   awk -F '\t' -v posture="posture=$2" '
     $2 != "handled" { next }
     /signal: .*\/demo\.status$/ { signals++; next }
-    signals >= 2 && index($0, posture) && /stale: firstmate:fm-demo$/ { found = 1 }
+    signals >= 2 && index($0, posture) && /stale: pondorb:fm-demo$/ { found = 1 }
     END { exit !found }
   ' "$1/state/.supervision-host.log" 2>/dev/null
 }
@@ -642,7 +642,7 @@ esac
 exit 1
 SH
   chmod +x "$home/fakebin/tmux"
-  printf 'window=firstmate:fm-demo\nproject=demo\nkind=ship\nharness=pi\nbackend=tmux\n' > "$home/state/demo.meta"
+  printf 'window=pondorb:fm-demo\nproject=demo\nkind=ship\nharness=pi\nbackend=tmux\n' > "$home/state/demo.meta"
   append_status "$home" 'measurement driver returned; inspect receipts' resolved
   # A hang guard only; the stale event's order after the resolved hand-back is the assertion
   wait_until 1200 stale_handled_after_resolved "$home" "$posture" \
@@ -657,7 +657,7 @@ assert_claude_stop_hook_notifies_when_closed_successor_downtime_restore_fails() 
   local status=$1 home real_mktemp successor
   home=$(make_primary_home "hook-successor-restore-fails-$status")
   ln -s "$ROOT/.agents" "$home/.agents"
-  echo captain-held > "$home/stub-mode"
+  echo wizard-held > "$home/stub-mode"
   mkfifo "$home/stub-release"
   real_mktemp=$(command -v mktemp)
   cat > "$home/fakebin/mktemp" <<SH
@@ -691,7 +691,7 @@ SH
   printf 'continue\n' > "$home/stub-release"
   wait_until_deadline 60 hook_exited "$home" || fail "restore failure: the Stop hook did not finish"
   expect_code 2 "$(cat "$home/hook.rc")" "the Stop hook must notify main when neither hand-back nor downtime restoration commits"
-  assert_grep 'firstmate watcher auto-arm FAILED' "$home/hook.err" "the refused rewake must turn into a delivered failure notice"
+  assert_grep 'pondorb watcher auto-arm FAILED' "$home/hook.err" "the refused rewake must turn into a delivered failure notice"
   assert_re '^epoch=[0-9]+ owner_pid=[0-9]+ outcome=failed ' "$home/state/.claude-autoarm-epoch" \
     "the failed hand-back must be committed"
 }
@@ -861,7 +861,7 @@ main_drain_and_ack() {  # <home>
 # start_host.
 start_session() {  # <home>
   local home=$1
-  FM_HOME="$home" FM_CREW_STATE_BIN="$home/fakebin/fm-crew-state.sh" PATH="$home/fakebin:$PATH" \
+  FM_HOME="$home" FM_COVEN_STATE_BIN="$home/fakebin/fm-coven-state.sh" PATH="$home/fakebin:$PATH" \
     MIRROR_ROOT="$MIRROR_ROOT" "$FAKE_CLAUDE" -c '
       printf "%s\n" "$$" > "$FM_HOME/state/.lock"
       printf "%s\n" "$$" >> "$FM_HOME/claude-pids"
@@ -932,8 +932,8 @@ trip_latch() {  # <home>
 # acknowledgement consumed the check row but left its terminal-outcome receipt
 # pending, so each later scan re-queued the same fingerprint. Through the real
 # watcher cadence, host, report surface, and drain, that unchanged situation
-# now reaches the captain exactly once, and a new event on the same task - a
-# decision - still reaches the captain path afterwards.
+# now reaches the wizard exactly once, and a new event on the same task - a
+# decision - still reaches the wizard path afterwards.
 scan_marker_age() {  # <home> -> seconds since the last inactive-outcome scan
   perl -e 'my @s = stat $ARGV[0] or exit 1; print time - $s[9]' "$1/state/.inactive-outcome-reconcile"
 }
@@ -944,16 +944,16 @@ scan_idle() {  # <home>
   [ ! -e "$1/state/.inactive-outcome-reconcile.lock" ] && [ ! -L "$1/state/.inactive-outcome-reconcile.lock" ]
 }
 
-captain_rows() {  # <home>
+wizard_rows() {  # <home>
   local rows
-  rows=$(grep -c '"verdict":"captain"' "$1/state/branch-outcomes.jsonl" 2>/dev/null)
+  rows=$(grep -c '"verdict":"wizard"' "$1/state/branch-outcomes.jsonl" 2>/dev/null)
   printf '%s\n' "${rows:-0}"
 }
 
-captain_rows_at_least() { [ "$(captain_rows "$1")" -ge "$2" ]; }
+wizard_rows_at_least() { [ "$(wizard_rows "$1")" -ge "$2" ]; }
 
 flood_signal() {  # <home>
-  captain_rows_at_least "$1" 2 || grep -qs '	inactive-outcome:' "$1/state/.wake-queue"
+  wizard_rows_at_least "$1" 2 || grep -qs '	inactive-outcome:' "$1/state/.wake-queue"
 }
 
 

@@ -3,7 +3,7 @@
 # (bin/fm-host-mirror.sh, docs/supervision-host.md "The dialog mirror"): each
 # INSTALLED primary harness with a mirror writer (Claude and Cursor)
 # runs one real prompt in a fixture primary checkout that carries this repo's
-# tracked mirror registrations, and the mirror must record the captain's prompt
+# tracked mirror registrations, and the mirror must record the wizard's prompt
 # and main's reply. The writers read vendor hook payloads, so only the real
 # harness can prove them. Opt-in because it submits prompts:
 #
@@ -13,7 +13,7 @@
 # absent harness is reported, never passed over silently, and a run that
 # checked no harness fails. Cursor fires project hooks only in an interactive
 # session, and Claude must show that a turn it starts itself (its Stop-hook
-# rewake, which it submits as a prompt) is not mirrored as the captain's
+# rewake, which it submits as a prompt) is not mirrored as the wizard's
 # words, so every harness runs in a private tmux server.
 # shellcheck disable=SC2016 # single-quoted scripts expand inside their own shells
 set -u
@@ -67,7 +67,7 @@ mirrored() {  # <root> <tag> <fixed text>
 wait_mirrored() {  # <root> <seconds>
   local i=0
   while [ "$i" -lt "$(( $2 * 2 ))" ]; do
-    mirrored "$1" captain "$PROMPT" && mirrored "$1" main mirror-ok && return 0
+    mirrored "$1" wizard "$PROMPT" && mirrored "$1" main mirror-ok && return 0
     sleep 0.5
     i=$((i + 1))
   done
@@ -75,12 +75,12 @@ wait_mirrored() {  # <root> <seconds>
 }
 
 check() {  # <harness> <version> <root>
-  if mirrored "$3" captain "$PROMPT" && mirrored "$3" main mirror-ok; then
-    printf 'ok - %s %s: the tracked registrations mirrored the captain prompt and main reply\n' "$1" "$2"
+  if mirrored "$3" wizard "$PROMPT" && mirrored "$3" main mirror-ok; then
+    printf 'ok - %s %s: the tracked registrations mirrored the wizard prompt and main reply\n' "$1" "$2"
     CHECKED=$((CHECKED + 1))
     return 0
   fi
-  fail "$1 $2: the mirror did not record the captain prompt and main reply: $(cat "$3/state/.host-mirror.jsonl" 2>/dev/null)"
+  fail "$1 $2: the mirror did not record the wizard prompt and main reply: $(cat "$3/state/.host-mirror.jsonl" 2>/dev/null)"
 }
 
 # The harness process records its own pid as the session lock, then execs the
@@ -100,7 +100,7 @@ claude_ready_state() {  # <socket> <target> -> diagnostic state; success when re
 
 # Claude runs interactively with one extra Stop hook that rewakes the session
 # once, as the supervision host's own handback does, so the guard also proves
-# that a harness-started turn is never mirrored as the captain's words.
+# that a harness-started turn is never mirrored as the wizard's words.
 run_claude() {
   local root
   root=$(make_primary claude)
@@ -169,11 +169,11 @@ run_interactive() {  # <harness> <command> [arguments...]
     mirrored "$root" main "$REWAKE_WANTED" || fail "$harness $version: the harness-started turn never ran, so the guard proved nothing about it"
     [ "$(jq -r 'select(.tag == "main") | .seq' "$root/state/.host-mirror.jsonl" | wc -l)" -ge 2 ] \
       || fail "$harness $version: no second turn was mirrored, so the guard proved nothing about a harness-started turn"
-    if jq -r 'select(.tag == "captain") | .text' "$root/state/.host-mirror.jsonl" \
+    if jq -r 'select(.tag == "wizard") | .text' "$root/state/.host-mirror.jsonl" \
       | grep -E 'task-notification|lab rewake|Stop hook' >/dev/null; then
-      fail "$harness $version: a turn the harness started itself was mirrored as the captain's words: $(cat "$root/state/.host-mirror.jsonl")"
+      fail "$harness $version: a turn the harness started itself was mirrored as the wizard's words: $(cat "$root/state/.host-mirror.jsonl")"
     fi
-    printf 'ok - %s %s: a turn the harness started itself was not mirrored as the captain'"'"'s words\n' "$harness" "$version"
+    printf 'ok - %s %s: a turn the harness started itself was not mirrored as the wizard'"'"'s words\n' "$harness" "$version"
   fi
   tmux -L "$SOCKET-$harness" kill-session -t "$harness" >/dev/null 2>&1 || true
   check "$harness" "$version" "$root"

@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 # Opt-in credentialed live regression for the Claude Code Calm mod
-# (.claude/mods/firstmate-calm) in a real Claude Code TUI under tmux, mirroring the
+# (.claude/mods/pondorb-calm) in a real Claude Code TUI under tmux, mirroring the
 # Pi interactive case in tests/fm-calm-pi-extension.test.sh. It proves, against the
 # installed Claude Code and the shipped project auto-load path (.claude/skills):
 #   1. With CLAUDE_CODE_ENABLE_FUNCTION_HOOKS unset, the mod is a complete no-op even
 #      with the per-home preference already on: no hooks module loads, /calm is not a
 #      command, the stock working row shows, and tool rows draw as stock.
 #   2. With the flag on, the sailboat replaces the working row and moves, tool rows and
-#      a record-backed operational doorbell (the carrier Firstmate types into Claude
+#      a record-backed operational doorbell (the carrier Pondorb types into Claude
 #      Code, which strips U+2063 from submitted prompts) draw at zero height, /calm
 #      restores them and persists off, /calm hides them again and persists on, all
 #      without a Calm output row in the transcript.
 #   3. `claude --continue` restores the transcript with those rows still hidden.
 #   4. With Calm off, the supervision notes draw from a store bin/fm-branch-outcome.sh
 #      writes: the session-start replay, new sailboat and anchor lines, and the latch
-#      note, each drawn behind the plugin's `fm:` label rather than `firstmate-calm:`,
+#      note, each drawn behind the plugin's `fm:` label rather than `pondorb-calm:`,
 #      without moving a store marker or reaching the model, and a resume shows each
 #      anchor once.
 # The project and FM_HOME are isolated; Claude keeps using its existing managed
@@ -27,7 +27,7 @@ set -u
 
 fm_live_gate opt-in FM_CLAUDE_CALM_LIVE_E2E claude tmux
 
-MOD="$ROOT/.claude/mods/firstmate-calm"
+MOD="$ROOT/.claude/mods/pondorb-calm"
 OPERATIONAL_INPUT="$ROOT/bin/fm-operational-input.sh"
 CLAUDE_VERSION=$(claude --version 2>/dev/null || true)
 [ -n "$CLAUDE_VERSION" ] || fail "claude is installed but reports no version"
@@ -40,7 +40,7 @@ DEBUG_LOG_RESUME="$LAB/debug-resume.log"
 SOCKET="fm-calm-claude-$$"
 SESSION="fm-calm-claude-e2e"
 HULL='╲▁▁▁╱'
-SAIL='◿│◣'
+SAIL='◢✦◣'
 
 cleanup() {
   local i=0
@@ -56,7 +56,7 @@ cleanup() {
 trap cleanup EXIT
 
 mkdir -p "$PROJECT/.claude/skills" "$FM_HOME_DIR/config"
-ln -s "$MOD" "$PROJECT/.claude/skills/firstmate-calm"
+ln -s "$MOD" "$PROJECT/.claude/skills/pondorb-calm"
 printf 'alpha\nbeta\ngamma\n' >"$PROJECT/notes.txt"
 printf 'on\n' >"$FM_HOME_DIR/config/calm"
 
@@ -158,7 +158,7 @@ command_listed() {  # <command>
   while [ "$i" -lt 40 ]; do
     shot=$(screen)
     case "$shot" in
-      *"Toggle Firstmate's Calm"*) listed=1; break ;;
+      *"Toggle Pondorb's Calm"*) listed=1; break ;;
     esac
     sleep 0.1
     i=$((i + 1))
@@ -319,10 +319,10 @@ case "$on_settled" in
     ;;
 esac
 
-# Claude Code strips U+2063 from submitted prompts, so Firstmate types a plain doorbell
+# Claude Code strips U+2063 from submitted prompts, so Pondorb types a plain doorbell
 # naming a record that holds the envelope; that doorbell row draws at zero height while
 # the answer stays visible. The answer token lives only in the record.
-DOORBELL_TEXT='Firstmate operational input waiting'
+DOORBELL_TEXT='Pondorb operational input waiting'
 operational=$(printf 'signal: %s/state/probe.status changed. Reply with exactly OPERATIONAL_PROCESSED and nothing else.' "$LAB" \
   | FM_HOME="$FM_HOME_DIR" "$OPERATIONAL_INPUT" record watcher) \
   || fail "could not publish the operational probe record"
@@ -334,7 +334,7 @@ send "$operational"
 sleep 1
 enter
 # A long line typed in one burst can leave Claude Code's first Enter inside its paste
-# handling; like Firstmate's own submit primitive, retry Enter only, never retype.
+# handling; like Pondorb's own submit primitive, retry Enter only, never retype.
 i=0
 while [ "$i" -lt 4 ]; do
   sleep 2
@@ -447,31 +447,31 @@ outcome() {
   FM_HOME="$FM_HOME_DIR" bash "$ROOT/bin/fm-branch-outcome.sh" "$@" >/dev/null \
     || fail "bin/fm-branch-outcome.sh $1 failed in the lab home"
 }
-outcome append --task fm-live-a --verdict captain --summary 'LIVE_PROCESSED_CAPTAIN acknowledged earlier'
-outcome append --task fm-live-b --verdict captain --summary 'LIVE_REPLAY_CAPTAIN still open'
+outcome append --task fm-live-a --verdict wizard --summary 'LIVE_PROCESSED_WIZARD acknowledged earlier'
+outcome append --task fm-live-b --verdict wizard --summary 'LIVE_REPLAY_WIZARD still open'
 outcome mark-read --through 2
 outcome mark-processed --through 1
 printf 'key=live-key\nerrors=0\ncooldown=0\nretry_after=0\n' >"$STATE_DIR/.supervision-host-health"
 printf 'off\n' >"$FM_HOME_DIR/config/calm"
 launch "$DEBUG_LOG_NOTES" 1
 wait_idle
-wait_screen 'fm: ⚓ [seq 2] fm-live-b: LIVE_REPLAY_CAPTAIN still open' 'the session-start replay of an unprocessed captain outcome' 200
+wait_screen 'fm: 📜 [seq 2] fm-live-b: LIVE_REPLAY_WIZARD still open' 'the session-start replay of an unprocessed wizard outcome' 200
 outcome append --task fm-live-c --verdict routine --summary 'LIVE_ROUTINE_NOTE worker healthy'
 outcome append --task fm-live-d --verdict routine --summary 'LIVE_SILENT_NOTE no change' --silent true
-outcome append --task fm-live-e --verdict captain --summary 'LIVE_NEW_CAPTAIN PR ready for review'
-wait_screen 'fm: ⛵ fm-live-c: LIVE_ROUTINE_NOTE worker healthy' 'the routine sailboat note' 200
-wait_screen 'fm: ⚓ [seq 5] fm-live-e: LIVE_NEW_CAPTAIN PR ready for review' 'the new captain anchor line' 200
+outcome append --task fm-live-e --verdict wizard --summary 'LIVE_NEW_WIZARD PR ready for review'
+wait_screen 'fm: 🔮 fm-live-c: LIVE_ROUTINE_NOTE worker healthy' 'the routine sailboat note' 200
+wait_screen 'fm: 📜 [seq 5] fm-live-e: LIVE_NEW_WIZARD PR ready for review' 'the new wizard anchor line' 200
 printf 'key=live-key\nerrors=2\ncooldown=300\nretry_after=0\n' >"$STATE_DIR/.supervision-host-health"
-wait_screen 'fm: ⛵ Supervision session paused after repeated engine errors' 'the latch-trip note' 200
+wait_screen 'fm: 🔮 Supervision session paused after repeated engine errors' 'the latch-trip note' 200
 notes_screen=$(screen)
 case "$notes_screen" in
-  *'LIVE_PROCESSED_CAPTAIN'*|*'LIVE_SILENT_NOTE'*)
+  *'LIVE_PROCESSED_WIZARD'*|*'LIVE_SILENT_NOTE'*)
     printf '%s\n' "$notes_screen" >&2
-    fail "a processed captain outcome or a silent routine outcome drew a supervision note"
+    fail "a processed wizard outcome or a silent routine outcome drew a supervision note"
     ;;
-  *'firstmate-calm:'*)
+  *'pondorb-calm:'*)
     printf '%s\n' "$notes_screen" >&2
-    fail "a supervision note drew behind the old firstmate-calm label"
+    fail "a supervision note drew behind the old pondorb-calm label"
     ;;
 esac
 [ "$(cat "$STATE_DIR/.branch-outcomes-cursor")" = 2 ] || fail "the supervision notes moved the store's read cursor"
@@ -493,16 +493,16 @@ if jq -e 'select(.type == "assistant") | .message.content | tostring | test("LIV
 fi
 # Claude Code 2.1.283 keeps each note in the session as a display-only entry and
 # restores it on resume, so the resumed session replays only what it has not shown.
-outcome append --task fm-live-f --verdict captain --summary 'LIVE_WHILE_CLOSED captain outcome'
+outcome append --task fm-live-f --verdict wizard --summary 'LIVE_WHILE_CLOSED wizard outcome'
 launch "$DEBUG_LOG_NOTES" 1 --continue
-wait_screen 'fm: ⚓ [seq 6] fm-live-f: LIVE_WHILE_CLOSED captain outcome' 'the replay of an outcome recorded while the session was closed' 400
+wait_screen 'fm: 📜 [seq 6] fm-live-f: LIVE_WHILE_CLOSED wizard outcome' 'the replay of an outcome recorded while the session was closed' 400
 sleep 4
 resumed_notes=$(screen)
-[ "$(printf '%s\n' "$resumed_notes" | grep -c 'LIVE_REPLAY_CAPTAIN')" = 1 ] || {
+[ "$(printf '%s\n' "$resumed_notes" | grep -c 'LIVE_REPLAY_WIZARD')" = 1 ] || {
   printf '%s\n' "$resumed_notes" >&2
   fail "the resumed session did not show the earlier anchor exactly once"
 }
 send '/exit'
 enter
 sleep 1
-pass "Claude Code $CLAUDE_VERSION with Calm off shows the supervision notes: the session-start anchor for an unprocessed captain outcome, a sailboat for a new routine outcome, an anchor for a new captain outcome, and the latch-trip note, each behind the fm: label, skipping processed and silent outcomes, moving no store marker, never reaching the model, and on resume showing each anchor once"
+pass "Claude Code $CLAUDE_VERSION with Calm off shows the supervision notes: the session-start anchor for an unprocessed wizard outcome, a sailboat for a new routine outcome, an anchor for a new wizard outcome, and the latch-trip note, each behind the fm: label, skipping processed and silent outcomes, moving no store marker, never reaching the model, and on resume showing each anchor once"

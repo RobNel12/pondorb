@@ -28,12 +28,12 @@
 #      rust-v0.163.0, verified 2026-11-01), and Grok >= 1.0.67 and Muse Code
 #      >= 1.4.11 (the lowest versions verified reporting on Rex,
 #      docs/verification/runtime-backends.md) send their own root records;
-#      a terminal keeps one root record per pane, so a firstmate record would
+#      a terminal keeps one root record per pane, so a pondorb record would
 #      only replace theirs. The probe runs --agent-bin; one of these
 #      harnesses whose version cannot be read counts as native, so no
 #      unprobed build shares the root record
 #
-# When all of that holds, arm daemonizes `watch`, which polls firstmate's own
+# When all of that holds, arm daemonizes `watch`, which polls pondorb's own
 # durable signals for the task and emits records to /dev/tty. Activity comes
 # from fm_busy_classify (bin/fm-busy-lib.sh owns every source: the busy-state
 # record, Cursor's transcript / Muse's session log, or the rendered pane
@@ -45,7 +45,7 @@
 #     needs-decision      -> blocked kind=question
 #     blocked             -> blocked kind=permission (kind=auth when the note
 #                            names a credential)
-#   otherwise the latest status line is captain-held -> blocked kind=question
+#   otherwise the latest status line is wizard-held -> blocked kind=question
 #   otherwise busy -> working
 #   otherwise the latest status line, when it is terminal:
 #     failed              -> error
@@ -56,7 +56,7 @@
 #   owns the root record, so it never triggers a heartbeat. Once the bridge
 #   has written a record of its own, though, the durable signals alone keep
 #   it honest: they fold the same way with idle activity and the result is
-#   written once per change - an open decision or standing captain hold
+#   written once per change - an open decision or standing wizard hold
 #   still reads blocked, a fresh terminal result reads done/error, and
 #   anything else parks at idle - so a working/blocked record cannot
 #   outlive the signals that produced it. A done/failed line only counts
@@ -71,11 +71,11 @@
 #   busy or unknown (Rovo, Antigravity) thereby still reach idle, blocked,
 #   done, and error through the signals.
 #
-# Records go to the ROOT record (no id) with app=firstmate-<harness> and
+# Records go to the ROOT record (no id) with app=pondorb-<harness> and
 # title=fm-<task> so `hc get .status` and the app sidebar classify the worker;
-# firstmate's own id=fm attention marks on Rex are a separate supervisor-side
+# pondorb's own id=fm attention marks on Rex are a separate supervisor-side
 # feature (bin/fm-rex-marks.sh) and compose unchanged. Rex's activity readers
-# skip every app=firstmate-* record (bin/backends/rex.sh), so a record this
+# skip every app=pondorb-* record (bin/backends/rex.sh), so a record this
 # bridge wrote never comes back as the activity it reads. The watcher re-emits
 # only on change plus a heartbeat (records outlive resends, but a terminal
 # that dropped one is repaired). Its lifetime is the agent incarnation: the
@@ -315,7 +315,7 @@ osc_plan() { # <task> <kind> <state> <busy|idle|unknown> [busy-mark]
   W_STATE=
   W_KIND=
   W_MSG=
-  held=${FM_CLASSIFY_CAPTAIN_HELD_VERB:-$FM_CLASSIFY_CAPTAIN_HELD_VERB_DEFAULT}
+  held=${FM_CLASSIFY_WIZARD_HELD_VERB:-$FM_CLASSIFY_WIZARD_HELD_VERB_DEFAULT}
   line=$(status_open_decisions "$file" "$kind" 2>/dev/null | tail -n 1)
   verb=$(printf '%s' "$line" | cut -f2)
   note=$(printf '%s' "$line" | cut -f3- | tr '\t\r\n' '   ')
@@ -421,7 +421,7 @@ osc_watch() { # --task --kind --state --harness [--backend] [--target] [--owned 
   case "$WATCH_PARENT" in '' | *[!0-9]*) exit 0 ;; esac
   [ -d "$WATCH_STATE" ] || exit 0
   WATCH_KIND=${WATCH_KIND:-ship}
-  FM_OSC_APP="firstmate-$WATCH_HARNESS"
+  FM_OSC_APP="pondorb-$WATCH_HARNESS"
   FM_OSC_APP="${FM_OSC_APP:0:$FM_OSC7501_APP_MAX}"
   WATCH_TITLE="fm-$WATCH_TASK"
   local dev=${FM_OSC7501_TTY:-/dev/tty} hb=0 hb_ticks last='' seq act busy_mark=0
@@ -510,7 +510,7 @@ osc_dead_final() { # <task> <kind> <harness> <state>
   local wtask=$1 wkind=$2 wharness=$3 wstate=$4 dev
   task_ok "$wtask" || return 0
   osc_load_libs || return 0
-  FM_OSC_APP="firstmate-$wharness"
+  FM_OSC_APP="pondorb-$wharness"
   FM_OSC_APP="${FM_OSC_APP:0:$FM_OSC7501_APP_MAX}"
   FM_OSC_APP="${FM_OSC_APP%-}"
   osc_plan "$wtask" "${wkind:-ship}" "$wstate" idle
@@ -596,7 +596,7 @@ osc_arm() { # --task --harness --backend --kind --state --config [--target] [--a
   [ -w "$dev" ] || exit 0
   case "$backend" in herdr | t3code) exit 0 ;; esac
   osc_env_aware || exit 0
-  FM_OSC_APP="firstmate-$harness"
+  FM_OSC_APP="pondorb-$harness"
   FM_OSC_APP="${FM_OSC_APP:0:$FM_OSC7501_APP_MAX}"
   # a leftover only a previous watcher could have written is the bridge's
   # own to retire, whatever the new launch is - a fresh worker, a natively

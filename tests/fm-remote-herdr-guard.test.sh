@@ -172,7 +172,7 @@ guard() { # [extra env assignments...]
 }
 
 herdr_calls() { cat "$CASE_LOG"; }
-TAKEOVER_MARKER="$TMP_ROOT/.firstmate/remote-herdr-takeover-$SESSION"
+TAKEOVER_MARKER="$TMP_ROOT/.pondorb/remote-herdr-takeover-$SESSION"
 # authorize [pid]: construct the doctor/guard two-line authorization protocol.
 # shellcheck source=bin/fm-remote-job-lib.sh
 . "$ROOT/bin/fm-remote-job-lib.sh"
@@ -223,9 +223,9 @@ pass "an empty session is started inside the launch agent"
 
 # --- an Aqua-born owner is left alone ----------------------------------------
 
-hold XPC_SERVICE_NAME=dev.firstmate.herdr.fm-remote
+hold XPC_SERVICE_NAME=dev.pondorb.herdr.fm-remote
 LAUNCHD_PID=$HOLDER_PID
-hold XPC_SERVICE_NAME=dev.firstmate.herdr.fm-remote
+hold XPC_SERVICE_NAME=dev.pondorb.herdr.fm-remote
 BACKGROUND_PID=$HOLDER_PID
 hold XPC_SERVICE_NAME=0
 XPC_ZERO_PID=$HOLDER_PID
@@ -243,7 +243,7 @@ sleep 0.3
 
 new_case running
 printf '%s\n' "$LAUNCHD_PID" > "$CASE_OWNER"
-load_job gui dev.firstmate.herdr.fm-remote "$LAUNCHD_PID"
+load_job gui dev.pondorb.herdr.fm-remote "$LAUNCHD_PID"
 guard
 expect_code 0 "$GUARD_RC" "the guard did not exit 0 for a gui-domain launchd owner"
 assert_not_started "the guard started a second server over a gui-domain launchd owner"
@@ -253,7 +253,7 @@ assert_contains "$GUARD_OUT" "pid $LAUNCHD_PID born in the Aqua login session (l
 
 new_case running
 printf '%s\n' "$WORKER_PID" > "$CASE_OWNER"
-load_job gui dev.firstmate.remote-job
+load_job gui dev.pondorb.remote-job
 guard
 expect_code 0 "$GUARD_RC" "the guard did not exit 0 for the gui-domain worker owner"
 assert_not_started "the guard started a second server over a gui-domain worker owner"
@@ -266,8 +266,8 @@ pass "launchd and worker markers require gui-domain launchctl proof"
 
 new_case running
 printf '%s\n' "$BACKGROUND_PID" > "$CASE_OWNER"
-load_job gui dev.firstmate.herdr.fm-remote
-load_job user dev.firstmate.herdr.fm-remote
+load_job gui dev.pondorb.herdr.fm-remote
+load_job user dev.pondorb.herdr.fm-remote
 authorize
 guard
 expect_code 0 "$GUARD_RC" "the guard failed to take over a label also loaded in the user domain"

@@ -426,7 +426,7 @@ test_opted_in_local_landing_reviews_against_the_local_default() {
 }
 
 # bin/fm-spawn.sh plants a publishing delivery on origin's tip; a worker that
-# rebased onto the local default anyway is exactly what the captain must see
+# rebased onto the local default anyway is exactly what the wizard must see
 # before that pull request goes out.
 test_opted_in_publishing_mode_stays_on_origin() {
   local case_dir out mode

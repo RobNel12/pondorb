@@ -4,7 +4,7 @@
 #
 # The shared composer classifier's shape catalogue (bin/fm-composer-lib.sh) is
 # built entirely from vendor-rendered signals, so per
-# .agents/skills/firstmate-coding-guidelines it must be proven against the
+# .agents/skills/pondorb-coding-guidelines it must be proven against the
 # REAL harnesses: a stub can only confirm the assumption already written into
 # the stub. This guard launches every INSTALLED verified harness idle in an
 # isolated tmux server and requires the real fm_tmux_composer_state to reach
@@ -19,7 +19,7 @@
 #     non-tmux backend performs and the one a vendor's own footer rows can
 #     break: a harness that renders a statusLine or mode hint below its
 #     composer must never make an idle composer read `pending`, because that
-#     verdict is what skips a steer's doorbell fleet-wide.
+#     verdict is what skips a steer's doorbell tower-wide.
 #
 # Run explicitly with FM_COMPOSER_MATRIX_LIVE=1. No prompt is ever submitted
 # to any harness, so no model tokens are spent. An absent harness is reported
@@ -59,7 +59,7 @@ cleanup() {
 trap cleanup EXIT
 
 # The library under test, driven against the private socket through a PATH
-# shim so its bare `tmux` calls stay isolated from any live fleet.
+# shim so its bare `tmux` calls stay isolated from any live tower.
 SHIM_DIR=$(mktemp -d "${TMPDIR:-/tmp}/fm-cmx-live.XXXXXX")
 REAL_TMUX=$(command -v tmux)
 cat > "$SHIM_DIR/tmux" <<SH

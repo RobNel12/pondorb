@@ -88,7 +88,7 @@ test_gate_common_dir_is_silent() {
   git --git-dir="$bare" worktree add --quiet -b gate-test "$root" HEAD
   mkdir -p "$root/bin" "$root/state"
   : > "$root/AGENTS.md"
-  printf 'gate-test\n' > "$root/.fm-secondmate-home"
+  printf 'gate-test\n' > "$root/.fm-apprentice-home"
   expect_silent_zero "gate common-dir nudge" env FM_GATE_REFUSE_BYPASS=0 \
     FM_ROOT_OVERRIDE="$root" FM_HOME="$root" "$NUDGE"
   pass "fm-sessionstart-nudge: .no-mistakes gate common-dir is silent"
@@ -103,16 +103,16 @@ test_unmarked_linked_worktree_is_silent() {
   pass "fm-sessionstart-nudge: an unmarked linked task worktree is silent"
 }
 
-test_linked_secondmate_primary_nudges() {
-  local base="$TMP_ROOT/secondmate-base" root="$TMP_ROOT/secondmate-home" out status=0
-  fm_git_worktree "$base" "$root" fm/sessionstart-secondmate
+test_linked_apprentice_primary_nudges() {
+  local base="$TMP_ROOT/apprentice-base" root="$TMP_ROOT/apprentice-home" out status=0
+  fm_git_worktree "$base" "$root" fm/sessionstart-apprentice
   mkdir -p "$root/bin" "$root/state"
   : > "$root/AGENTS.md"
-  printf 'sessionstart-sm\n' > "$root/.fm-secondmate-home"
+  printf 'sessionstart-sm\n' > "$root/.fm-apprentice-home"
   out=$(run_nudge "$root") || status=$?
-  expect_code 0 "$status" "linked secondmate nudge"
-  [ "$out" = "$NUDGE_LINE" ] || fail "linked secondmate printed unexpected output: $out"
-  pass "fm-sessionstart-nudge: a marked linked secondmate home is a primary"
+  expect_code 0 "$status" "linked apprentice nudge"
+  [ "$out" = "$NUDGE_LINE" ] || fail "linked apprentice printed unexpected output: $out"
+  pass "fm-sessionstart-nudge: a marked linked apprentice home is a primary"
 }
 
 test_missing_state_is_silent() {
@@ -131,7 +131,7 @@ test_owned_lock_is_silent() {
   pass "fm-sessionstart-nudge: a lock holder in process ancestry is already run"
 }
 
-# A firstmate running inside a PID namespace - a container, or `codex sandbox` -
+# A pondorb running inside a PID namespace - a container, or `codex sandbox` -
 # holds its home lock from a harness that IS pid 1, so this hook must recognize
 # that owner. The old walk rejected a lock pid of 1 outright and stopped before
 # comparing pid 1, so the hook nudged a session that had already run.
@@ -268,7 +268,7 @@ test_run_startup_runs_the_full_digest() {
   assert_contains "$out" "lock acquired: harness pid" \
     "the portable startup fixture did not supply a real harness process"
   assert_not_contains "$out" "$REEMIT_BANNER" "startup was misrouted to a context re-emit"
-  assert_not_contains "$out" "FIRSTMATE_OP" "a run-tier open also emitted the nudge instruction"
+  assert_not_contains "$out" "PONDORB_OP" "a run-tier open also emitted the nudge instruction"
   assert_contains "$out" "NEXT STEP" "the run wrapper did not deliver a complete digest"
   pass "run wrapper: startup runs the full digest and never also nudges"
 }
@@ -287,7 +287,7 @@ test_run_clear_and_compact_reemit() {
     assert_contains "$out" "$REEMIT_BANNER$root" "$source did not re-emit the digest"
     assert_contains "$out" "are NOT repeated" "$source did not report the skipped startup sweeps"
     assert_contains "$out" "Queued wakes ARE still drained" "$source did not preserve the wake-queue drain"
-    assert_not_contains "$out" "FIRSTMATE_OP" "a $source open also emitted the nudge instruction"
+    assert_not_contains "$out" "PONDORB_OP" "a $source open also emitted the nudge instruction"
   done
   pass "run wrapper: clear and compact re-emit the digest without repeating startup sweeps"
 }
@@ -984,7 +984,7 @@ const content = result.message.content;
 if (!content.includes("PI_LARGE_DIGEST_PREFIX")) throw new Error("digest prefix was lost");
 if (!content.includes("PI SESSION-START DELIVERY TRUNCATED")) throw new Error("truncation marker was lost");
 if (content.includes("PI_LARGE_DIGEST_SUFFIX")) throw new Error("delivery exceeded its declared bound");
-if (!content.includes("FIRSTMATE_OP: v1 session-start:")) throw new Error("operational provenance was lost");
+if (!content.includes("PONDORB_OP: v1 session-start:")) throw new Error("operational provenance was lost");
 JS
   ) || status=$?
   expect_code 0 "$status" "Pi large session-start delivery"
@@ -998,7 +998,7 @@ test_run_resume_delegates_to_the_nudge() {
   out=$(run_hook "$root" --source resume </dev/null) || status=$?
   expect_code 0 "$status" "run wrapper resume"
   [ "$out" = "$NUDGE_LINE" ] || fail "resume did not delegate to the exact nudge line, got: $out"
-  assert_absent "$root/state/.lock" "resume acquired the fleet lock instead of delegating"
+  assert_absent "$root/state/.lock" "resume acquired the tower lock instead of delegating"
   pass "run wrapper: resume delegates to the nudge instead of re-running the digest"
 }
 
@@ -1018,7 +1018,7 @@ test_run_reads_source_from_the_hook_payload() {
   status=0
   out=$(printf '{"source":"resume","cwd":"/nowhere"}' | run_hook "$root") || status=$?
   expect_code 0 "$status" "run wrapper payload resume"
-  assert_contains "$out" "FIRSTMATE_OP" "a resume hook payload did not delegate to the nudge"
+  assert_contains "$out" "PONDORB_OP" "a resume hook payload did not delegate to the nudge"
   assert_not_contains "$out" "SESSION START" "a resume hook payload still ran the digest"
   pass "run wrapper: the hook payload's source field drives routing with no explicit argument"
 }
@@ -1043,7 +1043,7 @@ test_run_gate_and_scope_are_silent() {
   make_run_primary "$root"
   expect_silent_zero "gate env run" env NO_MISTAKES_GATE=1 FM_GATE_REFUSE_BYPASS=0 \
     FM_ROOT_OVERRIDE="$root" FM_HOME="$root" PATH="$RUN_PATH" "$RUN" --source startup
-  assert_absent "$root/state/.lock" "a gate agent's session open still took the fleet lock"
+  assert_absent "$root/state/.lock" "a gate agent's session open still took the tower lock"
   out=$(env NO_MISTAKES_GATE=1 FM_GATE_REFUSE_BYPASS=0 \
     FM_ROOT_OVERRIDE="$root" FM_HOME="$root" PATH="$RUN_PATH" \
     "$RUN" --source startup --pi-prerequisite 2>&1) || status=$?
@@ -1058,7 +1058,7 @@ test_run_gate_and_scope_are_silent() {
   out=$(run_hook "$linked" --source startup --pi-prerequisite 2>&1) || status=$?
   expect_code 3 "$status" "linked worktree Pi prerequisite stand-down"
   [ -z "$out" ] || fail "linked worktree Pi prerequisite stand-down must be silent, got: $out"
-  assert_absent "$linked/state/.lock" "an unmarked task worktree still took the fleet lock"
+  assert_absent "$linked/state/.lock" "an unmarked task worktree still took the tower lock"
   pass "run wrapper: ordinary ineligible opens stay silent-zero and Pi preflight gets an explicit silent stand-down"
 }
 
@@ -1075,7 +1075,7 @@ test_run_creates_missing_state_on_a_fresh_primary() {
   assert_contains "$out" "$FULL_BANNER$root" \
     "creating the state dir did not let a fresh primary's session start run"
   assert_contains "$out" "lock acquired: harness pid" \
-    "creating the state dir did not let a fresh primary take the fleet lock"
+    "creating the state dir did not let a fresh primary take the tower lock"
   assert_not_contains "$out" "$REEMIT_BANNER" \
     "a fresh primary's first session was misrouted to a context re-emit"
   assert_contains "$out" "NEXT STEP" "a fresh primary did not receive the complete digest"
@@ -1123,7 +1123,7 @@ test_genuine_primary_nudges
 test_gate_env_is_silent
 test_gate_common_dir_is_silent
 test_unmarked_linked_worktree_is_silent
-test_linked_secondmate_primary_nudges
+test_linked_apprentice_primary_nudges
 test_missing_state_is_silent
 test_owned_lock_is_silent
 test_namespace_pid1_lock_holder_is_silent

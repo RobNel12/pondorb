@@ -1,40 +1,40 @@
-// Firstmate supervision branch for Pi (docs/pi-supervision-branch.md).
+// Pondorb supervision branch for Pi (docs/pi-supervision-branch.md).
 //
 // A second AgentSession - the supervision BRANCH - inside the same pi process
-// as the captain's MAIN session, living for exactly one main session: every
+// as the wizard's MAIN session, living for exactly one main session: every
 // main session start (cold start, /new, /resume, /fork, reload) opens a NEW
 // branch conversation, so the branch reasons from today's generated prompt and
 // the current main dialog instead of an older thread's accumulated memory. The
 // durable outcome store, not that conversation, is what carries unacknowledged
-// captain-facing outcomes across the boundary. The watcher extension offers each
+// wizard-facing outcomes across the boundary. The watcher extension offers each
 // actionable wake here (lib/fm-branch-dispatch.ts); the branch handles it with
 // real tools and reports through the fm_branch_report custom tool, which
 // writes the durable outcome store FIRST (bin/fm-branch-outcome.sh), then
 // persists a sequence-keyed visible record in main's transcript, and for a
-// captain-facing outcome opens one sequence-keyed processing turn on main
+// wizard-facing outcome opens one sequence-keyed processing turn on main
 // that stays open until main acknowledges that sequence (see
 // presentUnprocessedOutcomes).
-// Main's captain/assistant dialog is mirrored into the branch as read-only
+// Main's wizard/assistant dialog is mirrored into the branch as read-only
 // fm-main-mirror context from Pi's
 // before_agent_start prompt and at main's turn_end. Pi-only by construction: this
 // file lives in .pi/extensions, so no
 // other harness ever loads it. Supervision is default-on for every task once
-// this Pi session owns the fleet lock: no captain grant file is required.
+// this Pi session owns the tower lock: no wizard grant file is required.
 // A broken branch between its bounded recovery probes keeps today's
 // wake-to-main behavior.
 //
 // Postures (docs/pi-supervision-branch.md "Postures"): the away-posture
 // record state/.afk-contract (owner: bin/fm-afk-contract.sh) is read as a
-// file at the tail of every wake and at every captain-outcome presentation,
+// file at the tail of every wake and at every wizard-outcome presentation,
 // never inferred from chat and never placed in the byte-stable prompt prefix.
 // While it exists the branch takes every row the dispatcher offers, the
 // record's read-back is appended to the wake message so the branch knows the
-// posture and the recorded facts at execution time, captain-verdict outcomes
+// posture and the recorded facts at execution time, wizard-verdict outcomes
 // accumulate unprocessed in the store instead of opening the processing turn
 // on the parked main, and the guarded scripts pass the branch actor under
-// main's standing authority (bin/fm-lease-lib.sh). The first unmarked captain
+// main's standing authority (bin/fm-lease-lib.sh). The first unmarked wizard
 // message archives the record; the next run boundary then presents the
-// accumulated captain rows exactly as after any other gap.
+// accumulated wizard rows exactly as after any other gap.
 //
 // Prefix stability (the cache contract, owner: bin/fm-branch-prompt.sh
 // header): the branch's system prompt is the generator's byte-stable output,
@@ -60,7 +60,7 @@
 // the next drain exactly as a mid-handling main crash always has.
 //
 // Model and effort selection: supervision is an easier job than main, so the
-// captain can pin a cheaper model AND a shallower reasoning effort for the
+// wizard can pin a cheaper model AND a shallower reasoning effort for the
 // branch alone with /supervision-model, which picks from Pi's own catalog and
 // Pi's own supported-thinking-level list and persists each choice as one line
 // under this home's config/. docs/configuration.md owns those files'
@@ -69,7 +69,7 @@
 // current model or effort, applied explicitly on every build so a reopened
 // branch cannot restore what an earlier pin left in its session.
 //
-// Threat model (captain-decided): the branch's actor identity is
+// Threat model (wizard-decided): the branch's actor identity is
 // CONFUSED-AGENT-GRADE - deterministic spawnHook env injection plus a
 // readonly-variable shell prelude so an accidental override fails loudly
 // inside the branch's own shell. bin/fm-lease-lib.sh documents the grade and
@@ -104,12 +104,12 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import { Box, Container, fuzzyFilter, Input, SelectList, Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
-import { registerFirstmateTool } from "./lib/fm-native-contract.ts";
+import { registerPondorbTool } from "./lib/fm-native-contract.ts";
 import { runCommandAsync } from "./lib/fm-async-exec.ts";
 import {
   type CalmPresentationState,
   calmTranscriptClassIsVisible,
-  FIRSTMATE_CALM_PRESENTATION_EVENT,
+  PONDORB_CALM_PRESENTATION_EVENT,
 } from "./lib/fm-calm-visibility.ts";
 import {
   activateEligibleRowsOwner,
@@ -132,8 +132,8 @@ import {
   type BranchPickerItem,
 } from "./lib/fm-branch-model-picker.ts";
 import {
-  classifyFirstmateOperationalText,
-  encodeFirstmateOperationalInputWith,
+  classifyPondorbOperationalText,
+  encodePondorbOperationalInputWith,
 } from "./lib/fm-operational-input.ts";
 
 const extensionFile = fileURLToPath(import.meta.url);
@@ -165,10 +165,10 @@ const BRANCH_TOOL_NAMES = ["read", "bash", "fm_branch_report"] as const;
 const branchCacheKey = `fm-branch-${createHash("sha256").update(fmHome).digest("hex").slice(0, 24)}`;
 
 const MIRROR_MESSAGE_CAP = 4000;
-const MERGE_NOTE_BOAT = "⛵";
-const VISIBLE_OUTCOME_ANCHOR = "⚓";
+const MERGE_NOTE_ORB = "🔮";
+const VISIBLE_OUTCOME_SCROLL = "📜";
 const VISIBLE_OUTCOME_ENTRY_TYPE = "fm-branch-visible-outcome";
-// The processing half of the captain-outcome contract. The visible entry
+// The processing half of the wizard-outcome contract. The visible entry
 // above is the DISPLAY: crash-safe and exact-once. This hidden, typed request
 // is the PROCESSING: it opens the one turn in which main acts on the outcome,
 // and only main's explicit sequence-bound acknowledgement (fm_branch_processed)
@@ -178,7 +178,7 @@ const VISIBLE_OUTCOME_ENTRY_TYPE = "fm-branch-visible-outcome";
 // its own identity through the typed operational envelope.
 const PROCESSING_MESSAGE_TYPE = "fm-branch-process";
 // Triggered re-presentations per unprocessed sequence set before the request
-// stops opening turns of its own and instead rides the captain's next prompt
+// stops opening turns of its own and instead rides the wizard's next prompt
 // (deliverAs nextTurn). Bounded so an answer that repeatedly ignores the
 // request cannot become an unbounded loop of empty turns.
 const PROCESSING_TRIGGERED_ATTEMPTS = 2;
@@ -191,18 +191,18 @@ const PROVIDER_REPROBE_BASE_MS = 5 * 60 * 1000;
 const PROVIDER_REPROBE_MAX_MS = 60 * 60 * 1000;
 const PROCESSING_INSTRUCTION =
   "This is a supervision processing request delivered automatically by the supervision branch. " +
-  "It was not typed by the captain. " +
-  "The outcomes below are stored durably, and each was recorded earlier, possibly before a restart or a switch of primary, so the captain may already have seen it and it may already have been handled; each fleet event is already handled, so do not re-drain, re-run, or acknowledge the wake. " +
+  "It was not typed by the wizard. " +
+  "The outcomes below are stored durably, and each was recorded earlier, possibly before a restart or a switch of primary, so the wizard may already have seen it and it may already have been handled; each tower event is already handled, so do not re-drain, re-run, or acknowledge the wake. " +
   "Each outcome says what was true when it was recorded and how long ago, so check the task's current state first. " +
   "An abbreviated line is incomplete: read the full outcome before acting on, relaying, or acknowledging it, using that line's lookup --seqs command. " +
   "First sort the outcomes by that current state into still open and already settled, such as a decision since answered, a PR since merged, or a task since finished. " +
-  "Your reply to the captain covers only the still-open outcomes: give the captain a visible response where one is due, answer or escalate a decision, or act on a blocker or failure. " +
+  "Your reply to the wizard covers only the still-open outcomes: give the wizard a visible response where one is due, answer or escalate a decision, or act on a blocker or failure. " +
   "Write that reply as if the settled outcomes had never been listed: leave them out entirely, without naming them, summarizing them, or saying they are settled, because checking them is all the processing they need. " +
   "When every outcome below is processed, call fm_branch_processed with through={N} exactly once. " +
   "Until that call the outcomes stay open and are presented again; an answer that does not make that call never counts as processing.";
-type MirrorItem = { tag: "captain" | "main"; text: string };
+type MirrorItem = { tag: "wizard" | "main"; text: string };
 type MirrorCursor = { file: string; index: number };
-type Verdict = "routine" | "captain" | "notice";
+type Verdict = "routine" | "wizard" | "notice";
 type LockOwnership = "owned" | "other" | "missing";
 type OutcomeRow = {
   seq: number;
@@ -212,7 +212,7 @@ type OutcomeRow = {
   silent: boolean;
 };
 type VisibleOutcomeRecord = OutcomeRow & { version: 1 };
-// An unprocessed captain row with the store's "recordedAgo" (bin/fm-branch-outcome.sh
+// An unprocessed wizard row with the store's "recordedAgo" (bin/fm-branch-outcome.sh
 // owns its wording).
 type UnprocessedOutcome = OutcomeRow & { recordedAgo: string };
 type ProviderRecovery = {
@@ -466,11 +466,11 @@ function textOfContent(content: unknown): string {
 }
 
 // Operational injections (watcher wakes, away-supervisor escalations, launch
-// briefs) are fleet machinery, not captain dialog; the report's volume
+// briefs) are tower machinery, not wizard dialog; the report's volume
 // analysis counts them apart from dialog, and mirroring them would feed the
 // branch its own supervision traffic back.
 function isOperationalUserText(text: string): boolean {
-  return classifyFirstmateOperationalText(text) !== undefined;
+  return classifyPondorbOperationalText(text) !== undefined;
 }
 
 function capMirrorText(text: string): string {
@@ -509,7 +509,7 @@ function parseOutcomeRow(value: unknown): OutcomeRow | null {
   const row = value as Record<string, unknown>;
   if (typeof row.seq !== "number" || !Number.isSafeInteger(row.seq) || row.seq < 1) return null;
   if (typeof row.task !== "string" || !row.task) return null;
-  if (row.verdict !== "routine" && row.verdict !== "captain" && row.verdict !== "notice") return null;
+  if (row.verdict !== "routine" && row.verdict !== "wizard" && row.verdict !== "notice") return null;
   if (typeof row.summary !== "string" || !row.summary) return null;
   if (row.silent !== undefined && typeof row.silent !== "boolean") return null;
   const silent = row.silent === true;
@@ -542,7 +542,7 @@ type MirrorCollectionState = {
   // Pi emits before_agent_start before it appends that turn's user message to
   // SessionManager. The prompt is mirrored from the event immediately, then
   // this marker suppresses the same persisted entry when turn_end collects it.
-  stagedCaptain: { file: string; index: number; text: string } | null;
+  stagedWizard: { file: string; index: number; text: string } | null;
   // Set at every main session start, where the branch conversation is
   // replaced too (createBranch). The durable cursor records what the PREVIOUS
   // branch conversation already received, so the first collection of a new
@@ -560,7 +560,7 @@ function collectMainDialog(sessionManager: ReadonlyEntries, collection: MirrorCo
   const anchor = collection.collectAnchor ?? readMirrorCursor();
   const start = collection.reanchor || anchor.file !== file ? 0 : Math.min(anchor.index, entries.length);
   collection.reanchor = false;
-  let currentCaptainIndex = -1;
+  let currentWizardIndex = -1;
   for (let index = entries.length - 1; index >= start; index -= 1) {
     const entry = entries[index];
     if (entry.type !== "message") continue;
@@ -568,7 +568,7 @@ function collectMainDialog(sessionManager: ReadonlyEntries, collection: MirrorCo
     if (message?.role !== "user") continue;
     const text = textOfContent(message.content).trim();
     if (!text || isOperationalUserText(text)) continue;
-    currentCaptainIndex = index;
+    currentWizardIndex = index;
     break;
   }
   const items: MirrorItem[] = [];
@@ -581,19 +581,19 @@ function collectMainDialog(sessionManager: ReadonlyEntries, collection: MirrorCo
     const text = textOfContent(message.content).trim();
     if (!text) continue;
     if (message.role === "user" && isOperationalUserText(text)) continue;
-    const staged = collection.stagedCaptain;
+    const staged = collection.stagedWizard;
     if (
       message.role === "user" &&
       staged?.file === file &&
       staged.index === index &&
       staged.text === text
     ) {
-      collection.stagedCaptain = null;
+      collection.stagedWizard = null;
       continue;
     }
     items.push({
-      tag: message.role === "user" ? "captain" : "main",
-      text: index === currentCaptainIndex ? text : capMirrorText(text),
+      tag: message.role === "user" ? "wizard" : "main",
+      text: index === currentWizardIndex ? text : capMirrorText(text),
     });
   }
   collection.collectAnchor = { file, index: entries.length };
@@ -621,7 +621,7 @@ export default function (pi: ExtensionAPI) {
   // deterministically from the eligible rows before a signal or stale prompt
   // opens and cleared when it settles: exactly the tasks those rows resolve
   // to. fm_branch_report refuses every other task id during such a prompt,
-  // `fleet` included, so a report typed from memory about a task the wake
+  // `tower` included, so a report typed from memory about a task the wake
   // never named is never stored or delivered. Null outside a wake prompt and
   // during a heartbeat review, which is not scoped by task.
   let wakeTaskScope: { rows: string[]; tasks: Set<string> } | null = null;
@@ -664,7 +664,7 @@ export default function (pi: ExtensionAPI) {
   const mirrorCollection: MirrorCollectionState = {
     collectAnchor: null,
     pendingCursor: null,
-    stagedCaptain: null,
+    stagedWizard: null,
     // The first branch conversation of a process is new (see
     // branchSessionGeneration), so its first collection re-anchors too, even
     // if this instance never sees a session_start of its own.
@@ -674,7 +674,7 @@ export default function (pi: ExtensionAPI) {
   // Volatile view of the open processing request: the sequences it presented,
   // how many turns it has opened for that set, whether a
   // presentation is still pending its run boundary, and whether a copy is
-  // queued for the captain's next prompt. The durable truth is the store's
+  // queued for the wizard's next prompt. The durable truth is the store's
   // processed marker; this only paces re-presentation and resets with the
   // session generation.
   type ProcessingState = { sequences: string; through: number; triggered: number; pending: boolean; nextTurnQueued: boolean; visibleFinals: Set<string> };
@@ -729,7 +729,7 @@ export default function (pi: ExtensionAPI) {
   }
 
   function deliverBranchHealthNote(text: string): void {
-    const message = { customType: "fm-branch-merge", content: `${MERGE_NOTE_BOAT} ${text}`, display: true };
+    const message = { customType: "fm-branch-merge", content: `${MERGE_NOTE_ORB} ${text}`, display: true };
     if (mainStreaming) pi.sendMessage(message, { deliverAs: "nextTurn" });
     else pi.sendMessage(message, {});
   }
@@ -956,7 +956,7 @@ export default function (pi: ExtensionAPI) {
   }
 
   // Lazy, per-action ownership evaluation (see the header). Returns true only
-  // when this session owns the fleet lock right now; the first true evaluation
+  // when this session owns the tower lock right now; the first true evaluation
   // of a generation also writes the diagnostic marker and clears stray branch
   // leases from a prior generation.
   async function actingAsOwner(expectedGeneration = generation): Promise<boolean> {
@@ -990,12 +990,12 @@ export default function (pi: ExtensionAPI) {
     };
   }
 
-  // A captain outcome is delivered by a durable, rendered session entry, not
+  // A wizard outcome is delivered by a durable, rendered session entry, not
   // by asking main's model to acknowledge a hidden custom message. The store
   // sequence is the idempotency key: a reload after appendEntry but before
   // mark-read finds the same record and advances the cursor without appending
   // a duplicate. A conflicting record for one sequence fails closed.
-  function ensureVisibleCaptainOutcome(row: OutcomeRow): boolean {
+  function ensureVisibleWizardOutcome(row: OutcomeRow): boolean {
     if (!currentMainSession || row.verdict === "routine") return false;
     let matching = false;
     for (const entry of currentMainSession.getEntries()) {
@@ -1025,14 +1025,14 @@ export default function (pi: ExtensionAPI) {
   function deliverRoutineOutcome(row: OutcomeRow): void {
     const message = {
       customType: "fm-branch-merge",
-      content: `${MERGE_NOTE_BOAT} ${row.task}: ${row.summary}`,
+      content: `${MERGE_NOTE_ORB} ${row.task}: ${row.summary}`,
       display: !row.silent,
     };
     if (mainStreaming) pi.sendMessage(message, { deliverAs: "nextTurn" });
     else pi.sendMessage(message, {});
   }
 
-  // Captain rows that are read (their visible entry exists) but not yet
+  // Wizard rows that are read (their visible entry exists) but not yet
   // acknowledged as processed by main, in sequence order. null means the store
   // could not be read safely, never "nothing". A listed line that breaks the
   // store's contract, its age included, is reported to main as a visible note
@@ -1048,14 +1048,14 @@ export default function (pi: ExtensionAPI) {
       try {
         const parsed = JSON.parse(line);
         const outcome = parseOutcomeRow(parsed);
-        const recordedAgo = outcome?.verdict === "captain" ? (parsed as { recordedAgo?: unknown }).recordedAgo : undefined;
+        const recordedAgo = outcome?.verdict === "wizard" ? (parsed as { recordedAgo?: unknown }).recordedAgo : undefined;
         if (outcome && typeof recordedAgo === "string" && /^[0-9]+[mhd]$/.test(recordedAgo)) row = { ...outcome, recordedAgo };
       } catch {
         row = null;
       }
       if (!row) {
         deliverBranchHealthNote(
-          `Supervision branch could not present unprocessed captain outcomes: the outcome store listed a row that breaks its contract (${line.slice(0, 200)}). Nothing was marked processed; they are presented again once the store is healthy.`,
+          `Supervision branch could not present unprocessed wizard outcomes: the outcome store listed a row that breaks its contract (${line.slice(0, 200)}). Nothing was marked processed; they are presented again once the store is healthy.`,
         );
         return null;
       }
@@ -1075,17 +1075,17 @@ export default function (pi: ExtensionAPI) {
       .join("\n");
     const body = `${PROCESSING_INSTRUCTION.replace("{N}", String(through))}\n\n${listed}`;
     try {
-      return await encodeFirstmateOperationalInputWith(runCommandAsync, "branch-outcome", body);
+      return await encodePondorbOperationalInputWith(runCommandAsync, "branch-outcome", body);
     } catch {
       return body;
     }
   }
 
-  // Present the oldest bounded batch of unprocessed captain outcomes to main
+  // Present the oldest bounded batch of unprocessed wizard outcomes to main
   // as one sequence-keyed processing request. After its acknowledgement the
   // next run boundary presents the next batch. The first PROCESSING_TRIGGERED_ATTEMPTS presentations
   // of a given sequence set open a turn of their own (queued as a follow-up
-  // while main is busy); after that the request rides the captain's next
+  // while main is busy); after that the request rides the wizard's next
   // prompt instead, once per run, and a session replacement starts the
   // triggered budget over. Nothing here advances the processed marker: only
   // fm_branch_processed does, keyed to the sequence main acknowledges.
@@ -1099,7 +1099,7 @@ export default function (pi: ExtensionAPI) {
     // Away posture: main is parked, so no processing turn opens. The rows stay
     // unprocessed in the store (their visible entries already exist), the
     // volatile presentation state is dropped so the first presentation after
-    // the record is gone - the run boundary of the captain's return message,
+    // the record is gone - the run boundary of the wizard's return message,
     // or session start - starts with a fresh triggered budget and hands them
     // to main exactly as after any other gap.
     if (afkPostureRecordPresent(state)) {
@@ -1144,10 +1144,10 @@ export default function (pi: ExtensionAPI) {
     return true;
   }
 
-  // Reconcile in sequence order so the cursor can never cross a captain row
+  // Reconcile in sequence order so the cursor can never cross a wizard row
   // whose visible entry is absent. This is also the reload/crash recovery
   // path and runs before new branch work is accepted. With `present`, every
-  // captain row that is now read but still unprocessed is handed to main as
+  // wizard row that is now read but still unprocessed is handed to main as
   // one processing request; callers that run inside a main turn (turn_end)
   // leave presentation to the run boundary (agent_settled) instead, so one
   // multi-tool run never receives duplicate requests.
@@ -1169,7 +1169,7 @@ export default function (pi: ExtensionAPI) {
         let row: OutcomeRow | null = null;
         try { row = parseOutcomeRow(JSON.parse(line)); } catch { return false; }
         if (!row || row.verdict !== "notice" || !(await generationOwnsLock(expectedGeneration))) return false;
-        if (!ensureVisibleCaptainOutcome(row)) return false;
+        if (!ensureVisibleWizardOutcome(row)) return false;
         if (!(await runOutcomeScript(["mark-notices", "--through", String(row.seq)])).ok) return false;
       }
     }
@@ -1199,14 +1199,14 @@ export default function (pi: ExtensionAPI) {
         // below fails after a ROUTINE note was already delivered, the row stays
         // unread and the next reconciliation sends that note a second time,
         // because a routine note is a plain message with no sequence-keyed
-        // record to recognize. A captain row cannot duplicate that way -
-        // ensureVisibleCaptainOutcome finds its own earlier entry by store
+        // record to recognize. A wizard row cannot duplicate that way -
+        // ensureVisibleWizardOutcome finds its own earlier entry by store
         // sequence. Closing the routine gap needs a durable, idempotent
         // representation for routine delivery, which changes the delivery
         // contract rather than this ordering, so it is deliberately not done
         // here.
-        if (row.verdict === "captain") {
-          if (!ensureVisibleCaptainOutcome(row)) return false;
+        if (row.verdict === "wizard") {
+          if (!ensureVisibleWizardOutcome(row)) return false;
         } else if (row.verdict === "routine") {
           deliverRoutineOutcome(row);
         }
@@ -1257,7 +1257,7 @@ export default function (pi: ExtensionAPI) {
     if (!wakeTaskScope || wakeTaskScope.tasks.has(task)) return "";
     const named = [...wakeTaskScope.tasks].sort().join(", ");
     const rows = wakeTaskScope.rows.join(", ");
-    return `report refused: the wake being handled (row ${rows}) names ${named}, not ${task}; report only that task, never fleet or a task from memory`;
+    return `report refused: the wake being handled (row ${rows}) names ${named}, not ${task}; report only that task, never tower or a task from memory`;
   }
 
   function createReportTool(toolGeneration: number): ToolDefinition {
@@ -1265,20 +1265,20 @@ export default function (pi: ExtensionAPI) {
       name: "fm_branch_report",
       label: "Report supervision outcome",
       description:
-        "Record the outcome of one handled fleet event: write it durably to the outcome store, then merge it into the captain-facing main conversation. verdict captain persists an exact visible entry and opens one sequence-keyed processing turn on main that stays open until main acknowledges it; routine notes render unless silent marks an eligible no-change outcome.",
+        "Record the outcome of one handled tower event: write it durably to the outcome store, then merge it into the wizard-facing main conversation. verdict wizard persists an exact visible entry and opens one sequence-keyed processing turn on main that stays open until main acknowledges it; routine notes render unless silent marks an eligible no-change outcome.",
       parameters: Type.Object({
-        task: Type.String({ description: "The task id the event belongs to (or 'fleet' for fleet-wide events)" }),
-        verdict: Type.Union([Type.Literal("routine"), Type.Literal("captain")], {
+        task: Type.String({ description: "The task id the event belongs to (or 'tower' for tower-wide events)" }),
+        verdict: Type.Union([Type.Literal("routine"), Type.Literal("wizard")], {
           description:
-            "Use captain or routine exactly as the \"Verdict: routine or captain\" section of your system prompt decides; that section is the one owner of the rule.",
+            "Use wizard or routine exactly as the \"Verdict: routine or wizard\" section of your system prompt decides; that section is the one owner of the rule.",
         }),
         summary: Type.String({
           description:
-            "One or two sentences in captain outcome language; include the full https:// PR URL when a PR is involved",
+            "One or two sentences in wizard outcome language; include the full https:// PR URL when a PR is involved",
         }),
         wake: Type.Optional(Type.String({ description: "The wake reason line this outcome answers" })),
         silent: Type.Optional(Type.Boolean({
-          description: "True only for an eligible routine no-change outcome; captain outcomes are never silent, and actions, state changes, or new results stay rendered",
+          description: "True only for an eligible routine no-change outcome; wizard outcomes are never silent, and actions, state changes, or new results stay rendered",
         })),
       }),
       execute: async (_toolCallId, params) => {
@@ -1287,9 +1287,9 @@ export default function (pi: ExtensionAPI) {
         const summary = String((params as { summary: unknown }).summary || "").trim();
         const wake = String((params as { wake?: unknown }).wake ?? "").trim();
         const silent = (params as { silent?: unknown }).silent === true;
-        if (!task || !summary || (verdictRaw !== "routine" && verdictRaw !== "captain")) {
+        if (!task || !summary || (verdictRaw !== "routine" && verdictRaw !== "wizard")) {
           return {
-            content: [{ type: "text", text: "invalid report: task, verdict (routine|captain), and summary are required" }],
+            content: [{ type: "text", text: "invalid report: task, verdict (routine|wizard), and summary are required" }],
             details: undefined,
             isError: true,
           };
@@ -1355,7 +1355,7 @@ export default function (pi: ExtensionAPI) {
     // branch build goes through here - the new conversation each main session
     // start opens, and the reopen after a model or effort change inside one
     // session - so resolving the model and the effort here is what makes the
-    // captain's current choices authoritative on all of them.
+    // wizard's current choices authoritative on all of them.
     const pinned = await branchModelSelection();
     const effort = branchEffortSelection(pinned?.model);
     const prompt = await runCommandAsync("bash", [promptScript], {
@@ -1430,7 +1430,7 @@ export default function (pi: ExtensionAPI) {
         }
         return {
           ...context,
-          // Loud accidental-override guard (captain-decided): the actor
+          // Loud accidental-override guard (wizard-decided): the actor
           // variables are readonly inside the branch's own shell, so an
           // accidental in-shell reassignment fails loudly instead of silently
           // impersonating main. Confused-agent-grade by design; the threat
@@ -1514,10 +1514,10 @@ ${context.command}
   }
 
   async function flushMirror(session: AgentSession, expectedGeneration: number): Promise<void> {
-    if (!(await actingAsOwner(expectedGeneration))) throw new Error("supervision session no longer owns the fleet lock");
+    if (!(await actingAsOwner(expectedGeneration))) throw new Error("supervision session no longer owns the tower lock");
     while (pendingMirror.length > 0) {
       const item = pendingMirror[0];
-      if (!(await actingAsOwner(expectedGeneration))) throw new Error("supervision session no longer owns the fleet lock");
+      if (!(await actingAsOwner(expectedGeneration))) throw new Error("supervision session no longer owns the tower lock");
       await session.sendCustomMessage(
         { customType: "fm-main-mirror", content: `[${item.tag}] ${item.text}`, display: false },
         {},
@@ -1526,14 +1526,14 @@ ${context.command}
       pendingMirror.shift();
     }
     if (mirrorCollection.pendingCursor) {
-      if (!(await actingAsOwner(expectedGeneration))) throw new Error("supervision session no longer owns the fleet lock");
+      if (!(await actingAsOwner(expectedGeneration))) throw new Error("supervision session no longer owns the tower lock");
       writeMirrorCursor(mirrorCollection.pendingCursor);
       mirrorCollection.pendingCursor = null;
     }
   }
 
   // The away posture at the tail of a wake: the record's own read-back (the
-  // captain's words verbatim, the spend cap, expected return, and reach line)
+  // wizard's words verbatim, the spend cap, expected return, and reach line)
   // carried byte-for-byte, trailing blank lines included, plus the standing
   // rule for acting under it. Read per wake so the byte-stable prefix never
   // carries posture; a read-back that cannot be rendered still names the
@@ -1562,7 +1562,7 @@ ${context.command}
         // before this wake reaches a branch, exactly as they did when they
         // ran ahead of accept().
         if (!(await enqueueDelivery(() => actingAsOwner(acceptedGeneration)))) {
-          throw new Error("supervision session no longer owns the fleet lock");
+          throw new Error("supervision session no longer owns the tower lock");
         }
         if (!(await enqueueDelivery(() => reconcileUnreadOutcomes(acceptedGeneration)))) {
           if (acceptedGeneration === generation) {
@@ -1573,7 +1573,7 @@ ${context.command}
         const branchForWake = await ensureBranch(acceptedGeneration, recoveryProbe);
         const { session, sessionManager } = branchForWake;
         await flushMirror(session, acceptedGeneration);
-        if (!(await actingAsOwner(acceptedGeneration))) throw new Error("supervision session no longer owns the fleet lock");
+        if (!(await actingAsOwner(acceptedGeneration))) throw new Error("supervision session no longer owns the tower lock");
         const heartbeat = /^heartbeat($|:)/.test(message);
         // The posture is read here, at the tail of this wake, never earlier
         // and never into the prompt prefix.
@@ -1709,7 +1709,7 @@ ${context.command}
   // accept() must be called SYNCHRONOUSLY: the watcher reads offer.accepted
   // the moment emit returns (lib/fm-branch-dispatch.ts owns that handshake).
   // Ownership is therefore still read synchronously here, because a session
-  // that does not own the fleet lock must never ACCEPT a wake (see this
+  // that does not own the tower lock must never ACCEPT a wake (see this
   // file's header) - accepting and then rejecting would reach main by the
   // same fallback, but it is not the same promise. What moves into the
   // settlement is only the work that cannot be made cheap: the activation
@@ -1755,7 +1755,7 @@ ${context.command}
 
     // For user messages this event is Pi's authoritative complete current prompt. At this point
     // SessionManager still contains only the preceding dialog, so relying on
-    // getEntries() here loses the captain request that the next wake may answer.
+    // getEntries() here loses the wizard request that the next wake may answer.
     // Stage it verbatim and remember the future persisted index for turn_end's
     // duplicate suppression. Operational extension injections are not dialog.
     const prompt = event.prompt;
@@ -1764,8 +1764,8 @@ ${context.command}
     if (!trimmed || isOperationalUserText(trimmed)) return;
     const file = currentMainSession.getSessionFile() ?? "";
     const index = mirrorCollection.collectAnchor?.index ?? currentMainSession.getEntries().length;
-    pendingMirror.push({ tag: "captain", text: trimmed });
-    mirrorCollection.stagedCaptain = { file, index, text: trimmed };
+    pendingMirror.push({ tag: "wizard", text: trimmed });
+    mirrorCollection.stagedWizard = { file, index, text: trimmed };
   });
 
   pi.on?.("agent_start", () => {
@@ -1902,7 +1902,7 @@ ${context.command}
     userMessageThisTurn = false;
     mirrorCollection.collectAnchor = null;
     mirrorCollection.pendingCursor = null;
-    mirrorCollection.stagedCaptain = null;
+    mirrorCollection.stagedWizard = null;
     mirrorCollection.reanchor = true;
     const startedGeneration = generation;
     if (noticeTimer) clearInterval(noticeTimer);
@@ -1939,7 +1939,7 @@ ${context.command}
 
   // Pi emits this only when main's effort actually changes, so an unpinned
   // supervision branch follows main's effort live for the same reason it
-  // follows main's model: the captain's current setting, not the level the
+  // follows main's model: the wizard's current setting, not the level the
   // branch conversation happens to have recorded, is what supervision should
   // run at. A pin stays authoritative and is left alone.
   pi.on?.("thinking_level_select", (event) => {
@@ -1967,7 +1967,7 @@ ${context.command}
     currentMainSession = null;
     mirrorCollection.collectAnchor = null;
     mirrorCollection.pendingCursor = null;
-    mirrorCollection.stagedCaptain = null;
+    mirrorCollection.stagedWizard = null;
     if (branch) {
       try {
         branch.session.dispose();
@@ -1979,18 +1979,18 @@ ${context.command}
     await deactivateEligibleRowsOwner(state, wakeGrantScript, process.pid, String(closingGeneration));
   });
 
-  // Pi keeps /model and its own thinking selector for the captain's own
+  // Pi keeps /model and its own thinking selector for the wizard's own
   // conversation and exposes no hook an extension can use to open either
   // picker, so this is the smallest supported equivalent: Pi's own catalog
   // intersected with the isolated branch runtime, then Pi's own supported
-  // thinking levels for the model just chosen, with no parallel Firstmate
+  // thinking levels for the model just chosen, with no parallel Pondorb
   // model or effort list. The model step shows that catalog through the same
   // bounded, searchable SelectList primitive Pi's own /model dialog scrolls
   // (pickBranchModel below); the effort step's menu is a handful of levels
   // and stays on Pi's generic selector dialog. The effort step follows the
   // model step because the model decides which levels exist.
   pi.registerCommand?.("supervision-model", {
-    description: "Pick the model and reasoning effort Firstmate's Pi supervision branch uses, or follow main's.",
+    description: "Pick the model and reasoning effort Pondorb's Pi supervision branch uses, or follow main's.",
     handler: async (_args, ctx) => {
       rememberMainModel(ctx);
       const pin = readModelPin();
@@ -2068,7 +2068,7 @@ ${context.command}
       }
 
       // The model choice is already persisted, so a failing effort step must
-      // never swallow it: the branch still rebinds and the captain still
+      // never swallow it: the branch still rebinds and the wizard still
       // hears what took effect and what did not.
       let effortReport: { message: string; warning: boolean };
       try {
@@ -2094,12 +2094,12 @@ ${context.command}
   // Pi's own SelectList - the bounded, scrolling primitive behind Pi's /model
   // picker - with Pi's own Input and fuzzy filter above it for search.
   // Pi's ModelSelectorComponent is deliberately NOT reused: its own selection
-  // handler writes the captain's default model through Pi's settings manager,
+  // handler writes the wizard's default model through Pi's settings manager,
   // which would move main's conversation as a side effect of pinning the
-  // branch, and it has no room for the "follow main" row or for Firstmate's
+  // branch, and it has no room for the "follow main" row or for Pondorb's
   // branch-runtime eligibility filter. Ordering and filtering live in
   // lib/fm-branch-model-picker.ts; everything here is Pi's own rendering.
-  // Returns the chosen item's value, or undefined when the captain cancels.
+  // Returns the chosen item's value, or undefined when the wizard cancels.
   // Non-TUI modes have no custom component surface, so they keep Pi's generic
   // selector: overflow is a terminal-rendering problem those modes do not have.
   async function pickBranchModel(
@@ -2168,7 +2168,7 @@ ${context.command}
   // Step two of /supervision-model, shown after the model pick and driven by
   // Pi's own supported-level list for the model the branch will now use, so
   // the menu is the one Pi's own thinking selector would show and keeps no
-  // parallel Firstmate picker catalog. Cancelling leaves the current effort
+  // parallel Pondorb picker catalog. Cancelling leaves the current effort
   // choice standing; the model pick already made is still applied.
   async function pickBranchEffort(
     ctx: { ui: { select: (title: string, options: string[]) => Promise<string | undefined> } },
@@ -2224,7 +2224,7 @@ ${context.command}
     active: false,
     stockExportRendering: false,
   };
-  pi.events?.on?.(FIRSTMATE_CALM_PRESENTATION_EVENT, (data) => {
+  pi.events?.on?.(PONDORB_CALM_PRESENTATION_EVENT, (data) => {
     const next = data as Partial<CalmPresentationState>;
     calmPresentation = {
       active: next.active === true,
@@ -2352,11 +2352,11 @@ ${context.command}
     return `${header} ${theme.fg("muted", preview)}`;
   };
 
-  registerFirstmateTool(pi, {
+  registerPondorbTool(pi, {
     name: "fm_branch_outcomes",
     label: "Read supervision branch outcomes",
     description:
-      "Read the durable outcome store of the supervision branch: what fleet events it handled, each verdict, and each summary. Use when the captain asks what happened in the fleet.",
+      "Read the durable outcome store of the supervision branch: what tower events it handled, each verdict, and each summary. Use when the wizard asks what happened in the tower.",
     promptSnippet: "Read what the supervision branch handled (durable outcome store).",
     parameters: Type.Object({
       recent: Type.Optional(Type.Number({ description: "How many most-recent outcomes to read (default 20)" })),
@@ -2409,17 +2409,17 @@ ${context.command}
     },
   });
 
-  // Main's only way to close a captain outcome. The acknowledgement is keyed
+  // Main's only way to close a wizard outcome. The acknowledgement is keyed
   // to the sequence main names, validated by the store (never past the read
   // cursor, never backwards), and refused outside lock ownership, so neither a
   // paraphrase, an empty reply, nor a stale generation can mark an outcome
   // processed.
-  registerFirstmateTool(pi, {
+  registerPondorbTool(pi, {
     name: "fm_branch_processed",
     label: "Acknowledge processed supervision outcomes",
     description:
-      "Acknowledge that every captain-facing supervision outcome up to a sequence number has been processed by this conversation. Call it exactly once after handling a supervision processing request, with through set to the highest sequence that request listed; an outcome that is not acknowledged is presented again.",
-    promptSnippet: "Acknowledge processed captain-facing supervision outcomes by sequence.",
+      "Acknowledge that every wizard-facing supervision outcome up to a sequence number has been processed by this conversation. Call it exactly once after handling a supervision processing request, with through set to the highest sequence that request listed; an outcome that is not acknowledged is presented again.",
+    promptSnippet: "Acknowledge processed wizard-facing supervision outcomes by sequence.",
     parameters: Type.Object({
       through: Type.Number({ description: "The highest outcome sequence number this conversation has processed" }),
     }),
@@ -2460,7 +2460,7 @@ ${context.command}
       return enqueueDelivery(async () => {
         if (!(await actingAsOwner(acknowledgedGeneration))) {
           return {
-            content: [{ type: "text", text: "acknowledgement refused: this session does not own the fleet lock" }],
+            content: [{ type: "text", text: "acknowledgement refused: this session does not own the tower lock" }],
             details: undefined,
             isError: true,
           };
@@ -2488,8 +2488,8 @@ ${context.command}
         const open = remaining === null
           ? "the remaining outcomes could not be read"
           : remaining.length === 0
-            ? "no captain outcome remains unprocessed"
-            : `${remaining.length} newer captain outcome(s) remain unprocessed (seq ${remaining.map((row) => row.seq).join(", ")}) and will be presented again`;
+            ? "no wizard outcome remains unprocessed"
+            : `${remaining.length} newer wizard outcome(s) remain unprocessed (seq ${remaining.map((row) => row.seq).join(", ")}) and will be presented again`;
         return {
           content: [{ type: "text", text: `processed through seq ${through}; ${open}` }],
           details: undefined,
@@ -2498,7 +2498,7 @@ ${context.command}
     },
   });
 
-  // Captain outcomes are transcript entries rather than model messages. Their
+  // Wizard outcomes are transcript entries rather than model messages. Their
   // payload is the durable store row plus a schema version, and the renderer
   // displays the exact stored summary without asking a model to paraphrase or
   // acknowledge it.
@@ -2506,7 +2506,7 @@ ${context.command}
     const record = parseVisibleOutcomeRecord(entry.data);
     if (!record || record.verdict === "routine") return undefined;
     return new Text(
-      `${theme.fg("customMessageText", VISIBLE_OUTCOME_ANCHOR)}${theme.fg("dim", record.verdict === "notice" ? ` ${record.summary}` : ` [seq ${record.seq}] ${record.task}: ${record.summary}`)}`,
+      `${theme.fg("customMessageText", VISIBLE_OUTCOME_SCROLL)}${theme.fg("dim", record.verdict === "notice" ? ` ${record.summary}` : ` [seq ${record.seq}] ${record.task}: ${record.summary}`)}`,
       1,
       0,
     );
@@ -2516,11 +2516,11 @@ ${context.command}
   // routine note uses except an explicitly silent no-change outcome.
   pi.registerMessageRenderer?.("fm-branch-merge", (message, _options, theme) => {
     const note = textOfContent(message.content);
-    const hasGlyph = note.startsWith(MERGE_NOTE_BOAT);
-    const rest = hasGlyph ? note.slice(MERGE_NOTE_BOAT.length) : note;
+    const hasGlyph = note.startsWith(MERGE_NOTE_ORB);
+    const rest = hasGlyph ? note.slice(MERGE_NOTE_ORB.length) : note;
     const outputPad = 1;
     return new Text(
-      `${hasGlyph ? theme.fg("customMessageText", MERGE_NOTE_BOAT) : ""}${theme.fg("dim", rest)}`,
+      `${hasGlyph ? theme.fg("customMessageText", MERGE_NOTE_ORB) : ""}${theme.fg("dim", rest)}`,
       outputPad,
       0,
     );

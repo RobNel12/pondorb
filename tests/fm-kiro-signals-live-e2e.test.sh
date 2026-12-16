@@ -100,8 +100,8 @@ printf stop > $LAB/STOP 2>/dev/null || true
 exit 0
 EOF
 chmod +x "$K_SUBMIT_CMD" "$K_STOP_CMD"
-cat > "$KIRO_HOME_DIR/agents/firstmate.json" <<EOF
-{"name":"firstmate","description":"live guard","tools":["*"],"allowedTools":["*"],"hooks":{"userPromptSubmit":[{"command":"$K_SUBMIT_CMD"}],"stop":[{"command":"$K_STOP_CMD"}]}}
+cat > "$KIRO_HOME_DIR/agents/pondorb.json" <<EOF
+{"name":"pondorb","description":"live guard","tools":["*"],"allowedTools":["*"],"hooks":{"userPromptSubmit":[{"command":"$K_SUBMIT_CMD"}],"stop":[{"command":"$K_STOP_CMD"}]}}
 EOF
 
 # shellcheck source=/dev/null
@@ -114,7 +114,7 @@ fm_backend_source tmux || fail "could not source the tmux backend"
 
 # Create the session/window without -c (unsupported on older tmux) and cd into
 # the workspace on the launch line instead, so the guard runs on every tmux the
-# fleet still meets.
+# tower still meets.
 "$REAL_TMUX" -L "$SOCKET" new-session -d -s "$SESSION" -n control \
   || fail "could not start the isolated tmux server"
 "$REAL_TMUX" -L "$SOCKET" new-window -d -t "$SESSION:" -n kiro \
@@ -137,7 +137,7 @@ kiro_footer_busy() {
 # The launch prompt asks for a computed answer (12345+67890=80235) so the awaited
 # token never appears in the echoed launch line itself.
 "$REAL_TMUX" -L "$SOCKET" send-keys -t "$TARGET" -l \
-  "cd \"$WORKSPACE\" && KIRO_HOME=\"$KIRO_HOME_DIR\" $KIRO_BIN chat --agent-engine v2 --agent firstmate --trust-all-tools \"Add 12345 and 67890. Reply with exactly the sum and nothing else\"" \
+  "cd \"$WORKSPACE\" && KIRO_HOME=\"$KIRO_HOME_DIR\" $KIRO_BIN chat --agent-engine v2 --agent pondorb --trust-all-tools \"Add 12345 and 67890. Reply with exactly the sum and nothing else\"" \
   || fail "could not type the kiro launch line"
 "$REAL_TMUX" -L "$SOCKET" send-keys -t "$TARGET" Enter \
   || fail "could not submit the kiro launch line"
@@ -208,7 +208,7 @@ EOF
   || fail "the liveness probe must read the live kiro pane as 'alive', got '$KIRO_STATE' over foreground group: $(printf '%s' "$KIRO_FG_NAMES" | tr '\n' ';')"
 pass "the real kiro foreground group carries the anchored 'kiro-cli' name and the liveness probe reads it alive"
 
-# The same live group through the ancestry walk a kiro crewmate's own harness
+# The same live group through the ancestry walk a kiro homunculus's own harness
 # resolution runs. `comm kiro` is the verdict the adapter's fm-harness.sh arm
 # exists to produce; anything else means a kiro worker would be read as another
 # harness or as unknown.

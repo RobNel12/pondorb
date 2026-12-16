@@ -171,8 +171,8 @@ lab tab focus "$TAB_THREE_A" >/dev/null || fail "could not focus the scenario 3 
 OUT=$(drive fm_backend_herdr_projection_close_pane_focus_preserving "$LAB_SESSION" "$PANE_THREE_A")
 STATUS=$?
 [ "$STATUS" -ne 0 ] || fail "a live viewer on the target tab did not block the close: $OUT"
-assert_contains "$OUT" "target is the captain's active tab" \
-  "the live-viewer refusal did not name the captain's active tab: $OUT"
+assert_contains "$OUT" "target is the wizard's active tab" \
+  "the live-viewer refusal did not name the wizard's active tab: $OUT"
 pane_exists "$PANE_THREE_A" \
   || fail "the close proceeded and destroyed the tab the live viewer was watching"
 pass "attached viewer: a live client on the target tab refuses the close and keeps the pane"
@@ -192,7 +192,7 @@ STATUS=$?
 assert_focus_switch_fired "scenario 4"
 [ "$STATUS" -ne 0 ] \
   || fail "a viewer that moved onto the target after planning did not block the close: $OUT"
-assert_contains "$OUT" "target is the captain's active tab" \
+assert_contains "$OUT" "target is the wizard's active tab" \
   "the late-switch refusal did not come from the fresh active-tab check: $OUT"
 pane_exists "$PANE_FOUR_A" \
   || fail "the close destroyed a tab the viewer had moved onto before the mutation boundary"
@@ -236,7 +236,7 @@ OUT=$(drive fm_backend_herdr_workspace_prune_seeded_default_tab \
   "$LAB_SESSION" "$WS_SEVEN" "$TAB_SEVEN_SEEDED" focus-preserving)
 STATUS=$?
 [ "$STATUS" -ne 0 ] || fail "the seeded prune did not refuse the tab a live viewer was watching: $OUT"
-assert_contains "$OUT" "target is the captain's active tab" \
+assert_contains "$OUT" "target is the wizard's active tab" \
   "the seeded prune refusal did not come from the live-viewer guard: $OUT"
 pane_exists "$PANE_SEVEN_SEEDED" \
   || fail "the seeded prune closed the tab the live viewer was watching"

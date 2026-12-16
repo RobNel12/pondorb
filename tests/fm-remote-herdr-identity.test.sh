@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# tests/fm-remote-herdr-identity.test.sh - a second Firstmate code root on one
-# remote account launches its remote second mates into its own Herdr session,
+# tests/fm-remote-herdr-identity.test.sh - a second Pondorb code root on one
+# remote account launches its remote apprentices into its own Herdr session,
 # the same session bin/fm-remote-doctor.sh prepares for it, never into the
 # primary root's shared fm-remote service.
 #
 #   A) With the account's primary service owned by another root, the real
 #      host-local launch records, routes, and reads its endpoint in
 #      fm-remote-<root-id>, where <root-id> is the first 16 hex digits of the
-#      SHA-256 of the code root path (docs/remote-secondmates.md).
+#      SHA-256 of the code root path (docs/remote-apprentices.md).
 #   B) That root refuses an endpoint recorded in the primary fm-remote session.
 #   C) The owning root keeps the primary fm-remote session.
 #   D) The parent accepts exactly the session names a remote host can report.
@@ -46,22 +46,22 @@ exit 0
 SH
 chmod +x "$FAKEBIN/omp"
 
-seed_home() { # <id> -> prints the seeded secondmate home
+seed_home() { # <id> -> prints the seeded apprentice home
   local id=$1 home="$TMP_ROOT/home-$1"
   mkdir -p "$home/bin" "$home/data"
-  printf '# Firstmate\n' > "$home/AGENTS.md"
-  printf '%s\n' "$id" > "$home/.fm-secondmate-home"
+  printf '# Pondorb\n' > "$home/AGENTS.md"
+  printf '%s\n' "$id" > "$home/.fm-apprentice-home"
   printf '# Charter\n\nStand by until steering arrives.\n' > "$home/data/charter.md"
   git -C "$home" init -q
   printf '%s\n' "$home"
 }
 
-ctl() { # <account-home> <secondmate-home> <control-args...>
+ctl() { # <account-home> <apprentice-home> <control-args...>
   local account=$1 home=$2
   shift 2
   PATH="$FAKEBIN:$BASE_PATH" TMUX='' FM_GATE_REFUSE_BYPASS=1 FM_SPAWN_NO_GUARD=1 \
     HOME="$account" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$home" \
-    "$ROOT/bin/fm-remote-secondmate-control.sh" "$@"
+    "$ROOT/bin/fm-remote-apprentice-control.sh" "$@"
 }
 
 ROOT_ID=$(python3 -c 'import hashlib,sys; print(hashlib.sha256(sys.argv[1].encode()).hexdigest()[:16])' "$ROOT")
@@ -70,8 +70,8 @@ SECOND_SESSION="fm-remote-$ROOT_ID"
 # --- A) a second root launches into its own session ---------------------------
 
 SHARED_ACCOUNT="$TMP_ROOT/shared-account"
-mkdir -p "$SHARED_ACCOUNT/.firstmate"
-printf '%s\n' "$TMP_ROOT/primary-root" > "$SHARED_ACCOUNT/.firstmate/remote-herdr-owner"
+mkdir -p "$SHARED_ACCOUNT/.pondorb"
+printf '%s\n' "$TMP_ROOT/primary-root" > "$SHARED_ACCOUNT/.pondorb/remote-herdr-owner"
 ID=sm-second
 HOME_DIR=$(seed_home "$ID")
 ctl "$SHARED_ACCOUNT" "$HOME_DIR" launch "$ID" omp anthropic/claude-test high herdr \
@@ -106,8 +106,8 @@ pass "B a second code root refuses an endpoint in the primary session"
 # --- C) the owning root keeps fm-remote ----------------------------------------
 
 OWNER_ACCOUNT="$TMP_ROOT/owner-account"
-mkdir -p "$OWNER_ACCOUNT/.firstmate"
-printf '%s\n' "$ROOT" > "$OWNER_ACCOUNT/.firstmate/remote-herdr-owner"
+mkdir -p "$OWNER_ACCOUNT/.pondorb"
+printf '%s\n' "$ROOT" > "$OWNER_ACCOUNT/.pondorb/remote-herdr-owner"
 OWNER_ID=sm-owner
 OWNER_HOME=$(seed_home "$OWNER_ID")
 ctl "$OWNER_ACCOUNT" "$OWNER_HOME" launch "$OWNER_ID" omp anthropic/claude-test high herdr \
@@ -143,7 +143,7 @@ account, root = sys.argv[1:]
 args = [root + '/bin/fm-remote-herdr-guard.sh', '/bin/herdr', 'fm-remote']
 command = 'exec ' + ' '.join("'" + arg.replace("'", "'\\''") + "'" for arg in args)
 assert shlex.split(command) == ['exec'] + args
-account_path = pathlib.Path(account) / 'Library/LaunchAgents/dev.firstmate.herdr.fm-remote.plist'
+account_path = pathlib.Path(account) / 'Library/LaunchAgents/dev.pondorb.herdr.fm-remote.plist'
 account_path.write_text(
     '<plist><dict><key>ProgramArguments</key><array>\n<string>/bin/sh</string>\n'
     '<string>-l</string>\n<string>-c</string>\n<string>' + command + '</string>\n</array></dict></plist>\n')
@@ -153,7 +153,7 @@ PY
     fm_remote_herdr_identity "$2" || exit 1
     [ "$FM_REMOTE_HERDR_OWNER_ROOT" = "$2" ] &&
       [ "$FM_REMOTE_HERDR_SESSION" = fm-remote ] &&
-      [ "$FM_REMOTE_HERDR_LABEL" = dev.firstmate.herdr.fm-remote ] || exit 1
+      [ "$FM_REMOTE_HERDR_LABEL" = dev.pondorb.herdr.fm-remote ] || exit 1
     fm_remote_herdr_identity "$2/other" || exit 1
     [ "$FM_REMOTE_HERDR_SESSION" != fm-remote ]
   ' _ "$ROOT" "$legacy_root" || fail "legacy ownership lost the decoded root: $legacy_root"

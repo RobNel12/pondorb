@@ -1,8 +1,8 @@
 {
   "tools": [
     {
-      "name": "firstmate",
-      "git": { "repo": "/absolute/path/to/firstmate", "remote": "origin" }
+      "name": "pondorb",
+      "git": { "repo": "/absolute/path/to/pondorb", "remote": "origin" }
     },
     {
       "name": "agents-on-the-go",

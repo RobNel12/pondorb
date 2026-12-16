@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Acquire or inspect the per-home firstmate session lock.
+# Acquire or inspect the per-home pondorb session lock.
 #
 # Line 1 of state/.lock is the owning session's anchor pid, resolved by
 # fm_session_lock_anchor_pid in bin/fm-session-lock-lib.sh: the harness (agent)
 # process found by walking the shell's ancestry, which lives as long as the
-# firstmate session - unlike the transient subshell PID of any one tool call,
+# pondorb session - unlike the transient subshell PID of any one tool call,
 # which is dead moments after it is written. For a Claude session that proves a
 # trusted session id the anchor is CLAUDE_PID, the model-loop process, so a
 # shared transient daemon or a front-end that outlives the session never keeps
@@ -250,9 +250,9 @@ confirm_own_lock() {  # <recorded-pid>
 refuse_live_owner() {  # <recorded-pid>
   local recorded
   if recorded=$(fm_session_lock_recorded_session_id "$STATE"); then
-    echo "error: another live firstmate session holds the lock (pid $1, session $recorded); operate read-only until resolved" >&2
+    echo "error: another live pondorb session holds the lock (pid $1, session $recorded); operate read-only until resolved" >&2
   else
-    echo "error: another live firstmate session holds the lock (pid $1); operate read-only until resolved" >&2
+    echo "error: another live pondorb session holds the lock (pid $1); operate read-only until resolved" >&2
   fi
   exit 1
 }
@@ -272,7 +272,7 @@ if [ "$CLAIM_LOCK_HELD" -ne 1 ]; then
   if ! fm_lock_try_acquire "$CLAIM_LOCK"; then
     sweep_pid=$(sed -n 's/^pid=//p' "$STATE/.startup-network.status" 2>/dev/null | tail -1)
     if [ -n "${FM_LOCK_HELD_PID:-}" ] && [ "$FM_LOCK_HELD_PID" = "$sweep_pid" ]; then
-      echo "error: the prior session's bounded startup sweep is finishing; operate read-only until it releases the fleet lock" >&2
+      echo "error: the prior session's bounded startup sweep is finishing; operate read-only until it releases the tower lock" >&2
       exit 1
     fi
     fm_lock_acquire_wait "$CLAIM_LOCK" --refuse-unreapable || exit 1

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Provision and operate an isolated Herdr lab session without risking the live
-# fleet session.
+# tower session.
 #
 # Usage:
 #   fm-herdr-lab.sh name <label>
@@ -27,7 +27,7 @@
 # Provision also stops waiting as soon as the server process exits, and prints
 # the log tail when the session never reports running.
 # On timeout it terminates and reaps the server launch before returning failure;
-# the fleet-state tripwire remains for guarded teardown.
+# the tower-state tripwire remains for guarded teardown.
 # Every Herdr call made here carries --session <session>: trailing, or
 # immediately before the first -- delimiter so it stays a Herdr option instead
 # of becoming a passthrough argument such as an agent start argument.
@@ -38,14 +38,14 @@
 # delete is available only through teardown.
 # Both paths perform a fresh refuse-default check immediately before each
 # destructive call.
-# Provision records the running fleet session as a fleet-state tripwire and
+# Provision records the running tower session as a tower-state tripwire and
 # teardown requires that record to be identical afterward.
-# The fleet session is "default" unless FM_HERDR_LAB_FLEET_SESSION names the
-# custom session the live fleet runs in; that name must start with an ASCII
+# The tower session is "default" unless FM_HERDR_LAB_TOWER_SESSION names the
+# custom session the live tower runs in; that name must start with an ASCII
 # letter or digit, contain only ASCII letters, digits, underscores, or dashes,
 # and can never be an fm-lab- session.
 # Keep this setting unchanged from preparation/provisioning through teardown,
-# including in cleanup traps, so both snapshots protect the same fleet.
+# including in cleanup traps, so both snapshots protect the same tower.
 # Every Herdr call made here clears HERDR_SOCKET_PATH, HERDR_PANE_ID,
 # HERDR_TAB_ID and HERDR_WORKSPACE_ID, which a worker pane inherits from the
 # live session.
@@ -95,7 +95,7 @@ fm_herdr_lab_state_dir() {
 }
 
 fm_herdr_lab_tripwire_path() { # <session>
-  printf '%s/%s.fleet-state.json' "$(fm_herdr_lab_state_dir)" "$1"
+  printf '%s/%s.tower-state.json' "$(fm_herdr_lab_state_dir)" "$1"
 }
 
 # Replaces the calling shell with herdr, so a backgrounded call's $! is the
@@ -122,31 +122,31 @@ fm_herdr_lab_session_list() { # <session>
   fm_herdr_lab_raw "$1" session list --json
 }
 
-fm_herdr_lab_fleet_session() {
-  local fleet=${FM_HERDR_LAB_FLEET_SESSION:-default}
-  if [[ ! "$fleet" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]] || [[ "$fleet" == fm-lab-* ]]; then
-    fm_herdr_lab_error "FM_HERDR_LAB_FLEET_SESSION must name the live fleet session, never a lab session: $fleet"
+fm_herdr_lab_tower_session() {
+  local tower=${FM_HERDR_LAB_TOWER_SESSION:-default}
+  if [[ ! "$tower" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]] || [[ "$tower" == fm-lab-* ]]; then
+    fm_herdr_lab_error "FM_HERDR_LAB_TOWER_SESSION must name the live tower session, never a lab session: $tower"
     return 1
   fi
-  printf '%s' "$fleet"
+  printf '%s' "$tower"
 }
 
-fm_herdr_lab_fleet_state() { # <session>
-  local name=$1 fleet sessions snapshot
-  fleet=$(fm_herdr_lab_fleet_session) || return 1
+fm_herdr_lab_tower_state() { # <session>
+  local name=$1 tower sessions snapshot
+  tower=$(fm_herdr_lab_tower_session) || return 1
   sessions=$(fm_herdr_lab_session_list "$name" 2>/dev/null) || {
-    fm_herdr_lab_error "cannot read Herdr sessions for the fleet-state tripwire"
+    fm_herdr_lab_error "cannot read Herdr sessions for the tower-state tripwire"
     return 1
   }
-  snapshot=$(printf '%s' "$sessions" | jq -c --arg fleet "$fleet" '
-    if $fleet == "default" then
+  snapshot=$(printf '%s' "$sessions" | jq -c --arg tower "$tower" '
+    if $tower == "default" then
       [.sessions[]? | select(.default == true)]
       | if length == 1 and .[0].name == "default" and .[0].running == true
         then .[0] | {name, default, running, socket_path}
         else empty
         end
     else
-      [.sessions[]? | select(.name == $fleet)]
+      [.sessions[]? | select(.name == $tower)]
       | if length == 1 and .[0].default == false and .[0].running == true
         then .[0] | {name, default, running, socket_path}
         else empty
@@ -154,7 +154,7 @@ fm_herdr_lab_fleet_state() { # <session>
     end
   ' 2>/dev/null)
   [ -n "$snapshot" ] || {
-    fm_herdr_lab_error "fleet-state tripwire requires exactly one running $fleet session"
+    fm_herdr_lab_error "tower-state tripwire requires exactly one running $tower session"
     return 1
   }
   printf '%s\n' "$snapshot"
@@ -183,7 +183,7 @@ fm_herdr_lab_prepare() { # <session>
     fm_herdr_lab_error "tripwire already exists for '$name'; refusing ambiguous ownership"
     return 1
   }
-  fm_herdr_lab_fleet_state "$name" > "$tripwire" || {
+  fm_herdr_lab_tower_state "$name" > "$tripwire" || {
     rm -f "$tripwire"
     return 1
   }
@@ -345,7 +345,7 @@ fm_herdr_lab_viewer_start() { # <session>
   command -v python3 >/dev/null 2>&1 || { fm_herdr_lab_error "python3 is required for the lab viewer"; return 1; }
 
   [ -f "$(fm_herdr_lab_tripwire_path "$name")" ] || {
-    fm_herdr_lab_error "missing fleet-state tripwire for '$name'; refusing to attach a viewer to a session this lab does not own"
+    fm_herdr_lab_error "missing tower-state tripwire for '$name'; refusing to attach a viewer to a session this lab does not own"
     return 1
   }
   fm_herdr_lab_refuse_if_default "$name" || return 1
@@ -499,7 +499,7 @@ fm_herdr_lab_provision() { # <session>
   if printf '%s' "$sessions" | jq -e --arg name "$name" '.sessions[]? | select(.name == $name)' >/dev/null 2>&1; then
     tripwire=$(fm_herdr_lab_tripwire_path "$name")
     [ -f "$tripwire" ] || {
-      fm_herdr_lab_error "missing fleet-state tripwire for existing session '$name'; refusing to adopt it"
+      fm_herdr_lab_error "missing tower-state tripwire for existing session '$name'; refusing to adopt it"
       return 1
     }
     fm_herdr_lab_refuse_if_default "$name" || return 1
@@ -549,17 +549,17 @@ fm_herdr_lab_provision() { # <session>
 }
 
 fm_herdr_lab_check_tripwire() { # <session>
-  local name=$1 tripwire before after fleet
+  local name=$1 tripwire before after tower
   tripwire=$(fm_herdr_lab_tripwire_path "$name")
   [ -f "$tripwire" ] || {
-    fm_herdr_lab_error "missing fleet-state tripwire for '$name'; refusing unverified teardown"
+    fm_herdr_lab_error "missing tower-state tripwire for '$name'; refusing unverified teardown"
     return 1
   }
   before=$(cat "$tripwire")
-  fleet=$(fm_herdr_lab_fleet_session) || return 1
-  after=$(fm_herdr_lab_fleet_state "$name") || return 1
+  tower=$(fm_herdr_lab_tower_session) || return 1
+  after=$(fm_herdr_lab_tower_state "$name") || return 1
   [ "$before" = "$after" ] || {
-    fm_herdr_lab_error "FLEET-STATE TRIPWIRE FAILED: $fleet session changed during lab work"
+    fm_herdr_lab_error "TOWER-STATE TRIPWIRE FAILED: $tower session changed during lab work"
     fm_herdr_lab_error "before: $before"
     fm_herdr_lab_error "after:  $after"
     return 1
@@ -578,7 +578,7 @@ fm_herdr_lab_stop() { # <session>
   fm_herdr_lab_validate_name "$name" || return 1
   tripwire=$(fm_herdr_lab_tripwire_path "$name")
   [ -f "$tripwire" ] || {
-    fm_herdr_lab_error "missing fleet-state tripwire for '$name'; refusing stop"
+    fm_herdr_lab_error "missing tower-state tripwire for '$name'; refusing stop"
     return 1
   }
   fm_herdr_lab_refuse_if_default "$name" || return 1
@@ -590,7 +590,7 @@ fm_herdr_lab_teardown() { # <session>
   fm_herdr_lab_validate_name "$name" || return 1
   tripwire=$(fm_herdr_lab_tripwire_path "$name")
   [ -f "$tripwire" ] || {
-    fm_herdr_lab_error "missing fleet-state tripwire for '$name'; refusing destructive calls"
+    fm_herdr_lab_error "missing tower-state tripwire for '$name'; refusing destructive calls"
     return 1
   }
   fm_herdr_lab_viewer_stop "$name" || {

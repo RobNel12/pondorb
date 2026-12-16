@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# fm-inbox.sh - the captain's out-of-band capture surface.
+# fm-inbox.sh - the wizard's out-of-band capture surface.
 #
 # Solves three DIFFERENT problems with three different mechanisms, because they
 # are not the same problem:
 #
-#   note    Queue an idea for firstmate while firstmate is mid-turn and cannot
+#   note    Queue an idea for pondorb while pondorb is mid-turn and cannot
 #           answer. Writes a durable record and appends ONE `check` wake, so the
-#           note survives a crash and is presented at firstmate's next drain.
+#           note survives a crash and is presented at pondorb's next drain.
 #           `announce` may append that same wake for an already-saved note.
-#           These two are the only subcommands that touch firstmate's wake queue.
+#           These two are the only subcommands that touch pondorb's wake queue.
 #   say     Same as `note`, but the body comes from spoken audio on stdin.
 #           Speech is an INPUT METHOD here, not an architecture: it transcribes
 #           and then takes exactly the `note` path.
@@ -16,8 +16,8 @@
 #           network and appends NO wake, so it never interrupts work and is safe
 #           to run in a loop.
 #   ask     Answer a side question with a one-shot model call that never touches
-#           firstmate, the backlog, or the wake queue. A side question is not
-#           fleet work and must not become fleet work.
+#           pondorb, the backlog, or the wake queue. A side question is not
+#           tower work and must not become tower work.
 #
 # Usage:
 #   fm-inbox.sh note [--request-id <id>] [--json] [--] <text>...
@@ -57,7 +57,7 @@
 # `receipts` is the bounded JSON view of pending and handled notes, their
 # acknowledgement, announcement, and any recorded reply. Default bounds omit
 # rather than implying the first page is everything; omitted[] names the
-# surface and how to reveal it, the same convention as fm-bearings-snapshot.sh.
+# surface and how to reveal it, the same convention as fm-scry-snapshot.sh.
 # `reply` is how the primary publishes its actual answer against a note id.
 # Each reply is stamped with a durable per-home sequence, so the receipts cursor
 # is a strict total order and two replies recorded in the same second are both
@@ -84,7 +84,7 @@
 # `note`, `announce`, `reply`, `receipts`, `ready`, `status`, `list` and `drain`
 # need NO configuration at all, because they make no model call. The voice
 # handover depends on `note`, so it keeps working in a home that has configured
-# nothing. `--json` / `receipts` / `ready` require python3, which a firstmate
+# nothing. `--json` / `receipts` / `ready` require python3, which a pondorb
 # home already uses for other tools.
 #
 # Environment:
@@ -95,7 +95,7 @@
 # make no network call at all.
 #
 # `note` is also the queueing half of the spoken interface: when the voice agent
-# in bin/fm-voice-relay.py hands real work over to firstmate, it runs this
+# in bin/fm-voice-relay.py hands real work over to pondorb, it runs this
 # subcommand rather than carrying a second queue of its own. Keep the `note`
 # contract stable for that caller. `status` is the HUMAN view of the records;
 # bin/fm_voice_records.py owns the scope-controlled machine view the voice agent
@@ -321,7 +321,7 @@ sys.stdout.write("\n")
 PY
 }
 
-# Append exactly one wake so firstmate picks the note up at its next drain.
+# Append exactly one wake so pondorb picks the note up at its next drain.
 # Failure to wake is NOT allowed to lose the note: the record is already on
 # disk, so we report the wake failure and still exit non-zero loudly.
 #
@@ -331,7 +331,7 @@ PY
 # append - and without that exclusion both would read "not announced" and one
 # note would produce two wake rows.
 #
-# Returns 2 without waking when the note is no longer pending: firstmate has
+# Returns 2 without waking when the note is no longer pending: pondorb has
 # already acknowledged it, so a wake would only spend a turn on an empty inbox.
 announce_note() {  # <id> <summary>
   local id=$1 summary=$2 lib="$FM_ROOT/bin/fm-wake-lib.sh" status=0
@@ -353,7 +353,7 @@ announce_note() {  # <id> <summary>
     fm_lock_release "$FM_WAKE_QUEUE_LOCK"
     return 2
   fi
-  if fm_wake_append_locked check "inbox:$id" "check: captain inbox note $id - $summary"; then
+  if fm_wake_append_locked check "inbox:$id" "check: wizard inbox note $id - $summary"; then
     mark_announced "$id"
   else
     status=1
@@ -381,20 +381,20 @@ finish_note_result() {  # <outcome> <id> <request-id> <json> <strict-exit> <summ
     fi
     printf '  %s\n' "$summary"
     if [ "$announced" -eq 1 ]; then
-      printf '  firstmate will pick this up at its next check.\n'
+      printf '  pondorb will pick this up at its next check.\n'
     elif [ "$acknowledged" -eq 1 ]; then
-      printf '  firstmate has already acknowledged this note.\n'
+      printf '  pondorb has already acknowledged this note.\n'
     fi
   fi
   if [ "$announced" -eq 1 ] || [ "$acknowledged" -eq 1 ]; then
     return 0
   fi
   if [ "$strict" -eq 1 ]; then
-    printf 'fm-inbox: note %s is saved at %s but firstmate was NOT woken\n' \
+    printf 'fm-inbox: note %s is saved at %s but pondorb was NOT woken\n' \
       "$id" "$path" >&2
     return 3
   fi
-  die "note $id is saved at $path but firstmate was NOT woken"
+  die "note $id is saved at $path but pondorb was NOT woken"
 }
 
 claim_request_id() {  # <request-id> <note-id>  -> 0 claimed, 1 already exists
@@ -551,11 +551,11 @@ cmd_announce() {
   fi
   if [ "$json" -eq 1 ]; then
     emit_note_json created "$id" "" 1 0 "$path"
-    printf 'fm-inbox: note %s is saved at %s but firstmate was NOT woken\n' \
+    printf 'fm-inbox: note %s is saved at %s but pondorb was NOT woken\n' \
       "$id" "$path" >&2
     return 3
   fi
-  die "note $id is saved at $path but firstmate was NOT woken"
+  die "note $id is saved at $path but pondorb was NOT woken"
 }
 
 # Claim the next reply sequence. The caller holds REPLY_SEQ_LOCK across the
@@ -1067,10 +1067,10 @@ cmd_status() {
   local pending=0
   [ -d "$INBOX" ] && pending=$(find "$INBOX" -maxdepth 1 -name '*.note' 2>/dev/null | wc -l | tr -d ' ')
 
-  printf '=== firstmate status (read-only, no wake sent) ===\n'
+  printf '=== pondorb status (read-only, no wake sent) ===\n'
   printf 'home     %s\n' "$FM_HOME"
   printf 'time     %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  printf 'inbox    %s note(s) waiting for firstmate\n' "$pending"
+  printf 'inbox    %s note(s) waiting for pondorb\n' "$pending"
 
   if [ -f "$DATA/backlog.md" ]; then
     printf '\n--- in flight ---\n'
@@ -1083,7 +1083,7 @@ cmd_status() {
   local any=0
   for m in "$STATE"/*.meta; do
     [ -e "$m" ] || break
-    if [ "$any" -eq 0 ]; then printf '\n--- workers ---\n'; any=1; fi
+    if [ "$any" -eq 0 ]; then printf '\n--- homunculi ---\n'; any=1; fi
     local id kind mode last
     id=$(basename "$m" .meta)
     kind=$(sed -n 's/^kind=//p' "$m" | head -1)
@@ -1092,7 +1092,7 @@ cmd_status() {
     [ -f "$STATE/$id.status" ] && last=$(tail -1 "$STATE/$id.status" 2>/dev/null | cut -c1-100)
     printf '  %-42s %-6s %-10s %s\n' "$id" "${kind:-?}" "${mode:--}" "${last:-(no events yet)}"
   done
-  [ "$any" -eq 1 ] || printf '\n(no workers on deck)\n'
+  [ "$any" -eq 1 ] || printf '\n(no homunculi stirring)\n'
 
   printf '\nNote: the last event line is history, not current state.\n'
 }

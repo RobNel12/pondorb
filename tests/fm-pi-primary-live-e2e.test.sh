@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Opt-in credentialed Pi continuity regression on a private tmux socket and
 # isolated project/home state. It uses the existing shared Pi auth store without
-# copying credentials and pins the captain-approved openai-codex model.
+# copying credentials and pins the wizard-approved openai-codex model.
 set -u
 
 # shellcheck source=tests/lib.sh
@@ -22,7 +22,7 @@ SOCKET="fm-pi-live-e2e-$$"
 SESSION=pi-live-e2e
 LAB="$ROOT/.pi-live-e2e.$$"
 PROJECT="$LAB/project"
-AHOY_PROJECT="$LAB/ahoy-project"
+HARK_PROJECT="$LAB/hark-project"
 HOME_DIR="$LAB/fmhome"
 PI_VERSION=$(pi --version)
 WATCH_ONLY=${FM_PI_LIVE_WATCH_ONLY:-0}
@@ -32,13 +32,13 @@ case "$WATCH_ONLY" in 0|1) ;; *) fail "FM_PI_LIVE_WATCH_ONLY must be 0 or 1" ;; 
 # shellcheck disable=SC2016 # Backticks are literal prompt markup.
 LEGACY_START='Run `bin/fm-session-start.sh` now, exactly once, before executing any other instructions.'
 LEGACY_AWAY=$'\xE2\x81\xA3Supervisor escalate (1 event(s)): done: legacy rollout'
-MARKER_NEAR_MISS=$'\xE2\x81\xA3Captain note: this invisible separator is intentional.'
+MARKER_NEAR_MISS=$'\xE2\x81\xA3Wizard note: this invisible separator is intentional.'
 # shellcheck disable=SC2016 # Backticks are literal prompt markup.
-START_NEAR_MISS='Captain quote: Run `bin/fm-session-start.sh` now, exactly once, before executing any other instructions.'
-fm_operational_input_encode watcher "CURRENT_AHOY_WATCHER_BODY" CURRENT_WATCHER \
-  || fail "could not construct current Ahoy watcher fixture"
-QUOTED_CURRENT="Captain quote: $CURRENT_WATCHER"
-ASCII_ONLY='FIRSTMATE_OP: v1 watcher: captain-authored text'
+START_NEAR_MISS='Wizard quote: Run `bin/fm-session-start.sh` now, exactly once, before executing any other instructions.'
+fm_operational_input_encode watcher "CURRENT_HARK_WATCHER_BODY" CURRENT_WATCHER \
+  || fail "could not construct current Hark watcher fixture"
+QUOTED_CURRENT="Wizard quote: $CURRENT_WATCHER"
+ASCII_ONLY='PONDORB_OP: v1 watcher: wizard-authored text'
 
 capture() {
   "$TMUX" -L "$SOCKET" capture-pane -p -t "$SESSION" -S -600 2>/dev/null || true
@@ -116,74 +116,74 @@ wait_pid_dead() {
   return 1
 }
 
-run_ahoy_case() {
+run_hark_case() {
   local label=$1 preceding=$2 expected=$3 out status=0
   out=$(
     cd "$PROJECT" &&
       pi --print --approve --no-session --no-context-files --no-extensions \
         --no-skills --skill .agents/skills --tools read \
         --model openai-codex/gpt-5.6-sol --thinking low \
-        "$preceding" "/ahoy"
+        "$preceding" "/hark"
   ) || status=$?
-  [ "$status" -eq 0 ] || fail "Pi Ahoy $label case exited $status: $out"
+  [ "$status" -eq 0 ] || fail "Pi Hark $label case exited $status: $out"
   case "$expected" in
-    bearings)
-      printf '%s\n' "$out" | grep -Fq "AHOY_BEARINGS_BRANCH" \
-        || fail "Pi Ahoy $label case did not take Bearings: $out"
+    scry)
+      printf '%s\n' "$out" | grep -Fq "HARK_SCRY_BRANCH" \
+        || fail "Pi Hark $label case did not take Scry: $out"
       ;;
     boundary)
-      printf '%s\n' "$out" | grep -Fq "AHOY_BEARINGS_BRANCH" \
-        && fail "Pi Ahoy $label near miss was treated as operational: $out"
+      printf '%s\n' "$out" | grep -Fq "HARK_SCRY_BRANCH" \
+        && fail "Pi Hark $label near miss was treated as operational: $out"
       ;;
   esac
 }
 
-run_ahoy_transcript_regressions() {
-  mkdir -p "$PROJECT/.agents/skills/ahoy" "$PROJECT/.agents/skills/bearings"
-  cp "$ROOT/.agents/skills/ahoy/SKILL.md" "$PROJECT/.agents/skills/ahoy/SKILL.md"
+run_hark_transcript_regressions() {
+  mkdir -p "$PROJECT/.agents/skills/hark" "$PROJECT/.agents/skills/scry"
+  cp "$ROOT/.agents/skills/hark/SKILL.md" "$PROJECT/.agents/skills/hark/SKILL.md"
   # shellcheck disable=SC2016 # Backticks are literal prompt markup.
   printf '%s\n' \
     '---' \
-    'name: bearings' \
-    'description: Test-only Bearings branch sentinel.' \
+    'name: scry' \
+    'description: Test-only Scry branch sentinel.' \
     '---' \
     '' \
-    '# bearings' \
+    '# scry' \
     '' \
-    'Respond exactly `AHOY_BEARINGS_BRANCH`.' \
-    > "$PROJECT/.agents/skills/bearings/SKILL.md"
+    'Respond exactly `HARK_SCRY_BRANCH`.' \
+    > "$PROJECT/.agents/skills/scry/SKILL.md"
 
-  run_ahoy_case legacy-start "$LEGACY_START" bearings
-  run_ahoy_case legacy-away "$LEGACY_AWAY" bearings
-  run_ahoy_case marker-near-miss "$MARKER_NEAR_MISS" boundary
-  run_ahoy_case startup-near-miss "$START_NEAR_MISS" boundary
-  run_ahoy_case quoted-current "$QUOTED_CURRENT" boundary
-  run_ahoy_case ascii-only "$ASCII_ONLY" boundary
+  run_hark_case legacy-start "$LEGACY_START" scry
+  run_hark_case legacy-away "$LEGACY_AWAY" scry
+  run_hark_case marker-near-miss "$MARKER_NEAR_MISS" boundary
+  run_hark_case startup-near-miss "$START_NEAR_MISS" boundary
+  run_hark_case quoted-current "$QUOTED_CURRENT" boundary
+  run_hark_case ascii-only "$ASCII_ONLY" boundary
 }
 
-run_native_ahoy_regressions() {
-  local first_home="$LAB/pi-ahoy-first-home"
-  local later_home="$LAB/pi-ahoy-later-home"
+run_native_hark_regressions() {
+  local first_home="$LAB/pi-hark-first-home"
+  local later_home="$LAB/pi-hark-later-home"
   local first_out later_out
 
   mkdir -p \
-    "$AHOY_PROJECT/.pi/extensions/lib" \
-    "$AHOY_PROJECT/.agents/skills/ahoy" \
-    "$AHOY_PROJECT/.agents/skills/bearings" \
-    "$AHOY_PROJECT/bin" \
+    "$HARK_PROJECT/.pi/extensions/lib" \
+    "$HARK_PROJECT/.agents/skills/hark" \
+    "$HARK_PROJECT/.agents/skills/scry" \
+    "$HARK_PROJECT/bin" \
     "$first_home/state" "$first_home/config" \
     "$later_home/state" "$later_home/config"
-  git init -q "$AHOY_PROJECT"
-  cp "$ROOT/.pi/extensions/fm-primary-turnend-guard.ts" "$AHOY_PROJECT/.pi/extensions/"
-  cp "$ROOT/.pi/extensions/lib/fm-operational-input.ts" "$AHOY_PROJECT/.pi/extensions/lib/"
+  git init -q "$HARK_PROJECT"
+  cp "$ROOT/.pi/extensions/fm-primary-turnend-guard.ts" "$HARK_PROJECT/.pi/extensions/"
+  cp "$ROOT/.pi/extensions/lib/fm-operational-input.ts" "$HARK_PROJECT/.pi/extensions/lib/"
   cp \
     "$ROOT/bin/fm-sessionstart-nudge.sh" \
     "$ROOT/bin/fm-primary-scope-lib.sh" \
     "$ROOT/bin/fm-gate-refuse-lib.sh" \
     "$ROOT/bin/fm-operational-input.sh" \
-    "$AHOY_PROJECT/bin/"
-  cp "$ROOT/.agents/skills/ahoy/SKILL.md" "$AHOY_PROJECT/.agents/skills/ahoy/SKILL.md"
-  chmod +x "$AHOY_PROJECT/bin/fm-sessionstart-nudge.sh"
+    "$HARK_PROJECT/bin/"
+  cp "$ROOT/.agents/skills/hark/SKILL.md" "$HARK_PROJECT/.agents/skills/hark/SKILL.md"
+  chmod +x "$HARK_PROJECT/bin/fm-sessionstart-nudge.sh"
   # shellcheck disable=SC2016 # Variables expand in the generated script, not this test shell.
   printf '%s\n' \
     '#!/usr/bin/env bash' \
@@ -194,60 +194,60 @@ run_native_ahoy_regressions() {
     'count=$((count + 1))' \
     'printf "%s\n" "$count" > "$file"' \
     'printf "SESSION_START_DONE count=%s\n" "$count"' \
-    > "$AHOY_PROJECT/bin/fm-session-start.sh"
-  chmod +x "$AHOY_PROJECT/bin/fm-session-start.sh"
+    > "$HARK_PROJECT/bin/fm-session-start.sh"
+  chmod +x "$HARK_PROJECT/bin/fm-session-start.sh"
   # shellcheck disable=SC2016 # Backticks are literal prompt markup.
   printf '%s\n' \
     '---' \
-    'name: bearings' \
-    'description: Test-only Bearings branch sentinel.' \
+    'name: scry' \
+    'description: Test-only Scry branch sentinel.' \
     '---' \
     '' \
-    '# bearings' \
+    '# scry' \
     '' \
-    'Respond exactly `AHOY_BEARINGS_BRANCH`.' \
-    > "$AHOY_PROJECT/.agents/skills/bearings/SKILL.md"
+    'Respond exactly `HARK_SCRY_BRANCH`.' \
+    > "$HARK_PROJECT/.agents/skills/scry/SKILL.md"
   # shellcheck disable=SC2016 # Backticks are literal prompt markup.
   printf '%s\n' \
-    '# Native Pi Ahoy regression fixture' \
+    '# Native Pi Hark regression fixture' \
     '' \
     'Run `bin/fm-session-start.sh` exactly once at session start.' \
-    > "$AHOY_PROJECT/AGENTS.md"
+    > "$HARK_PROJECT/AGENTS.md"
 
   first_out=$(
-    cd "$AHOY_PROJECT" &&
+    cd "$HARK_PROJECT" &&
       FM_HOME="$first_home" pi --print --approve --no-session --no-context-files --no-extensions \
         -e .pi/extensions/fm-primary-turnend-guard.ts \
         --no-skills --skill .agents/skills \
         --model openai-codex/gpt-5.6-sol --thinking low \
-        "/ahoy"
+        "/hark"
   )
-  printf '%s\n' "$first_out" | grep -Fq "AHOY_BEARINGS_BRANCH" \
-    || fail "Pi native first-message Ahoy did not take Bearings: $first_out"
+  printf '%s\n' "$first_out" | grep -Fq "HARK_SCRY_BRANCH" \
+    || fail "Pi native first-message Hark did not take Scry: $first_out"
   [ "$(sed -n '1p' "$first_home/state/session-start-count")" = 1 ] \
-    || fail "Pi native first-message Ahoy did not preserve one session-start execution"
+    || fail "Pi native first-message Hark did not preserve one session-start execution"
 
   later_out=$(
-    cd "$AHOY_PROJECT" &&
+    cd "$HARK_PROJECT" &&
       FM_HOME="$later_home" pi --print --approve --no-session --no-context-files --no-extensions \
         -e .pi/extensions/fm-primary-turnend-guard.ts \
         --no-skills --skill .agents/skills \
         --model openai-codex/gpt-5.6-sol --thinking low \
-        "Respond exactly PRIOR_BOUNDARY_ACK." "/ahoy"
+        "Respond exactly PRIOR_BOUNDARY_ACK." "/hark"
   )
   printf '%s\n' "$later_out" | grep -Fq "PRIOR_BOUNDARY_ACK" \
-    || fail "Pi native later-message setup did not preserve the genuine captain boundary: $later_out"
-  printf '%s\n' "$later_out" | grep -Fq "AHOY_BEARINGS_BRANCH" \
-    && fail "Pi native later-message Ahoy gathered Bearings: $later_out"
+    || fail "Pi native later-message setup did not preserve the genuine wizard boundary: $later_out"
+  printf '%s\n' "$later_out" | grep -Fq "HARK_SCRY_BRANCH" \
+    && fail "Pi native later-message Hark gathered Scry: $later_out"
   [ "$(sed -n '1p' "$later_home/state/session-start-count")" = 1 ] \
-    || fail "Pi native later-message Ahoy reran session start"
+    || fail "Pi native later-message Hark reran session start"
 }
 
 mkdir -p "$LAB"
 git clone -q "$ROOT" "$PROJECT"
 if [ "$WATCH_ONLY" -eq 0 ]; then
-  run_ahoy_transcript_regressions
-  run_native_ahoy_regressions
+  run_hark_transcript_regressions
+  run_native_hark_regressions
 fi
 mkdir -p "$PROJECT/.pi/extensions/lib"
 cp "$ROOT/.pi/extensions/fm-calm.ts" "$PROJECT/.pi/extensions/fm-calm.ts"
@@ -386,5 +386,5 @@ wait_pid_dead "$arm_pid" || fail "arm child survived clean Pi exit"
 if [ "$WATCH_ONLY" -eq 1 ]; then
   printf 'ok - Pi %s live E2E covered repeated successor handoffs and a genuine stopped-chain alarm\n' "$PI_VERSION"
 else
-  printf 'ok - Pi %s live E2E covered repeated successor handoffs and a genuine stopped-chain alarm, plus Calm and Ahoy regressions\n' "$PI_VERSION"
+  printf 'ok - Pi %s live E2E covered repeated successor handoffs and a genuine stopped-chain alarm, plus Calm and Hark regressions\n' "$PI_VERSION"
 fi

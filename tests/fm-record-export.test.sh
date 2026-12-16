@@ -54,7 +54,7 @@ test_sync_copies_only_the_v1_allowlist() {
   printf 'status one\n' > "$home/data/task-a/status.1.log"
   printf 'do not copy\n' > "$home/data/task-a/notes.txt"
   printf 'do not scan\n' > "$home/data/unrelated/private.md"
-  printf 'ledger\n' > "$home/state/fleet-ledger.jsonl"
+  printf 'ledger\n' > "$home/state/tower-ledger.jsonl"
   printf 'meta\n' > "$home/state/task-a.meta"
   printf 'status\n' > "$home/state/task-a.status"
   printf 'pending\n' > "$home/state/task-a.inbox/001.msg"
@@ -67,7 +67,7 @@ test_sync_copies_only_the_v1_allowlist() {
   for rel in \
     data/projects.md data/backlog.md data/done-archive.md \
     data/task-a/brief.md data/task-a/report.md data/task-a/status.log data/task-a/status.1.log \
-    state/fleet-ledger.jsonl state/task-a.meta state/task-a.status \
+    state/tower-ledger.jsonl state/task-a.meta state/task-a.status \
     state/task-a.inbox/001.msg state/task-a.inbox/handled/002.msg; do
     cmp -s "$home/$rel" "$export_root/live/$rel" || fail "sync did not copy $rel byte-exact"
     [ "$(mode_of "$export_root/live/$rel")" = 640 ] || fail "sync did not set mode 0640 on $rel"
@@ -376,8 +376,8 @@ write_archive_fixture() {  # <home> <spawn-gen>
   mkdir -p "$home/state/task-a.inbox/handled"
   printf 'task=task-a\nspawn_gen=%s\nkind=ship\n' "$spawn_gen" > "$home/state/task-a.meta"
   printf 'working: underway\ndone: landed\n' > "$home/state/task-a.status"
-  printf 'pending captain text\n' > "$home/state/task-a.inbox/001.msg"
-  printf 'handled captain text\n' > "$home/state/task-a.inbox/handled/002.msg"
+  printf 'pending wizard text\n' > "$home/state/task-a.inbox/001.msg"
+  printf 'handled wizard text\n' > "$home/state/task-a.inbox/handled/002.msg"
 }
 
 test_archive_commits_manifest_last_with_integrity_metadata() {
@@ -399,7 +399,7 @@ test_archive_commits_manifest_last_with_integrity_metadata() {
     [ "$(mode_of "$rel")" = 750 ] || fail "archive did not set mode 0750 on directory $rel"
   done < <(find "$export_root" -type d)
   jq -e '
-    .schema == "firstmate-record-export-archive.v1"
+    .schema == "pondorb-record-export-archive.v1"
     and .schema_version == 1
     and .task == "task-a"
     and .spawn_gen == "s1700000000.1.abc"
@@ -653,7 +653,7 @@ test_archive_retry_removes_stale_files_from_a_partial_generation() {
   run_export "$home" archive-task task-a > "$home/stdout" 2> "$home/stderr" || rc=$?
   expect_code 0 "$rc" "partial stale generation retry: $(cat "$home/stderr")"
   assert_absent "$archive/inbox/001.msg" "partial retry committed an unmanifested stale pending message"
-  assert_grep 'pending captain text' "$archive/inbox/handled/001.msg" \
+  assert_grep 'pending wizard text' "$archive/inbox/handled/001.msg" \
     "partial retry omitted the message's current handled path"
   jq -e '[.files[].archive] | index("inbox/001.msg") == null and index("inbox/handled/001.msg") != null' \
     "$archive/manifest.v1.json" >/dev/null || fail "partial retry manifest did not match the repaired generation"
@@ -840,7 +840,7 @@ test_archive_retention_prunes_only_old_committed_generations() {
   pass "record export retention mirrors 30 completed days and prunes only owned committed generations"
 }
 
-test_export_root_stays_cold_to_firstmate_readers() {
+test_export_root_stays_cold_to_pondorb_readers() {
   local home export_root output rc=0
   home=$(make_home cold-readers)
   export_root="$home/export-must-remain-absent"
@@ -859,13 +859,13 @@ test_export_root_stays_cold_to_firstmate_readers() {
     ' _ "$ROOT" > "$home/watch.out" 2> "$home/watch.err" \
     || fail "watch classification or snapshot failed with record export configured"
   FM_HOME="$home" FM_STATE_OVERRIDE="$home/state" FM_DATA_OVERRIDE="$home/data" \
-    FM_CONFIG_OVERRIDE="$home/config" bash "$ROOT/bin/fm-fleet-snapshot.sh" --json \
+    FM_CONFIG_OVERRIDE="$home/config" bash "$ROOT/bin/fm-tower-snapshot.sh" --json \
     > "$home/snapshot.out" 2> "$home/snapshot.err" \
-    || fail "fleet snapshot failed with record export configured"
+    || fail "tower snapshot failed with record export configured"
   assert_absent "$export_root" "a presentation, wake, classification, or snapshot reader materialized the export root"
   output=$(cat "$home/drain.out" "$home/drain.err" "$home/watch.out" "$home/watch.err" \
     "$home/snapshot.out" "$home/snapshot.err")
-  assert_not_contains "$output" "$export_root" "a Firstmate reader exposed the configured export root"
+  assert_not_contains "$output" "$export_root" "a Pondorb reader exposed the configured export root"
   pass "presentation, wake, classification, and snapshot readers leave the export root cold"
 }
 
@@ -895,6 +895,6 @@ test_archive_waits_for_the_task_lock_before_enumerating_sources
 test_archive_allows_missing_optional_records
 test_archive_refuses_unsafe_sources_and_destinations
 test_archive_retention_prunes_only_old_committed_generations
-test_export_root_stays_cold_to_firstmate_readers
+test_export_root_stays_cold_to_pondorb_readers
 
 echo "ALL TESTS PASSED"

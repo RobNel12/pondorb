@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# fm-send remote-secondmate delivery: the remote inbox leg.
+# fm-send remote-apprentice delivery: the remote inbox leg.
 #
 # A remote steer is delivered by durable record, never by typing its payload:
-# fm-send crosses fm-on.sh to the host-local leg (fm-remote-secondmate-control.sh
+# fm-send crosses fm-on.sh to the host-local leg (fm-remote-apprentice-control.sh
 # cmd_send_stdin), which writes the message idempotently into the remote home's
 # steering inbox and rings the remote doorbell best-effort. These tests drive
 # the real fm-send + fm-on executables with a stubbed ssh transport that
@@ -151,14 +151,14 @@ setup_home() {  # <name> -> echoes a fresh home dir with an empty state/
   printf '%s\n' "$home"
 }
 
-# A seeded remote secondmate home the executed host-local leg validates and
-# writes into: identity marker, Firstmate-checkout shape, and a parent-route
+# A seeded remote apprentice home the executed host-local leg validates and
+# writes into: identity marker, Pondorb-checkout shape, and a parent-route
 # endpoint record on Herdr in the dedicated fm-remote session.
-setup_remote_secondmate_home() {  # <name> -> echoes remote home dir
+setup_remote_apprentice_home() {  # <name> -> echoes remote home dir
   local rh="$TMP_ROOT/$1-rhome"
   mkdir -p "$rh/state/parent-route" "$rh/bin"
-  printf 'rsm\n' > "$rh/.fm-secondmate-home"
-  printf '# remote secondmate home fixture\n' > "$rh/AGENTS.md"
+  printf 'rsm\n' > "$rh/.fm-apprentice-home"
+  printf '# remote apprentice home fixture\n' > "$rh/AGENTS.md"
   fm_write_meta "$rh/state/parent-route/rsm.meta" \
     "window=fm-remote:p1" \
     "worktree=-" \
@@ -173,7 +173,7 @@ setup_remote_secondmate_home() {  # <name> -> echoes remote home dir
   printf '%s\n' "$rh"
 }
 
-# A parent home with a remote-secondmate task meta plus the registry row
+# A parent home with a remote-apprentice task meta plus the registry row
 # fm-on.sh resolves the ssh route from, pointing at <remote-home>.
 setup_remote_parent_home() {  # <name> <remote-home> -> echoes home dir
   local home
@@ -183,15 +183,15 @@ setup_remote_parent_home() {  # <name> <remote-home> -> echoes home dir
     "window=fm-remote:p1" \
     "endpoint_task_id=rsm" \
     "harness=claude" \
-    "kind=secondmate" \
-    "mode=secondmate" \
+    "kind=apprentice" \
+    "mode=apprentice" \
     "yolo=off" \
     "remote_host=remote-mac" \
     "remote_root=/remote/root" \
     "remote_backend=herdr" \
     "remote_herdr_session=fm-remote" \
     "remote_target=fm-remote:p1"
-  cat > "$home/data/secondmates.md" <<EOF
+  cat > "$home/data/apprentices.md" <<EOF
 - rsm - remote test domain (host: remote-mac; root: /remote/root; home: $2; scope: remote testing; projects: alpha; added 2026-08-02)
 EOF
   printf '%s\n' "$home"
@@ -224,7 +224,7 @@ test_remote_large_steer_uses_stdin() {
   local dir fb ssh_log home rhome rc rec
   dir="$TMP_ROOT/remote-large"; mkdir -p "$dir"
   fb=$(make_stubs "$dir"); ssh_log="$dir/ssh.log"; : > "$ssh_log"
-  rhome=$(setup_remote_secondmate_home remote-large)
+  rhome=$(setup_remote_apprentice_home remote-large)
   home=$(setup_remote_parent_home remote-large "$rhome")
   python3 - "$dir/expected" <<'PY'
 import sys
@@ -255,7 +255,7 @@ test_remote_steer_lands_in_remote_inbox() {
   local dir fb ssh_log home rhome rc err rec recs body pend
   dir="$TMP_ROOT/remote-inbox"; mkdir -p "$dir"
   fb=$(make_stubs "$dir"); ssh_log="$dir/ssh.log"; : > "$ssh_log"
-  rhome=$(setup_remote_secondmate_home remote-inbox)
+  rhome=$(setup_remote_apprentice_home remote-inbox)
   home=$(setup_remote_parent_home remote-inbox "$rhome")
 
   rc=0
@@ -276,7 +276,7 @@ test_remote_steer_lands_in_remote_inbox() {
     || fail "the remote record must carry the marked request's corr token: $body"
   case "$body" in
     *"$FM_FROMFIRST_MARK"*) : ;;
-    *) fail "the remote record must carry the from-firstmate marker: $body" ;;
+    *) fail "the remote record must carry the from-pondorb marker: $body" ;;
   esac
   # The doorbell could not reach the fixture pane (no herdr CLI here); that
   # never fails the send, and the notice still names the durable record.
@@ -296,7 +296,7 @@ test_remote_rerun_is_idempotent() {
   local dir fb ssh_log home rhome rc err count pend corr expected_cmd arg quoted rec ssh_before resend_cmd
   dir="$TMP_ROOT/remote-idem"; mkdir -p "$dir"
   fb=$(make_stubs "$dir"); ssh_log="$dir/ssh.log"; : > "$ssh_log"
-  rhome=$(setup_remote_secondmate_home remote-idem)
+  rhome=$(setup_remote_apprentice_home remote-idem)
   home=$(setup_remote_parent_home remote-idem "$rhome")
 
   # Ambiguous transport: the remote leg executes for real, then ssh reports
@@ -386,7 +386,7 @@ test_remote_retry_failure_preserves_ambiguous_expectation() {
   local dir fb ssh_log home rhome rc err pend
   dir="$TMP_ROOT/remote-ambiguous-then-fail"; mkdir -p "$dir"
   fb=$(make_stubs "$dir"); ssh_log="$dir/ssh.log"; : > "$ssh_log"
-  rhome=$(setup_remote_secondmate_home remote-ambiguous-then-fail)
+  rhome=$(setup_remote_apprentice_home remote-ambiguous-then-fail)
   home=$(setup_remote_parent_home remote-ambiguous-then-fail "$rhome")
 
   rc=0
@@ -409,7 +409,7 @@ test_remote_fire_and_forget_never_arms_reply_recovery() {
   local dir fb ssh_log home rhome rc count delivery action
   dir="$TMP_ROOT/remote-fire-and-forget"; mkdir -p "$dir"
   fb=$(make_stubs "$dir"); ssh_log="$dir/ssh.log"; : > "$ssh_log"
-  rhome=$(setup_remote_secondmate_home remote-fire-and-forget)
+  rhome=$(setup_remote_apprentice_home remote-fire-and-forget)
   home=$(setup_remote_parent_home remote-fire-and-forget "$rhome")
   delivery=0123456789abcdef
 
@@ -440,7 +440,7 @@ test_remote_fire_and_forget_never_arms_reply_recovery() {
 test_remote_send_revalidates_after_retirement_lock() {
   local dir rhome meta lock ready release rc sender_pid holder_pid
   dir="$TMP_ROOT/remote-retire-race"; mkdir -p "$dir"
-  rhome=$(setup_remote_secondmate_home remote-retire-race)
+  rhome=$(setup_remote_apprentice_home remote-retire-race)
   meta="$rhome/state/parent-route/rsm.meta"
   lock="$rhome/state/parent-route/.meta-rsm.lock"
   ready="$dir/lock-ready"
@@ -459,7 +459,7 @@ test_remote_send_revalidates_after_retirement_lock() {
   rc=0
   mkdir -p "$dir/remote-account"
   env HOME="$dir/remote-account" FM_HOME="$rhome" FM_ROOT_OVERRIDE="$ROOT" \
-    "$ROOT/bin/fm-remote-secondmate-control.sh" send rsm "retirement-race steer" \
+    "$ROOT/bin/fm-remote-apprentice-control.sh" send rsm "retirement-race steer" \
     >"$dir/out" 2>"$dir/err" &
   sender_pid=$!
   sleep 0.2
@@ -476,7 +476,7 @@ test_remote_send_revalidates_parent_route_after_retirement_lock() {
   local dir fb ssh_log home rhome meta lock ready release rc sender_pid holder_pid
   dir="$TMP_ROOT/remote-parent-retire-race"; mkdir -p "$dir"
   fb=$(make_stubs "$dir"); ssh_log="$dir/ssh.log"; : > "$ssh_log"
-  rhome=$(setup_remote_secondmate_home remote-parent-retire-race)
+  rhome=$(setup_remote_apprentice_home remote-parent-retire-race)
   home=$(setup_remote_parent_home remote-parent-retire-race "$rhome")
   meta="$home/state/rsm.meta"
   lock="$home/state/.meta-rsm.lock"
@@ -513,7 +513,7 @@ test_remote_expected_host_revalidates_final_route() {
   local dir fb ssh_log home rhome rc err count
   dir="$TMP_ROOT/remote-expected-host"; mkdir -p "$dir"
   fb=$(make_stubs "$dir"); ssh_log="$dir/ssh.log"; : > "$ssh_log"
-  rhome=$(setup_remote_secondmate_home remote-expected-host)
+  rhome=$(setup_remote_apprentice_home remote-expected-host)
   home=$(setup_remote_parent_home remote-expected-host "$rhome")
 
   rc=0
@@ -543,7 +543,7 @@ test_remote_resolve_key_closes_at_enqueue() {
   local dir fb ssh_log home rhome rc out
   dir="$TMP_ROOT/remote-key"; mkdir -p "$dir"
   fb=$(make_stubs "$dir"); ssh_log="$dir/ssh.log"; : > "$ssh_log"
-  rhome=$(setup_remote_secondmate_home remote-key)
+  rhome=$(setup_remote_apprentice_home remote-key)
   home=$(setup_remote_parent_home remote-key "$rhome")
   printf 'needs-decision [key=upgrade-window]: tonight or the weekend\n' > "$home/state/rsm.status"
 
@@ -566,7 +566,7 @@ test_remote_slash_rides_inbox() {
   local dir fb ssh_log home rhome rc recs
   dir="$TMP_ROOT/remote-slash"; mkdir -p "$dir"
   fb=$(make_stubs "$dir"); ssh_log="$dir/ssh.log"; : > "$ssh_log"
-  rhome=$(setup_remote_secondmate_home remote-slash)
+  rhome=$(setup_remote_apprentice_home remote-slash)
   home=$(setup_remote_parent_home remote-slash "$rhome")
 
   rc=0
@@ -584,16 +584,16 @@ test_remote_real_failure_still_fails() {
   local dir fb ssh_log home rhome rc err
   dir="$TMP_ROOT/remote-fail"; mkdir -p "$dir"
   fb=$(make_stubs "$dir"); ssh_log="$dir/ssh.log"; : > "$ssh_log"
-  rhome=$(setup_remote_secondmate_home remote-fail)
+  rhome=$(setup_remote_apprentice_home remote-fail)
   home=$(setup_remote_parent_home remote-fail "$rhome")
 
   rc=0
   send_env "$fb" "$home" "$ssh_log" FM_FAKE_SSH_RC=1 \
-    FM_FAKE_SSH_STDERR='error: remote secondmate rsm endpoint metadata is invalid; refusing access until it is explicitly migrated' \
+    FM_FAKE_SSH_STDERR='error: remote apprentice rsm endpoint metadata is invalid; refusing access until it is explicitly migrated' \
     "$SEND" rsm "please rename the metric" >"$dir/out" 2>"$dir/err" || rc=$?
   err=$(cat "$dir/err")
   [ "$rc" -ne 0 ] || fail "a genuinely failed remote send must exit nonzero"
-  assert_contains "$err" "steer not sent to remote secondmate rsm" \
+  assert_contains "$err" "steer not sent to remote apprentice rsm" \
     "a real remote failure must still report a real error"
   assert_contains "$err" "endpoint metadata is invalid" \
     "a real remote failure must surface the remote leg's own stderr"
@@ -608,7 +608,7 @@ test_remote_exit3_no_longer_delivered() {
   local dir fb ssh_log home rhome rc err
   dir="$TMP_ROOT/remote-exit3"; mkdir -p "$dir"
   fb=$(make_stubs "$dir"); ssh_log="$dir/ssh.log"; : > "$ssh_log"
-  rhome=$(setup_remote_secondmate_home remote-exit3)
+  rhome=$(setup_remote_apprentice_home remote-exit3)
   home=$(setup_remote_parent_home remote-exit3 "$rhome")
 
   # The typed-plane remote transport remapped a leg exit 3 to "delivered with
@@ -619,9 +619,9 @@ test_remote_exit3_no_longer_delivered() {
     "$SEND" rsm "please rename the metric" >"$dir/out" 2>"$dir/err" || rc=$?
   err=$(cat "$dir/err")
   [ "$rc" -ne 0 ] || fail "a nonzero remote leg must no longer be remapped to delivered"
-  assert_not_contains "$err" "delivered to remote secondmate" \
+  assert_not_contains "$err" "delivered to remote apprentice" \
     "the deleted exit-3-as-delivered remap must be gone"
-  assert_contains "$err" "steer not sent to remote secondmate rsm" \
+  assert_contains "$err" "steer not sent to remote apprentice rsm" \
     "a failed remote leg must report the steer as not sent"
   [ -z "$(pending_record "$home")" ] \
     || fail "a failed remote leg must discard its undelivered expectation"
@@ -632,7 +632,7 @@ test_remote_transport_loss_preserves_expectation() {
   local dir fb ssh_log home rhome rc err pend
   dir="$TMP_ROOT/remote-255"; mkdir -p "$dir"
   fb=$(make_stubs "$dir"); ssh_log="$dir/ssh.log"; : > "$ssh_log"
-  rhome=$(setup_remote_secondmate_home remote-255)
+  rhome=$(setup_remote_apprentice_home remote-255)
   home=$(setup_remote_parent_home remote-255 "$rhome")
 
   rc=0
@@ -657,7 +657,7 @@ test_remote_send_budget_bounds_busy_lane() {
   local dir fb ssh_log home rhome rc err began elapsed count pend delivery corr ssh_before
   dir="$TMP_ROOT/remote-budget"; mkdir -p "$dir"
   fb=$(make_stubs "$dir"); ssh_log="$dir/ssh.log"; : > "$ssh_log"
-  rhome=$(setup_remote_secondmate_home remote-budget)
+  rhome=$(setup_remote_apprentice_home remote-budget)
   home=$(setup_remote_parent_home remote-budget "$rhome")
   delivery=aaaabbbbccccdddd
 
@@ -742,25 +742,25 @@ test_remote_send_budget_bounds_busy_lane() {
   pass "fm-send remote: the remote leg is budget-bounded and stays idempotent across the bound"
 }
 
-test_local_secondmate_pending_keeps_expectation_armed() {
+test_local_apprentice_pending_keeps_expectation_armed() {
   local dir fb log home rc rec corr
   dir="$TMP_ROOT/local-pending-expectation"; mkdir -p "$dir"
   fb=$(make_stubs "$dir"); log="$dir/send.log"
   home=$(setup_home local-pending-expectation)
   fm_write_meta "$home/state/lsm.meta" \
-    "window=sess:fm-lsm" "harness=claude" "kind=secondmate" "mode=secondmate" "home=$home/sm"
+    "window=sess:fm-lsm" "harness=claude" "kind=apprentice" "mode=apprentice" "home=$home/sm"
 
   # A harness-native slash invocation keeps the typed plane for a LOCAL marked
-  # secondmate target, so this pins the kept armed-expectation semantics there.
+  # apprentice target, so this pins the kept armed-expectation semantics there.
   : > "$log"
   rc=0
   env PATH="$fb:$PATH" FM_FAKE_TMUX_PENDING=1 \
     FM_ROOT_OVERRIDE="$home" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
     "$SEND" lsm "/audit the ledger" >/dev/null 2>&1 || rc=$?
-  expect_code 3 "$rc" "an unconfirmed local secondmate submit must exit delivered-unconfirmed"
+  expect_code 3 "$rc" "an unconfirmed local apprentice submit must exit delivered-unconfirmed"
   rec=$(pending_record "$home")
   [ -n "$rec" ] \
-    || fail "the pending-reply expectation must survive an unconfirmed local secondmate send"
+    || fail "the pending-reply expectation must survive an unconfirmed local apprentice send"
   [ "$(fm_pending_reply_get "$rec" phase)" = awaiting_report ] \
     || fail "the surviving expectation must stay armed, got $(fm_pending_reply_get "$rec" phase)"
   # Armed means resolvable: the mate's correlated report still closes it.
@@ -768,7 +768,7 @@ test_local_secondmate_pending_keeps_expectation_armed() {
   printf 'done [corr=%s]: ledger clean\n' "$corr" > "$home/state/lsm.status"
   fm_pending_reply_try_resolve "$home/state" "$corr" \
     || fail "a correlated report must still resolve the preserved expectation"
-  pass "fm-send local: an unconfirmed secondmate send keeps its reply expectation armed"
+  pass "fm-send local: an unconfirmed apprentice send keeps its reply expectation armed"
 }
 
 test_local_pending_reports_delivered_unconfirmed() {
@@ -836,6 +836,6 @@ test_remote_transport_loss_preserves_expectation
 test_remote_send_budget_bounds_busy_lane
 test_local_pending_reports_delivered_unconfirmed
 test_local_pending_does_not_close_resolve_key
-test_local_secondmate_pending_keeps_expectation_armed
+test_local_apprentice_pending_keeps_expectation_armed
 
 echo "all fm-send-remote-delivery tests passed"

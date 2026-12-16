@@ -43,7 +43,7 @@ def make(name):
     for directory in ("state", "config", "data", "projects"):
         (root / directory).mkdir()
     subprocess.run(["git", "init", "-q", str(root)], check=True, env=BASE_ENV)
-    (root / "AGENTS.md").write_text("Synthetic diagnostic fixture. No fleet or project operations.\n")
+    (root / "AGENTS.md").write_text("Synthetic diagnostic fixture. No tower or project operations.\n")
     (root / "bin").symlink_to(REPO / "bin", target_is_directory=True)
     (root / "state/task.meta").write_text("project=synthetic\n")
     (root / "state/home-summary.json").write_text("{}\n")
@@ -175,7 +175,7 @@ try:
     )
     print("second-session acquisition", "rc=" + str(acquisition.returncode), "stdout=" + repr(acquisition.stdout), "stderr=" + repr(acquisition.stderr), flush=True)
     require("lock_rc=1" in acquisition.stdout, "foreign session unexpectedly acquired the session lock")
-    require("another live firstmate session holds the lock" in acquisition.stderr, "lock refusal lost its ownership diagnostic")
+    require("another live pondorb session holds the lock" in acquisition.stderr, "lock refusal lost its ownership diagnostic")
 
     auto = autoarm(env, "nonowner autoarm")
     require(auto.returncode == 0, "foreign-owner auto-arm must exit safely")

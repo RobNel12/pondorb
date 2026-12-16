@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Behavior tests for the no-mistakes GATE-agent fleet-lifecycle refusal.
+# Behavior tests for the no-mistakes GATE-agent tower-lifecycle refusal.
 #
-# A confused no-mistakes gate agent runs inside a firstmate checkout, adopts the
-# captain identity from AGENTS.md, and reaches for fm-spawn/fm-send/fm-teardown.
-# bin/fm-gate-refuse-lib.sh is the firstmate capability-removal half: sourced at
-# the top of those three entrypoints and called before any fleet mutation, it
+# A confused no-mistakes gate agent runs inside a pondorb checkout, adopts the
+# wizard identity from AGENTS.md, and reaches for fm-spawn/fm-send/fm-teardown.
+# bin/fm-gate-refuse-lib.sh is the pondorb capability-removal half: sourced at
+# the top of those three entrypoints and called before any tower mutation, it
 # fails closed on either of two independent signals:
 #   1. NO_MISTAKES_GATE set in the environment (the marker no-mistakes stamps);
 #   2. the current worktree's git-common-dir resolves under a no-mistakes gate
 #      repo (.../.no-mistakes/repos/*.git) - the unspoofable backstop, which
 #      still refuses even if the marker was tampered/unset.
-# A normal firstmate session (real primary, real crew worktree) has NEITHER
+# A normal pondorb session (real primary, real coven worktree) has NEITHER
 # signal and is completely unaffected.
 #
 # The one authorized exception is a disposable LAB home: bin/fm-lab-home.sh
@@ -29,7 +29,7 @@
 # when it is itself executed inside the real no-mistakes gate (whose process has
 # NO_MISTAKES_GATE=1 and a gate-worktree cwd).
 #
-# Finally, assert firstmate's TRACKED .no-mistakes.yaml parses and sets
+# Finally, assert pondorb's TRACKED .no-mistakes.yaml parses and sets
 # disable_project_settings: true (the trusted-only opt-out that neutralizes gate
 # agents' project instructions on the no-mistakes side).
 set -u
@@ -72,7 +72,7 @@ make_gate_worktree() {
 }
 
 # make_normal_repo <dir> -> echoes a plain (non-gate) git repo to stand in for a
-# normal primary/crew checkout: its git-common-dir is <dir>/.git, never a gate.
+# normal primary/coven checkout: its git-common-dir is <dir>/.git, never a gate.
 make_normal_repo() {
   local dir=$1
   git init -q -b main "$dir"
@@ -354,7 +354,7 @@ test_spawn_refuses_and_admits() {
   assert_not_contains "$out" "$ENV_MSG" "spawn: normal launch must not print the gate refusal"
   assert_not_contains "$out" "$PATH_MSG" "spawn: normal launch must not print the backstop refusal"
   assert_present "$home/state/spawn-ok.meta" "spawn: normal launch should record meta"
-  pass "fm-spawn: refuses on marker and gate-worktree backstop; a normal crew spawn is unaffected"
+  pass "fm-spawn: refuses on marker and gate-worktree backstop; a normal coven spawn is unaffected"
 }
 
 # --- fm-send ----------------------------------------------------------------
@@ -412,30 +412,30 @@ test_send_refuses_and_admits() {
 
   # env-marker refuse.
   : > "$log"
-  out=$(run_send "$NORMAL_CWD" "$home" "$fakebin" "$log" fm-lane-ok "hello captain" NO_MISTAKES_GATE=1); rc=$?
+  out=$(run_send "$NORMAL_CWD" "$home" "$fakebin" "$log" fm-lane-ok "hello wizard" NO_MISTAKES_GATE=1); rc=$?
   expect_code 3 "$rc" "send: NO_MISTAKES_GATE must refuse"
   assert_contains "$out" "$ENV_MSG" "send: env-marker refusal message"
   [ ! -s "$log" ] || fail "send: refused env-marker send still typed to the endpoint"$'\n'"$(cat "$log")"
 
   # path-backstop refuse (marker UNSET).
   : > "$log"
-  out=$(run_send "$GATE_WT" "$home" "$fakebin" "$log" fm-lane-ok "hello captain"); rc=$?
+  out=$(run_send "$GATE_WT" "$home" "$fakebin" "$log" fm-lane-ok "hello wizard"); rc=$?
   expect_code 3 "$rc" "send: gate-worktree cwd must refuse with the marker unset"
   assert_contains "$out" "$PATH_MSG" "send: path-backstop refusal message"
   [ ! -s "$log" ] || fail "send: refused backstop send still typed to the endpoint"$'\n'"$(cat "$log")"
 
   # no-regression.
   : > "$log"
-  out=$(run_send "$NORMAL_CWD" "$home" "$fakebin" "$log" fm-lane-ok "hello captain"); rc=$?
+  out=$(run_send "$NORMAL_CWD" "$home" "$fakebin" "$log" fm-lane-ok "hello wizard"); rc=$?
   expect_code 0 "$rc" "send: a normal session must still send"
   assert_not_contains "$out" "$ENV_MSG" "send: normal send must not print the gate refusal"
   assert_not_contains "$out" "$PATH_MSG" "send: normal send must not print the backstop refusal"
   [ "$(bash -c '. "$1"; fm_task_inbox_body "$2"' _ "$ROOT/bin/fm-task-inbox-lib.sh" \
-      "$home/state/lane-ok.inbox/001.msg")" = "hello captain" ] \
+      "$home/state/lane-ok.inbox/001.msg")" = "hello wizard" ] \
     || fail "send: normal steer was not durably enqueued"
-  assert_not_contains "$(cat "$log")" "literal=1 arg=hello captain" \
+  assert_not_contains "$(cat "$log")" "literal=1 arg=hello wizard" \
     "send: normal steer payload must not be typed"
-  assert_contains "$(cat "$log")" "target=sess:fm-lane-ok literal=1 arg=: Firstmate instruction waiting" \
+  assert_contains "$(cat "$log")" "target=sess:fm-lane-ok literal=1 arg=: Pondorb instruction waiting" \
     "send: normal steer should ring the durable inbox doorbell"
   pass "fm-send: refuses on marker and gate-worktree backstop; a normal steer uses the inbox"
 }
@@ -482,7 +482,7 @@ SH
   git -C "$case_dir/wt" push -q origin fm/task-x1
   git -C "$case_dir/project" fetch -q origin
   fm_write_meta "$case_dir/state/task-x1.meta" \
-    "window=firstmate:fm-task-x1" "endpoint_task_id=task-x1" \
+    "window=pondorb:fm-task-x1" "endpoint_task_id=task-x1" \
     "worktree=$case_dir/wt" "project=$case_dir/project" \
     "kind=ship" "mode=no-mistakes" "spawn_gen=spawn-gate-refuse-task-x1"
   touch "$case_dir/state/.last-watcher-beat"

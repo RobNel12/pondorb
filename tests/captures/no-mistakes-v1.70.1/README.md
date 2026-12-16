@@ -1,6 +1,6 @@
 # AXI run-state input captures
 
-These files own recorded serialized CLI inputs and a persisted run-inventory projection for the `test_captured_*` cases in `../../fm-crew-state.test.sh`.
+These files own recorded serialized CLI inputs and a persisted run-inventory projection for the `test_captured_*` cases in `../../fm-coven-state.test.sh`.
 They were captured on 2026-09-14 at 22:06 UTC with `no-mistakes version v1.70.1 (9c380d4) 2026-09-07T20:47:58Z`.
 They are replay inputs, not evidence that every composed scenario was driven live.
 
@@ -45,8 +45,8 @@ The original review-gate, rebased-head, unrelated-metadata, and malformed-input 
 | Competing live identities beyond the cap and beside unrelated metadata | Real capped overview and complete nine-row branch history | No real branch had two live rows; changing a hidden row to running and injecting unrelated unusual metadata are controlled fixtures |
 | Newer failure outranks an older live run | Genuine failed status and genuine live status | This relative ordering with both states on one branch was composed, not observed |
 | Changing or unverifiable authority | Genuine live and cancelled status formats | The transition between reads, malformed records, wrong identities, and unreadable inventory are injected; no live race or corrupt production inventory was captured |
-| Uninitialized repository preserves worker reporting | Actual uninitialized stdout; earlier live lifecycle-event/pane evidence | The portable test replays stdout and uses the existing pane fake |
-| Development continues after completed validation | Genuine completed status | Advancing Git and emitting worker events after completion are disposable-repository actions, not an observed recorded worker sequence |
+| Uninitialized repository preserves homunculus reporting | Actual uninitialized stdout; earlier live lifecycle-event/pane evidence | The portable test replays stdout and uses the existing pane fake |
+| Development continues after completed validation | Genuine completed status | Advancing Git and emitting homunculus events after completion are disposable-repository actions, not an observed recorded homunculus sequence |
 | Optional inventory dependencies are absent | Genuine gate output and capped inventory | Missing Python/SQLite and complete-inventory compositions are simulated; the captured host had both dependencies |
 
 Passing replay assertions establish behavior for these explicit inputs, not the absent live scenarios in the final column.

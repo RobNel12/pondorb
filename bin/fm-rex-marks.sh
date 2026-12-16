@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# fm-rex-marks.sh - Firstmate's per-worker attention marks on Rex panes.
+# fm-rex-marks.sh - Pondorb's per-worker attention marks on Rex panes.
 #
 # docs/rex-backend.md "Attention marks" owns the public contract (setting,
 # state mapping, limits). This header owns the mechanics.
 #
-# Each Rex task of this home (ship, scout, or second mate) gets Firstmate's own
-# OSC 7501 record (app=firstmate, id=fm; bin/backends/rex.sh
+# Each Rex task of this home (ship, scout, or apprentice) gets Pondorb's own
+# OSC 7501 record (app=pondorb, id=fm; bin/backends/rex.sh
 # fm_backend_rex_mark) from its status log through the shared classifier:
 #
-#   needs-decision or a captain hold -> blocked, kind question
+#   needs-decision or a wizard hold -> blocked, kind question
 #   blocked                          -> blocked, kind permission, or kind auth
 #                                       when the note names a credential
 #   failed                           -> error
@@ -34,7 +34,7 @@
 # removed once the run ends or the task's mark is set.
 #
 # State tint: when config/rex-tint enables it, a task whose mark is blocked
-# (waiting on the captain or on help) or error (failed) also gets a subtle
+# (waiting on the wizard or on help) or error (failed) also gets a subtle
 # background tint (OSC 11, fm_backend_rex_tint), and the tint is reset (OSC
 # 111) when the mark leaves that state, at clear, and when the tint is turned
 # off. A running task is never tinted.
@@ -206,7 +206,7 @@ plan_mark() {
   note=$(status_line_note "$line" 2>/dev/null) || note=
   note=$(printf '%s' "$note" | tr '\t\r\n' '   ')
   note=${note:0:$FM_REX_MARKS_NOTE_MAX}
-  held=${FM_CLASSIFY_CAPTAIN_HELD_VERB:-$FM_CLASSIFY_CAPTAIN_HELD_VERB_DEFAULT}
+  held=${FM_CLASSIFY_WIZARD_HELD_VERB:-$FM_CLASSIFY_WIZARD_HELD_VERB_DEFAULT}
   case "$verb" in
     needs-decision | "$held")
       P_STATE=blocked
@@ -275,7 +275,7 @@ collect_tasks() { # [<task>]
     [ -z "$only" ] || [ "$id" = "$only" ] || continue
     [ "$(meta_value "$meta" backend)" = rex ] || continue
     kind=$(meta_value "$meta" kind)
-    case "${kind:-ship}" in ship | scout | secondmate) ;; *) continue ;; esac
+    case "${kind:-ship}" in ship | scout | apprentice) ;; *) continue ;; esac
     target=$(meta_value "$meta" window)
     case "$target" in '' | *[[:space:]]*) continue ;; esac
     TASKS+=("$id"$'\t'"${kind:-ship}"$'\t'"$target"$'\t'"fm-$id")

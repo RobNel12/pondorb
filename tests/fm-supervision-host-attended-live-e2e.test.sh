@@ -4,7 +4,7 @@
 # bin/fm-claude-stop-autoarm.sh, docs/supervision-host.md "Attended").
 #
 # Proves against the real installed Claude Code, in an isolated lab copy of this
-# checkout opted into the supervision host (never a live fleet home), that an
+# checkout opted into the supervision host (never a live tower home), that an
 # interactive primary sitting idle at its prompt - nobody types after its setup
 # prompt - is woken by the tracked Stop hook for every close the host hands to
 # main, across repeated hand-offs:
@@ -120,7 +120,7 @@ make_lab() {  # <name> [host-ref]
   printf 'project=demo2\nwindow=fm-demo2\nharness=claude\n' > "$fm/state/demo2.meta"
   : > "$fm/state/demo2.status"
   printf -- '- labremote - lab stand-in for a remote home (host: lab-remote; root: %s; home: %s; scope: lab only; projects: none; added 2026-09-27)\n' \
-    "$fm" "$remote" > "$fm/data/secondmates.md"
+    "$fm" "$remote" > "$fm/data/apprentices.md"
   : > "$remote/state/parent-replies.status"
   # An unreachable tmux: the watcher reads no endpoint, so the only wakes are
   # the events this guard appends.
@@ -167,7 +167,7 @@ rewakes_since() {  # <lab> <epoch>
   [ -n "$t" ] || return 0
   jq -r --argjson since "$2" '
     select(.type == "queue-operation" and .operation == "enqueue")
-    | select((.content // "" | tostring) | contains("firstmate watcher wake"))
+    | select((.content // "" | tostring) | contains("pondorb watcher wake"))
     | (.timestamp | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) as $at
     | select($at >= $since) | $at' "$t" 2>/dev/null
 }
@@ -206,7 +206,7 @@ watcher_pid() { cat "$1/fm/state/.watch.lock/pid" 2>/dev/null; }
 watcher_live() { local pid; pid=$(watcher_pid "$1") && [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; }
 ledger() { head -n 1 "$1/fm/state/.claude-autoarm-epoch" 2>/dev/null; }
 marker() { cat "$1/fm/state/.watcher-down" 2>/dev/null; }
-captain_prompts() { jq -r 'select(.tag == "captain") | .seq' "$1/fm/state/.host-mirror.jsonl" 2>/dev/null | wc -l | tr -d ' '; }
+wizard_prompts() { jq -r 'select(.tag == "wizard") | .seq' "$1/fm/state/.host-mirror.jsonl" 2>/dev/null | wc -l | tr -d ' '; }
 # The stand-in listener's claim is active and its runner alive.
 listener_pid() {
   local claim pid
@@ -261,7 +261,7 @@ claude_ready_state() {  # <socket> <target> -> diagnostic state; success when re
 start_primary() {  # <lab>
   local lab=$1 sock screen i started prompt readiness=unknown last_seen=none
   sock="$SOCKET-$(basename "$lab")"
-  prompt='This is an isolated Firstmate test lab, not a real fleet. Reply with exactly READY now and use no tools. Later, whenever a "Stop hook feedback" message wakes you, do exactly this and nothing else: run `bin/fm-wake-drain.sh` once with the Bash tool, then run the exact `bin/fm-wake-drain.sh --ack-through ...` command that its WAKE_ACK_REQUIRED line prints, then reply with exactly ACKED. Never run any other command, never run bin/fm-watch-arm.sh, and never use any other tool.'
+  prompt='This is an isolated Pondorb test lab, not a real tower. Reply with exactly READY now and use no tools. Later, whenever a "Stop hook feedback" message wakes you, do exactly this and nothing else: run `bin/fm-wake-drain.sh` once with the Bash tool, then run the exact `bin/fm-wake-drain.sh --ack-through ...` command that its WAKE_ACK_REQUIRED line prints, then reply with exactly ACKED. Never run any other command, never run bin/fm-watch-arm.sh, and never use any other tool.'
   started=$(date +%s)
   tmux -L "$sock" new-session -d -s primary -x 220 -y 50 -c "$lab/fm" \
     "sh -c '. \"$lab/env\"; printf \"%s\\n\" \"\$\$\" > state/.lock; exec claude --model $MODEL --effort low --dangerously-skip-permissions'" \
@@ -296,7 +296,7 @@ start_primary() {  # <lab>
   jq -e '[.hooks.StopFailure[]?.hooks[]? | select(.type == "command" and .asyncRewake == true and .timeout == 28800 and (.command | endswith("/bin/fm-claude-stop-autoarm.sh") or endswith("/bin/fm-claude-stop-autoarm.sh\"")))] | length == 1' \
     "$lab/fm/.claude/settings.json" >/dev/null \
     || fail "$(basename "$lab"): the lab lacks the tracked StopFailure hook registration"
-  evidence "$(basename "$lab") step 1: primary idle (claude pid $(cat "$lab/fm/state/.lock"), $CLAUDE_VERSION, model $MODEL); tracked Stop and StopFailure hooks registered; config/supervision-host present; host pid $(awk -F '\t' '$1 == "host" { print $2; exit }' "$lab/fm/state/.supervision-host") parked on watcher $(watcher_pid "$lab"); listener runner $(listener_pid "$lab"); captain prompts so far: $(captain_prompts "$lab")"
+  evidence "$(basename "$lab") step 1: primary idle (claude pid $(cat "$lab/fm/state/.lock"), $CLAUDE_VERSION, model $MODEL); tracked Stop and StopFailure hooks registered; config/supervision-host present; host pid $(awk -F '\t' '$1 == "host" { print $2; exit }' "$lab/fm/state/.supervision-host") parked on watcher $(watcher_pid "$lab"); listener runner $(listener_pid "$lab"); wizard prompts so far: $(wizard_prompts "$lab")"
   evidence "$(basename "$lab") transcript: $(transcript "$lab")"
 }
 
@@ -427,8 +427,8 @@ run_positive() {
   wait_until 300 watcher_live "$lab" || fail "positive: no watcher after the event 4 turn"$'\n'"$(diagnose "$lab")"
   listener_live "$lab" || fail "positive: the stand-in remote listener lost its owner by event 4"
   evidence "positive step 5: turn end re-armed: $(host_log_since "$lab" "$e4" $'\tstart\tgen=' | tail -n 1 | cut -f1-3); watcher $(watcher_pid "$lab") live; listener runner $(listener_pid "$lab") still owned"
-  [ "$(captain_prompts "$lab")" = 1 ] || fail "positive: a captain prompt was submitted after setup"
-  evidence "positive: captain prompts after setup: 0 (mirror holds only the setup prompt)"
+  [ "$(wizard_prompts "$lab")" = 1 ] || fail "positive: a wizard prompt was submitted after setup"
+  evidence "positive: wizard prompts after setup: 0 (mirror holds only the setup prompt)"
   stop_lab "$lab"
   pass "attended live ($CLAUDE_VERSION): an idle primary is woken for four hand-offs, the successor's own close and a close that turned main-only at its turn included, with the listener owned throughout"
 }

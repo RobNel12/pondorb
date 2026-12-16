@@ -8,7 +8,7 @@ set -u
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 WRITER="$ROOT/bin/fm-home-summary-refresh.sh"
-SNAPSHOT="$ROOT/bin/fm-fleet-snapshot.sh"
+SNAPSHOT="$ROOT/bin/fm-tower-snapshot.sh"
 WATCH="$ROOT/bin/fm-watch.sh"
 TMP_ROOT=$(fm_test_tmproot fm-home-summary-refresh)
 HOME_DIR="$TMP_ROOT/mate-home"
@@ -64,13 +64,13 @@ chmod +x "$FAKEBIN/tmux" "$FAKEBIN/no-mistakes"
 mkdir -p "$HOME_DIR/state" "$HOME_DIR/data" "$HOME_DIR/config" \
   "$HOME_DIR/projects/task" "$HOME_DIR/bin"
 HOME_DIR=$(cd "$HOME_DIR" && pwd -P)
-printf '# Seeded Firstmate home\n' > "$HOME_DIR/AGENTS.md"
-printf 'mate\n' > "$HOME_DIR/.fm-secondmate-home"
+printf '# Seeded Pondorb home\n' > "$HOME_DIR/AGENTS.md"
+printf 'mate\n' > "$HOME_DIR/.fm-apprentice-home"
 fm_git_init_commit "$HOME_DIR/projects/task"
 git -C "$HOME_DIR/projects/task" checkout -q -b fm/ledger-task
 cat > "$HOME_DIR/data/backlog.md" <<'EOF'
 ## In flight
-- [ ] ledger-task - Publish the home ledger (repo: firstmate) (kind: ship) (since 2026-08-28)
+- [ ] ledger-task - Publish the home ledger (repo: pondorb) (kind: ship) (since 2026-08-28)
 
 ## Queued
 
@@ -79,7 +79,7 @@ EOF
 fm_write_meta "$HOME_DIR/state/ledger-task.meta" \
   "window=fmtest:fm-ledger-task" \
   "worktree=$HOME_DIR/projects/task" \
-  "project=firstmate" \
+  "project=pondorb" \
   "harness=claude" \
   "kind=ship" \
   "mode=no-mistakes" \
@@ -108,7 +108,7 @@ run_producer() {  # <now> <epoch>
   PATH="$FAKEBIN:$PATH" \
     FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$HOME_DIR" \
     FM_SNAPSHOT_NOW="$1" FM_SNAPSHOT_NOW_EPOCH="$2" \
-    "$SNAPSHOT" --secondmate-home-summary
+    "$SNAPSHOT" --apprentice-home-summary
 }
 
 wait_for_ledger_generation() {  # <generated> [tenths]
@@ -124,7 +124,7 @@ wait_for_ledger_generation() {  # <generated> [tenths]
 
 run_writer "$NOW_ONE" "$EPOCH_ONE" || fail "initial home-summary publication failed"
 jq -e --arg home "$HOME_DIR" --arg now "$NOW_ONE" --argjson epoch "$EPOCH_ONE" '
-  .schema == "fm-secondmate-home-summary.v1"
+  .schema == "fm-apprentice-home-summary.v1"
   and .home == $home
   and .generated == $now
   and .generated_epoch == $epoch
@@ -153,7 +153,7 @@ wait "$WATCH_PID" >/dev/null 2>&1 || true
 WATCH_PID=
 
 run_producer "$NOW_TWO" "$EPOCH_TWO" > "$TMP_ROOT/fresh-summary.json" \
-  || fail "fresh secondmate-home-summary production failed"
+  || fail "fresh apprentice-home-summary production failed"
 jq -S 'del(.generated, .generated_epoch)' "$HOME_DIR/state/home-summary.json" \
   > "$TMP_ROOT/published-normalized.json"
 jq -S 'del(.generated, .generated_epoch)' "$TMP_ROOT/fresh-summary.json" \
@@ -163,17 +163,17 @@ cmp -s "$TMP_ROOT/published-normalized.json" "$TMP_ROOT/fresh-normalized.json" \
 pass "watcher-carried status append publishes the real home summary"
 
 # A structured in-flight inventory above Linux MAX_ARG_STRLEN must remain
-# publishable through every fleet snapshot mode and the real home-summary writer.
+# publishable through every tower snapshot mode and the real home-summary writer.
 mkdir -p "$LARGE_HOME/state" "$LARGE_HOME/data" "$LARGE_HOME/config" \
   "$LARGE_HOME/projects"
-printf '# Seeded Firstmate home\n' > "$LARGE_HOME/AGENTS.md"
-printf 'large\n' > "$LARGE_HOME/.fm-secondmate-home"
+printf '# Seeded Pondorb home\n' > "$LARGE_HOME/AGENTS.md"
+printf 'large\n' > "$LARGE_HOME/.fm-apprentice-home"
 large_id_suffix=$(printf 'i%.0s' $(seq 1 110))
 {
   printf '%s\n' '## In flight'
   i=1
   while [ "$i" -le 1200 ]; do
-    printf '%s\n' "- [ ] orphan-$i-$large_id_suffix - Missing metadata (repo: firstmate) (kind: ship)"
+    printf '%s\n' "- [ ] orphan-$i-$large_id_suffix - Missing metadata (repo: pondorb) (kind: ship)"
     i=$((i + 1))
   done
   printf '%s\n' '' '## Queued' '' '## Done'
@@ -183,18 +183,18 @@ large_id_suffix=$(printf 'i%.0s' $(seq 1 110))
 PATH="$FAKEBIN:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$LARGE_HOME" \
   FM_SNAPSHOT_NOW="$NOW_ONE" FM_SNAPSHOT_NOW_EPOCH="$EPOCH_ONE" \
   "$SNAPSHOT" --json > "$TMP_ROOT/large-snapshot.json" \
-  || fail "fleet snapshot json mode failed for a large backlog"
-jq -e '.schema == "fm-fleet-snapshot.v1"
+  || fail "tower snapshot json mode failed for a large backlog"
+jq -e '.schema == "fm-tower-snapshot.v1"
   and (.backlog.records | length) == 1200
   and (.main_inventory.orphan_in_flight | length) == 1200' \
   "$TMP_ROOT/large-snapshot.json" >/dev/null \
-  || fail "large fleet snapshot did not preserve the orphan inventory"
+  || fail "large tower snapshot did not preserve the orphan inventory"
 PATH="$FAKEBIN:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$LARGE_HOME" \
   FM_SNAPSHOT_NOW="$NOW_ONE" FM_SNAPSHOT_NOW_EPOCH="$EPOCH_ONE" \
-  "$SNAPSHOT" --secondmate-home-summary > "$TMP_ROOT/large-summary.json" \
-  || fail "secondmate home-summary mode failed for a large backlog"
-jq -e '.schema == "fm-secondmate-home-summary.v1"' "$TMP_ROOT/large-summary.json" \
-  >/dev/null || fail "large secondmate home-summary output was not valid"
+  "$SNAPSHOT" --apprentice-home-summary > "$TMP_ROOT/large-summary.json" \
+  || fail "apprentice home-summary mode failed for a large backlog"
+jq -e '.schema == "fm-apprentice-home-summary.v1"' "$TMP_ROOT/large-summary.json" \
+  >/dev/null || fail "large apprentice home-summary output was not valid"
 PATH="$FAKEBIN:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$LARGE_HOME" \
   FM_SNAPSHOT_NOW="$NOW_ONE" FM_SNAPSHOT_NOW_EPOCH="$EPOCH_ONE" \
   "$SNAPSHOT" --contribution-input > "$TMP_ROOT/large-contribution-input.json" \
@@ -205,9 +205,9 @@ jq -e '(.backlog.records | length) == 1200 and (.tasks | type) == "array"' \
 PATH="$FAKEBIN:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$LARGE_HOME" \
   FM_SNAPSHOT_NOW="$NOW_ONE" FM_SNAPSHOT_NOW_EPOCH="$EPOCH_ONE" \
   "$WRITER" || fail "home-summary writer failed for a large backlog"
-jq -e '.schema == "fm-secondmate-home-summary.v1"' \
+jq -e '.schema == "fm-apprentice-home-summary.v1"' \
   "$LARGE_HOME/state/home-summary.json" >/dev/null \
-  || fail "large secondmate home-summary was not published"
+  || fail "large apprentice home-summary was not published"
 pass "large backlog snapshots and home-summary publication stay within exec limits"
 
 mkdir -p "$STATELESS_HOME/data" "$STATELESS_HOME/config" \
@@ -217,23 +217,23 @@ printf '%s\n' '## In flight' '' '## Queued' '' '## Done' \
 PATH="$FAKEBIN:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$STATELESS_HOME" \
   FM_SNAPSHOT_NOW="$NOW_ONE" FM_SNAPSHOT_NOW_EPOCH="$EPOCH_ONE" \
   "$SNAPSHOT" --json > "$TMP_ROOT/stateless-snapshot.json" \
-  || fail "fleet snapshot json mode failed without a state directory"
-jq -e '.schema == "fm-fleet-snapshot.v1" and (.tasks | length) == 0' \
+  || fail "tower snapshot json mode failed without a state directory"
+jq -e '.schema == "fm-tower-snapshot.v1" and (.tasks | length) == 0' \
   "$TMP_ROOT/stateless-snapshot.json" >/dev/null \
-  || fail "stateless fleet snapshot output was not valid"
+  || fail "stateless tower snapshot output was not valid"
 [ ! -e "$STATELESS_HOME/state" ] \
-  || fail "fleet snapshot created operational state for transport files"
-pass "fleet snapshot transport does not require or mutate operational state"
+  || fail "tower snapshot created operational state for transport files"
+pass "tower snapshot transport does not require or mutate operational state"
 
 mkdir -p "$LARGE_CHILD_HOME/state" "$LARGE_CHILD_HOME/data" \
   "$LARGE_CHILD_HOME/config" "$LARGE_CHILD_HOME/projects" "$LARGE_CHILD_HOME/bin"
-printf '# Seeded Firstmate home\n' > "$LARGE_CHILD_HOME/AGENTS.md"
-printf 'large-child\n' > "$LARGE_CHILD_HOME/.fm-secondmate-home"
+printf '# Seeded Pondorb home\n' > "$LARGE_CHILD_HOME/AGENTS.md"
+printf 'large-child\n' > "$LARGE_CHILD_HOME/.fm-apprentice-home"
 {
   printf '%s\n' '## In flight'
   i=1
   while [ "$i" -le 600 ]; do
-    printf '%s\n' "- [ ] orphan-$i-$large_id_suffix - Missing metadata (repo: firstmate) (kind: ship)"
+    printf '%s\n' "- [ ] orphan-$i-$large_id_suffix - Missing metadata (repo: pondorb) (kind: ship)"
     i=$((i + 1))
   done
   printf '%s\n' '' '## Queued' '' '## Done'
@@ -246,28 +246,28 @@ large_child_bytes=$(wc -c < "$LARGE_CHILD_HOME/state/home-summary.json")
   || fail "large child ledger did not cross only the per-argument limit: $large_child_bytes"
 mkdir -p "$LARGE_PARENT_HOME/state" "$LARGE_PARENT_HOME/data" \
   "$LARGE_PARENT_HOME/config" "$LARGE_PARENT_HOME/projects"
-printf -- '- large-child - fixture domain (home: %s; scope: fixture work; projects: firstmate; added 2026-08-28)\n' \
-  "$LARGE_CHILD_HOME" > "$LARGE_PARENT_HOME/data/secondmates.md"
+printf -- '- large-child - fixture domain (home: %s; scope: fixture work; projects: pondorb; added 2026-08-28)\n' \
+  "$LARGE_CHILD_HOME" > "$LARGE_PARENT_HOME/data/apprentices.md"
 printf '%s\n' '## In flight' '' '## Queued' '' '## Done' \
   > "$LARGE_PARENT_HOME/data/backlog.md"
-fm_write_secondmate_meta "$LARGE_PARENT_HOME/state/large-child.meta" \
-  "$LARGE_CHILD_HOME" "fmtest:fm-large-child" firstmate claude
+fm_write_apprentice_meta "$LARGE_PARENT_HOME/state/large-child.meta" \
+  "$LARGE_CHILD_HOME" "fmtest:fm-large-child" pondorb claude
 PATH="$FAKEBIN:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$LARGE_PARENT_HOME" \
   FM_SNAPSHOT_NOW="$NOW_ONE" FM_SNAPSHOT_NOW_EPOCH="$EPOCH_ONE" \
   "$SNAPSHOT" --json > "$TMP_ROOT/large-parent-snapshot.json" \
-  || fail "parent fleet snapshot failed for a large child ledger"
-jq -e '.secondmate_current.records[0]
+  || fail "parent tower snapshot failed for a large child ledger"
+jq -e '.apprentice_current.records[0]
   | .provenance.summary_source == "local-ledger"
     and .invalidity.kind == "orphan_in_flight"
     and (.invalidity.ids | length) == 600' \
   "$TMP_ROOT/large-parent-snapshot.json" >/dev/null \
-  || fail "parent fleet snapshot did not preserve the large child invalidity"
+  || fail "parent tower snapshot did not preserve the large child invalidity"
 pass "parent snapshot consumes large child ledgers without argument transport"
 
 mkdir -p "$CADENCE_HOME/state" "$CADENCE_HOME/data" "$CADENCE_HOME/config" \
   "$CADENCE_HOME/projects"
-printf '# Seeded Firstmate home\n' > "$CADENCE_HOME/AGENTS.md"
-printf 'cadence\n' > "$CADENCE_HOME/.fm-secondmate-home"
+printf '# Seeded Pondorb home\n' > "$CADENCE_HOME/AGENTS.md"
+printf 'cadence\n' > "$CADENCE_HOME/.fm-apprentice-home"
 cat > "$CADENCE_HOME/data/backlog.md" <<'EOF'
 ## In flight
 
@@ -299,7 +299,7 @@ from pathlib import Path
 import sys
 path = Path(sys.argv[1])
 text = path.read_text()
-path.write_text(text.replace("## Queued\n\n## Done", "## Queued\n- [ ] cadence-task - Publish without a status signal (repo: firstmate) (kind: ship)\n\n## Done"))
+path.write_text(text.replace("## Queued\n\n## Done", "## Queued\n- [ ] cadence-task - Publish without a status signal (repo: pondorb) (kind: ship)\n\n## Done"))
 PY
 i=0
 while ! jq -e 'any(.queued[]; .id == "cadence-task")' \
@@ -326,8 +326,8 @@ jq '.state = "no_active_work" | .active_children = [] | .holds = []
   "$HOME_DIR/state/home-summary.json" > "$HOME_DIR/state/home-summary.poisoned"
 mv -f "$HOME_DIR/state/home-summary.poisoned" "$HOME_DIR/state/home-summary.json"
 mkdir -p "$PARENT_HOME/state" "$PARENT_HOME/data" "$PARENT_HOME/config" "$PARENT_HOME/projects"
-printf -- '- mate - fixture domain (home: %s; scope: fixture work; projects: firstmate; added 2026-08-28)\n' \
-  "$HOME_DIR" > "$PARENT_HOME/data/secondmates.md"
+printf -- '- mate - fixture domain (home: %s; scope: fixture work; projects: pondorb; added 2026-08-28)\n' \
+  "$HOME_DIR" > "$PARENT_HOME/data/apprentices.md"
 cat > "$PARENT_HOME/data/backlog.md" <<'EOF'
 ## In flight
 
@@ -335,22 +335,22 @@ cat > "$PARENT_HOME/data/backlog.md" <<'EOF'
 
 ## Done
 EOF
-fm_write_secondmate_meta "$PARENT_HOME/state/mate.meta" "$HOME_DIR" \
-  "fmtest:fm-mate" firstmate claude
+fm_write_apprentice_meta "$PARENT_HOME/state/mate.meta" "$HOME_DIR" \
+  "fmtest:fm-mate" pondorb claude
 PATH="$FAKEBIN:$PATH" \
   FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$PARENT_HOME" \
   FM_SNAPSHOT_NOW="$NOW_TWO" FM_SNAPSHOT_NOW_EPOCH="$EPOCH_TWO" \
   "$SNAPSHOT" --json > "$TMP_ROOT/parent-snapshot.json" \
-  || fail "parent fleet snapshot failed"
+  || fail "parent tower snapshot failed"
 jq -e '
-  .secondmate_current.records[0].provenance.selected == "structured-home"
-  and .secondmate_current.records[0].provenance.summary_source == "local-ledger"
-  and .secondmate_current.records[0].current.state == "no_active_work"
-  and (.secondmate_current.records[0].active_children | length) == 0
-  and (.secondmate_current.records[0].holds | length) == 0
+  .apprentice_current.records[0].provenance.selected == "structured-home"
+  and .apprentice_current.records[0].provenance.summary_source == "local-ledger"
+  and .apprentice_current.records[0].current.state == "no_active_work"
+  and (.apprentice_current.records[0].active_children | length) == 0
+  and (.apprentice_current.records[0].holds | length) == 0
 ' "$TMP_ROOT/parent-snapshot.json" >/dev/null \
-  || fail "fleet snapshot did not consume the published local ledger: $(jq -c '.secondmate_current.records[0]' "$TMP_ROOT/parent-snapshot.json")"
-pass "fleet snapshot consumes the published local ledger by default"
+  || fail "tower snapshot did not consume the published local ledger: $(jq -c '.apprentice_current.records[0]' "$TMP_ROOT/parent-snapshot.json")"
+pass "tower snapshot consumes the published local ledger by default"
 
 # Restore the established ledger, then stop a real writer while its real producer
 # is blocked in a current-state read. The prior ledger must remain byte-identical
@@ -628,12 +628,12 @@ pass "valid publication ignores an unavailable failure record"
 COST_HOME="$TMP_ROOT/cost-home"
 mkdir -p "$COST_HOME/state" "$COST_HOME/data" "$COST_HOME/config" \
   "$COST_HOME/projects/task"
-printf '# Seeded Firstmate home\n' > "$COST_HOME/AGENTS.md"
-printf 'cost\n' > "$COST_HOME/.fm-secondmate-home"
+printf '# Seeded Pondorb home\n' > "$COST_HOME/AGENTS.md"
+printf 'cost\n' > "$COST_HOME/.fm-apprentice-home"
 fm_git_init_commit "$COST_HOME/projects/task"
 cat > "$COST_HOME/data/backlog.md" <<'EOF'
 ## In flight
-- [ ] cost-task - Publish from an accumulated home (repo: firstmate) (kind: ship) (since 2026-08-28)
+- [ ] cost-task - Publish from an accumulated home (repo: pondorb) (kind: ship) (since 2026-08-28)
 
 ## Queued
 
@@ -642,7 +642,7 @@ EOF
 fm_write_meta "$COST_HOME/state/cost-task.meta" \
   "window=fmtest:fm-cost-task" \
   "worktree=$COST_HOME/projects/task" \
-  "project=firstmate" \
+  "project=pondorb" \
   "harness=claude" \
   "kind=ship" \
   "mode=no-mistakes" \
@@ -652,7 +652,7 @@ cost_busy_gen=$("$ROOT/bin/fm-busy-event.sh" arm "$COST_HOME/state" cost-task)
   --gen "$cost_busy_gen" --source claude-hook --event stop
 python3 - "$COST_HOME/state/cost-task.status" <<'PY'
 import sys
-note = ("the crewmate ran validation and reported checks on the branch "
+note = ("the homunculus ran validation and reported checks on the branch "
         "after review ") * 25
 with open(sys.argv[1], "w") as handle:
     for i in range(300):
@@ -666,7 +666,7 @@ PATH="$FAKEBIN:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$COST_HOME" \
 [ -f "$COST_HOME/state/home-summary.json" ] \
   || fail "an accumulated home did not publish within a 30-second deadline: $(cat "$COST_HOME/state/.home-summary-refresh.log" 2>/dev/null)"
 jq -e --arg home "$COST_HOME" '
-  .schema == "fm-secondmate-home-summary.v1"
+  .schema == "fm-apprentice-home-summary.v1"
   and .home == $home
   and any(.decisions_open[]; .key == "cost-gate")
 ' "$COST_HOME/state/home-summary.json" >/dev/null \
@@ -681,35 +681,35 @@ pass "publication completes on a home carrying accumulated status history"
 # at a time, so collection grew with task count times status history and a busy
 # host pushed it past the bound before validation or publication.
 
-# seed_fleet_home <home> <task-count>: a home of in-flight ship tasks whose
+# seed_tower_home <home> <task-count>: a home of in-flight ship tasks whose
 # endpoints answer through the fixture tmux and whose status logs are written by
 # the caller.
-seed_fleet_home() {
+seed_tower_home() {
   local home=$1 count=$2 i id gen
   mkdir -p "$home/state" "$home/data" "$home/config" "$home/projects/task"
-  printf '# Seeded Firstmate home\n' > "$home/AGENTS.md"
-  printf 'fleet\n' > "$home/.fm-secondmate-home"
+  printf '# Seeded Pondorb home\n' > "$home/AGENTS.md"
+  printf 'tower\n' > "$home/.fm-apprentice-home"
   fm_git_init_commit "$home/projects/task"
   {
     printf '## In flight\n'
     i=1
     while [ "$i" -le "$count" ]; do
-      printf -- '- [ ] fleet-%s - Fleet task %s (repo: firstmate) (kind: ship) (since 2026-08-28)\n' "$i" "$i"
+      printf -- '- [ ] tower-%s - Tower task %s (repo: pondorb) (kind: ship) (since 2026-08-28)\n' "$i" "$i"
       i=$((i + 1))
     done
     printf '\n## Queued\n\n## Done\n'
   } > "$home/data/backlog.md"
   i=1
   while [ "$i" -le "$count" ]; do
-    id="fleet-$i"
+    id="tower-$i"
     fm_write_meta "$home/state/$id.meta" \
       "window=fmtest:fm-$id" \
       "worktree=$home/projects/task" \
-      "project=firstmate" \
+      "project=pondorb" \
       "harness=claude" \
       "kind=ship" \
       "mode=no-mistakes" \
-      "spawn_gen=fm.fleet$i"
+      "spawn_gen=fm.tower$i"
     gen=$("$ROOT/bin/fm-busy-event.sh" arm "$home/state" "$id")
     "$ROOT/bin/fm-busy-event.sh" apply "$home/state" "$id" idle \
       --gen "$gen" --source claude-hook --event stop
@@ -753,26 +753,26 @@ exec "$FM_TEST_REAL_JQ" "$@"
 SH
 chmod +x "$COMPOSEBIN/jq"
 
-FLEET_HOME="$TMP_ROOT/fleet-home"
-seed_fleet_home "$FLEET_HOME" 4
-PATH="$FAKEBIN:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$FLEET_HOME" \
+TOWER_HOME="$TMP_ROOT/tower-home"
+seed_tower_home "$TOWER_HOME" 4
+PATH="$FAKEBIN:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$TOWER_HOME" \
   FM_SNAPSHOT_NOW="$NOW_ONE" FM_SNAPSHOT_NOW_EPOCH="$EPOCH_ONE" \
-  "$WRITER" || fail "the fleet home could not publish its first complete summary"
-cp -p "$FLEET_HOME/state/home-summary.json" "$TMP_ROOT/fleet-last-good.json"
+  "$WRITER" || fail "the tower home could not publish its first complete summary"
+cp -p "$TOWER_HOME/state/home-summary.json" "$TMP_ROOT/tower-last-good.json"
 
 # The operator's direct refresh: collection outlives the whole-operation
 # deadline, so the refresh reports the deadline and the last complete summary
 # stays exactly as it was.
 refresh_rc=0
 PATH="$COMPOSEBIN:$FAKEBIN:$PATH" FM_TEST_REAL_JQ="$REAL_JQ" FM_TEST_COMPOSE_MODE=hang \
-  FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$FLEET_HOME" FM_HOME_SUMMARY_TIMEOUT=3 \
+  FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$TOWER_HOME" FM_HOME_SUMMARY_TIMEOUT=3 \
   FM_SNAPSHOT_NOW="$NOW_TWO" FM_SNAPSHOT_NOW_EPOCH="$EPOCH_TWO" \
-  "$WRITER" >/dev/null 2>"$TMP_ROOT/fleet-deadline.err" || refresh_rc=$?
+  "$WRITER" >/dev/null 2>"$TMP_ROOT/tower-deadline.err" || refresh_rc=$?
 [ "$refresh_rc" -eq 124 ] \
   || fail "a refresh whose collection outlived its deadline exited $refresh_rc, not 124"
-grep -F 'refresh exceeded its 3-second deadline' "$TMP_ROOT/fleet-deadline.err" >/dev/null \
-  || fail "the direct refresh did not report its deadline: $(cat "$TMP_ROOT/fleet-deadline.err")"
-cmp -s "$TMP_ROOT/fleet-last-good.json" "$FLEET_HOME/state/home-summary.json" \
+grep -F 'refresh exceeded its 3-second deadline' "$TMP_ROOT/tower-deadline.err" >/dev/null \
+  || fail "the direct refresh did not report its deadline: $(cat "$TMP_ROOT/tower-deadline.err")"
+cmp -s "$TMP_ROOT/tower-last-good.json" "$TOWER_HOME/state/home-summary.json" \
   || fail "a refresh killed while collecting changed the last complete summary"
 pass "a refresh killed while collecting keeps the last complete summary"
 
@@ -783,10 +783,10 @@ pass "a refresh killed while collecting keeps the last complete summary"
 mkdir -p "$TMP_ROOT/compose"
 PATH="$COMPOSEBIN:$FAKEBIN:$PATH" FM_TEST_REAL_JQ="$REAL_JQ" \
   FM_TEST_COMPOSE_MODE=rendezvous FM_TEST_COMPOSE_DIR="$TMP_ROOT/compose" \
-  FM_TEST_COMPOSE_COUNT=4 FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$FLEET_HOME" \
+  FM_TEST_COMPOSE_COUNT=4 FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$TOWER_HOME" \
   FM_SNAPSHOT_NOW="$NOW_THREE" FM_SNAPSHOT_NOW_EPOCH="$EPOCH_THREE" \
-  "$WRITER" 2>"$TMP_ROOT/fleet-overlap.err" \
-  || fail "per-task row composition did not overlap within the refresh deadline: $(cat "$TMP_ROOT/fleet-overlap.err")"
+  "$WRITER" 2>"$TMP_ROOT/tower-overlap.err" \
+  || fail "per-task row composition did not overlap within the refresh deadline: $(cat "$TMP_ROOT/tower-overlap.err")"
 [ -e "$TMP_ROOT/compose/overlap-proved" ] \
   || fail "the four task rows were never composed at the same time"
 [ "$(grep -c . "$TMP_ROOT/compose/composed")" -eq 4 ] \
@@ -795,7 +795,7 @@ jq -e --arg now "$NOW_THREE" '
   .generated == $now
   and .counts.endpoints == 4
   and ([.decisions_open[].key] | sort) == ["gate-1","gate-2","gate-3","gate-4"]
-' "$FLEET_HOME/state/home-summary.json" >/dev/null \
+' "$TOWER_HOME/state/home-summary.json" >/dev/null \
   || fail "the overlapped refresh did not publish every task row and open decision"
 pass "task rows are composed concurrently and publish within the refresh deadline"
 
@@ -803,13 +803,13 @@ pass "task rows are composed concurrently and publish within the refresh deadlin
 # carry hundreds of decision transitions each must publish inside the default
 # whole-operation deadline with every still-open decision intact.
 INCIDENT_HOME="$TMP_ROOT/incident-home"
-seed_fleet_home "$INCIDENT_HOME" 12
+seed_tower_home "$INCIDENT_HOME" 12
 python3 - "$INCIDENT_HOME/state" 12 <<'PY'
 import sys
 state, count = sys.argv[1], int(sys.argv[2])
 note = "checked the rendered prototype against the reviewed evidence "
 for task in range(1, count + 1):
-    with open(f"{state}/fleet-{task}.status", "w") as handle:
+    with open(f"{state}/tower-{task}.status", "w") as handle:
         for i in range(120):
             stamp = 1791174638 + i * 60
             handle.write(f"working [at={stamp}]: {note * 2}({i})\n")
@@ -818,7 +818,7 @@ for task in range(1, count + 1):
             handle.write(f"resolved [at={stamp}] [key=wait-{i % 7}]: cleared by the answer\n")
             if i % 10 == 0:
                 handle.write(f"needs-decision [at={stamp}] [key=pick-{i}]: which variant to keep\n")
-                handle.write(f"captain-held [at={stamp}] [key=pick-{i}]: held for the captain\n")
+                handle.write(f"wizard-held [at={stamp}] [key=pick-{i}]: held for the wizard\n")
             if i % 40 == 0:
                 handle.write(f"done [at={stamp}]: interim deliverable {i}\n")
         handle.write(f"needs-decision [key=gate-{task}]: which base to rebuild from\n")
@@ -826,17 +826,17 @@ PY
 PATH="$FAKEBIN:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$INCIDENT_HOME" \
   FM_SNAPSHOT_NOW="$NOW_ONE" FM_SNAPSHOT_NOW_EPOCH="$EPOCH_ONE" \
   "$WRITER" 2>"$TMP_ROOT/incident.err" \
-  || fail "the incident-shaped fleet did not publish within the default deadline: $(cat "$TMP_ROOT/incident.err")"
+  || fail "the incident-shaped tower did not publish within the default deadline: $(cat "$TMP_ROOT/incident.err")"
 jq -e '
   .counts.endpoints == 12
   and ([.decisions_open[].key] | sort)
     == (["gate-1","gate-2","gate-3","gate-4","gate-5","gate-6","gate-7","gate-8","gate-9","gate-10","gate-11","gate-12"] | sort)
 ' "$INCIDENT_HOME/state/home-summary.json" >/dev/null \
-  || fail "the incident-shaped fleet published without every task's open decision"
-pass "an incident-shaped fleet publishes inside the default deadline"
+  || fail "the incident-shaped tower published without every task's open decision"
+pass "an incident-shaped tower publishes inside the default deadline"
 
 # One unreachable home must not extend publication without limit. A remote
-# secondmate's current state is read over ssh, and ssh's own dead-peer detection
+# apprentice's current state is read over ssh, and ssh's own dead-peer detection
 # deliberately never kills a slow-but-alive remote command, so nothing under the
 # producer bounds that read on its own. Point the transport at a stub that never
 # answers and require the producer to return anyway, reporting that home as
@@ -844,17 +844,17 @@ pass "an incident-shaped fleet publishes inside the default deadline"
 REMOTE_HOME="$TMP_ROOT/remote-home"
 mkdir -p "$REMOTE_HOME/state" "$REMOTE_HOME/data" "$REMOTE_HOME/config" \
   "$REMOTE_HOME/projects" "$TMP_ROOT/sshbin"
-printf '# Seeded Firstmate home\n' > "$REMOTE_HOME/AGENTS.md"
-printf 'remote\n' > "$REMOTE_HOME/.fm-secondmate-home"
+printf '# Seeded Pondorb home\n' > "$REMOTE_HOME/AGENTS.md"
+printf 'remote\n' > "$REMOTE_HOME/.fm-apprentice-home"
 cat > "$REMOTE_HOME/data/backlog.md" <<'EOF'
 ## In flight
-- [ ] rsm - Read remote current state (repo: firstmate) (kind: ship) (since 2026-08-28)
+- [ ] rsm - Read remote current state (repo: pondorb) (kind: ship) (since 2026-08-28)
 
 ## Queued
 
 ## Done
 EOF
-cat > "$REMOTE_HOME/data/secondmates.md" <<'EOF'
+cat > "$REMOTE_HOME/data/apprentices.md" <<'EOF'
 - rsm - remote test domain (host: remote-mac; root: /remote/root; home: /remote/home; scope: remote testing; projects: alpha; added 2026-08-02)
 EOF
 fm_write_meta "$REMOTE_HOME/state/rsm.meta" \
@@ -862,8 +862,8 @@ fm_write_meta "$REMOTE_HOME/state/rsm.meta" \
   "endpoint_task_id=rsm" \
   "worktree=/remote/home/never-locally-present" \
   "harness=claude" \
-  "kind=secondmate" \
-  "mode=secondmate" \
+  "kind=apprentice" \
+  "mode=apprentice" \
   "home=/remote/home" \
   "remote_host=remote-mac" \
   "remote_root=/remote/root" \
@@ -881,8 +881,8 @@ started=$(date +%s)
 PATH="$FAKEBIN:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$REMOTE_HOME" \
   FM_SSH_BIN="$TMP_ROOT/sshbin/stalled-ssh" FM_TEST_SSH_CALLED="$TMP_ROOT/stalled-ssh.called" \
   FM_SNAPSHOT_NOW="$NOW_TWO" FM_SNAPSHOT_NOW_EPOCH="$EPOCH_TWO" \
-  FM_SNAPSHOT_CREW_STATE_TIMEOUT=2 \
-  "$SNAPSHOT" --secondmate-home-summary > "$TMP_ROOT/stalled-summary.json" \
+  FM_SNAPSHOT_COVEN_STATE_TIMEOUT=2 \
+  "$SNAPSHOT" --apprentice-home-summary > "$TMP_ROOT/stalled-summary.json" \
   || fail "an unreachable remote home failed the whole producer"
 elapsed=$(( $(date +%s) - started ))
 [ "$elapsed" -lt 40 ] \
@@ -890,7 +890,7 @@ elapsed=$(( $(date +%s) - started ))
 [ ! -e "$TMP_ROOT/stalled-ssh.called" ] \
   || fail "the producer issued a remote per-task state probe"
 jq -e '
-  .schema == "fm-secondmate-home-summary.v1"
+  .schema == "fm-apprentice-home-summary.v1"
   and .valid == false
   and .state == "unknown"
   and .invalidity.kind == "child_current_unavailable"
@@ -907,8 +907,8 @@ pass "producer skips remote per-task state probes"
 BEAT_HOME="$TMP_ROOT/beat-home"
 mkdir -p "$BEAT_HOME/state" "$BEAT_HOME/data" "$BEAT_HOME/config" \
   "$BEAT_HOME/projects"
-printf '# Seeded Firstmate home\n' > "$BEAT_HOME/AGENTS.md"
-printf 'beat\n' > "$BEAT_HOME/.fm-secondmate-home"
+printf '# Seeded Pondorb home\n' > "$BEAT_HOME/AGENTS.md"
+printf 'beat\n' > "$BEAT_HOME/.fm-apprentice-home"
 cat > "$BEAT_HOME/data/backlog.md" <<'EOF'
 ## In flight
 
@@ -974,12 +974,12 @@ pass "a stalled publication does not delay the watcher liveness beacon"
 RESTART_HOME="$TMP_ROOT/restart-home"
 mkdir -p "$RESTART_HOME/state" "$RESTART_HOME/data" "$RESTART_HOME/config" \
   "$RESTART_HOME/projects/task"
-printf '# Seeded Firstmate home\n' > "$RESTART_HOME/AGENTS.md"
-printf 'restart\n' > "$RESTART_HOME/.fm-secondmate-home"
+printf '# Seeded Pondorb home\n' > "$RESTART_HOME/AGENTS.md"
+printf 'restart\n' > "$RESTART_HOME/.fm-apprentice-home"
 fm_git_init_commit "$RESTART_HOME/projects/task"
 cat > "$RESTART_HOME/data/backlog.md" <<'EOF'
 ## In flight
-- [ ] restart-task - Preserve publication single flight (repo: firstmate) (kind: ship) (since 2026-08-28)
+- [ ] restart-task - Preserve publication single flight (repo: pondorb) (kind: ship) (since 2026-08-28)
 
 ## Queued
 
@@ -988,7 +988,7 @@ EOF
 fm_write_meta "$RESTART_HOME/state/restart-task.meta" \
   "window=fmtest:fm-restart-task" \
   "worktree=$RESTART_HOME/projects/task" \
-  "project=firstmate" \
+  "project=pondorb" \
   "harness=claude" \
   "kind=ship" \
   "mode=no-mistakes" \
@@ -1092,8 +1092,8 @@ pass "publication remains single-flight across watcher restart"
 REPORT_HOME="$TMP_ROOT/report-home"
 mkdir -p "$REPORT_HOME/state" "$REPORT_HOME/data" "$REPORT_HOME/config" \
   "$REPORT_HOME/projects"
-printf '# Seeded Firstmate home\n' > "$REPORT_HOME/AGENTS.md"
-printf 'report\n' > "$REPORT_HOME/.fm-secondmate-home"
+printf '# Seeded Pondorb home\n' > "$REPORT_HOME/AGENTS.md"
+printf 'report\n' > "$REPORT_HOME/.fm-apprentice-home"
 cat > "$REPORT_HOME/data/backlog.md" <<'EOF'
 ## In flight
 
@@ -1116,8 +1116,8 @@ run_bootstrap_detect() {
 COMPAT_HOME="$TMP_ROOT/compat-home"
 mkdir -p "$COMPAT_HOME/state" "$COMPAT_HOME/data" "$COMPAT_HOME/config" \
   "$COMPAT_HOME/projects"
-printf '# Seeded Firstmate home\n' > "$COMPAT_HOME/AGENTS.md"
-printf 'compat\n' > "$COMPAT_HOME/.fm-secondmate-home"
+printf '# Seeded Pondorb home\n' > "$COMPAT_HOME/AGENTS.md"
+printf 'compat\n' > "$COMPAT_HOME/.fm-apprentice-home"
 cat > "$COMPAT_HOME/data/backlog.md" <<'EOF'
 ## In flight
 
@@ -1162,8 +1162,8 @@ ORDER_HOME="$TMP_ROOT/order-home"
 ORDER_DATE_BIN="$TMP_ROOT/order-date-bin"
 mkdir -p "$ORDER_HOME/state" "$ORDER_HOME/data" "$ORDER_HOME/config" \
   "$ORDER_HOME/projects" "$ORDER_DATE_BIN"
-printf '# Seeded Firstmate home\n' > "$ORDER_HOME/AGENTS.md"
-printf 'order\n' > "$ORDER_HOME/.fm-secondmate-home"
+printf '# Seeded Pondorb home\n' > "$ORDER_HOME/AGENTS.md"
+printf 'order\n' > "$ORDER_HOME/.fm-apprentice-home"
 cat > "$ORDER_HOME/data/backlog.md" <<'EOF'
 ## In flight
 

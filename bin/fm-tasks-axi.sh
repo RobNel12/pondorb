@@ -4,7 +4,7 @@
 # Usage: fm-tasks-axi.sh [<tasks-axi command> [args...]]
 #        fm-tasks-axi.sh --help
 #
-# Every routine firstmate backlog read or mutation goes through this command
+# Every routine pondorb backlog read or mutation goes through this command
 # rather than a bare `tasks-axi`; `fm-tasks-axi.sh <command> --help` prints
 # tasks-axi's own help. Arguments reach tasks-axi as given, apart from one
 # rewrite that keeps file arguments meaning what the caller meant: a relative
@@ -14,7 +14,7 @@
 # stores it verbatim as a link, which lifecycle transitions record relative to
 # that same root.
 #
-# `show` (including `view`) and `list` decode stored captain-hold reasons
+# `show` (including `view`) and `list` decode stored wizard-hold reasons
 # through bin/fm-hold-reason-lib.sh, which owns the field-only decoding contract.
 # Decoded reasons use quoted strings so embedded line breaks remain intact.
 #

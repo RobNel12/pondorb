@@ -3,8 +3,8 @@
 # and review_head=<worker HEAD> in the task metadata, atomically under the meta
 # lock. The external review rail's counterpart of bin/fm-pr-check.sh
 # (docs/external-review-forge.md owns the design).
-# It arms NO merge poll: firstmate cannot observe the review tool's approval or
-# merge, so the review always escalates to the captain whatever the yolo
+# It arms NO merge poll: pondorb cannot observe the review tool's approval or
+# merge, so the review always escalates to the wizard whatever the yolo
 # setting, and a human relays the outcome. review= is a separate key from pr= so
 # teardown's merged-PR lookup and the fm-pr-* scripts never parse it as a forge
 # pull request; review_head= lets a later step see that the copy moved after
@@ -15,7 +15,7 @@
 # config/external-review-url pattern, and when spawn recorded a personal backup
 # remote, the worker copy's HEAD must already be on that remote's backup
 # namespace.
-# In a secondmate home it publishes the child's review-ready line to the parent
+# In an apprentice home it publishes the child's review-ready line to the parent
 # channel (bin/fm-parent-channel-lib.sh); a main home has no channel and this is
 # a silent no-op there.
 # Usage: fm-review-check.sh <task-id> <review-url>
@@ -56,8 +56,8 @@ if [ ! -f "$META" ] || [ -L "$META" ] || [ "$(fm_pr_file_link_count "$META")" !=
   exit 1
 fi
 KIND=$(fm_dod_meta_value "$META" kind)
-if [ "$KIND" = secondmate ]; then
-  echo "error: $ID is a secondmate, not a delivery lane - $URL belongs to a task in the mate's own home, which records it there" >&2
+if [ "$KIND" = apprentice ]; then
+  echo "error: $ID is an apprentice, not a delivery lane - $URL belongs to a task in the mate's own home, which records it there" >&2
   exit 1
 fi
 if [ "$(fm_dod_meta_value "$META" forge)" != external ]; then
@@ -123,4 +123,4 @@ case "$READY_RC" in
   0|1) ;;
   *) printf 'actionable: review %s is recorded but its ready line did not reach the parent channel (rc=%s)\n' "$URL" "$READY_RC" >&2 ;;
 esac
-printf 'recorded: review=%s (no merge watch: a human approves and merges the review; escalate it to the captain)\n' "$URL"
+printf 'recorded: review=%s (no merge watch: a human approves and merges the review; escalate it to the wizard)\n' "$URL"

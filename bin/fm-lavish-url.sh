@@ -168,7 +168,7 @@ route_lines() {  # <url>
 }
 
 # The server's own listing, keyed on the canonical artifact path; only a live
-# session is listed `open` (the same proof bin/fm-bearings-board.sh relies on).
+# session is listed `open` (the same proof bin/fm-scry-board.sh relies on).
 session_listed_open() {  # <canonical-path>
   local listing
   listing=$(lavish-axi 2>/dev/null) || return 1

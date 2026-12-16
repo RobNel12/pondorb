@@ -38,7 +38,7 @@ test_supervision_host_protocol_on_a_claude_home_unless_off() {
   assert_contains "$hosted" "- Supervision host: on;" "an opted-in claude home did not render the host state line"
   assert_contains "$hosted" "Mode: Claude Stop-hook-owned supervision." "the host protocol replaced the claude protocol instead of adding to it"
   assert_contains "$hosted" "supervision-host: cycle boundary" "the host protocol did not tell main how to handle a park boundary"
-  assert_contains "$hosted" "never run the return from it" "the host protocol did not say a handed-back wake is not the captain's return"
+  assert_contains "$hosted" "never run the return from it" "the host protocol did not say a handed-back wake is not the wizard's return"
   [ "$(printf '%s\n' "$hosted" | grep -vF -e '- Supervision host: on;' | head -n "$(printf '%s\n' "$plain" | wc -l)")" = "$plain" ] \
     || fail "the host protocol changed the claude block it should only append to"
   other=$(FM_HOME="$home" FM_CONFIG_OVERRIDE="$config" "$RENDER" --harness pi)
@@ -134,7 +134,7 @@ test_quiet_mode_stanzas() {
   out=$(FM_HOME="$home" FM_CONFIG_OVERRIDE="$config" "$RENDER" --harness codex --afk 1 --afk-mode quiet)
   assert_contains "$out" "- Quiet mode: active" "quiet stanza missing"
   assert_contains "$out" "load /quiet" "quiet stanza did not name the /quiet skill"
-  assert_contains "$out" "Ordinary captain chat does NOT exit it" "quiet stanza lost the explicit-only exit rule"
+  assert_contains "$out" "Ordinary wizard chat does NOT exit it" "quiet stanza lost the explicit-only exit rule"
   assert_not_contains "$out" "- Away mode: active" "quiet mode incorrectly rendered as away mode"
   out=$(FM_HOME="$home" "$RENDER" --harness codex --afk 1 --afk-mode quiet --repair-line)
   assert_contains "$out" "Quiet mode owns watcher supervision; load /quiet" "quiet repair line did not name /quiet"
@@ -172,7 +172,7 @@ test_repair_lines() {
   assert_contains "$out" "bin/fm-watch-checkpoint.sh --seconds 7" "x-mode codex repair line lost the checkpoint helper"
 
   out=$(FM_HOME="$home" "$RENDER" --harness opencode --read-only 1 --repair-line)
-  assert_contains "$out" "session holding the fleet lock" "read-only repair line missing"
+  assert_contains "$out" "session holding the tower lock" "read-only repair line missing"
 
   out=$(FM_HOME="$home" "$RENDER" --harness pi --repair-line)
   assert_contains "$out" "Pi tool fm_watch_arm_pi" "pi repair line does not direct the model to the extension-owned tool"
@@ -189,16 +189,16 @@ test_omp_restart_guidance_depends_on_home_vs_checkout() {
   home="$TMP_ROOT/omp-other-home"
   mkdir -p "$home/state"
 
-  # Home is not the firstmate checkout: relaunch through the launcher.
+  # Home is not the pondorb checkout: relaunch through the launcher.
   out=$(FM_HOME="$home" "$RENDER" --harness omp --repair-line)
   # shellcheck disable=SC2016  # backticks are literal text
   assert_contains "$out" 'relaunch through `fm <project>`' "omp repair line must direct a non-checkout home to the fm launcher"
-  assert_contains "$out" "a bare omp or /resume from the firstmate checkout does not register the extensions for this home" "omp repair line omits the bare omp warning"
+  assert_contains "$out" "a bare omp or /resume from the pondorb checkout does not register the extensions for this home" "omp repair line omits the bare omp warning"
   assert_not_contains "$out" "restart omp inside this home" "omp repair line still tells a non-checkout home to restart omp inside it"
   out=$(FM_HOME="$home" "$RENDER" --harness omp)
   # shellcheck disable=SC2016  # backticks are literal text
   assert_contains "$out" 'exit omp and relaunch through `fm <project>`, which sets FM_HOME and --cwd' "omp protocol must direct a non-checkout home to the fm launcher"
-  assert_contains "$out" "a bare omp or /resume from the firstmate checkout does not register the extensions for this home" "omp protocol omits the bare omp warning"
+  assert_contains "$out" "a bare omp or /resume from the pondorb checkout does not register the extensions for this home" "omp protocol omits the bare omp warning"
   assert_not_contains "$out" "restart omp inside this home" "omp protocol still tells a non-checkout home to restart omp inside it"
 
   # Home is the checkout itself: today's text.
@@ -217,7 +217,7 @@ test_cross_harness_ordinary_continuation_and_repair_matrix() {
 
   out=$("$RENDER" --harness pi)
   assert_contains "$out" "task-level routine outcome that says the worker is still busy" "Pi instructions omitted task-level silent no-change behavior"
-  assert_contains "$out" "captain outcomes are never silent" "Pi instructions allowed silent captain outcomes"
+  assert_contains "$out" "wizard outcomes are never silent" "Pi instructions allowed silent wizard outcomes"
   ordinary=$(printf '%s\n' "$out" | grep -F -- '- Ordinary wake:')
   assert_contains "$ordinary" "Pi extension already owns watcher continuity" "pi ordinary-wake line does not leave continuity to the extension"
   assert_not_contains "$ordinary" "fm_watch_arm_pi" "pi ordinary-wake line incorrectly calls the recovery tool"

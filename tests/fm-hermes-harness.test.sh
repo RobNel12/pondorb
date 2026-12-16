@@ -24,7 +24,7 @@ unset HERMES_HOME HERMES_MANAGED_DIR
 [ "$(fm_control_exit_command hermes)" = /quit ] || fail 'exit command'
 fm_control_harness_supports_kind hermes ship || fail 'ship refused'
 fm_control_harness_supports_kind hermes scout || fail 'scout refused'
-! fm_control_harness_supports_kind hermes secondmate || fail 'secondmate accepted'
+! fm_control_harness_supports_kind hermes apprentice || fail 'apprentice accepted'
 ! fm_control_harness_supports_kind hermes primary || fail 'primary accepted'
 ! "$ROOT/bin/fm-supervision-instructions.sh" --harness hermes >/dev/null 2>&1 || fail 'primary supervision accepted'
 for args in 'node /opt/hermes-agent/ui-tui/dist/entry.js' 'python3 -m tui_gateway.entry' '/usr/bin/hermes --tui'; do
@@ -224,8 +224,8 @@ assert_contains "$launch" 'encode launch-brief' 'typed brief missing'
 assert_contains "$launch" 'FM_HERMES_HARNESS=hermes' 'worker marker missing'
 assert_grep 'hermes_profile=example' "$home/state/hermes-worker.meta" 'profile not recorded'
 assert_present "$home/state/hermes-worker.hermes-hooks/config.yaml" 'native hooks not staged'
-if out=$(fm_test_run_spawn "$home" "$wt" "$fakebin" sm "$proj" --secondmate --harness hermes 2>&1); then fail 'secondmate launch accepted'; fi
-assert_contains "$out" 'crewmate/scout adapter only' 'secondmate diagnostic'
+if out=$(fm_test_run_spawn "$home" "$wt" "$fakebin" sm "$proj" --apprentice --harness hermes 2>&1); then fail 'apprentice launch accepted'; fi
+assert_contains "$out" 'homunculus/scout adapter only' 'apprentice diagnostic'
 pass 'scout spawn carries native profile, interactive brief, hook overlay and metadata'
 
 fm_test_spawn_brief "$home" hermes-stalled

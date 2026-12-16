@@ -6,7 +6,7 @@ The 2026-09-05 lint-cost audit measured the seven roots from the missed-reply in
 bin/fm-brief.sh
 bin/fm-parent-channel-lib.sh
 bin/fm-pending-reply-lib.sh
-bin/fm-secondmate-report.sh
+bin/fm-apprentice-report.sh
 tests/fm-brief.test.sh
 tests/fm-classify-corr-token.test.sh
 tests/fm-pending-reply.test.sh
@@ -35,7 +35,7 @@ roots=(
   bin/fm-brief.sh
   bin/fm-parent-channel-lib.sh
   bin/fm-pending-reply-lib.sh
-  bin/fm-secondmate-report.sh
+  bin/fm-apprentice-report.sh
   tests/fm-brief.test.sh
   tests/fm-classify-corr-token.test.sh
   tests/fm-pending-reply.test.sh

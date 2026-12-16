@@ -15,7 +15,7 @@
 # On a future release whose explicit close preserves focus, Part A records
 # that and Parts B and C keep outcome-only assertions, so no version is guessed.
 # Every CLI operation is routed through one guarded named non-default lab, and
-# lab teardown verifies that the configured fleet session is byte-identical.
+# lab teardown verifies that the configured tower session is byte-identical.
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -209,7 +209,7 @@ fi
 # bare idle shell, so its emptying-close plan always takes the focus-preserving
 # pane-death route. The reported defect lives on the other branch: a doomed pane
 # whose shell holds a PERSISTENT child (a gitstatusd, a zsh-async worker,
-# direnv, or anything a crewmate backgrounded) fails the lone-idle-shell proof
+# direnv, or anything a homunculus backgrounded) fails the lone-idle-shell proof
 # permanently, and the plan falls back to the plain explicit close.
 # The geometry puts the doomed workspace AFTER the anchor so the plan performs
 # no repositioning at all, and puts a spacer immediately to its right so the
@@ -348,7 +348,7 @@ if [ "$STEAL_LIVE" = 1 ]; then
   # default-on projection is floored above it. The wrong-focus window is
   # explicitly accepted here, but only as a BOUNDED one: the restore backstop
   # must have put the anchor back exactly, and the whole exposure must end with
-  # the operation rather than parking the captain somewhere else.
+  # the operation rather than parking the wizard somewhere else.
   [ "$C_AT_CLOSE" != "$C_BEFORE" ] \
     || fail 'Part C reached the fallback on a defective release but the explicit close did not change focus'
   pass 'fallback on a defective release: the explicit close changed focus and the backstop restored the exact anchor'
@@ -416,5 +416,5 @@ else
   pass "version floor: an unconfigured home stays projected on herdr $LIVE_VERSION and the explicit opt-in agrees"
 fi
 
-printf 'evidence: herdr=%s protocol=%s steal_live=%s floor_verdict=%s fleet-session-tripwire=armed\n' \
+printf 'evidence: herdr=%s protocol=%s steal_live=%s floor_verdict=%s tower-session-tripwire=armed\n' \
   "$LIVE_VERSION" "$LIVE_PROTOCOL" "$STEAL_LIVE" "$FLOOR_VERDICT"

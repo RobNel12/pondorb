@@ -110,7 +110,7 @@ case "$provider" in
       exit 0
     fi
     # One read answers both questions this poll owns: the merged wake it has
-    # always owned, and the degraded state firstmate now watches for. The
+    # always owned, and the degraded state pondorb now watches for. The
     # parse runs through gh's own --jq, so no JSON processor is needed here.
     # Any failing check on the rollup counts as degraded because gh's rollup
     # cannot say which checks are required: at the ready report the required

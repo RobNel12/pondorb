@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Which Herdr session and launch-agent label one Firstmate code root's remote
-# second mates use on this account.
+# Which Herdr session and launch-agent label one Pondorb code root's remote
+# apprentices use on this account.
 #
 # Source this file; it defines functions only. It is the single owner of that
 # identity: bin/fm-remote-doctor.sh prepares the service under it, and
-# bin/fm-remote-secondmate-control.sh launches, relaunches, and validates
+# bin/fm-remote-apprentice-control.sh launches, relaunches, and validates
 # endpoints under it, so readiness and launch always name the same service.
 # bin/fm-spawn.sh validates a remote route's reported session against the
 # names this library can produce.
 #
-# The code root recorded in ~/.firstmate/remote-herdr-owner owns the primary
-# fm-remote session and dev.firstmate.herdr.fm-remote label. Before owner
+# The code root recorded in ~/.pondorb/remote-herdr-owner owns the primary
+# fm-remote session and dev.pondorb.herdr.fm-remote label. Before owner
 # records existed, the guard path in the primary darwin launch agent was the
 # only durable evidence of its root, so it stands in for a missing record. Every
 # other code root on the account gets fm-remote-<root-id> and
-# dev.firstmate.herdr.fm-remote-<root-id>, recorded in
-# ~/.firstmate/remote-herdr-owner-<root-id>, where <root-id> is the first 16
+# dev.pondorb.herdr.fm-remote-<root-id>, recorded in
+# ~/.pondorb/remote-herdr-owner-<root-id>, where <root-id> is the first 16
 # hex digits of the SHA-256 of the root path.
 #
 # Functions:
@@ -81,9 +81,9 @@ fm_remote_herdr_legacy_guard() { # <plist>
 # shellcheck disable=SC2034
 fm_remote_herdr_identity() { # <fm-root>
   local root=$1 owner plist guard id
-  FM_REMOTE_HERDR_OWNER_DIR="${HOME:-}/.firstmate"
+  FM_REMOTE_HERDR_OWNER_DIR="${HOME:-}/.pondorb"
   FM_REMOTE_HERDR_SESSION=fm-remote
-  FM_REMOTE_HERDR_LABEL=dev.firstmate.herdr.fm-remote
+  FM_REMOTE_HERDR_LABEL=dev.pondorb.herdr.fm-remote
   FM_REMOTE_HERDR_OWNER_FILE="$FM_REMOTE_HERDR_OWNER_DIR/remote-herdr-owner"
   owner=$(fm_remote_herdr_recorded_owner "$FM_REMOTE_HERDR_OWNER_FILE")
   plist="${HOME:-}/Library/LaunchAgents/$FM_REMOTE_HERDR_LABEL.plist"
@@ -99,7 +99,7 @@ fm_remote_herdr_identity() { # <fm-root>
   [ -n "$owner" ] && [ "$owner" != "$root" ] || return 0
   id=$(fm_remote_herdr_root_id "$root") || return 1
   FM_REMOTE_HERDR_SESSION="fm-remote-$id"
-  FM_REMOTE_HERDR_LABEL="dev.firstmate.herdr.fm-remote-$id"
+  FM_REMOTE_HERDR_LABEL="dev.pondorb.herdr.fm-remote-$id"
   FM_REMOTE_HERDR_OWNER_FILE="$FM_REMOTE_HERDR_OWNER_DIR/remote-herdr-owner-$id"
   FM_REMOTE_HERDR_OWNER_ROOT=$(fm_remote_herdr_recorded_owner "$FM_REMOTE_HERDR_OWNER_FILE")
 }

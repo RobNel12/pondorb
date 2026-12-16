@@ -5,7 +5,7 @@
 #
 # spawn_current_path (bin/fm-spawn.sh) has no `orca` case, because Orca hands
 # back a terminal that is already bound to the worktree it just created -
-# there is no shared pane whose cwd firstmate must poll for. Without an
+# there is no shared pane whose cwd pondorb must poll for. Without an
 # explicit skip, spawn_assert_agent_worktree's post-launch proof would poll
 # spawn_current_path in a loop, read nothing but empty output every time, and
 # hard-refuse EVERY Orca launch once its 20-read deadline elapsed. This test
@@ -166,16 +166,16 @@ test_orca_fresh_spawn_enters_the_worktree_it_created() {
   home="$case_dir/home"
   mkdir -p "$home/data" "$home/projects" "$home/state" "$home/config"
   touch "$home/state/.last-watcher-beat"
-  printf 'codex\n' > "$home/config/crew-harness"
+  printf 'codex\n' > "$home/config/coven-harness"
   printf 'manual\n' > "$home/config/backlog-backend"
   fm_git_init_commit "$case_dir/project"
   mkdir -p "$home/data/$id"
   cat > "$home/data/$id/brief.md" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise an Orca-backed spawn for $id.
 
-## Firstmate spec
+## Pondorb spec
 Confirm the launch enters the worktree Orca created for it.
 EOF
   fb=$(make_orca_fakebin "$case_dir")
@@ -209,10 +209,10 @@ test_orca_agy_readiness_and_busy_classification() {
     fm_git_init_commit "$case_dir/project"
     cat > "$home/data/$id/brief.md" <<'EOF'
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise the agy startup gate.
 
-## Firstmate spec
+## Pondorb spec
 Launch agy on Orca.
 EOF
     fb=$(make_orca_fakebin "$case_dir")
@@ -269,10 +269,10 @@ test_orca_relaunch_is_refused_before_the_worktree_carveout_could_run() {
   mkdir -p "$home/data/$id"
   cat > "$home/data/$id/brief.md" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise a relaunch attempt against a recorded Orca task.
 
-## Firstmate spec
+## Pondorb spec
 Confirm the relaunch is refused before any worktree re-entry logic runs.
 EOF
   {
@@ -327,10 +327,10 @@ test_orca_launch_uses_controlled_tmux_environment() {
     fm_git_init_commit "$case_dir/project"
     cat > "$home/data/$id/brief.md" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 Verify the controlled Orca environment source.
 
-## Firstmate spec
+## Pondorb spec
 Execute read-only environment checks.
 EOF
     cat > "$case_dir/probe.sh" <<'EOF'
@@ -460,7 +460,7 @@ test_orca_spawn_waits_for_a_slow_pane_before_a_later_failure() {
   home="$case_dir/home"
   mkdir -p "$home/data/$id" "$home/state" "$home/config" "$home/projects"
   touch "$home/state/.last-watcher-beat"
-  printf 'codex\n' > "$home/config/crew-harness"
+  printf 'codex\n' > "$home/config/coven-harness"
   printf 'scoped-source\n' > "$home/config/launch-env-tmux-session"
   printf 'GH_TOKEN\n' > "$home/config/launch-env-allowlist"
   printf '%s\n' '# Backlog' '' '## In flight' '' '## Queued' '' '## Done' > "$home/data/backlog.md"
@@ -469,10 +469,10 @@ test_orca_spawn_waits_for_a_slow_pane_before_a_later_failure() {
   fm_git_init_commit "$case_dir/project"
   cat > "$home/data/$id/brief.md" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise a failed Orca spawn after launch delivery.
 
-## Firstmate spec
+## Pondorb spec
 Confirm a slow pane still receives the staged launch file before the spawn fails later.
 EOF
   fb=$(make_orca_fakebin "$case_dir")
@@ -510,17 +510,17 @@ test_orca_unrun_launch_file_is_reclaimed() {
   home="$case_dir/home"
   mkdir -p "$home/data/$id" "$home/state" "$home/config" "$home/projects"
   touch "$home/state/.last-watcher-beat"
-  printf 'codex\n' > "$home/config/crew-harness"
+  printf 'codex\n' > "$home/config/coven-harness"
   printf 'manual\n' > "$home/config/backlog-backend"
   printf 'scoped-source\n' > "$home/config/launch-env-tmux-session"
   printf 'GH_TOKEN\n' > "$home/config/launch-env-allowlist"
   fm_git_init_commit "$case_dir/project"
   cat > "$home/data/$id/brief.md" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise an Orca pane that never runs the launch command.
 
-## Firstmate spec
+## Pondorb spec
 Confirm the staged credential file is reclaimed.
 EOF
   fb=$(make_orca_fakebin "$case_dir")
@@ -552,17 +552,17 @@ test_orca_pane_wins_launch_file_race_at_deadline() {
   home="$case_dir/home"
   mkdir -p "$home/data/$id" "$home/state" "$home/config" "$home/projects"
   touch "$home/state/.last-watcher-beat"
-  printf 'codex\n' > "$home/config/crew-harness"
+  printf 'codex\n' > "$home/config/coven-harness"
   printf 'manual\n' > "$home/config/backlog-backend"
   printf 'scoped-source\n' > "$home/config/launch-env-tmux-session"
   printf 'GH_TOKEN\n' > "$home/config/launch-env-allowlist"
   fm_git_init_commit "$case_dir/project"
   cat > "$home/data/$id/brief.md" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise an Orca pane that unlinks the launch file at the reclaim deadline.
 
-## Firstmate spec
+## Pondorb spec
 Confirm the spawn treats the launch as consumed.
 EOF
   fb=$(make_orca_fakebin "$case_dir")
@@ -603,17 +603,17 @@ test_orca_launch_file_delete_failure_keeps_terminal() {
   home="$case_dir/home"
   mkdir -p "$home/data/$id" "$home/state" "$home/config" "$home/projects"
   touch "$home/state/.last-watcher-beat"
-  printf 'codex\n' > "$home/config/crew-harness"
+  printf 'codex\n' > "$home/config/coven-harness"
   printf 'manual\n' > "$home/config/backlog-backend"
   printf 'scoped-source\n' > "$home/config/launch-env-tmux-session"
   printf 'GH_TOKEN\n' > "$home/config/launch-env-allowlist"
   fm_git_init_commit "$case_dir/project"
   cat > "$home/data/$id/brief.md" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise an Orca pane that cannot remove the launch file.
 
-## Firstmate spec
+## Pondorb spec
 Confirm the worker is refused and the terminal stays open.
 EOF
   fb=$(make_orca_fakebin "$case_dir")
@@ -658,10 +658,10 @@ test_orca_interrupted_spawn_reclaims_launch_file() {
       fm_git_init_commit "$case_dir/project"
       cat > "$home/data/$id/brief.md" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise an interrupted Orca spawn after launch delivery.
 
-## Firstmate spec
+## Pondorb spec
 Confirm the staged credential file is reclaimed.
 EOF
       fb=$(make_orca_fakebin "$case_dir")
@@ -743,10 +743,10 @@ test_orca_interrupted_spawn_before_send_removes_launch_file() {
     fm_git_init_commit "$case_dir/project"
     cat > "$home/data/$id/brief.md" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise an Orca spawn interrupted before launch delivery.
 
-## Firstmate spec
+## Pondorb spec
 Confirm the staged credential file is removed.
 EOF
     fb=$(make_orca_fakebin "$case_dir")
@@ -831,7 +831,7 @@ test_orca_allowlist_without_source_warns() {
     home="$case_dir/home"
     mkdir -p "$home/data/$id" "$home/state" "$home/config" "$home/projects"
     touch "$home/state/.last-watcher-beat"
-    printf 'codex\n' > "$home/config/crew-harness"
+    printf 'codex\n' > "$home/config/coven-harness"
     printf 'manual\n' > "$home/config/backlog-backend"
     if [ "$allowlist" = named ]; then
       printf 'GH_TOKEN\n' > "$home/config/launch-env-allowlist"
@@ -841,10 +841,10 @@ test_orca_allowlist_without_source_warns() {
     fm_git_init_commit "$case_dir/project"
     cat > "$home/data/$id/brief.md" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise an Orca allowlist without a configured source.
 
-## Firstmate spec
+## Pondorb spec
 Confirm the spawn reports where allowlisted values come from.
 EOF
     fb=$(make_orca_fakebin "$case_dir")

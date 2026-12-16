@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Behavior tests for Antigravity CLI (agy) as a firstmate PRIMARY and SECONDMATE
+# Behavior tests for Antigravity CLI (agy) as a pondorb PRIMARY and APPRENTICE
 # harness (.agents/hooks.json, bin/fm-sessionstart-agy.sh,
 # bin/fm-turnend-guard-agy.sh, bin/fm-turnend-guard.sh --agy,
 # PreToolUse --agy seatbelts, session-lock agy ancestry, and supervision model).
@@ -200,7 +200,7 @@ make_healthy_watcher() {
 test_agents_hooks_json_registration_and_cwd_contract() {
   local reg dir cmd out status
   reg="$ROOT/.agents/hooks.json"
-  [ -f "$reg" ] || fail "firstmate must ship a tracked .agents/hooks.json"
+  [ -f "$reg" ] || fail "pondorb must ship a tracked .agents/hooks.json"
   # agy 1.4.9 reads every top-level key as a named hook spec and silently drops
   # the whole file on any other shape: SessionStart and Stop are flat handler
   # lists, PreToolUse is grouped under matcher/hooks.
@@ -243,7 +243,7 @@ test_agents_hooks_json_registration_and_cwd_contract() {
 
 # --- 2. bin/fm-sessionstart-agy.sh -------------------------------------------
 
-test_sessionstart_agy_primary_secondmate_and_worktree_scope() {
+test_sessionstart_agy_primary_apprentice_and_worktree_scope() {
   local dir out msg base sm wt
   dir=$(make_primary_dir "$TMP_ROOT/session-primary")
   install_digest_fixture "$dir"
@@ -262,20 +262,20 @@ test_sessionstart_agy_primary_secondmate_and_worktree_scope() {
   fm_git_worktree "$base" "$sm" fm/agy-sm-home
   mkdir -p "$sm/state" "$sm/data" "$sm/config"
   : > "$sm/AGENTS.md"
-  printf 'sm-agy\n' > "$sm/.fm-secondmate-home"
+  printf 'sm-agy\n' > "$sm/.fm-apprentice-home"
   install_scripts "$sm"
   install_digest_fixture "$sm"
 
   AGY_CHILD_CMD='"$FM_HOME/bin/fm-sessionstart-agy.sh"'
   out=$(printf '{"sessionId":"s-2","conversationId":"c-2","workspacePaths":["%s"],"source":"new"}' "$sm" \
     | run_under_agy FM_HOME="$sm" FM_ROOT_OVERRIDE="$sm" 2>/dev/null)
-  [ -f "$sm/state/.lock" ] || fail "fm-sessionstart-agy.sh must acquire state/.lock in seeded secondmate worktree"
+  [ -f "$sm/state/.lock" ] || fail "fm-sessionstart-agy.sh must acquire state/.lock in seeded apprentice worktree"
   msg=$(printf '%s' "$out" | jq -r '.injectSteps[0].systemMessage.systemMessage // empty' 2>/dev/null)
   assert_contains "$msg" "SUPERVISION OPERATING INSTRUCTIONS - primary harness: agy" \
-    "secondmate SessionStart must inject agy supervision instructions"
+    "apprentice SessionStart must inject agy supervision instructions"
 
-  wt="$TMP_ROOT/session-crew-wt"
-  git -C "$base" worktree add --quiet -b fm/agy-crew-wt "$wt"
+  wt="$TMP_ROOT/session-coven-wt"
+  git -C "$base" worktree add --quiet -b fm/agy-coven-wt "$wt"
   mkdir -p "$wt/state"
   : > "$wt/AGENTS.md"
   install_scripts "$wt"
@@ -284,10 +284,10 @@ test_sessionstart_agy_primary_secondmate_and_worktree_scope() {
   AGY_CHILD_CMD='"$FM_HOME/bin/fm-sessionstart-agy.sh"'
   out=$(printf '{"sessionId":"s-3","conversationId":"c-3","workspacePaths":["%s"],"source":"new"}' "$wt" \
     | run_under_agy FM_HOME="$wt" FM_ROOT_OVERRIDE="$wt" 2>/dev/null)
-  assert_equals "{}" "$out" "crewmate worktree without .fm-secondmate-home must emit {}"
-  [ ! -e "$wt/state/.lock" ] || fail "crewmate worktree must not create state/.lock"
+  assert_equals "{}" "$out" "homunculus worktree without .fm-apprentice-home must emit {}"
+  [ ! -e "$wt/state/.lock" ] || fail "homunculus worktree must not create state/.lock"
 
-  pass "fm-sessionstart-agy: runs in primary and seeded secondmate homes, stands down with {} in crewmate worktree"
+  pass "fm-sessionstart-agy: runs in primary and seeded apprentice homes, stands down with {} in homunculus worktree"
 }
 
 # --- 3. bin/fm-turnend-guard-agy.sh & bin/fm-turnend-guard.sh --agy ----------
@@ -370,16 +370,16 @@ test_turnend_guard_agy_park_timeout_rearms() {
   pass "fm-turnend-guard-agy: park timeout stops the arm and returns continue with [supervision-park]"
 }
 
-test_turnend_guard_agy_fleet_empty_and_healthy_close() {
+test_turnend_guard_agy_tower_empty_and_healthy_close() {
   local dir payload out status
   payload='{"sessionId":"s-1","conversationId":"c-1","executionNum":1,"terminationReason":"NO_TOOL_CALL"}'
   dir=$(make_primary_dir "$TMP_ROOT/stop-empty")
   write_arm_fixture "$dir" actionable
   out=$(run_agy_stop "$dir" "$payload")
   status=$?
-  expect_code 0 "$status" "empty fleet must exit 0"
-  assert_equals "{}" "$out" "empty fleet must return {}"
-  [ ! -e "$dir/state/arm-ran" ] || fail "empty fleet must not park"
+  expect_code 0 "$status" "empty tower must exit 0"
+  assert_equals "{}" "$out" "empty tower must return {}"
+  [ ! -e "$dir/state/arm-ran" ] || fail "empty tower must not park"
 
   dir=$(make_primary_dir "$TMP_ROOT/stop-healthy")
   : > "$dir/state/task1.meta"
@@ -389,7 +389,7 @@ test_turnend_guard_agy_fleet_empty_and_healthy_close() {
   out=$(run_agy_stop "$dir" "$payload")
   assert_equals "{}" "$out" "a non-actionable close beside a healthy watcher must return {}"
   [ ! -e "$dir/state/.turnend-blocks" ] || fail "a healthy close must reset state/.turnend-blocks"
-  pass "fm-turnend-guard-agy: returns {} when the fleet is empty or a healthy watcher owns the home"
+  pass "fm-turnend-guard-agy: returns {} when the tower is empty or a healthy watcher owns the home"
 }
 
 test_turnend_guard_agy_non_normal_termination_reasons() {
@@ -529,7 +529,7 @@ assert_two_async_wakes() {  # <dir> <label>
   assert_equals "{}" "$out2" "$label: a registered conversation must end the turn at once"
   assert_equals "{}" "$out3" "$label: the handling turn must end at once while the wake is delivered"
   sent=$(cat "$dir/state/sent" 2>/dev/null || true)
-  assert_equals "2" "$(printf '%s\n' "$sent" | grep -c 'agentapi send-message .*c-async firstmate watcher wake')" \
+  assert_equals "2" "$(printf '%s\n' "$sent" | grep -c 'agentapi send-message .*c-async pondorb watcher wake')" \
     "$label: the handling turn's Stop must start a second cycle that delivers a second wake"
   assert_contains "$sent" "signal: state/task1.status" "$label: the delivered wake must carry the watcher reason"
   [ ! -e "$dir/state/.agy-rewake.pid" ] || fail "$label: the rewaker must exit after its delivered wake"
@@ -594,7 +594,7 @@ SH
   attempts=$(cat "$dir/state/send-attempts" 2>/dev/null || echo 0)
   assert_equals "3" "$attempts" "transient failure recovery must retry until the 3rd attempt succeeds"
   sent=$(cat "$dir/state/sent" 2>/dev/null || true)
-  assert_contains "$sent" "firstmate watcher wake" "retried send must still deliver the watcher wake"
+  assert_contains "$sent" "pondorb watcher wake" "retried send must still deliver the watcher wake"
   assert_contains "$sent" "signal: state/task1.status" "retried send must carry the original wake line"
   [ -f "$dir/state/.agy-rewake-channel" ] || fail "transient recovery must keep the registered wake channel"
   [ ! -e "$dir/state/.agy-rewake-delivery-failed" ] || fail "successful retry must not leave a delivery failure notice"
@@ -882,8 +882,8 @@ test_cd_pretool_check_agy() {
   payload='{"toolCall":{"name":"run_command","args":{"CommandLine":"cd projects/demo"}}}'
   out=$(printf '%s' "$payload" | FM_HOME="$wt" FM_ROOT_OVERRIDE="$wt" bash "$wt/bin/fm-cd-pretool-check.sh" --agy 2>/dev/null)
   status=$?
-  expect_code 0 "$status" "linked crewmate worktree cd check must exit 0"
-  [ -z "$out" ] || fail "linked crewmate worktree cd check must be inert, got: $out"
+  expect_code 0 "$status" "linked homunculus worktree cd check must exit 0"
+  [ -z "$out" ] || fail "linked homunculus worktree cd check must be inert, got: $out"
   pass "fm-cd-pretool-check --agy: denies persistent cd in primary, allows subshell cd, inert in worktree"
 }
 
@@ -916,8 +916,8 @@ test_subagent_pretool_check_agy() {
   payload='{"toolCall":{"name":"invoke_subagent","args":{"TypeName":"research"}}}'
   out=$(printf '%s' "$payload" | FM_HOME="$wt" FM_ROOT_OVERRIDE="$wt" bash "$wt/bin/fm-subagent-pretool-check.sh" --agy 2>/dev/null)
   status=$?
-  expect_code 0 "$status" "linked crewmate worktree subagent check must exit 0"
-  [ -z "$out" ] || fail "linked crewmate worktree subagent check must be inert, got: $out"
+  expect_code 0 "$status" "linked homunculus worktree subagent check must exit 0"
+  [ -z "$out" ] || fail "linked homunculus worktree subagent check must be inert, got: $out"
   pass "fm-subagent-pretool-check --agy: denies invoke_subagent, allows observe-only tools, inert in worktree"
 }
 
@@ -969,11 +969,11 @@ test_session_lock_agy_ancestry_and_supervision_model() {
 
 fm_test_run \
   test_agents_hooks_json_registration_and_cwd_contract \
-  test_sessionstart_agy_primary_secondmate_and_worktree_scope \
+  test_sessionstart_agy_primary_apprentice_and_worktree_scope \
   test_turnend_guard_agy_actionable_wake_followup \
   test_turnend_guard_agy_supervision_host_park \
   test_turnend_guard_agy_park_timeout_rearms \
-  test_turnend_guard_agy_fleet_empty_and_healthy_close \
+  test_turnend_guard_agy_tower_empty_and_healthy_close \
   test_turnend_guard_agy_non_normal_termination_reasons \
   test_turnend_guard_agy_loop_ceiling \
   test_turnend_guard_agy_supersession \

@@ -29,10 +29,10 @@ def valid_record:
       and (.acked == null or (.acked | fromdateiso8601 | type == "number"))))
     and (.error == null or (.error | type == "string"))
     and (.checked_at == null or (.checked_at | fromdateiso8601 | type == "number"))
-    and (.retired == null or (.retired | (.actor == "captain")
+    and (.retired == null or (.retired | (.actor == "wizard")
       and (.reason | type == "string" and length > 0) and (.at | fromdateiso8601 | type == "number")))
     and (.verdict == null or (.verdict | (.head | sha) and (.source | type == "string")
-      and (.actor | IN("captain","fleet","maintainer","nobody")) and (.summary | type == "string")))
+      and (.actor | IN("wizard","tower","maintainer","nobody")) and (.summary | type == "string")))
     and (.observation == null or (.kind as $kind | .observation |
       (.state | IN("open","closed","merged")) and (.checks | type == "array")
       and (.reviews | type == "array") and (.events | type == "array")
@@ -67,7 +67,7 @@ def reraise_event($thread; $now; $now_iso):
      body:("no reply from the contribution author for " + $age)}
     + (if $thread.review_bot == true then {review_bot:true} else {} end);
 def known($input; $saved):
-  ([($input.tasks // [])[] | select(.kind != "secondmate")
+  ([($input.tasks // [])[] | select(.kind != "apprentice")
      | select(.pr.url | canonical_url) | {task:.id,url:.pr.url}]
    + [($input.backlog.records // [])[] | select(.structured == true) as $task
       | ($task.links // [])[] | select(canonical_url) | {task:$task.id,url:.}]
@@ -113,32 +113,32 @@ def projected($input; $saved; $now; $max_age):
          {actor:"unmeasured",reason:"unsupported forge; coverage is unmeasured"}
        elif $o.state == "merged" or $o.state == "closed" then
          if $fresh then {actor:"nobody",reason:("forge reports " + $o.state)}
-         else {actor:"fleet",reason:"terminal observation needs refresh"} end
-       elif $hold != null then {actor:"captain",reason:$hold.hold_reason,hold:$hold.id}
-       elif $fresh | not then {actor:"fleet",reason:($record.error // "contribution not recently checked")}
-       elif $stale then {actor:"fleet",reason:"STALE maintainer verdict; reassess the current head"}
-       elif ($record.pending | length) > 0 then {actor:"fleet",reason:(if all($record.pending[]; .review_bot == true)
+         else {actor:"tower",reason:"terminal observation needs refresh"} end
+       elif $hold != null then {actor:"wizard",reason:$hold.hold_reason,hold:$hold.id}
+       elif $fresh | not then {actor:"tower",reason:($record.error // "contribution not recently checked")}
+       elif $stale then {actor:"tower",reason:"STALE maintainer verdict; reassess the current head"}
+       elif ($record.pending | length) > 0 then {actor:"tower",reason:(if all($record.pending[]; .review_bot == true)
          then "incoming review-bot finding needs triage"
          elif any($record.pending[]; .outside_reply == true) then "incoming issue reply needs triage"
          else "incoming maintainer signal needs triage" end)}
        elif $record.kind == "issue" then
-         if $o.ready then {actor:"fleet",reason:"filed issue is ready-for-pr"}
+         if $o.ready then {actor:"tower",reason:"filed issue is ready-for-pr"}
          else {actor:"maintainer",reason:"awaiting issue triage"} end
-       elif $o.draft then {actor:"fleet",reason:"draft delivery"}
-       elif $o.mergeable != "mergeable" then {actor:"fleet",reason:("mergeability " + ($o.mergeable // "unknown"))}
-       elif ($failed | length) > 0 then {actor:"fleet",reason:"checks failed"}
+       elif $o.draft then {actor:"tower",reason:"draft delivery"}
+       elif $o.mergeable != "mergeable" then {actor:"tower",reason:("mergeability " + ($o.mergeable // "unknown"))}
+       elif ($failed | length) > 0 then {actor:"tower",reason:"checks failed"}
        elif ($no_verdict | length) > 0 or (($o.absent_checks // []) | length) > 0 then
-         {actor:"fleet",reason:"check lane has no verdict"}
-       elif ($checks | length) == 0 then {actor:"fleet",reason:"no reported checks; readiness unconfirmed"}
-       elif ($pending | length) > 0 then {actor:"fleet",reason:"checks still running"}
-       elif $o.review_decision == "CHANGES_REQUESTED" then {actor:"fleet",reason:"forge requests changes"}
-       elif $verdict != null and $verdict.actor == "fleet" then {actor:"fleet",reason:$verdict.summary}
-       elif $verdict != null and $verdict.actor == "captain" then
-         {actor:"fleet",reason:"record the unresolved arbitration as a captain hold"}
+         {actor:"tower",reason:"check lane has no verdict"}
+       elif ($checks | length) == 0 then {actor:"tower",reason:"no reported checks; readiness unconfirmed"}
+       elif ($pending | length) > 0 then {actor:"tower",reason:"checks still running"}
+       elif $o.review_decision == "CHANGES_REQUESTED" then {actor:"tower",reason:"forge requests changes"}
+       elif $verdict != null and $verdict.actor == "tower" then {actor:"tower",reason:$verdict.summary}
+       elif $verdict != null and $verdict.actor == "wizard" then
+         {actor:"tower",reason:"record the unresolved arbitration as a wizard hold"}
        elif $o.review_decision == "REVIEW_REQUIRED" then {actor:"maintainer",reason:"review required"}
        elif $o.can_merge == true and $merge_authority == "away" then
-         {actor:"fleet",reason:"checks green; merge is authorized by delivery posture"}
-       elif $o.can_merge == true then {actor:"captain",reason:"checks green; merge approval needed"}
+         {actor:"tower",reason:"checks green; merge is authorized by delivery posture"}
+       elif $o.can_merge == true then {actor:"wizard",reason:"checks green; merge approval needed"}
        else {actor:"maintainer",reason:"delivery awaits the maintainer"} end) as $action
     | $k + {kind:($record.kind // ($k.url | contribution_kind)),
          checked_at:$record.checked_at,checked:$fresh,final:$final,head:($observed_head // $recorded_head // $o.head),verdict:$verdict,reviews:$reviews,
@@ -149,20 +149,20 @@ def projected($input; $saved; $now; $max_age):
   # Multiple filed tasks may own the same URL. Retain every owner but count a
   # contribution once; any live arbitration wins over action-free duplicates.
   | group_by(.url)
-  | map(. as $owners | sort_by(if .actor == "captain" then 0 elif .actor == "fleet" then 1 else 2 end) | first
+  | map(. as $owners | sort_by(if .actor == "wizard" then 0 elif .actor == "tower" then 1 else 2 end) | first
       | . + {tasks:($owners | map(.task) | unique)});
 def summary($rows; $errors):
   {known:($rows | length),checked:([$rows[] | select(.checked)] | length),
-   counts:{captain:([$rows[] | select(.actor == "captain")] | length),
-     fleet:([$rows[] | select(.actor == "fleet")] | length),
+   counts:{wizard:([$rows[] | select(.actor == "wizard")] | length),
+     tower:([$rows[] | select(.actor == "tower")] | length),
      maintainer:([$rows[] | select(.actor == "maintainer")] | length),
      nobody:([$rows[] | select(.actor == "nobody")] | length)},
    unmeasured:([$rows[] | select(.actor == "unmeasured")] | length),
    complete:($errors == 0 and all($rows[]; .checked)),
-   proven_clear:($errors == 0 and all($rows[]; .checked and .actor != "captain")),
+   proven_clear:($errors == 0 and all($rows[]; .checked and .actor != "wizard")),
    stale_verdicts:([$rows[].stale_verdicts] | add // 0),
    missing_verdicts:([$rows[].missing_verdicts] | add // 0),
    unreadable_records:$errors,
    valid_until:([$rows[] | select(.final | not) | .checked_at | try (fromdateiso8601) catch 0] | min // 0),
-   captain:[$rows[] | select(.actor == "captain") | {task,url,kind,head,reason:(.reason[:240]),hold,
+   wizard:[$rows[] | select(.actor == "wizard") | {task,url,kind,head,reason:(.reason[:240]),hold,
      verdict_freshness:.verdict.freshness,verdict_head:.verdict.head,verdict_source:.verdict.source,checked_at}]};

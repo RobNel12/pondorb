@@ -122,13 +122,13 @@ done
 [ "$PANE_READY" = true ] || fail "the supervisor pane's shell did not become ready"
 
 # A second, independent live task tab in the same workspace, mirroring the tmux
-# e2e's fake fm-fake-c1 crewmate window - not required by scan_signals (which
+# e2e's fake fm-fake-c1 homunculus window - not required by scan_signals (which
 # only watches state/*.status mtimes, no window/pane dependency), but kept for
 # parity so this test's shape matches the tmux e2e's.
-FAKE_CREW_IDS=$(fm_backend_herdr_create_task "$CONTAINER" "fm-fake-c1" /tmp) \
-  || fail "could not create the fake crewmate scratch tab"
-read -r _FAKE_TAB_ID FAKE_CREW_PANE_ID <<EOF
-$FAKE_CREW_IDS
+FAKE_COVEN_IDS=$(fm_backend_herdr_create_task "$CONTAINER" "fm-fake-c1" /tmp) \
+  || fail "could not create the fake homunculus scratch tab"
+read -r _FAKE_TAB_ID FAKE_COVEN_PANE_ID <<EOF
+$FAKE_COVEN_IDS
 EOF
 
 # --- deterministic bare-composer loop, drawn in the scratch pane -------------
@@ -468,7 +468,7 @@ test_scenario_c() {
     || fail "Scenario C: expected 0 user lines, got $user_count (spurious submission?)"
 
   stop_daemon
-  pass "real herdr Scenario C: a normal captain status injects exactly one clean single-line sentinel digest"
+  pass "real herdr Scenario C: a normal wizard status injects exactly one clean single-line sentinel digest"
 }
 
 # --- Scenario D: max-defer alarm on a persistently non-clearing composer -----
@@ -536,6 +536,6 @@ test_scenario_d_max_defer
 echo "all real-herdr afk injection e2e tests passed"
 
 fm_backend_herdr_kill "$SUPERVISOR_TARGET" 2>/dev/null || true
-fm_backend_herdr_kill "$SESSION:$FAKE_CREW_PANE_ID" 2>/dev/null || true
+fm_backend_herdr_kill "$SESSION:$FAKE_COVEN_PANE_ID" 2>/dev/null || true
 cleanup_all
 trap - EXIT

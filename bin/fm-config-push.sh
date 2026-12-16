@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Push declared inherited local material to live secondmate homes.
+# Push declared inherited local material to live apprentice homes.
 # Usage: fm-config-push.sh [--help]
 #
 # Mid-session convergence for inherited local material such as
-# config/crew-dispatch.json, config/backend, or data/captain-shared.md updates.
-# This discovers live secondmate homes from state/*.meta, backfills
-# home= from data/secondmates.md for older meta records, and reuses the same
+# config/coven-dispatch.json, config/backend, or data/wizard-shared.md updates.
+# This discovers live apprentice homes from state/*.meta, backfills
+# home= from data/apprentices.md for older meta records, and reuses the same
 # propagation machinery as bootstrap, but deliberately does not
 # fast-forward tracked files.
 # After per-home propagation that changes any allowlisted config/* item, local
@@ -14,7 +14,7 @@
 # through their SSH route when the transfer changed the home, and keep that
 # obligation across a partial, unknown, or killed completion. Unchanged homes send no
 # reread unless a previous reread is still owed. For local routes only,
-# data/captain-shared.md-only updates send no new reread pointer.
+# data/wizard-shared.md-only updates send no new reread pointer.
 # Warnings-only skips exit 0; real propagation or reread-send errors exit non-zero.
 set -u
 
@@ -22,8 +22,8 @@ usage() {
   cat <<'EOF'
 Usage: fm-config-push.sh [--help]
 
-Push the primary firstmate home's declared inherited local material into each
-live secondmate home.
+Push the primary pondorb home's declared inherited local material into each
+live apprentice home.
 
 This is local-material-only:
   - does not fast-forward tracked files
@@ -34,13 +34,13 @@ This is local-material-only:
     skipped, or error
   - exits non-zero for real propagation errors or reread-send failures
 
-Live homes come from state/*.meta records with kind=secondmate.
-data/secondmates.md is only a fallback for missing home= fields in older or
+Live homes come from state/*.meta records with kind=apprentice.
+data/apprentices.md is only a fallback for missing home= fields in older or
 incomplete meta records.
 
-Environment overrides follow the rest of firstmate:
-  FM_HOME            active firstmate home
-  FM_ROOT_OVERRIDE  firstmate repo root
+Environment overrides follow the rest of pondorb:
+  FM_HOME            active pondorb home
+  FM_ROOT_OVERRIDE  pondorb repo root
   FM_STATE_OVERRIDE state dir
   FM_DATA_OVERRIDE  data dir
   FM_CONFIG_OVERRIDE config dir
@@ -66,7 +66,7 @@ FM_HOME="${FM_HOME:-${FM_ROOT_OVERRIDE:-$FM_ROOT}}"
 CONFIG="${FM_CONFIG_OVERRIDE:-$FM_HOME/config}"
 STATE="${FM_STATE_OVERRIDE:-$FM_HOME/state}"
 DATA="${FM_DATA_OVERRIDE:-$FM_HOME/data}"
-SECONDMATES_MD="$DATA/secondmates.md"
+APPRENTICES_MD="$DATA/apprentices.md"
 
 "$SCRIPT_DIR/fm-guard.sh" || true
 
@@ -78,8 +78,8 @@ SECONDMATES_MD="$DATA/secondmates.md"
 . "$SCRIPT_DIR/fm-wake-lib.sh"
 # shellcheck source=bin/fm-config-inherit-lib.sh
 . "$SCRIPT_DIR/fm-config-inherit-lib.sh"
-# shellcheck source=bin/fm-secondmate-nudge-lib.sh
-. "$SCRIPT_DIR/fm-secondmate-nudge-lib.sh"
+# shellcheck source=bin/fm-apprentice-nudge-lib.sh
+. "$SCRIPT_DIR/fm-apprentice-nudge-lib.sh"
 
 print_item_report() {
   local report=$1 item status reason
@@ -105,25 +105,25 @@ cleanup() {
 }
 trap cleanup EXIT
 
-live_secondmate_meta_records "$STATE" "$SECONDMATES_MD" > "$records"
+live_apprentice_meta_records "$STATE" "$APPRENTICES_MD" > "$records"
 if [ ! -s "$records" ]; then
-  echo "config-push: no live secondmate homes found"
+  echo "config-push: no live apprentice homes found"
   exit 0
 fi
 
-echo "config-push: $FM_HOME -> live secondmate homes"
+echo "config-push: $FM_HOME -> live apprentice homes"
 
 seen_homes=""
 errors=0
 while IFS='|' read -r id home _window meta; do
   [ -n "$id" ] || continue
   if [ -z "$home" ]; then
-    printf 'secondmate %s: skipped - no home= in %s and no registry home\n' "$id" "$meta"
+    printf 'apprentice %s: skipped - no home= in %s and no registry home\n' "$id" "$meta"
     continue
   fi
   remote_host=$(fm_meta_get "$meta" remote_host)
   if [ -n "$remote_host" ]; then
-    printf 'secondmate %s (%s:%s):\n' "$id" "$remote_host" "$home"
+    printf 'apprentice %s (%s:%s):\n' "$id" "$remote_host" "$home"
     remote_lock=$(fm_remote_inherit_transaction_lock_path "$STATE" "$id" 2>/dev/null || true)
     if [ -z "$remote_lock" ] || ! fm_lock_acquire_wait "$remote_lock"; then
       echo "  config-reread: transaction lock failed"
@@ -137,13 +137,13 @@ while IFS='|' read -r id home _window meta; do
       fm_lock_release "$remote_lock" || true
       continue
     fi
-    remote_marker=$(fm_secondmate_nudge_marker_path "$STATE" "$id" 2>/dev/null || true)
+    remote_marker=$(fm_apprentice_nudge_marker_path "$STATE" "$id" 2>/dev/null || true)
     remote_pending=0
-    if fm_secondmate_remote_nudge_owed "$STATE" "$id"; then remote_pending=1; fi
+    if fm_apprentice_remote_nudge_owed "$STATE" "$id"; then remote_pending=1; fi
     # Write-ahead: the reread is owed before the push can change the home, so
-    # a kill at any point leaves it owed (bin/fm-secondmate-nudge-lib.sh).
-    if ! fm_secondmate_nudge_write "$STATE" "$id" "$home" "" remote \
-      "$FM_REMOTE_SECOND_MATE_NUDGE_MESSAGE" 1 1; then
+    # a kill at any point leaves it owed (bin/fm-apprentice-nudge-lib.sh).
+    if ! fm_apprentice_nudge_write "$STATE" "$id" "$home" "" remote \
+      "$FM_REMOTE_APPRENTICE_NUDGE_MESSAGE" 1 1; then
       echo "  config-reread: retry marker failed"
       errors=1
       fm_lock_release "$remote_lock" || true
@@ -158,13 +158,13 @@ while IFS='|' read -r id home _window meta; do
       remote_nudge=1
     fi
     if [ "$remote_rc" -ne 0 ] && [ "$remote_nudge" -eq 0 ]; then
-      fm_secondmate_nudge_write "$STATE" "$id" "$home" "" remote \
-        "$FM_REMOTE_SECOND_MATE_NUDGE_MESSAGE" 1 0 || echo "  config-reread: retry marker update failed"
+      fm_apprentice_nudge_write "$STATE" "$id" "$home" "" remote \
+        "$FM_REMOTE_APPRENTICE_NUDGE_MESSAGE" 1 0 || echo "  config-reread: retry marker update failed"
     fi
     if [ "$remote_rc" -eq 0 ]; then
       if [ "$remote_nudge" -eq 1 ]; then
         if FM_HOME="$FM_HOME" FM_ROOT_OVERRIDE="$FM_ROOT" FM_STATE_OVERRIDE="$STATE" \
-          "$SCRIPT_DIR/fm-send.sh" "fm-$id" "$FM_REMOTE_SECOND_MATE_NUDGE_MESSAGE" >/dev/null 2>&1; then
+          "$SCRIPT_DIR/fm-send.sh" "fm-$id" "$FM_REMOTE_APPRENTICE_NUDGE_MESSAGE" >/dev/null 2>&1; then
           rm -f -- "$remote_marker"
           echo "  config-reread: sent"
         else
@@ -180,20 +180,20 @@ while IFS='|' read -r id home _window meta; do
     fm_lock_release "$remote_lock" || true
     continue
   fi
-  if ! validate_secondmate_home "$id" "$home"; then
-    printf 'secondmate %s (%s): skipped - unsafe home: %s\n' "$id" "$home" "$VALIDATION_ERROR"
+  if ! validate_apprentice_home "$id" "$home"; then
+    printf 'apprentice %s (%s): skipped - unsafe home: %s\n' "$id" "$home" "$VALIDATION_ERROR"
     continue
   fi
   home_real="$VALIDATED_HOME"
   case " $seen_homes " in
     *" $home_real "*)
-      printf 'secondmate %s (%s): skipped - already processed for another live meta\n' "$id" "$home_real"
+      printf 'apprentice %s (%s): skipped - already processed for another live meta\n' "$id" "$home_real"
       continue
       ;;
   esac
   seen_homes="$seen_homes $home_real"
 
-  printf 'secondmate %s (%s):\n' "$id" "$home_real"
+  printf 'apprentice %s (%s):\n' "$id" "$home_real"
   dirty=$(dirty_status "$home_real" yes || true)
   if [ -n "$dirty" ]; then
     echo "  home: dirty working tree - local-material push continuing"
@@ -232,7 +232,7 @@ while IFS='|' read -r id home _window meta; do
   }
   reports="$reports $report"
   if FM_CONFIG_INHERIT_REPORT="$report" FM_CONFIG_INHERIT_LIVE=1 \
-    propagate_secondmate_inheritance "$FM_HOME" "$home_real" "$CONFIG" "$DATA"; then
+    propagate_apprentice_inheritance "$FM_HOME" "$home_real" "$CONFIG" "$DATA"; then
     :
   else
     errors=1

@@ -8,7 +8,7 @@
 # It must raise a wake. A paused, a held, and a blocked row must each stay
 # silent.
 # All hermetic over temp homes with a real markdown tasks-axi backlog, a fake
-# tmux that answers only which panes are alive, and a canned fm-crew-state.sh.
+# tmux that answers only which panes are alive, and a canned fm-coven-state.sh.
 # Subshells below deliberately scope their exports to one watcher or guard run.
 # shellcheck disable=SC2030,SC2031
 set -u
@@ -30,7 +30,7 @@ reap() { kill "$1" 2>/dev/null || true; wait "$1" 2>/dev/null || true; }
 # A fake tmux that reports FM_FAKE_LIVE_PANES (space-separated %ids) as the
 # only live panes, FM_FAKE_WINDOWS (space-separated names) as every session's
 # windows, and FM_FAKE_PANE_CMD as each pane's current command; and a canned
-# crew-state that answers FM_FAKE_CREW_STATE_<id>.
+# coven-state that answers FM_FAKE_COVEN_STATE_<id>.
 make_fakebin() {  # <dir>
   local fb="$1/fakebin"
   mkdir -p "$fb"
@@ -56,13 +56,13 @@ case "${1:-}" in
 esac
 exit 1
 SH
-  cat > "$fb/fm-crew-state.sh" <<'SH'
+  cat > "$fb/fm-coven-state.sh" <<'SH'
 #!/usr/bin/env bash
 key=$(printf '%s' "${1:-}" | tr -c 'A-Za-z0-9' '_')
-var="FM_FAKE_CREW_STATE_$key"
+var="FM_FAKE_COVEN_STATE_$key"
 printf '%s\n' "${!var:-state: unknown · source: none · fake default}"
 SH
-  chmod +x "$fb/tmux" "$fb/fm-crew-state.sh"
+  chmod +x "$fb/tmux" "$fb/fm-coven-state.sh"
   printf '%s\n' "$fb"
 }
 
@@ -107,7 +107,7 @@ run_sweep() {  # <home> [env...]
   local home=$1
   shift
   env PATH="$home/fakebin:$PATH" FM_HOME="$home" FM_STATE_OVERRIDE="$home/state" \
-    FM_CREW_STATE_BIN="$home/fakebin/fm-crew-state.sh" "$@" "$SWEEP" --all
+    FM_COVEN_STATE_BIN="$home/fakebin/fm-coven-state.sh" "$@" "$SWEEP" --all
 }
 
 row_of() {  # <output> <id> -> "<class> <reason>"
@@ -125,7 +125,7 @@ seed_oct31() {  # <home>
 seed_quiet() {  # <home>
   add_inflight "$1" waiting %93 "paused [at=$OLD]: upstream CI queued for runners"
   add_inflight "$1" held %94 "needs-decision [at=$OLD]: which route"
-  axi "$1" hold held --kind captain --reason "route choice is the captain's"
+  axi "$1" hold held --kind wizard --reason "route choice is the wizard's"
   axi "$1" add gate "Gate the blocked row" --repo demo
   axi "$1" hold gate --kind external --reason "upstream release"
   add_inflight "$1" blocked %95 "blocked [at=$OLD]: needs the gate first"
@@ -150,7 +150,7 @@ test_sweep_paused_held_blocked_rows_have_reasons() {
   seed_quiet "$home"
   out=$(run_sweep "$home") || fail "sweep failed: $out"
   assert_equals "progressing paused" "$(row_of "$out" waiting)" "a declared paused wait is a typed reason"
-  assert_equals "progressing hold-captain" "$(row_of "$out" held)" "an active captain hold is a typed reason"
+  assert_equals "progressing hold-wizard" "$(row_of "$out" held)" "an active wizard hold is a typed reason"
   assert_equals "progressing blocked-by" "$(row_of "$out" blocked)" "an open blocked-by edge is a typed reason"
   assert_not_contains "$out" "orphan" "no row in the quiet home may be an orphan"
   pass "sweep: a paused, a held, and a blocked row each carry a typed reason"
@@ -166,9 +166,9 @@ test_sweep_grace_and_live_worker_reasons() {
   : > "$home/state/answered.inbox/handled/1.msg"
   add_inflight "$home" busy %82 "working [at=$OLD]: long build"
   out=$(run_sweep "$home" FM_FAKE_LIVE_PANES="%81 %82" \
-    "FM_FAKE_CREW_STATE_busy=state: working · source: pane · busy") || fail "sweep failed: $out"
+    "FM_FAKE_COVEN_STATE_busy=state: working · source: pane · busy") || fail "sweep failed: $out"
   assert_equals "progressing grace" "$(row_of "$out" fresh)" "a just-written status event starts the grace window"
-  assert_equals "progressing grace" "$(row_of "$out" answered)" "a just-sent firstmate answer starts the grace window"
+  assert_equals "progressing grace" "$(row_of "$out" answered)" "a just-sent pondorb answer starts the grace window"
   assert_equals "progressing working" "$(row_of "$out" busy)" "a worker reported working is a typed reason"
   pass "sweep: the grace window and a working worker are typed reasons"
 }
@@ -183,12 +183,12 @@ test_sweep_finished_and_unanswered_live_workers() {
   add_inflight "$home" asking %72 "needs-decision [at=$OLD]: pick one"
   add_inflight "$home" idle %73 "working [at=$OLD]: reading"
   out=$(run_sweep "$home" FM_FAKE_LIVE_PANES="%70 %71 %72 %73" \
-    "FM_FAKE_CREW_STATE_landable=state: done · source: status-log · ready" \
-    "FM_FAKE_CREW_STATE_approval=state: done · source: status-log · ready" \
-    "FM_FAKE_CREW_STATE_asking=state: blocked · source: status-log · asked" \
-    "FM_FAKE_CREW_STATE_idle=state: working · source: status-log · reading") || fail "sweep failed: $out"
+    "FM_FAKE_COVEN_STATE_landable=state: done · source: status-log · ready" \
+    "FM_FAKE_COVEN_STATE_approval=state: done · source: status-log · ready" \
+    "FM_FAKE_COVEN_STATE_asking=state: blocked · source: status-log · asked" \
+    "FM_FAKE_COVEN_STATE_idle=state: working · source: status-log · reading") || fail "sweep failed: $out"
   assert_equals "orphan ready-to-land" "$(row_of "$out" landable)" "finished work within merge authority is an orphan"
-  assert_equals "orphan finished-needs-landing-call" "$(row_of "$out" approval)" "finished work needing the captain's word is an orphan until held"
+  assert_equals "orphan finished-needs-landing-call" "$(row_of "$out" approval)" "finished work needing the wizard's word is an orphan until held"
   assert_equals "orphan terminal-needs-decision" "$(row_of "$out" asking)" "an unanswered decision past grace is an orphan"
   assert_equals "progressing idle-watched" "$(row_of "$out" idle)" "a live idle worker whose working comes only from the status log is not working"
   pass "sweep: finished and unanswered work with a live worker is orphaned"
@@ -204,28 +204,28 @@ test_sweep_worker_exited_to_shell_is_an_orphan() {
   home=$(make_home pred-shell)
   add_inflight "$home" exited fm:exited "working [at=$OLD]: reading"
   out=$(run_sweep "$home" FM_FAKE_WINDOWS=exited FM_FAKE_PANE_CMD=zsh \
-    "FM_FAKE_CREW_STATE_exited=state: working · source: status-log · reading") || fail "sweep failed: $out"
+    "FM_FAKE_COVEN_STATE_exited=state: working · source: status-log · reading") || fail "sweep failed: $out"
   assert_equals "orphan worker-dead" "$(row_of "$out" exited)" "a worker that exited to its shell must stay an orphan though its pane exists"
   out=$(run_sweep "$home" FM_FAKE_WINDOWS=exited FM_FAKE_PANE_CMD=claude \
-    "FM_FAKE_CREW_STATE_exited=state: working · source: status-log · reading") || fail "sweep failed: $out"
+    "FM_FAKE_COVEN_STATE_exited=state: working · source: status-log · reading") || fail "sweep failed: $out"
   assert_equals "progressing idle-watched" "$(row_of "$out" exited)" "a live idle agent in the same pane is idle-watched"
   pass "sweep: a worker that exited to its shell is an orphan, not idle-watched"
 }
 
 # A failed endpoint read is not a death. When the backend cannot answer at all
 # (the tmux server briefly refuses its window inventory), a healthy task past
-# its grace window must not become worker-dead and wake the captain's
-# firstmate; the same task with the inventory answering and the window absent
+# its grace window must not become worker-dead and wake the wizard's
+# pondorb; the same task with the inventory answering and the window absent
 # is the real death.
 test_sweep_unreadable_endpoint_is_not_a_dead_worker() {
   local home out
   home=$(make_home pred-unreadable)
   add_inflight "$home" flaky fm:flaky "working [at=$OLD]: reading"
   out=$(run_sweep "$home" FM_FAKE_INVENTORY_DOWN=1 \
-    "FM_FAKE_CREW_STATE_flaky=state: unknown · source: none · tmux did not answer") || fail "sweep failed: $out"
+    "FM_FAKE_COVEN_STATE_flaky=state: unknown · source: none · tmux did not answer") || fail "sweep failed: $out"
   assert_equals "progressing endpoint-unreadable" "$(row_of "$out" flaky)" "an endpoint the backend cannot read must be reported unreadable, not worker-dead"
   out=$(run_sweep "$home" \
-    "FM_FAKE_CREW_STATE_flaky=state: unknown · source: none · window gone") || fail "sweep failed: $out"
+    "FM_FAKE_COVEN_STATE_flaky=state: unknown · source: none · window gone") || fail "sweep failed: $out"
   assert_equals "orphan worker-dead" "$(row_of "$out" flaky)" "an answered inventory that omits the window is a dead worker"
   add_inflight "$home" nowhere fm:nowhere "working [at=$OLD]: reading"
   fm_write_meta "$home/state/nowhere.meta" backend=tmux kind=ship mode=no-mistakes yolo=off
@@ -267,7 +267,7 @@ test_sweep_quoted_comma_values_are_read_whole() {
 
 # An unanswered keyed question survives a later unrelated resolved or working
 # event: the status-log fold still holds it open, so the row is an orphan. A
-# worker that bin/fm-crew-state.sh reports stopped (parked at a gate, blocked,
+# worker that bin/fm-coven-state.sh reports stopped (parked at a gate, blocked,
 # or failed) behind a non-terminal last event is an orphan too.
 test_sweep_unanswered_or_stopped_work_is_an_orphan() {
   local home out id
@@ -283,8 +283,8 @@ test_sweep_unanswered_or_stopped_work_is_an_orphan() {
   printf '%s\n' "resolved [at=$OLD] [key=route]: go left" "working [at=$OLD]: going left" >> "$home/state/answered.status"
   for id in masked walled gated crashed answered; do age_anchors "$home" "$id"; done
   out=$(run_sweep "$home" FM_FAKE_LIVE_PANES="%40 %41 %42 %43 %44" \
-    "FM_FAKE_CREW_STATE_gated=state: parked · source: run-step · parked at review" \
-    "FM_FAKE_CREW_STATE_crashed=state: failed · source: run-step · run failed") || fail "sweep failed: $out"
+    "FM_FAKE_COVEN_STATE_gated=state: parked · source: run-step · parked at review" \
+    "FM_FAKE_COVEN_STATE_crashed=state: failed · source: run-step · run failed") || fail "sweep failed: $out"
   assert_equals "orphan terminal-needs-decision" "$(row_of "$out" masked)" "an open question behind an unrelated resolved and working event is unanswered"
   assert_equals "orphan terminal-blocked" "$(row_of "$out" walled)" "an open blocker behind a later working event is unanswered"
   assert_equals "orphan stopped-parked" "$(row_of "$out" gated)" "a worker parked at a gate is stopped"
@@ -299,18 +299,18 @@ test_sweep_queued_and_out_of_scope_rows() {
   axi "$home" add next-unit "Next unit" --repo demo
   axi "$home" add later-unit "Later" --repo demo
   axi "$home" hold later-unit --kind future --reason "after the release"
-  axi "$home" add mate-row "A secondmate" --kind secondmate --repo demo
+  axi "$home" add mate-row "An apprentice" --kind apprentice --repo demo
   axi "$home" start mate-row
   axi "$home" add missing "No record" --kind ship --repo demo
   axi "$home" start missing
   out=$(run_sweep "$home") || fail "sweep failed: $out"
   assert_equals "orphan queued-ready" "$(row_of "$out" next-unit)" "a dispatchable Queued row with free capacity is an orphan"
   assert_equals "" "$(row_of "$out" later-unit)" "a held Queued row is not dispatchable and is not reported"
-  assert_equals "" "$(row_of "$out" mate-row)" "secondmate rows are out of scope"
+  assert_equals "" "$(row_of "$out" mate-row)" "apprentice rows are out of scope"
   assert_equals "orphan no-task-record" "$(row_of "$out" missing)" "an In-flight row with no task record is an orphan"
   out=$(run_sweep "$TMP_ROOT/no-such-home") || fail "sweep must succeed silently for a home with no data"
   assert_equals "" "$out" "a home with no data directory has no rows"
-  pass "sweep: Queued orphans, held and secondmate rows, and a missing task record"
+  pass "sweep: Queued orphans, held and apprentice rows, and a missing task record"
 }
 
 # tasks-axi `ready` also prints delivery-ready public-followup obligations as a
@@ -334,7 +334,7 @@ SH
   chmod +x "$home/bin/fm-tasks-axi.sh"
   axi "$home" add next-unit "Next unit" --repo demo
   out=$(env PATH="$home/fakebin:$PATH" FM_HOME="$home" FM_STATE_OVERRIDE="$home/state" \
-    FM_CREW_STATE_BIN="$home/fakebin/fm-crew-state.sh" "$home/bin/fm-progress-sweep.sh" --all) \
+    FM_COVEN_STATE_BIN="$home/fakebin/fm-coven-state.sh" "$home/bin/fm-progress-sweep.sh" --all) \
     || fail "sweep failed: $out"
   assert_equals "orphan queued-ready" "$(row_of "$out" next-unit)" "the dispatchable ready row is still an orphan"
   assert_equals "" "$(row_of "$out" pf-owed)" "a never-dispatchable public-followup obligation is not a Queued row"
@@ -350,7 +350,7 @@ test_sweep_unquotes_numeric_and_boolean_ids() {
   add_inflight "$home" 2048 %60 "working [at=$OLD]: long build"
   axi "$home" add true "A boolean-looking id" --repo demo
   out=$(run_sweep "$home" FM_FAKE_LIVE_PANES="%60" \
-    "FM_FAKE_CREW_STATE_2048=state: working · source: pane · busy") || fail "sweep failed: $out"
+    "FM_FAKE_COVEN_STATE_2048=state: working · source: pane · busy") || fail "sweep failed: $out"
   assert_equals "progressing working" "$(row_of "$out" 2048)" "a numeric id must find its own task record and working worker"
   assert_equals "orphan queued-ready" "$(row_of "$out" true)" "a boolean-looking Queued id must be reported by its real id"
   assert_not_contains "$out" '"' "no emitted id may keep its TOON quotes"
@@ -368,9 +368,9 @@ seed_full_lanes() {  # <home> <lane-capacity-content>
 
 full_lane_env() {
   printf '%s\n' "FM_FAKE_LIVE_PANES=%51 %52 %53" \
-    "FM_FAKE_CREW_STATE_lane1=state: working · source: pane · busy" \
-    "FM_FAKE_CREW_STATE_lane2=state: working · source: pane · busy" \
-    "FM_FAKE_CREW_STATE_lane3=state: working · source: pane · busy"
+    "FM_FAKE_COVEN_STATE_lane1=state: working · source: pane · busy" \
+    "FM_FAKE_COVEN_STATE_lane2=state: working · source: pane · busy" \
+    "FM_FAKE_COVEN_STATE_lane3=state: working · source: pane · busy"
 }
 
 test_sweep_full_lane_capacity_is_a_reason() {
@@ -383,7 +383,7 @@ test_sweep_full_lane_capacity_is_a_reason() {
   assert_not_contains "$out" "orphan" "no row in a home at its lane cap may be an orphan"
   (
     export PATH="$home/fakebin:$PATH" FM_HOME="$home" FM_STATE_OVERRIDE="$home/state" \
-      FM_CREW_STATE_BIN="$home/fakebin/fm-crew-state.sh"
+      FM_COVEN_STATE_BIN="$home/fakebin/fm-coven-state.sh"
     export "${envs[@]}"
     # shellcheck source=bin/fm-watch.sh
     . "$WATCH"
@@ -421,7 +421,7 @@ settle_status_history() {  # <home>
     # shellcheck source=bin/fm-watch.sh
     . "$WATCH"
     heartbeat_scan_finds_actionable || :
-    mark_all_captain_relevant_surfaced
+    mark_all_wizard_relevant_surfaced
   ) >/dev/null 2>&1 || fail "could not record the status history as surfaced"
 }
 
@@ -433,8 +433,8 @@ start_heartbeat_watcher() {  # <home> <out>
   fm_touch_epoch "$(( $(date +%s) - 30 ))" "$home/state/.last-heartbeat"
   fm_test_track_watcher_state "$home/state"
   PATH="$home/fakebin:$PATH" FM_HOME="$home" FM_STATE_OVERRIDE="$home/state" \
-    FM_CREW_STATE_BIN="$home/fakebin/fm-crew-state.sh" FM_POLL=1 FM_SIGNAL_GRACE=1 \
-    FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=1 FM_SECONDMATE_LIVENESS_SECS=99999999 \
+    FM_COVEN_STATE_BIN="$home/fakebin/fm-coven-state.sh" FM_POLL=1 FM_SIGNAL_GRACE=1 \
+    FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=1 FM_APPRENTICE_LIVENESS_SECS=99999999 \
     "$WATCH" > "$2" 2>/dev/null &
 }
 
@@ -456,7 +456,7 @@ test_heartbeat_wakes_on_oct31_orphan() {
   awk -F '\t' '$3 == "check" && $4 == "progress-orphan:accessory" { f = 1 } END { exit !f }' \
     "$home/state/.wake-queue" || fail "the unlanded finished work was not queued as a check wake"
   assert_equals 0 "$(cat "$home/state/.heartbeat-streak")" "an orphan must reset the heartbeat backoff streak"
-  pass "heartbeat: the 31 October orphans wake firstmate and reset the backoff"
+  pass "heartbeat: the 31 October orphans wake pondorb and reset the backoff"
 }
 
 test_heartbeat_requeue_skips_unacknowledged_orphan() {
@@ -468,7 +468,7 @@ test_heartbeat_requeue_skips_unacknowledged_orphan() {
   printf '1\n' > "$home/state/.wake-queue.seq"
   reason=$(
     export PATH="$home/fakebin:$PATH" FM_HOME="$home" FM_STATE_OVERRIDE="$home/state" \
-      FM_CREW_STATE_BIN="$home/fakebin/fm-crew-state.sh"
+      FM_COVEN_STATE_BIN="$home/fakebin/fm-coven-state.sh"
     # shellcheck source=bin/fm-watch.sh
     . "$WATCH"
     progress_orphans_enqueue || exit $?

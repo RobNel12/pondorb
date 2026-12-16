@@ -1,4 +1,4 @@
-// Managed Pi primary read-loop containment. No startup command, fleet mutation,
+// Managed Pi primary read-loop containment. No startup command, tower mutation,
 // model routing, tool replay or authority over worker/monitor sessions.
 import { spawnSync } from "node:child_process";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
@@ -61,8 +61,8 @@ export function primaryOwnsContext(ctx: ExtensionContext, options: PrimaryOption
 function operational(text: string): boolean {
   // Reserve the full marked protocol namespace, including persisted legacy
   // untyped inputs and future kinds. None represents fresh interactive intent.
-  return text.startsWith("\u2063FIRSTMATE_OP: ") ||
-    text.startsWith("[fm-from-firstmate]\u2063") || text.startsWith("\u2063Supervisor escalate (");
+  return text.startsWith("\u2063PONDORB_OP: ") ||
+    text.startsWith("[fm-from-pondorb]\u2063") || text.startsWith("\u2063Supervisor escalate (");
 }
 
 export function registerReadRepetitionGuard(pi: ExtensionAPI, options: {

@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # fm-afk-contract.sh - the one owner of the away-posture record: its schema, the
-# captain's away words recorded verbatim, the read-back rendering, the entry
+# wizard's away words recorded verbatim, the read-back rendering, the entry
 # announcement, and the archive at return.
 #
 # POSTURE. Away mode is a posture of the one supervision session, recorded in
 # state/.afk-contract and never inferred from chat. While an away record exists
-# the home is afk; the captain's first unmarked message archives it (the return
+# the home is afk; the wizard's first unmarked message archives it (the return
 # path in bin/fm-afk-return.sh calls `archive` through bin/fm-afk-launch.sh stop).
-# Being away changes how the captain is informed and what happens at a
-# captain-owned decision point, never the authority set. Hold-for-return is the
+# Being away changes how the wizard is informed and what happens at a
+# wizard-owned decision point, never the authority set. Hold-for-return is the
 # only reach profile this release records: there is no phone channel, and the
 # entry announcement says so every time.
 #
 # AWAY OR QUIET. The same record also backs daemon-backed quiet mode, which a
-# quiet entry marks with `mode: quiet`: the captain is present there, so a quiet
+# quiet entry marks with `mode: quiet`: the wizard is present there, so a quiet
 # record holds nothing for a return. fm_afk_contract_mode (the `mode`
 # subcommand) is the one reading of which posture a record is, and
 # fm_afk_contract_away_present is true only for an away record; any record
@@ -22,21 +22,21 @@
 # reach, return, or spend cap; an away record's are unchanged. Only a quiet
 # entry over no record or over a quiet record writes one: an away entry over a
 # quiet record, a refresh included, rewrites it as away, and a quiet entry never
-# turns a standing away record quiet (the captain's return comes first).
+# turns a standing away record quiet (the wizard's return comes first).
 #
-# ENTRY IS THE GO. `/afk` itself is the captain's go: `enter` writes the record
+# ENTRY IS THE GO. `/afk` itself is the wizard's go: `enter` writes the record
 # in the same turn, before any other work, and never waits for a further human
-# response, because the captain who typed /afk may not look at the screen again.
+# response, because the wizard who typed /afk may not look at the screen again.
 # The read-back is printed after the record exists; it is informational, never a
 # gate, and never asks for a go.
 #
-# THE RECORD IS THE WORDS. The captain's away words are the whole mandate: they
-# are recorded verbatim, read back as plain sentences by firstmate after entry,
+# THE RECORD IS THE WORDS. The wizard's away words are the whole mandate: they
+# are recorded verbatim, read back as plain sentences by pondorb after entry,
 # and acted on by the supervision session's own judgment at the
 # moment an event makes them relevant, through the guarded scripts and under the
 # standing authority it already has (bin/fm-branch-prompt.sh "Postures" owns the
 # execution rules). NO PARSER, TOKENIZER, CLASSIFIER, OR GRAMMAR READS THE WORDS
-# HERE, BY THE CAPTAIN'S MANDATE: this script never tokenizes, classifies, or
+# HERE, BY THE WIZARD'S MANDATE: this script never tokenizes, classifies, or
 # semantically validates them, records no clause fields, ids, or verbs, and keeps
 # no per-task merge-grant list. What stays mechanical is exactly what a script can
 # check without reading words: a merge green at its live head under this record's
@@ -60,7 +60,7 @@
 #   confirmed_epoch: <seconds>        is the go, so no later human step stamps it
 #   mode: quiet                    only on a quiet entry (FM_AFK_MODE=quiet); absent
 #                                  means away
-#   words: | or |-                 the captain's words, verbatim, never edited,
+#   words: | or |-                 the wizard's words, verbatim, never edited,
 #     <line>                       one record line per input line (or `words: -`
 #     ...                          when /afk carried no words); `|` retains a
 #                                  final newline and `|-` records its absence
@@ -94,7 +94,7 @@
 #     replaced. `propose` and `confirm` were retired with the wait-for-go gate.
 #     Without --spend the recorded cap follows SPEND CAP below.
 #   fm-afk-contract.sh readback
-#     The record's content for the captain and for the away session: the words
+#     The record's content for the wizard and for the away session: the words
 #     verbatim plus the entry time, expected return, spend cap, and reach line
 #     (for a quiet record, the entry time and that nothing is held).
 #   fm-afk-contract.sh mode [--path <record>]
@@ -131,14 +131,14 @@
 # The cap bounds how many ordinary workers this home runs concurrently while an
 # away record stands; bin/fm-spawn.sh enforces it by refusing a fresh ordinary
 # spawn once the home already holds that many. An ordinary worker record is
-# every state/*.meta whose kind is not secondmate, counted by
+# every state/*.meta whose kind is not apprentice, counted by
 # fm_afk_contract_live_ordinary_workers and exposed as `live-workers`, which is
 # the one implementation both the entry default and that refusal read, so the
 # two can never count differently.
 # Without --spend, entry records the count standing at that moment, so away mode
 # never narrows work already under way; it never records less than
 # FM_AFK_CONTRACT_SPEND_DEFAULT, so an idle home still enters with the ordinary
-# room to work, and never 0. An explicit --spend is the captain's number and is
+# room to work, and never 0. An explicit --spend is the wizard's number and is
 # recorded unchanged.
 #
 # Sourceable: with the BASH_SOURCE guard, other scripts get the path, presence,
@@ -186,20 +186,20 @@ fm_afk_contract_present() {  # [state-dir]
 }
 
 # The ordinary worker records this home holds right now (the header's SPEND
-# CAP): every state/*.meta whose kind is not secondmate, because a secondmate is
+# CAP): every state/*.meta whose kind is not apprentice, because an apprentice is
 # a persistent home rather than spend. This is the one implementation of that
 # count, read by the entry default here and by bin/fm-spawn.sh's refusal.
 fm_afk_contract_live_ordinary_workers() {  # [state-dir]
   local state=${1:-$FM_AFK_CONTRACT_STATE} meta live=0
   for meta in "$state"/*.meta; do
     [ -f "$meta" ] || continue
-    [ "$(grep '^kind=' "$meta" 2>/dev/null | tail -1 | cut -d= -f2-)" != secondmate ] || continue
+    [ "$(grep '^kind=' "$meta" 2>/dev/null | tail -1 | cut -d= -f2-)" != apprentice ] || continue
     live=$((live + 1))
   done
   printf '%s\n' "$live"
 }
 
-# The cap to record when the captain gave no --spend: the count standing at
+# The cap to record when the wizard gave no --spend: the count standing at
 # entry, never below the default and so never 0.
 fm_afk_contract_entry_spend_default() {  # [state-dir]
   local live
@@ -226,7 +226,7 @@ fm_afk_contract_mode() {  # [state-dir]
   fm_afk_contract_record_mode "$path"
 }
 
-# True only while an away record exists; a quiet record is a present captain.
+# True only while an away record exists; a quiet record is a present wizard.
 fm_afk_contract_away_present() {  # [state-dir]
   [ "$(fm_afk_contract_mode "$@")" = away ]
 }
@@ -246,7 +246,7 @@ fm_afk_contract_lock_helpers() {
 
 # fm_afk_contract_lock_hold [state-dir]: take the cross-subsystem lock described
 # in the header. The acquire is bounded so a wedged holder is refused instead of
-# blocking a merge or a captain return forever, and returns 1 WITHOUT the lock so
+# blocking a merge or a wizard return forever, and returns 1 WITHOUT the lock so
 # every caller refuses rather than proceeding unlocked. A caller that defers on
 # contention instead of waiting for a merge passes its own shorter bound.
 fm_afk_contract_lock_hold() {  # [state-dir] [timeout-seconds]
@@ -422,13 +422,13 @@ fm_afk_contract_validate() {  # <path>
 # --- rendering --------------------------------------------------------------
 
 # The read-back is the record's content and nothing else: the words verbatim
-# beside the entry time, expected return, spend cap, and reach line. Firstmate's
+# beside the entry time, expected return, spend cap, and reach line. Pondorb's
 # plain-sentence restatement is spoken in chat after entry, and the execution
 # rules live in bin/fm-branch-prompt.sh, so this render stays a faithful mirror
-# of the record for the captain at entry and for the away session on every wake.
+# of the record for the wizard at entry and for the away session on every wake.
 # It never asks for a go: the record already stands when it is printed.
 # A quiet record reads back as quiet mode: no return, reach, or spend cap
-# applies while the captain is present.
+# applies while the wizard is present.
 fm_afk_contract_render_readback() {  # <path>
   local path=$1 words expected spend
   if [ "$(fm_afk_contract_record_mode "$path")" = quiet ]; then
@@ -510,7 +510,7 @@ fm_afk_contract_parse_inputs() {  # <args...>; sets WORDS, EXPECTED_RETURN, SPEN
         FM_AFK_CONTRACT_SCALARS_GIVEN=1
         shift 2 ;;
       --action|--object|--when|--stop|--grant|--grant=*)
-        fm_afk_contract_log "$1 was retired: the captain's away words are the whole mandate, so pass them with --words or --words-file and nothing else"
+        fm_afk_contract_log "$1 was retired: the wizard's away words are the whole mandate, so pass them with --words or --words-file and nothing else"
         return 2 ;;
       *)
         fm_afk_contract_log "unknown option '$1'"
@@ -690,7 +690,7 @@ fm_afk_contract_main() {
       [ "$#" -eq 0 ] || { fm_afk_contract_usage >&2; return 2; }
       fm_afk_contract_live_ordinary_workers ;;
     clauses|flags|refused|grants)
-      fm_afk_contract_log "'$cmd' was retired with the clause and merge-grant apparatus: the record is the captain's words (read them with 'words' or 'readback')"
+      fm_afk_contract_log "'$cmd' was retired with the clause and merge-grant apparatus: the record is the wizard's words (read them with 'words' or 'readback')"
       return 2 ;;
     archive) fm_afk_contract_locked_cmd fm_afk_contract_cmd_archive ;;
     archived)

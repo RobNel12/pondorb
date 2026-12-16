@@ -3,7 +3,7 @@
 #
 # Reads inbound mail over IMAP and sends mail over SMTP on demand. This is an
 # ordinary mail client surface, not an escalation of authority: every surfaced
-# message is a notification firstmate reads before deciding, and firstmate still
+# message is a notification pondorb reads before deciding, and pondorb still
 # applies its own judgment exactly as it would for a TUI message (including
 # return/away and other rules).
 #
@@ -14,7 +14,7 @@
 #                        Send one message. A "-" body reads plain text from
 #                        stdin.
 #   poll                 Surface UNSEEN mail this home has not yet woken as a
-#                        `check` wake so firstmate answers it concisely. IMAP
+#                        `check` wake so pondorb answers it concisely. IMAP
 #                        \Seen mail never wakes a poll, no message is ever
 #                        marked read (BODY.PEEK), and every surfaced message
 #                        is keyed by its immutable IMAP UID so expunge
@@ -59,7 +59,7 @@
 #
 # IMAP/SMTP work is delegated to bin/fm-mail.py (imaplib/smtplib, implicit TLS
 # on 993/465). STARTTLS and port 587 are not supported. BODY.PEEK is used on
-# read/poll so mail is never marked seen before firstmate actually answers it.
+# read/poll so mail is never marked seen before pondorb actually answers it.
 
 set -euo pipefail
 
@@ -148,7 +148,7 @@ CURSOR="$STATE_DIR/.mail-seen"
 # Durable emission journal: every successfully published poll wake records its
 # uid here under the queue lock, immediately after the wake row is appended and
 # before the cursor records it. A journal entry therefore always proves a wake
-# was published, so a mail is never silently suppressed. The fleet wake drain
+# was published, so a mail is never silently suppressed. The tower wake drain
 # acknowledges and removes consumed wake rows from its own queue, so the queue
 # alone cannot prove that a wake was ever emitted after an ack; this journal is
 # fm-mail's own record of emission and survives any drain ack, which makes
@@ -422,7 +422,7 @@ mail_heal() {
   #
   # 1. Journal heal - a journal entry is proof a wake was published, written
   #    immediately after a successful wake append under the same lock. It
-  #    survives the fleet drain's ack (which physically removes consumed wake
+  #    survives the tower drain's ack (which physically removes consumed wake
   #    rows from the queue), so a poll killed after appending its wake but
   #    before recording the uid is recovered even when the drain already
   #    acknowledged that wake: the uid is recorded without re-waking, never
@@ -571,7 +571,7 @@ mail_poll() {
       # after the append is healed above without re-waking.
       # Reaching the per-poll wake cap stops the loop: the remaining unseen
       # mail stays out of the cursor and surfaces on the next poll, so a flood
-      # bounds the durable wake queue instead of flooding firstmate.
+      # bounds the durable wake queue instead of flooding pondorb.
       if [ "$woke" -ge "$MAIL_MAX_WAKES" ]; then
         echo "fm-mail: per-poll wake cap ($MAIL_MAX_WAKES) reached; remaining mail surfaces on the next poll" >&2
         break

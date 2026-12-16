@@ -19,10 +19,10 @@ write_spawn_brief() {  # <data-dir> <id>
   local data=$1 id=$2
   cat > "$data/$id/brief.md" <<'EOF'
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise Orca dispatch.
 
-## Firstmate spec
+## Pondorb spec
 Verify the Orca lifecycle behavior under test.
 EOF
 }
@@ -159,9 +159,9 @@ test_send_text_submit_verifies_empty_composer_after_enter() {
   printf '{"ok":true,"result":{"send":{"handle":"term-123","accepted":true}}}\n' > "$RESP/2.out"
   printf '{"ok":true,"result":{"terminal":{"tail":["╭───╮","│ > │","╰───╯"]}}}\n' > "$RESP/3.out"
   out=$( PATH="$FB:$PATH" FM_ORCA_LOG="$LOG" FM_ORCA_RESPONSES="$RESP" \
-    bash -c '. "$0/bin/backends/orca.sh"; fm_backend_orca_send_text_submit term-123 "hello captain" 3 0.01 0.01' "$ROOT" )
+    bash -c '. "$0/bin/backends/orca.sh"; fm_backend_orca_send_text_submit term-123 "hello wizard" 3 0.01 0.01' "$ROOT" )
   [ "$out" = empty ] || fail "send_text_submit should report empty on successful Orca send, got '$out'"
-  assert_contains "$(cat "$LOG")" $'orca\x1f''terminal'$'\x1f''send'$'\x1f''--terminal'$'\x1f''term-123'$'\x1f''--text'$'\x1f''hello captain'$'\x1f''--json' \
+  assert_contains "$(cat "$LOG")" $'orca\x1f''terminal'$'\x1f''send'$'\x1f''--terminal'$'\x1f''term-123'$'\x1f''--text'$'\x1f''hello wizard'$'\x1f''--json' \
     "send_text_submit did not type the text literally before Enter"
   assert_contains "$(cat "$LOG")" $'orca\x1f''terminal'$'\x1f''send'$'\x1f''--terminal'$'\x1f''term-123'$'\x1f''--text'$'\x1f\x1f''--enter'$'\x1f''--json' \
     "send_text_submit did not send Enter after typing"
@@ -185,7 +185,7 @@ test_send_text_submit_borderless_claude_confirms() {
   printf '{"ok":true,"result":{"send":{"handle":"term-123","accepted":true}}}\n' > "$RESP/2.out"
   printf '{"ok":true,"result":{"terminal":{"tail":["────────────────","❯","────────────────"]}}}\n' > "$RESP/3.out"
   out=$( PATH="$FB:$PATH" FM_ORCA_LOG="$LOG" FM_ORCA_RESPONSES="$RESP" \
-    bash -c '. "$0/bin/backends/orca.sh"; fm_backend_orca_send_text_submit term-123 "hello captain" 3 0.01 0.01' "$ROOT" )
+    bash -c '. "$0/bin/backends/orca.sh"; fm_backend_orca_send_text_submit term-123 "hello wizard" 3 0.01 0.01' "$ROOT" )
   [ "$out" = empty ] || fail "a borderless claude composer should confirm the submit, got '$out'"
   pass "fm_backend_orca_send_text_submit: a borderless claude composer confirms delivery (the missing #2029 shape)"
 }
@@ -212,11 +212,11 @@ test_send_text_submit_retries_when_composer_stays_pending() {
   orca_case send-submit-pending
   printf '{"ok":true,"result":{"send":{"handle":"term-123","accepted":true}}}\n' > "$RESP/1.out"
   printf '{"ok":true,"result":{"send":{"handle":"term-123","accepted":true}}}\n' > "$RESP/2.out"
-  printf '{"ok":true,"result":{"terminal":{"tail":["╭─────────────────╮","│ > hello captain │","╰─────────────────╯"]}}}\n' > "$RESP/3.out"
+  printf '{"ok":true,"result":{"terminal":{"tail":["╭─────────────────╮","│ > hello wizard │","╰─────────────────╯"]}}}\n' > "$RESP/3.out"
   printf '{"ok":true,"result":{"send":{"handle":"term-123","accepted":true}}}\n' > "$RESP/4.out"
   printf '{"ok":true,"result":{"terminal":{"tail":["╭─────────────────╮","│ >               │","╰─────────────────╯"]}}}\n' > "$RESP/5.out"
   out=$( PATH="$FB:$PATH" FM_ORCA_LOG="$LOG" FM_ORCA_RESPONSES="$RESP" \
-    bash -c '. "$0/bin/backends/orca.sh"; fm_backend_orca_send_text_submit term-123 "hello captain" 3 0.01 0.01' "$ROOT" )
+    bash -c '. "$0/bin/backends/orca.sh"; fm_backend_orca_send_text_submit term-123 "hello wizard" 3 0.01 0.01' "$ROOT" )
   [ "$out" = empty ] || fail "send_text_submit should retry Enter until the composer clears, got '$out'"
   log_text=$(cat "$LOG")
   enter_count=$(printf '%s\n' "$log_text" | grep -c $'orca\x1fterminal\x1fsend\x1f--terminal\x1fterm-123\x1f--text\x1f\x1f--enter\x1f--json')
@@ -241,7 +241,7 @@ test_composer_state_popup_placeholder_fill_is_pending() {
 test_composer_state_bare_shell_prompt_is_unknown() {
   local out
   orca_case composer-bare-shell
-  printf '{"ok":true,"result":{"terminal":{"tail":["some earlier output","kunchen@mac firstmate $ "]}}}\n' > "$RESP/1.out"
+  printf '{"ok":true,"result":{"terminal":{"tail":["some earlier output","kunchen@mac pondorb $ "]}}}\n' > "$RESP/1.out"
   out=$( PATH="$FB:$PATH" FM_ORCA_LOG="$LOG" FM_ORCA_RESPONSES="$RESP" \
     bash -c '. "$0/bin/backends/orca.sh"; fm_backend_orca_composer_state term-123' "$ROOT" )
   [ "$out" = unknown ] || fail "a bare dead-shell prompt (no bordered composer row) must read unknown, got '$out'"
@@ -571,31 +571,31 @@ test_spawn_writes_orca_metadata_and_launches_harness() {
   pass "fm-spawn.sh --backend orca: reuses implicit terminal, records metadata, launches harness"
 }
 
-test_spawn_refuses_orca_secondmate_before_home_mutation() {
+test_spawn_refuses_orca_apprentice_before_home_mutation() {
   local home subhome data state config id out status
   id="orcasmz1"
-  home="$TMP_ROOT/secondmate-refusal-home"
-  subhome="$TMP_ROOT/secondmate-refusal-subhome"
+  home="$TMP_ROOT/apprentice-refusal-home"
+  subhome="$TMP_ROOT/apprentice-refusal-subhome"
   data="$home/data"
   state="$home/state"
   config="$home/config"
   mkdir -p "$data" "$state" "$config" "$subhome/bin" "$subhome/data" "$subhome/state" "$subhome/projects"
-  printf '%s\n' "$id" > "$subhome/.fm-secondmate-home"
-  printf 'firstmate\n' > "$subhome/AGENTS.md"
-  printf 'claude\n' > "$config/crew-harness"
+  printf '%s\n' "$id" > "$subhome/.fm-apprentice-home"
+  printf 'pondorb\n' > "$subhome/AGENTS.md"
+  printf 'claude\n' > "$config/coven-harness"
   touch "$state/.last-watcher-beat"
   set +e
   out=$( FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$home" FM_STATE_OVERRIDE="$state" FM_DATA_OVERRIDE="$data" FM_CONFIG_OVERRIDE="$config" \
     FM_PROJECTS_OVERRIDE="$home/projects" FM_SPAWN_NO_GUARD=1 \
-    "$ROOT/bin/fm-spawn.sh" "$id" "$subhome" claude --backend orca --secondmate 2>&1 )
+    "$ROOT/bin/fm-spawn.sh" "$id" "$subhome" claude --backend orca --apprentice 2>&1 )
   status=$?
   set +e
-  [ "$status" -ne 0 ] || fail "backend=orca --secondmate should be refused"
-  assert_contains "$out" "backend=orca does not support --secondmate spawns yet" \
-    "orca secondmate refusal should happen at backend selection"
-  assert_absent "$subhome/config/crew-harness" \
-    "orca secondmate refusal should not propagate inherited local material into the secondmate home"
-  pass "fm-spawn.sh --backend orca --secondmate: refuses before secondmate-home mutation"
+  [ "$status" -ne 0 ] || fail "backend=orca --apprentice should be refused"
+  assert_contains "$out" "backend=orca does not support --apprentice spawns yet" \
+    "orca apprentice refusal should happen at backend selection"
+  assert_absent "$subhome/config/coven-harness" \
+    "orca apprentice refusal should not propagate inherited local material into the apprentice home"
+  pass "fm-spawn.sh --backend orca --apprentice: refuses before apprentice-home mutation"
 }
 
 test_spawn_refuses_orca_when_runtime_not_ready() {
@@ -759,7 +759,7 @@ test_spawn_releases_orca_resources_when_metadata_write_fails() {
   pass "fm-spawn.sh --backend orca: releases terminal and worktree on later aborts"
 }
 
-test_peek_send_and_crew_state_route_through_orca_meta() {
+test_peek_send_and_coven_state_route_through_orca_meta() {
   local wt state id out neutral record body
   id="orcaiopathz2"
   wt="$TMP_ROOT/io-wt"
@@ -783,26 +783,26 @@ test_peek_send_and_crew_state_route_through_orca_meta() {
     "$ROOT/bin/fm-send.sh" "fm-$id" "hello orca"
   printf '{"ok":true,"result":{"terminal":{"tail":["idle prompt"]}}}\n' > "$RESP/5.out"
   out=$( PATH="$FB:$PATH" FM_ORCA_LOG="$LOG" FM_ORCA_RESPONSES="$RESP" \
-    FM_ROOT_OVERRIDE="$ROOT" FM_STATE_OVERRIDE="$state" "$ROOT/bin/fm-crew-state.sh" "$id" )
-  assert_contains "$out" "state: unknown" "crew-state should fall back cleanly for an idle Orca scout"
+    FM_ROOT_OVERRIDE="$ROOT" FM_STATE_OVERRIDE="$state" "$ROOT/bin/fm-coven-state.sh" "$id" )
+  assert_contains "$out" "state: unknown" "coven-state should fall back cleanly for an idle Orca scout"
   assert_contains "$(cat "$LOG")" $'orca\x1f''terminal'$'\x1f''read'$'\x1f''--terminal'$'\x1f''term-io' \
-    "peek/crew-state did not read the recorded Orca terminal"
+    "peek/coven-state did not read the recorded Orca terminal"
   assert_not_contains "$(cat "$LOG")" $'orca\x1f''terminal'$'\x1f''read'$'\x1f''--terminal'$'\x1f'"fm-$id" \
-    "crew-state should not read the stable Orca alias as a terminal handle"
+    "coven-state should not read the stable Orca alias as a terminal handle"
   record="$state/$id.inbox/001.msg"
   [ -f "$record" ] || fail "send did not enqueue through the task inbox"
   body=$(bash -c '. "$1"; fm_task_inbox_body "$2"' _ "$ROOT/bin/fm-task-inbox-lib.sh" "$record")
   [ "$body" = "hello orca" ] || fail "Orca task inbox did not preserve the send body, got '$body'"
   assert_not_contains "$(cat "$LOG")" $'--text\x1fhello orca\x1f' \
     "send typed the payload instead of recording it"
-  assert_contains "$(cat "$LOG")" $'orca\x1f''terminal'$'\x1f''send'$'\x1f''--terminal'$'\x1f''term-io'$'\x1f''--text'$'\x1f'': Firstmate instruction waiting:' \
+  assert_contains "$(cat "$LOG")" $'orca\x1f''terminal'$'\x1f''send'$'\x1f''--terminal'$'\x1f''term-io'$'\x1f''--text'$'\x1f'': Pondorb instruction waiting:' \
     "send did not ring the inbox doorbell through the recorded Orca terminal"
   assert_contains "$(cat "$LOG")" $'orca\x1f''terminal'$'\x1f''send'$'\x1f''--terminal'$'\x1f''term-io'$'\x1f''--text'$'\x1f\x1f''--enter'$'\x1f''--json' \
     "send did not submit the doorbell through the recorded Orca terminal"
-  pass "fm-peek/fm-send/fm-crew-state route through backend=orca metadata and its durable inbox"
+  pass "fm-peek/fm-send/fm-coven-state route through backend=orca metadata and its durable inbox"
 }
 
-test_peek_and_crew_state_fail_closed_on_orca_error_json() {
+test_peek_and_coven_state_fail_closed_on_orca_error_json() {
   local wt state id out status neutral
   id="orcareaderrz7"
   wt="$TMP_ROOT/read-error-wt"
@@ -821,12 +821,12 @@ test_peek_and_crew_state_fail_closed_on_orca_error_json() {
   assert_contains "$out" "terminal handle stale" "fm-peek should surface the Orca read error message"
   printf '{"ok":false,"error":{"code":"terminal_handle_stale","message":"terminal handle stale"}}\n' > "$RESP/2.out"
   out=$( PATH="$FB:$PATH" FM_ORCA_LOG="$LOG" FM_ORCA_RESPONSES="$RESP" \
-    FM_ROOT_OVERRIDE="$ROOT" FM_STATE_OVERRIDE="$state" "$ROOT/bin/fm-crew-state.sh" "$id" )
-  assert_contains "$out" "state: unknown" "crew-state should not treat an Orca read error as a live endpoint"
-  assert_contains "$out" "backend target gone: term-stale" "crew-state should report the stale Orca terminal as gone"
+    FM_ROOT_OVERRIDE="$ROOT" FM_STATE_OVERRIDE="$state" "$ROOT/bin/fm-coven-state.sh" "$id" )
+  assert_contains "$out" "state: unknown" "coven-state should not treat an Orca read error as a live endpoint"
+  assert_contains "$out" "backend target gone: term-stale" "coven-state should report the stale Orca terminal as gone"
   assert_contains "$(cat "$LOG")" $'orca\x1f''terminal'$'\x1f''read'$'\x1f''--terminal'$'\x1f''term-stale' \
-    "fm-peek/fm-crew-state did not read the recorded Orca terminal"
-  pass "fm-peek/fm-crew-state: Orca read error JSON fails closed"
+    "fm-peek/fm-coven-state did not read the recorded Orca terminal"
+  pass "fm-peek/fm-coven-state: Orca read error JSON fails closed"
 }
 
 test_target_exists_rejects_orca_error_json() {
@@ -1215,28 +1215,28 @@ test_teardown_refuses_orca_worktree_without_terminal_handle() {
   pass "fm-teardown.sh backend=orca: refuses incomplete worktree-only endpoint metadata before runtime dispatch"
 }
 
-test_secondmate_force_teardown_removes_orca_child_via_orca() {
+test_apprentice_force_teardown_removes_orca_child_via_orca() {
   local home subhome childproj childwt child_id neutral out rc
   home="$TMP_ROOT/orca-child-parent"
-  subhome="$TMP_ROOT/orca-child-secondmate"
+  subhome="$TMP_ROOT/orca-child-apprentice"
   childproj="$subhome/projects/alpha"
   childwt="$TMP_ROOT/orca-child-worktree"
   child_id="orcachildz6"
   mkdir -p "$home/state" "$home/data" "$subhome/state" "$subhome/projects"
-  printf 'domain\n' > "$subhome/.fm-secondmate-home"
+  printf 'domain\n' > "$subhome/.fm-apprentice-home"
   fm_git_worktree "$childproj" "$childwt" "fm/$child_id"
   fm_write_meta "$home/state/domain.meta" \
-    "window=firstmate:fm-domain" "worktree=$subhome" "project=$subhome" \
-    "harness=echo" "kind=secondmate" "mode=secondmate" "yolo=off" \
+    "window=pondorb:fm-domain" "worktree=$subhome" "project=$subhome" \
+    "harness=echo" "kind=apprentice" "mode=apprentice" "yolo=off" \
     "home=$subhome" "projects=alpha"
   printf '%s\n' "- domain - Orca child cleanup (home: $subhome; scope: orca cleanup; projects: alpha; added 2026-07-03)" \
-    > "$home/data/secondmates.md"
+    > "$home/data/apprentices.md"
   fm_write_meta "$subhome/state/$child_id.meta" \
     "window=fm-$child_id" "endpoint_task_id=$child_id" \
     "terminal=term-child-cleanup" "worktree=$childwt" "project=$childproj" \
     "harness=claude" "kind=ship" "mode=no-mistakes" "yolo=off" \
     "backend=orca" "orca_worktree_id=wt-child-cleanup::/orca/wt-child-cleanup"
-  orca_case secondmate-child-cleanup
+  orca_case apprentice-child-cleanup
   printf '{"ok":true,"result":{"worktree":{"id":"wt-child-cleanup::/orca/wt-child-cleanup","path":"%s"}}}\n' "$childwt" > "$RESP/1.out"
   printf '{"ok":true,"result":{"worktree":{"id":"wt-child-cleanup::/orca/wt-child-cleanup","path":"%s"}}}\n' "$childwt" > "$RESP/2.out"
   printf '{"ok":true,"result":{}}\n' > "$RESP/3.out"
@@ -1248,7 +1248,7 @@ test_secondmate_force_teardown_removes_orca_child_via_orca() {
     FM_ROOT_OVERRIDE="$neutral" FM_HOME="$home" "$ROOT/bin/fm-teardown.sh" domain --force 2>&1 )
   rc=$?
   set -e
-  expect_code 0 "$rc" "forced secondmate teardown should remove Orca child work through Orca"$'\n'"$out"
+  expect_code 0 "$rc" "forced apprentice teardown should remove Orca child work through Orca"$'\n'"$out"
   assert_contains "$(cat "$LOG")" $'orca\x1f''terminal'$'\x1f''close'$'\x1f''--terminal'$'\x1f''term-child-cleanup'$'\x1f''--json' \
     "child cleanup did not close the recorded Orca terminal"
   assert_contains "$(cat "$LOG")" $'orca\x1f''worktree'$'\x1f''rm'$'\x1f''--worktree'$'\x1f''id:wt-child-cleanup::/orca/wt-child-cleanup'$'\x1f''--force'$'\x1f''--json' \
@@ -1256,33 +1256,33 @@ test_secondmate_force_teardown_removes_orca_child_via_orca() {
   assert_not_contains "$(cat "$LOG")" $'orca\x1f''terminal'$'\x1f''close'$'\x1f''--terminal'$'\x1f'"fm-$child_id" \
     "child cleanup closed the stable alias instead of the Orca terminal"
   assert_absent "$home/state/domain.meta" "parent metadata should be removed after forced teardown"
-  pass "fm-teardown.sh --force: removes Orca secondmate children through Orca"
+  pass "fm-teardown.sh --force: removes Orca apprentice children through Orca"
 }
 
-test_secondmate_force_teardown_refuses_orca_child_id_path_mismatch() {
+test_apprentice_force_teardown_refuses_orca_child_id_path_mismatch() {
   local home subhome childproj childwt other_wt child_id neutral out rc
   home="$TMP_ROOT/orca-child-mismatch-parent"
-  subhome="$TMP_ROOT/orca-child-mismatch-secondmate"
+  subhome="$TMP_ROOT/orca-child-mismatch-apprentice"
   childproj="$subhome/projects/alpha"
   childwt="$TMP_ROOT/orca-child-mismatch-worktree"
   other_wt="$TMP_ROOT/orca-child-mismatch-other-worktree"
   child_id="orcachildmismatchz1"
   mkdir -p "$home/state" "$home/data" "$subhome/state" "$subhome/projects"
-  printf 'domain\n' > "$subhome/.fm-secondmate-home"
+  printf 'domain\n' > "$subhome/.fm-apprentice-home"
   fm_git_worktree "$childproj" "$childwt" "fm/$child_id"
   git -C "$childproj" worktree add --quiet -b "fm/$child_id-other" "$other_wt"
   fm_write_meta "$home/state/domain.meta" \
-    "window=firstmate:fm-domain" "worktree=$subhome" "project=$subhome" \
-    "harness=echo" "kind=secondmate" "mode=secondmate" "yolo=off" \
+    "window=pondorb:fm-domain" "worktree=$subhome" "project=$subhome" \
+    "harness=echo" "kind=apprentice" "mode=apprentice" "yolo=off" \
     "home=$subhome" "projects=alpha"
   printf '%s\n' "- domain - Orca child cleanup (home: $subhome; scope: orca cleanup; projects: alpha; added 2026-07-03)" \
-    > "$home/data/secondmates.md"
+    > "$home/data/apprentices.md"
   fm_write_meta "$subhome/state/$child_id.meta" \
     "window=fm-$child_id" "endpoint_task_id=$child_id" \
     "terminal=term-child-mismatch" "worktree=$childwt" "project=$childproj" \
     "harness=claude" "kind=ship" "mode=no-mistakes" "yolo=off" \
     "backend=orca" "orca_worktree_id=wt-child-mismatch::/orca/wt-child-mismatch"
-  orca_case secondmate-child-mismatch
+  orca_case apprentice-child-mismatch
   printf '{"ok":true,"result":{"worktree":{"id":"wt-child-mismatch::/orca/wt-child-mismatch","path":"%s"}}}\n' "$other_wt" > "$RESP/1.out"
   add_tmux_fake "$FB"
   neutral=$(neutral_fm_root "$CASE_DIR/neutral")
@@ -1291,39 +1291,39 @@ test_secondmate_force_teardown_refuses_orca_child_id_path_mismatch() {
     FM_ROOT_OVERRIDE="$neutral" FM_HOME="$home" "$ROOT/bin/fm-teardown.sh" domain --force 2>&1 )
   rc=$?
   set -e
-  [ "$rc" -ne 0 ] || fail "forced secondmate teardown should refuse mismatched Orca child id/path"
+  [ "$rc" -ne 0 ] || fail "forced apprentice teardown should refuse mismatched Orca child id/path"
   assert_contains "$out" "not inspected worktree" \
     "mismatched Orca child worktree path refusal should name the mismatch"
   assert_not_contains "$(cat "$LOG")" $'orca\x1f''terminal'$'\x1f''close' \
     "refused mismatched Orca child cleanup should not close terminals"
   assert_not_contains "$(cat "$LOG")" $'orca\x1f''worktree'$'\x1f''rm' \
     "refused mismatched Orca child cleanup should not remove worktrees"
-  assert_present "$home/state/domain.meta" "refused forced secondmate teardown should preserve parent metadata"
+  assert_present "$home/state/domain.meta" "refused forced apprentice teardown should preserve parent metadata"
   pass "fm-teardown.sh --force: refuses Orca child id/path mismatches"
 }
 
-test_secondmate_force_teardown_refuses_partial_orca_child() {
+test_apprentice_force_teardown_refuses_partial_orca_child() {
   local home subhome childproj childwt child_id neutral out rc
   home="$TMP_ROOT/orca-partial-child-parent"
-  subhome="$TMP_ROOT/orca-partial-child-secondmate"
+  subhome="$TMP_ROOT/orca-partial-child-apprentice"
   childproj="$subhome/projects/alpha"
   childwt="$TMP_ROOT/orca-partial-child-worktree"
   child_id="orcapartialz9"
   mkdir -p "$home/state" "$home/data" "$subhome/state" "$subhome/projects"
-  printf 'domain\n' > "$subhome/.fm-secondmate-home"
+  printf 'domain\n' > "$subhome/.fm-apprentice-home"
   fm_git_worktree "$childproj" "$childwt" "fm/$child_id"
   fm_write_meta "$home/state/domain.meta" \
-    "window=firstmate:fm-domain" "worktree=$subhome" "project=$subhome" \
-    "harness=echo" "kind=secondmate" "mode=secondmate" "yolo=off" \
+    "window=pondorb:fm-domain" "worktree=$subhome" "project=$subhome" \
+    "harness=echo" "kind=apprentice" "mode=apprentice" "yolo=off" \
     "home=$subhome" "projects=alpha"
   printf '%s\n' "- domain - Orca partial child cleanup (home: $subhome; scope: orca cleanup; projects: alpha; added 2026-07-03)" \
-    > "$home/data/secondmates.md"
+    > "$home/data/apprentices.md"
   fm_write_meta "$subhome/state/$child_id.meta" \
     "window=fm-$child_id" "endpoint_task_id=$child_id" \
     "worktree=$childwt" "project=$childproj" \
     "harness=claude" "kind=ship" "mode=no-mistakes" "yolo=off" \
     "backend=orca" "orca_worktree_id=wt-partial-child::/orca/wt-partial-child"
-  orca_case secondmate-partial-child-cleanup
+  orca_case apprentice-partial-child-cleanup
   add_tmux_fake "$FB"
   neutral=$(neutral_fm_root "$CASE_DIR/neutral")
   set +e
@@ -1331,12 +1331,12 @@ test_secondmate_force_teardown_refuses_partial_orca_child() {
     FM_ROOT_OVERRIDE="$neutral" FM_HOME="$home" "$ROOT/bin/fm-teardown.sh" domain --force 2>&1 )
   rc=$?
   set -e
-  [ "$rc" -ne 0 ] || fail "forced secondmate teardown accepted a child with no terminal identity"
+  [ "$rc" -ne 0 ] || fail "forced apprentice teardown accepted a child with no terminal identity"
   assert_contains "$out" "missing terminal" "partial child refusal did not explain the incomplete endpoint"
   [ ! -s "$LOG" ] || fail "partial child refusal dispatched to Orca or tmux"
   assert_present "$home/state/domain.meta" "partial child refusal removed parent metadata"
   assert_present "$subhome/state/$child_id.meta" "partial child refusal removed child metadata"
-  pass "fm-teardown.sh --force: refuses partial Orca secondmate children before runtime dispatch"
+  pass "fm-teardown.sh --force: refuses partial Orca apprentice children before runtime dispatch"
 }
 
 test_dispatcher_sources_orca_and_routes_primitives() {
@@ -1378,14 +1378,14 @@ test_worktree_and_terminal_helpers_parse_json
 test_worktree_create_removes_worktree_when_path_missing
 test_spawn_preserves_orca_metadata_when_pathless_worktree_cleanup_fails
 test_spawn_writes_orca_metadata_and_launches_harness
-test_spawn_refuses_orca_secondmate_before_home_mutation
+test_spawn_refuses_orca_apprentice_before_home_mutation
 test_spawn_refuses_orca_when_runtime_not_ready
 test_spawn_refuses_orca_nonisolated_worktree
 test_spawn_removes_orca_worktree_when_terminal_create_fails
 test_spawn_preserves_orca_metadata_when_abort_cleanup_fails
 test_spawn_releases_orca_resources_when_metadata_write_fails
-test_peek_send_and_crew_state_route_through_orca_meta
-test_peek_and_crew_state_fail_closed_on_orca_error_json
+test_peek_send_and_coven_state_route_through_orca_meta
+test_peek_and_coven_state_fail_closed_on_orca_error_json
 test_target_exists_rejects_orca_error_json
 test_scout_teardown_removes_orca_worktree_via_helper
 test_scout_teardown_refuses_orca_id_path_mismatch
@@ -1398,6 +1398,6 @@ test_ship_teardown_refuses_orca_unresolvable_worktree_id
 test_ship_teardown_refuses_orca_id_path_mismatch
 test_teardown_refuses_orca_missing_worktree_id
 test_teardown_refuses_orca_worktree_without_terminal_handle
-test_secondmate_force_teardown_removes_orca_child_via_orca
-test_secondmate_force_teardown_refuses_orca_child_id_path_mismatch
-test_secondmate_force_teardown_refuses_partial_orca_child
+test_apprentice_force_teardown_removes_orca_child_via_orca
+test_apprentice_force_teardown_refuses_orca_child_id_path_mismatch
+test_apprentice_force_teardown_refuses_partial_orca_child

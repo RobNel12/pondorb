@@ -85,7 +85,7 @@
 # refuses, reporting the failed gh read and naming both failed reads when the
 # gh-axi view could not prove the outcome either.
 # A source-branch update is only a substep of an already-authorized merge
-# request: fm-pr-merge resolves the merge authority, passes the captain-hold
+# request: fm-pr-merge resolves the merge authority, passes the wizard-hold
 # check and full live preflight, then re-resolves authority under the merge
 # locks before it updates. This helper has no standalone branch-update path;
 # any refused pre-update guard stops before the update.
@@ -182,16 +182,16 @@
 # a Forgejo API field yet.
 #
 # Before either forge merge, the task's existing per-task control lock
-# serializes the captain-hold check through the forge command. A still-held or
-# unreadable row refuses before that command, so a captain approval must be
+# serializes the wizard-hold check through the forge command. A still-held or
+# unreadable row refuses before that command, so a wizard approval must be
 # recorded as an `answer --release` before this entrypoint is invoked. While
-# an away record exists (a quiet-mode record is a present captain, so its
+# an away record exists (a quiet-mode record is a present wizard, so its
 # merges stay attended: bin/fm-afk-contract.sh mode) any green merge may
 # proceed under away authority:
 # the record's presence is the whole mechanical fact, and which merge the
-# captain's away words meant is the supervision session's reading
+# wizard's away words meant is the supervision session's reading
 # (bin/fm-branch-prompt.sh "Postures"). An unreadable record refuses rather
-# than being skipped, neither posture releases a captain hold, and away
+# than being skipped, neither posture releases a wizard hold, and away
 # authority lapses when the record is archived.
 # The authority read and synchronous forge command share the away record's
 # cross-subsystem lock, which bin/fm-afk-contract.sh owns, closing the common
@@ -200,7 +200,7 @@
 # accepted rather than hidden: queue or base changes after GitHub's preflight can
 # still enqueue, and killing this shell can orphan a forge child after stale-lock
 # recovery. docs/architecture.md owns those away-merge limits, while
-# docs/captain-hold-lifecycle.md owns the separate merge-to-cleanup residual.
+# docs/wizard-hold-lifecycle.md owns the separate merge-to-cleanup residual.
 # A failed forge command releases the lock after it returns. A successful one
 # retains the lock until the accepted merge authority is persisted against the
 # still-matching task metadata.
@@ -218,8 +218,8 @@
 # deletion (--delete-branch, -d and short-flag clusters, and GitLab's
 # --remove-source-branch) are refused by default; --attended-override, parsed
 # before the optional -- separator, re-enables those forge flags for an
-# explicit captain instruction and never skips the live green check, the
-# away-record read, or a captain hold.
+# explicit wizard instruction and never skips the live green check, the
+# away-record read, or a wizard hold.
 #
 # Usage: fm-pr-merge.sh <task-id> <pr-url> [--attended-override] [--update-branch] [--expected-head <full-sha>] [--allow-red <check-name>] [--allow-missing <check-name>] [--allow-no-pipeline] [-- <extra forge merge args>]
 #
@@ -286,15 +286,15 @@ fi
 # glab resolves the instance from the project URL passed to -R, so the host is
 # rebuilt from the parsed identity rather than read from any ambient default.
 PROJECT_URL="https://$FM_PR_HOST/$FM_PR_PATH"
-# Firstmate never submits a Gerrit change, even though gerrit-axi can, so the
+# Pondorb never submits a Gerrit change, even though gerrit-axi can, so the
 # refusal is stated rather than left as a silently absent provider branch.
 # Submitting a Gerrit change means first recording a Code-Review+2, which is a
 # positive attributed claim that a named human approved the change, read by
-# colleagues and by any audit of the repository. Firstmate must not manufacture
+# colleagues and by any audit of the repository. Pondorb must not manufacture
 # one. The server permitting self-approval is what makes this a policy boundary
 # rather than a capability limit, so it is enforced here rather than assumed.
 if [ "$PROVIDER" = gerrit ]; then
-  echo "error: firstmate does not submit a Gerrit change: submitting requires an attributed human approval it must not manufacture, so a human submits the change on the server" >&2
+  echo "error: pondorb does not submit a Gerrit change: submitting requires an attributed human approval it must not manufacture, so a human submits the change on the server" >&2
   exit 2
 fi
 shift 2
@@ -594,14 +594,14 @@ reject_protected_forge_args() {
   for arg in "$@"; do
     case "$arg" in
       --auto|--auto=*|--admin|--admin=*|--delete-branch|--delete-branch=*|--remove-source-branch|--remove-source-branch=*)
-        echo "error: extra merge arguments must not request auto-merge, a protection bypass, or branch deletion; pass --attended-override only for an explicit captain instruction" >&2
+        echo "error: extra merge arguments must not request auto-merge, a protection bypass, or branch deletion; pass --attended-override only for an explicit wizard instruction" >&2
         return 1
         ;;
       --*) ;;
       # A single-dash argument is a short-option cluster. -d is gh's
       # --delete-branch, and -yd carries it the same way -yR carries --repo.
       -*d*)
-        echo "error: extra merge arguments must not request auto-merge, a protection bypass, or branch deletion; pass --attended-override only for an explicit captain instruction" >&2
+        echo "error: extra merge arguments must not request auto-merge, a protection bypass, or branch deletion; pass --attended-override only for an explicit wizard instruction" >&2
         return 1
         ;;
     esac
@@ -1481,18 +1481,18 @@ record_pr_metadata() {
   }
 }
 
-require_released_captain_hold() {
+require_released_wizard_hold() {
   local hold_status=0
   FM_HOME="$FM_HOME" FM_STATE_OVERRIDE="$STATE" \
-    "$SCRIPT_DIR/fm-captain-hold.sh" open "$ID" --distinguish-absent || hold_status=$?
+    "$SCRIPT_DIR/fm-wizard-hold.sh" open "$ID" --distinguish-absent || hold_status=$?
   case "$hold_status" in
     0)
-      echo "error: task $ID is still held for the captain; release it before merging" >&2
+      echo "error: task $ID is still held for the wizard; release it before merging" >&2
       return 1
       ;;
     1|3) return 0 ;;
     *)
-      echo "error: could not determine whether task $ID is still held for the captain; refusing to merge" >&2
+      echo "error: could not determine whether task $ID is still held for the wizard; refusing to merge" >&2
       return 1
       ;;
   esac
@@ -1767,7 +1767,7 @@ require_current_away_authority || away_status=$?
 [ "$away_status" -eq 0 ] || exit "$away_status"
 require_recorded_pr_identity || exit 1
 record_pr_metadata || exit 1
-require_released_captain_hold || exit 1
+require_released_wizard_hold || exit 1
 
 # Accepted confused-agent-grade limitation, as in bin/fm-lease-lib.sh, not an
 # oversight: if this lock-owning shell dies while its gh or glab child lives,
@@ -1962,7 +1962,7 @@ fm_merge_outcome_report "$FM_HOME" "$STATE" "$ID" "$URL" self \
 case "$outcome_rc" in
   0) ;;
   3)
-    printf 'actionable: merged %s but could not report it upward: this home has no readable secondmate identity or parent binding (.fm-secondmate-home, .fm-secondmate-parent)\n' \
+    printf 'actionable: merged %s but could not report it upward: this home has no readable apprentice identity or parent binding (.fm-apprentice-home, .fm-apprentice-parent)\n' \
       "$URL" >&2
     ;;
   *)

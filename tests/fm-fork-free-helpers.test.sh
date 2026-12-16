@@ -54,7 +54,7 @@ test_path_helpers_match_dirname_and_basename() {
   # NUL-separated so paths may carry newlines.
   printf '%s\0' '' / // /// a a/ a// /a /a/ //a a/b a/b/ a//b //a//b/ . .. ./ ../x \
     'a b/c d' 'a/-x' $'a\n/b' $'a/b\n' $'x\n' $'a/b\n\n' $'a\n' $'\n' $'/\n' $'a/\n/' \
-    'state/crew.status' '/abs/state/.seen-x' 'x.y.z/.status' '*/?' 'a/[b]' \
+    'state/coven.status' '/abs/state/.seen-x' 'x.y.z/.status' '*/?' 'a/[b]' \
     $'caf\xc3\xa9/\xc3\xbc.status' $'\xff\xfe/\xc3.x' $'a/\xff/' > "$cases"
   cat > "$script" <<'SH'
 . "$1/bin/fm-wake-lib.sh"
@@ -165,8 +165,8 @@ test_signal_seen_path_and_lock_abs_path_are_unchanged() {
   cat > "$script" <<'SH'
 . "$1/bin/fm-wake-lib.sh"
 state=$2
-for f in "$state/crew.status" "$state/a.b.c.status" "state/x.status" ".status" \
-  "$state/crew.turn-ended" "$state/dir/" "x" "a.b/" "/" "$state/q.status.bak"; do
+for f in "$state/coven.status" "$state/a.b.c.status" "state/x.status" ".status" \
+  "$state/coven.turn-ended" "$state/dir/" "x" "a.b/" "/" "$state/q.status.bak"; do
   got=$(fm_wake_signal_seen_path "$state" "$f")
   case "$f" in
     *.status)

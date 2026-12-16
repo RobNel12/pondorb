@@ -1,5 +1,5 @@
 ---
-title: Pi Worker Stream Silence - Plan
+title: Pi Homunculus Stream Silence - Plan
 type: feat
 date: 2026-10-12
 artifact_contract: ce-unified-plan/v1
@@ -7,11 +7,11 @@ artifact_readiness: implementation-ready
 product_contract_source: ce-plan-bootstrap
 execution: code
 ---
-# Pi Worker Stream Silence - Plan
+# Pi Homunculus Stream Silence - Plan
 
 ## Goal Capsule
 
-- Objective: Operators who enable stream monitoring receive an actionable inspection notification when a Pi worker stops making model progress, without alarming on ordinary silent tools.
+- Objective: Operators who enable stream monitoring receive an actionable inspection notification when a Pi homunculus stops making model progress, without alarming on ordinary silent tools.
 - Means: Foreground Pi lifecycle evidence and the existing busy-state writer and wedge timer.
 - Authority: Issue #6881 and its maintainer triage govern product behavior; repository contribution and verification rules govern delivery.
 - Execution: Implement the dependent units below and preserve the existing default behavior.
@@ -23,7 +23,7 @@ execution: code
 
 ### Summary
 
-Add optional phase-aware observation of Pi worker model-stream silence.
+Add optional phase-aware observation of Pi homunculus model-stream silence.
 The inspection reason identifies model silence and keeps the existing escalation cadence and deferrals.
 
 ### Problem Frame
@@ -36,12 +36,12 @@ Operators lose lane time because current evidence cannot distinguish that reques
 **Activation and compatibility**
 
 - R1. `FM_STREAM_SILENT_MAX_SECS` is off when unset, empty, zero, negative, malformed, or outside the supported numeric range; a positive decimal seconds value enables stream observation.
-- R2. Default-off workers, unsupported Pi versions, absent instrumentation, and other harnesses preserve their existing busy-duration bounds and native-progress behavior.
-- R3. Activation is captured when the worker extension is generated and independently required by the observing watcher; changing a running watcher's setting cannot instrument an older worker.
+- R2. Default-off homunculi, unsupported Pi versions, absent instrumentation, and other harnesses preserve their existing busy-duration bounds and native-progress behavior.
+- R3. Activation is captured when the homunculus extension is generated and independently required by the observing watcher; changing a running watcher's setting cannot instrument an older homunculus.
 
 **Lifecycle and ownership**
 
-- R4. Only the current worker generation and current foreground request may create or refresh active stream evidence; obsolete, closed, malformed, and unarmed request events are rejected at the writer.
+- R4. Only the current homunculus generation and current foreground request may create or refresh active stream evidence; obsolete, closed, malformed, and unarmed request events are rejected at the writer.
 - R5. Substantive assistant text, thinking, or tool-call argument activity refreshes stream evidence at most once per second; empty or unchanged events and background provider traffic do not count as progress.
 - R6. Assistant message completion, tool execution start, idle settlement, replacement, and retirement clear active evidence; late updates cannot recreate it.
 - R7. Stream observation neither changes semantic busy state nor fabricates completed-turn notifications, and its progress-anchor extension shares R1's activation boundary.
@@ -61,8 +61,8 @@ Operators lose lane time because current evidence cannot distinguish that reques
 
 ### Scope Boundaries
 
-This issue covers worker stream observation and its existing inspection path.
-Provider retries, automatic recovery, primary supervision instrumentation, and secondmate wake-stall redesign are excluded.
+This issue covers homunculus stream observation and its existing inspection path.
+Provider retries, automatic recovery, primary supervision instrumentation, and apprentice wake-stall redesign are excluded.
 Additional vendor versions require separate real verification before entering the verified-version set.
 
 ---
@@ -113,7 +113,7 @@ stateDiagram-v2
 The opt-in controls observation rather than model timeout or recovery.
 Use bounded positive decimal input validation before shell arithmetic.
 Failed marker writes degrade observation and must not break Pi's own lifecycle; repeated failure is reported rather than silently credited as protection.
-Revalidation proves current observation at the publication decision; it never grants authority to recover a worker.
+Revalidation proves current observation at the publication decision; it never grants authority to recover a homunculus.
 No private home or credentials are needed: the real installed Pi can consume a synthetic local stream through its public SDK in an isolated agent directory.
 
 ---
@@ -121,7 +121,7 @@ No private home or credentials are needed: the real installed Pi can consume a s
 
 ### U1. Own foreground stream lifecycle
 
-**Goal:** Produce ordered, generation-bound stream evidence from verified opted-in Pi workers.
+**Goal:** Produce ordered, generation-bound stream evidence from verified opted-in Pi homunculi.
 **Requirements:** R1-R7, AE1, AE4.
 **Dependencies:** None.
 **Files:** `bin/fm-busy-lib.sh`, `bin/fm-busy-event.sh`, `bin/fm-spawn.sh`, `tests/fm-busy-state.test.sh`, `tests/fm-busy-adapter-wiring.test.sh`.
@@ -155,7 +155,7 @@ No private home or credentials are needed: the real installed Pi can consume a s
 - Backdate an admitted episode and verify a specific model-silence reason, ordinary deferrals, escalation count, and demand-inspection behavior.
 - Disable observation after opted-in progress and verify native/default age selection is unchanged.
 
-**Verification:** Real watcher behavior over synthetic isolated homes passes without a live fleet or production state.
+**Verification:** Real watcher behavior over synthetic isolated homes passes without a live tower or production state.
 
 ### U3. Prove real Pi and document activation
 
@@ -166,7 +166,7 @@ No private home or credentials are needed: the real installed Pi can consume a s
 **Approach:** Use the real installed Pi resource loader/session/model runtime with isolated directories and a synthetic provider transport, following the existing held-stream SDK guard.
 **Test scenarios:**
 
-- Load the actual generated worker extension in Pi 1.2.0 and hold an accepted model response; observe opening and substantive updates at the real writer.
+- Load the actual generated homunculus extension in Pi 1.2.0 and hold an accepted model response; observe opening and substantive updates at the real writer.
 - Release assistant completion, execute an isolated harmless tool, and run a subsequent request; observe clearing and fresh identity.
 - Demonstrate background provider traffic cannot open foreground evidence.
 - Prove default-off behavior against the same real harness and report signed-wrapper or unavailable-version omissions honestly.

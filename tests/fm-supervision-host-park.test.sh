@@ -84,7 +84,7 @@ test_latch_keeps_attended_closes_on_main_and_skips_unopted_homes() {
   main_drain_and_ack "$home"
 
   : > "$home/config/supervision-host-off"
-  FM_HOME="$home" "$CONTRACT" enter --words 'watch the fleet; merge nothing' >/dev/null 2>&1 \
+  FM_HOME="$home" "$CONTRACT" enter --words 'watch the tower; merge nothing' >/dev/null 2>&1 \
     || fail "fixture: could not record the away posture again"
   park_again "$home"
   append_status "$home" 'away after opting out'
@@ -509,10 +509,10 @@ test_first_cycle_status_streams_and_owner_options_reach_it() {
   pass "host: the first cycle's status streams once, --restart replaces a stale watcher, and an owner predecessor makes a handling successor"
 }
 
-test_unchanged_held_outcome_reaches_the_captain_once_until_a_new_event() {
+test_unchanged_held_outcome_reaches_the_wizard_once_until_a_new_event() {
   local home cycle old pid watcher
   home=$(make_home away-held-once away)
-  echo captain > "$home/stub-mode"
+  echo wizard > "$home/stub-mode"
   mkdir -p "$home/projects/held"
   git -C "$home/projects/held" init -q
   git -C "$home/projects/held" -c user.name=fmtest -c user.email=fmtest@example.invalid \
@@ -528,10 +528,10 @@ test_unchanged_held_outcome_reaches_the_captain_once_until_a_new_event() {
     || fail "fixture: could not age the held task's records"
   prime_status_seen "$home/state" "$home/state/held.status"
 
-  export FM_FAKE_CREW_STATE_held='state: done · source: fake'
-  export FM_INACTIVE_CREW_STATE_BIN="$home/fakebin/fm-crew-state.sh" FM_INACTIVE_RECONCILE_SECS=60
+  export FM_FAKE_COVEN_STATE_held='state: done · source: fake'
+  export FM_INACTIVE_COVEN_STATE_BIN="$home/fakebin/fm-coven-state.sh" FM_INACTIVE_RECONCILE_SECS=60
   start_host "$home"
-  wait_until 250 captain_rows_at_least "$home" 1 \
+  wait_until 250 wizard_rows_at_least "$home" 1 \
     || fail "held: the first cadence never escalated the held outcome: $(cat "$home/state/.supervision-host.log" 2>/dev/null)"
   assert_grep 'child=held' "$home/state/branch-outcomes.jsonl" "held: the escalation did not name the held task's outcome: $(cat "$home"/engine-drain.* "$home/state/.supervision-host.log")"
   wait_until 150 handled_at_least "$home" 1 || fail "held: the escalating turn never finished"
@@ -546,16 +546,16 @@ test_unchanged_held_outcome_reaches_the_captain_once_until_a_new_event() {
     ! wait_until 10 flood_signal "$home" \
       || fail "held: cadence $cycle re-escalated the unchanged held outcome: $(cat "$home/state/branch-outcomes.jsonl")"
   done
-  [ "$(captain_rows "$home")" -eq 1 ] || fail "held: the unchanged situation reached the captain $(captain_rows "$home") times"
+  [ "$(wizard_rows "$home")" -eq 1 ] || fail "held: the unchanged situation reached the wizard $(wizard_rows "$home") times"
   [ -s "$home/host.rc" ] && fail "held: the host handed a wake to main: $(cat "$home/host.out")"
 
   printf 'needs-decision [key=merge-153]: merge PR 153 now or hold it for the return?\n' >> "$home/state/held.status"
-  wait_until 250 captain_rows_at_least "$home" 2 \
-    || fail "held: the new decision never reached the captain path: $(cat "$home/state/branch-outcomes.jsonl")"
-  [ "$(captain_rows "$home")" -eq 2 ] || fail "held: the decision escalated $(captain_rows "$home") rows, not one"
-  [ "$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" list --recent 1 | sed -n 's/.*"task":"\([^"]*\)".*"verdict":"\([a-z]*\)".*/\1 \2/p')" = 'held captain' ] \
-    || fail "held: the decision was not recorded as a captain outcome for the held task: $(cat "$home/state/branch-outcomes.jsonl")"
-  unset FM_FAKE_CREW_STATE_held FM_INACTIVE_CREW_STATE_BIN FM_INACTIVE_RECONCILE_SECS
+  wait_until 250 wizard_rows_at_least "$home" 2 \
+    || fail "held: the new decision never reached the wizard path: $(cat "$home/state/branch-outcomes.jsonl")"
+  [ "$(wizard_rows "$home")" -eq 2 ] || fail "held: the decision escalated $(wizard_rows "$home") rows, not one"
+  [ "$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" list --recent 1 | sed -n 's/.*"task":"\([^"]*\)".*"verdict":"\([a-z]*\)".*/\1 \2/p')" = 'held wizard' ] \
+    || fail "held: the decision was not recorded as a wizard outcome for the held task: $(cat "$home/state/branch-outcomes.jsonl")"
+  unset FM_FAKE_COVEN_STATE_held FM_INACTIVE_COVEN_STATE_BIN FM_INACTIVE_RECONCILE_SECS
   # Stop the host and its watcher here, so no cadence scan is still writing
   # into this home while the suite's cleanup removes it.
   pid=$(awk -F '\t' '$1 == "host" { print $2 }' "$home/state/.supervision-host")
@@ -563,7 +563,7 @@ test_unchanged_held_outcome_reaches_the_captain_once_until_a_new_event() {
   kill -TERM "$pid"
   wait_until_deadline 60 host_exited "$home" || fail "held: the host did not stop on TERM"
   wait_until 100 sh -c '! kill -0 "$1" 2>/dev/null' _ "$watcher" || fail "held: a stopped host left its watcher running"
-  pass "host: an unchanged held outcome reaches the captain once across cadences, and a later decision on the task still does"
+  pass "host: an unchanged held outcome reaches the wizard once across cadences, and a later decision on the task still does"
 }
 
 test_unverified_engine_hands_every_away_wake_to_main() {
@@ -615,7 +615,7 @@ SH
   # have launched the suite) and release it only once the detaching shell is gone.
   mkfifo "$home/detached.go"
   ( env -u CLAUDE_PID -u CLAUDE_CODE_SESSION_ID \
-    FM_HOME="$home" FM_CREW_STATE_BIN="$home/fakebin/fm-crew-state.sh" PATH="$home/fakebin:$PATH" \
+    FM_HOME="$home" FM_COVEN_STATE_BIN="$home/fakebin/fm-coven-state.sh" PATH="$home/fakebin:$PATH" \
     CLAUDE_PID=7204 CLAUDE_CODE_SESSION_ID=tagged-session \
     bash -c 'read -r _ < "$FM_HOME/detached.go"; "$0" park > "$FM_HOME/host.out" 2>&1; printf "%s\n" "$?" > "$FM_HOME/host.rc"' "$HOST" 2>> "$home/claude.err" & )
   printf 'go\n' > "$home/detached.go"
@@ -636,7 +636,7 @@ test_superseded_host_leaves_the_owner_untouched() {
   home=$(make_home superseded away)
   # One fake harness runs the owner host, then, on a signal file, a second host
   # under an auto-arm generation the ledger has already superseded.
-  FM_HOME="$home" FM_CREW_STATE_BIN="$home/fakebin/fm-crew-state.sh" PATH="$home/fakebin:$PATH" \
+  FM_HOME="$home" FM_COVEN_STATE_BIN="$home/fakebin/fm-coven-state.sh" PATH="$home/fakebin:$PATH" \
     "$FAKE_CLAUDE" -c '
       printf "%s\n" "$$" > "$FM_HOME/state/.lock"
       printf "%s\n" "$$" >> "$FM_HOME/claude-pids"
@@ -686,7 +686,7 @@ fm_test_run \
   test_park_seconds_at_or_beyond_the_hook_registration_fall_back_to_the_default \
   test_park_limit_lets_a_turn_outlive_the_boundary \
   test_first_cycle_status_streams_and_owner_options_reach_it \
-  test_unchanged_held_outcome_reaches_the_captain_once_until_a_new_event \
+  test_unchanged_held_outcome_reaches_the_wizard_once_until_a_new_event \
   test_unverified_engine_hands_every_away_wake_to_main \
   test_host_outside_the_lock_owner_stands_down \
   test_tagged_lock_holder_reaches_the_engine_whole \

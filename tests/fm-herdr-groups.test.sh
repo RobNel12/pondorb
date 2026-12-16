@@ -79,7 +79,7 @@ add_task() {  # <id> <kind> <project-path> <workspace> [<status line>]
 }
 
 add_v2_journal() {  # <id> <workspace>
-  printf 'version=2\ntask_id=%s\nprojection_id=%s\nhome=%s\nsession=s1\nworkspace_id=%s\ntab_id=%s:t2\npane_id=%s:p2\nparent_workspace_id=w1\nparent_label=firstmate\nworkspace_label=└ %s · p:%s\ntask_label=fm-%s\n' \
+  printf 'version=2\ntask_id=%s\nprojection_id=%s\nhome=%s\nsession=s1\nworkspace_id=%s\ntab_id=%s:t2\npane_id=%s:p2\nparent_workspace_id=w1\nparent_label=pondorb\nworkspace_label=└ %s · p:%s\ntask_label=fm-%s\n' \
     "$1" "$TOKEN_A" "$HOME_DIR" "$2" "$2" "$2" "$1" "$TOKEN_A" "$1" > "$HOME_DIR/state/$1.herdr-presentation"
 }
 
@@ -134,25 +134,25 @@ test_on_groups_by_project_and_sorts_by_status_rank() {
   add_task web-ask scout /p/storefront/ w3 'needs-decision [key=pick]: which one'
   add_task web-done ship /p/storefront w4 'done: shipped'
   add_task web-fail ship /p/storefront w5 'failed: broke'
-  add_task api-held ship /p/api-server w6 'captain-held: waiting on the captain'
+  add_task api-held ship /p/api-server w6 'wizard-held: waiting on the wizard'
   add_task api-new ship /p/api-server w7
   add_task api-resolved ship /p/api-server w8 "$(printf 'needs-decision [key=a]: q\nresolved [key=a]: answered')"
-  add_task mate secondmate /p/api-server w9 'working: go'
+  add_task mate apprentice /p/api-server w9 'working: go'
   printf 'window=t:1\nproject=/p/api-server\nkind=ship\n' > "$HOME_DIR/state/tmux-task.meta"
   out=$(groups plan 2>&1) || fail "plan failed: $out"
-  assert_contains "$out" $'web-ask\tstorefront\tneeds-captain\t000.storefront.1.web-ask\t000.storefront' "open decision"
+  assert_contains "$out" $'web-ask\tstorefront\tneeds-wizard\t000.storefront.1.web-ask\t000.storefront' "open decision"
   assert_contains "$out" $'web-fail\tstorefront\tproblem\t' "failed task"
   assert_contains "$out" $'web-done\tstorefront\tdone\t' "done task"
   assert_contains "$out" $'web-run\tstorefront\trunning\t' "working task"
-  assert_contains "$out" $'api-held\tapi-server\tneeds-captain\t' "captain-held task"
+  assert_contains "$out" $'api-held\tapi-server\tneeds-wizard\t' "wizard-held task"
   assert_contains "$out" $'api-new\tapi-server\trunning\t' "task without a status log"
   assert_contains "$out" $'api-resolved\tapi-server\trunning\t' "resolved decision"
-  assert_not_contains "$out" "mate" "a secondmate pane is not a grouped task"
+  assert_not_contains "$out" "mate" "an apprentice pane is not a grouped task"
   assert_not_contains "$out" "tmux-task" "a non-Herdr task is not grouped"
   sorted=$(printf '%s\n' "$out" | sort -t $'\t' -k4,4 | cut -f1 | tr '\n' ' ')
   assert_equals "api-held api-new api-resolved web-ask web-fail web-run web-done " "$sorted" \
-    "sort keys must order by group, then needs-captain, problem, running, done"
-  pass "on: one group per project, status order needs-captain, problem, running, done"
+    "sort keys must order by group, then needs-wizard, problem, running, done"
+  pass "on: one group per project, status order needs-wizard, problem, running, done"
 }
 
 test_rules_order_groups_and_prefer_task_over_repo_over_catch_all() {
@@ -215,7 +215,7 @@ write_live_lists() {  # <tagged 0|1>
   fi
   cat > "$FAKE_DIR/workspaces.json" <<EOF
 {"result":{"workspaces":[
- {"workspace_id":"w1","label":"firstmate","pane_count":3},
+ {"workspace_id":"w1","label":"pondorb","pane_count":3},
  {"workspace_id":"w2","label":"└ web-run · p:$TOKEN_A","pane_count":1,"tokens":$ws_tokens}
 ]}}
 EOF
@@ -241,13 +241,13 @@ test_sync_reports_only_differences_and_sets_the_view() {
   out=$(groups sync 2>&1) || fail "first sync failed: $out"
   pane_reports=$(reports pane)
   ws_reports=$(reports workspace)
-  assert_contains "$pane_reports" "pane report-metadata w2:p2 --source firstmate --token fm_group=storefront --token fm_state=running --token fm_task=web-run --token fm_sort=000.storefront.3.web-run" \
+  assert_contains "$pane_reports" "pane report-metadata w2:p2 --source pondorb --token fm_group=storefront --token fm_state=running --token fm_task=web-run --token fm_sort=000.storefront.3.web-run" \
     "projected task pane tokens"
-  assert_contains "$pane_reports" "pane report-metadata w1:p2 --source firstmate --token fm_group=storefront --token fm_state=problem --token fm_task=flat-task --token fm_sort=000.storefront.2.flat-task" \
+  assert_contains "$pane_reports" "pane report-metadata w1:p2 --source pondorb --token fm_group=storefront --token fm_state=problem --token fm_task=flat-task --token fm_sort=000.storefront.2.flat-task" \
     "flat task pane tokens"
   assert_not_contains "$pane_reports" "w8:p2" "a pane missing from the live list is skipped"
   assert_equals "1" "$(printf '%s\n' "$ws_reports" | grep -c 'report-metadata')" "workspace reports"
-  assert_contains "$ws_reports" "workspace report-metadata w2 --source firstmate --token fm_group=storefront --token fm_state=running --token fm_group_order=000.storefront" \
+  assert_contains "$ws_reports" "workspace report-metadata w2 --source pondorb --token fm_group=storefront --token fm_state=running --token fm_group_order=000.storefront" \
     "only the exactly bound projected workspace gets workspace tokens"
   assert_equals "$GROUPS_SOCK	set" "$(cat "$FAKE_VIEW_LOG")" "agents view set once for the session"
 
@@ -260,9 +260,9 @@ test_sync_reports_only_differences_and_sets_the_view() {
 
   printf 'needs-decision [key=q]: which\n' >> "$HOME_DIR/state/web-run.status"
   out=$(groups sync web-run 2>&1) || fail "status-change sync failed: $out"
-  assert_equals "herdr pane report-metadata w2:p2 --source firstmate --token fm_state=needs-captain --token fm_sort=000.storefront.1.web-run --session s1" \
+  assert_equals "herdr pane report-metadata w2:p2 --source pondorb --token fm_state=needs-wizard --token fm_sort=000.storefront.1.web-run --session s1" \
     "$(reports pane)" "a status change reports only the changed pane tokens"
-  assert_contains "$(reports workspace)" "--token fm_state=needs-captain --session s1" "workspace status token follows"
+  assert_contains "$(reports workspace)" "--token fm_state=needs-wizard --session s1" "workspace status token follows"
   assert_not_contains "$(reports workspace)" "fm_group=" "unchanged workspace tokens are not re-reported"
   assert_equals "$GROUPS_SOCK	set" "$(cat "$FAKE_VIEW_LOG")" "agents view re-set after a pane change"
   assert_not_contains "$(cat "$FAKE_HERDR_LOG")" $'\x1fmove' "sync never moves anything"
@@ -295,9 +295,9 @@ test_clear_removes_tokens_and_the_view_even_when_off() {
   write_live_lists 1
   out=$(groups clear 2>&1) || fail "clear failed: $out"
   assert_equals "$GROUPS_SOCK	clear" "$(cat "$FAKE_VIEW_LOG")" "agents view cleared"
-  assert_contains "$(reports pane)" "pane report-metadata w2:p2 --source firstmate --clear-token fm_group --clear-token fm_state --clear-token fm_task --clear-token fm_sort" \
+  assert_contains "$(reports pane)" "pane report-metadata w2:p2 --source pondorb --clear-token fm_group --clear-token fm_state --clear-token fm_task --clear-token fm_sort" \
     "pane tokens cleared"
-  assert_contains "$(reports workspace)" "workspace report-metadata w2 --source firstmate --clear-token fm_group --clear-token fm_state --clear-token fm_group_order" \
+  assert_contains "$(reports workspace)" "workspace report-metadata w2 --source pondorb --clear-token fm_group --clear-token fm_state --clear-token fm_group_order" \
     "projected workspace tokens cleared"
   pass "clear: removes this home's tokens and the agents view after the feature is turned off"
 }
@@ -342,7 +342,7 @@ data = b""
 while b"\n" not in data:
     data += conn.recv(65536)
 open(out, "wb").write(data)
-result = {"type": "agent_view", "active": action == "set", "source": "firstmate", "label": "projects"}
+result = {"type": "agent_view", "active": action == "set", "source": "pondorb", "label": "projects"}
 conn.sendall((json.dumps({"id": "fm-agent-view", "result": result}) + "\n").encode())
 conn.close()
 PY
@@ -354,11 +354,11 @@ PY
     [ "$status" -eq 0 ] || fail "agent view helper $action failed ($status): $out $(cat "$dir/server.log")"
     case "$action" in
       set)
-        assert_equals '{"method":"agent.view.set","params":{"label":"projects","sort":[{"field":{"token":"fm_sort"}},{"field":"workspace_order"}],"source":"firstmate"}}' \
+        assert_equals '{"method":"agent.view.set","params":{"label":"projects","sort":[{"field":{"token":"fm_sort"}},{"field":"workspace_order"}],"source":"pondorb"}}' \
           "$(jq -cS '{method, params}' "$dir/request.json")" "set request"
         ;;
       clear)
-        assert_equals '{"method":"agent.view.clear","params":{"source":"firstmate"}}' \
+        assert_equals '{"method":"agent.view.clear","params":{"source":"pondorb"}}' \
           "$(jq -cS '{method, params}' "$dir/request.json")" "clear request"
         ;;
     esac
@@ -366,7 +366,7 @@ PY
   if "$ROOT/bin/backends/herdr-agent-view.py" "$sock" focus >/dev/null 2>&1; then
     fail "the helper accepted an action outside its whitelist"
   fi
-  pass "agent view helper: exactly agent.view.set and agent.view.clear for source firstmate"
+  pass "agent view helper: exactly agent.view.set and agent.view.clear for source pondorb"
 }
 
 test_watcher_poll_tags_tasks() {
@@ -390,7 +390,7 @@ test_watcher_poll_tags_tasks() {
   # before asserting, including when reconciliation never arrives.
   deadline=$((SECONDS + 30))
   while [ "$SECONDS" -lt "$deadline" ] && kill -0 "$watcher" 2>/dev/null; do
-    if reports pane | grep -q 'pane report-metadata w2:p2 --source firstmate --token fm_group=storefront' \
+    if reports pane | grep -q 'pane report-metadata w2:p2 --source pondorb --token fm_group=storefront' \
       && grep -q 'set' "$FAKE_VIEW_LOG"; then
       break
     fi
@@ -403,7 +403,7 @@ test_watcher_poll_tags_tasks() {
   wait "$watcher"
   status=$?
   case "$status" in 0|143) ;; *) fail "watcher failed ($status): $(cat "$FAKE_DIR/watcher.log")" ;; esac
-  assert_contains "$(reports pane)" "pane report-metadata w2:p2 --source firstmate --token fm_group=storefront" \
+  assert_contains "$(reports pane)" "pane report-metadata w2:p2 --source pondorb --token fm_group=storefront" \
     "the watcher poll tagged the task pane"
   assert_contains "$(cat "$FAKE_VIEW_LOG")" "set" "the watcher poll set the agents view"
   pass "watcher: one poll cycle reconciles the project-group tags"

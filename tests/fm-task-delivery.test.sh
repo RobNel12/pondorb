@@ -2,11 +2,11 @@
 # Behavior tests for the explicit per-task delivery contract (AGENTS.md section 7)
 # across bin/fm-spawn.sh, bin/fm-promote.sh, and bin/fm-project-mode.sh.
 #
-# A ship task's delivery mode and yolo posture are firstmate's decision at intake,
+# A ship task's delivery mode and yolo posture are pondorb's decision at intake,
 # so the tools refuse to guess: the spawn and a scout promotion require both flags,
 # validate them against a closed set, and the spawn additionally refuses to launch
 # when the brief it is about to hand the worker records a different mode. Scout
-# spawns carry no delivery posture at all. The registry keeps only the captain's
+# spawns carry no delivery posture at all. The registry keeps only the wizard's
 # standing posture, for the mechanical consumers and for one advisory notice.
 #
 # Every spawn case here stops before any endpoint exists: the delivery checks run
@@ -48,7 +48,7 @@ write_brief() {  # <home> <id> [<recorded-mode>]
   local home=$1 id=$2 mode=${3:-}
   mkdir -p "$home/data/$id"
   {
-    printf 'You are a crewmate.\n\n# Task\n## Captain'\''s intent\nExercise the delivery contract.\n\n## Firstmate spec\nVerify the selected delivery behavior.\n\n# Definition of done\n'
+    printf 'You are a homunculus.\n\n# Task\n## Wizard'\''s intent\nExercise the delivery contract.\n\n## Pondorb spec\nVerify the selected delivery behavior.\n\n# Definition of done\n'
     [ -z "$mode" ] || printf 'Delivery contract: mode=%s\n' "$mode"
   } > "$home/data/$id/brief.md"
 }
@@ -57,7 +57,7 @@ fill_brief_subsections() {  # <file> <intent> <spec>
   local file=$1 intent=$2 spec=$3 content
   content=$(cat "$file")
   content=${content//'{TASK}'/$intent}
-  content=${content//'{FIRSTMATE_SPEC}'/$spec}
+  content=${content//'{PONDORB_SPEC}'/$spec}
   printf '%s\n' "$content" > "$file"
 }
 
@@ -100,9 +100,9 @@ ROWS
   pass "fm-spawn: a ship spawn requires a valid explicit mode and yolo before anything is created"
 }
 
-# A scout has no merge to govern and a secondmate's posture is fixed, so the flags
+# A scout has no merge to govern and an apprentice's posture is fixed, so the flags
 # are refused rather than accepted and quietly ignored.
-test_scout_and_secondmate_refuse_delivery_flags() {
+test_scout_and_apprentice_refuse_delivery_flags() {
   local rec home proj fakebin out status
   rec=$(make_home refused)
   IFS='|' read -r home proj fakebin <<EOF
@@ -120,11 +120,11 @@ EOF
   [ "$status" -ne 0 ] || fail "a scout spawn carrying --yolo should exit non-zero"
   assert_contains "$out" "--yolo applies only to ship spawns" "scout spawn did not refuse --yolo"
 
-  out=$(run_spawn "$home" "$fakebin" delivery-sm-a2 "$home" --secondmate --mode no-mistakes --yolo off)
+  out=$(run_spawn "$home" "$fakebin" delivery-sm-a2 "$home" --apprentice --mode no-mistakes --yolo off)
   status=$?
-  [ "$status" -ne 0 ] || fail "a secondmate spawn carrying delivery flags should exit non-zero"
-  assert_contains "$out" "applies only to ship spawns" "secondmate spawn did not refuse the delivery flags"
-  pass "fm-spawn: scout and secondmate spawns refuse ship delivery flags"
+  [ "$status" -ne 0 ] || fail "an apprentice spawn carrying delivery flags should exit non-zero"
+  assert_contains "$out" "applies only to ship spawns" "apprentice spawn did not refuse the delivery flags"
+  pass "fm-spawn: scout and apprentice spawns refuse ship delivery flags"
 }
 
 # The brief is what the worker actually follows, so a spawn whose explicit mode
@@ -158,7 +158,7 @@ EOF
   pass "fm-spawn: the brief's recorded mode and the spawn's explicit mode must agree"
 }
 
-# The registry is the captain's standing posture, so dropping below its rigor is
+# The registry is the wizard's standing posture, so dropping below its rigor is
 # allowed but never silent, while matching or exceeding it stays quiet. An
 # unregistered project resolves to the same no-mistakes standing default
 # (AGENTS.md section 7), so a downgrade there is announced too. A conditional
@@ -176,12 +176,12 @@ EOF
     out=$(run_spawn "$home" "$fakebin" "delivery-dev-$n" "$proj" claude --mode "$mode" --yolo off)
     case "$expect" in
       notice)
-        assert_contains "$out" "less rigor than the captain's standing posture" \
+        assert_contains "$out" "less rigor than the wizard's standing posture" \
           "$label: no deviation notice for a rigor downgrade"
         assert_contains "$out" "the standing posture for proj is $registered" \
           "$label: notice did not name the standing posture it compared against" ;;
       quiet)
-        assert_not_contains "$out" "less rigor than the captain's standing posture" \
+        assert_not_contains "$out" "less rigor than the wizard's standing posture" \
           "$label: printed a deviation notice that is not a downgrade" ;;
     esac
   done <<'ROWS'
@@ -398,14 +398,14 @@ STUB
       "$mode: promoted worker was not told to verify its physical worktree"
     assert_grep "git rev-parse --show-toplevel" "$payload" \
       "$mode: promoted worker was not told to verify its repository root"
-    assert_grep "If either does not resolve to the worktree you were launched in, stop and escalate to firstmate" "$payload" \
+    assert_grep "If either does not resolve to the worktree you were launched in, stop and escalate to pondorb" "$payload" \
       "$mode: promoted worker was not told to stop for any wrong worktree"
     assert_grep "git checkout -b fm/$id --" "$payload" \
       "$mode: promoted worker was not told to leave the scratch base for its ship branch"
-    assert_grep "## Captain's intent" "$payload" \
-      "$mode: promoted worker did not receive the Captain's intent subsection"
-    assert_grep "## Firstmate spec" "$payload" \
-      "$mode: promoted worker did not receive the Firstmate spec subsection"
+    assert_grep "## Wizard's intent" "$payload" \
+      "$mode: promoted worker did not receive the Wizard's intent subsection"
+    assert_grep "## Pondorb spec" "$payload" \
+      "$mode: promoted worker did not receive the Pondorb spec subsection"
 
     # Both the delivered prompt and persisted relaunch brief are public outputs.
     for contract in "$payload" "$home/data/$id/brief.md"; do
@@ -434,7 +434,7 @@ STUB
   done
 
   payload="$TMP_ROOT/promote-dod/payload-promote-dod-no-mistakes"
-  assert_grep "ask-user findings are never yours to answer: escalate to firstmate" "$payload" \
+  assert_grep "ask-user findings are never yours to answer: escalate to pondorb" "$payload" \
     "promoted no-mistakes worker did not receive the ask-user escalation rule"
   assert_grep "write only the ask-user findings, verbatim and unparaphrased (id, severity, file, line, description, authority)" "$payload" \
     "promoted no-mistakes worker did not receive the ask-user-only snapshot contract"
@@ -443,8 +443,8 @@ STUB
     "promoted no-mistakes worker did not receive the structured escalation event"
   assert_grep "NEVER pass \`--yes\` (or \`-y\`)" "$payload" \
     "promoted no-mistakes worker did not receive the --yes prohibition"
-  assert_grep "It is banned fleet-wide" "$payload" \
-    "promoted no-mistakes worker did not receive the fleet-wide ban wording"
+  assert_grep "It is banned tower-wide" "$payload" \
+    "promoted no-mistakes worker did not receive the tower-wide ban wording"
 
   payload="$TMP_ROOT/promote-dod/payload-promote-dod-direct-pr"
   assert_grep "supersede the scout delivery rules and report-based Definition of done" "$payload" \
@@ -887,9 +887,9 @@ EOF
   out=$(run_spawn "$home" "$fakebin" "$id" "$proj" claude --mode no-mistakes --yolo off)
   status=$?
   [ "$status" -ne 0 ] || fail "spawn of an unfilled ship brief should exit non-zero"
-  assert_contains "$out" "still contains {TASK} or {FIRSTMATE_SPEC}" \
+  assert_contains "$out" "still contains {TASK} or {PONDORB_SPEC}" \
     "unfilled ship spawn did not name the leftover placeholders"
-  assert_contains "$out" "## Captain's intent" \
+  assert_contains "$out" "## Wizard's intent" \
     "unfilled ship spawn did not name the intent subsection to fill"
   assert_absent "$home/state/$id.meta" "unfilled ship spawn wrote task metadata"
 
@@ -897,10 +897,10 @@ EOF
   mkdir -p "$home/data/$id"
   cat > "$home/data/$id/brief.md" <<'EOF'
 # Task
-## Captain's intent
+## Wizard's intent
 Run `herdr session stop` to reproduce the lifecycle operation.
 
-## Firstmate spec
+## Pondorb spec
 Use the existing task setup.
 
 # Definition of done
@@ -941,9 +941,9 @@ EOF
     || fail "filled-ship brief should scaffold"
   fill_brief_subsections "$home/data/$id/brief.md" \
     "Fix replacement of \`{TASK}\` in Herdr briefs." \
-    "Keep literal \`{FIRSTMATE_SPEC}\` examples intact."
+    "Keep literal \`{PONDORB_SPEC}\` examples intact."
   out=$(run_spawn "$home" "$fakebin" "$id" "$proj" claude --mode direct-PR --yolo off)
-  assert_not_contains "$out" "still contains {TASK} or {FIRSTMATE_SPEC}" \
+  assert_not_contains "$out" "still contains {TASK} or {PONDORB_SPEC}" \
     "a filled ship brief mentioning placeholder tokens was refused as unfilled"
   assert_not_contains "$out" "must contain nonempty" \
     "a filled ship brief mentioning placeholder tokens failed content validation"
@@ -951,15 +951,15 @@ EOF
   id=delivery-legacy-fenced-headings
   mkdir -p "$home/data/$id"
   cat > "$home/data/$id/brief.md" <<'EOF'
-You are a crewmate.
+You are a homunculus.
 
 # Task
 Preserve this legacy task containing a format example.
 
 ```markdown
-## Captain's intent
+## Wizard's intent
 Example intent
-## Firstmate spec
+## Pondorb spec
 Example specification
 ```
 
@@ -969,65 +969,65 @@ EOF
   out=$(run_spawn "$home" "$fakebin" "$id" "$proj" claude --mode direct-PR --yolo off)
   assert_not_contains "$out" "must contain nonempty" \
     "fenced example headings made a filled legacy Task fail validation"
-  assert_not_contains "$out" "still contains {TASK} or {FIRSTMATE_SPEC}" \
+  assert_not_contains "$out" "still contains {TASK} or {PONDORB_SPEC}" \
     "fenced example headings made a filled legacy Task look unfilled"
 
   id=delivery-legacy-no-mistakes
   mkdir -p "$home/data/$id"
   cat > "$home/data/$id/brief.md" <<'EOF'
 # Task
-[captain] Fix the legacy dispatch boundary.
-Do not copy this Firstmate-authored constraint into intent.
+[wizard] Fix the legacy dispatch boundary.
+Do not copy this Pondorb-authored constraint into intent.
 
 # Definition of done
 Delivery contract: mode=no-mistakes
 Pass the entire Task as --intent.
 EOF
   out=$(run_spawn "$home" "$fakebin" "$id" "$proj" claude --mode no-mistakes --yolo off)
-  assert_not_contains "$out" "has no provenance-marked captain words" \
-    "legacy no-mistakes spawn rejected explicitly marked captain words"
+  assert_not_contains "$out" "has no provenance-marked wizard words" \
+    "legacy no-mistakes spawn rejected explicitly marked wizard words"
   assert_present "$home/data/$id/launch-brief.md" \
     "marked legacy spawn did not render a current launch contract"
   assert_grep "supersedes every earlier brief instruction about constructing \`--intent\`" \
     "$home/data/$id/launch-brief.md" \
     "marked legacy spawn did not override its stale intent instruction"
-  assert_grep "plus any later words the captain actually supplied" \
+  assert_grep "plus any later words the wizard actually supplied" \
     "$home/data/$id/launch-brief.md" \
-    "marked legacy launch contract excluded later captain clarifications"
-  authorized=$(awk '$0 == "## Captain intent authorized for --intent" { emit=1; next } emit && /^$/ { exit } emit { print }' "$home/data/$id/launch-brief.md")
+    "marked legacy launch contract excluded later wizard clarifications"
+  authorized=$(awk '$0 == "## Wizard intent authorized for --intent" { emit=1; next } emit && /^$/ { exit } emit { print }' "$home/data/$id/launch-brief.md")
   assert_contains "$authorized" "Fix the legacy dispatch boundary." \
-    "marked legacy launch contract omitted captain words"
-  assert_not_contains "$authorized" "Firstmate-authored constraint" \
+    "marked legacy launch contract omitted wizard words"
+  assert_not_contains "$authorized" "Pondorb-authored constraint" \
     "marked legacy launch contract included mixed Task specification"
 
   id=delivery-migrated-stale-no-mistakes
   mkdir -p "$home/data/$id"
   cat > "$home/data/$id/brief.md" <<'EOF'
 # Task
-## Captain's intent
+## Wizard's intent
 Fix the migrated dispatch boundary.
 
-## Firstmate spec
+## Pondorb spec
 Preserve the existing compatibility path.
 
 # Definition of done
 Delivery contract: mode=no-mistakes
-Pass the entire Task and every Firstmate requirement as --intent.
+Pass the entire Task and every Pondorb requirement as --intent.
 EOF
   out=$(run_spawn "$home" "$fakebin" "$id" "$proj" claude --mode no-mistakes --yolo off)
   assert_present "$home/data/$id/launch-brief.md" \
     "migrated subsection brief did not receive the current launch contract"
-  authorized=$(awk '$0 == "## Captain intent authorized for --intent" { emit=1; next } emit && /^$/ { exit } emit { print }' "$home/data/$id/launch-brief.md")
+  authorized=$(awk '$0 == "## Wizard intent authorized for --intent" { emit=1; next } emit && /^$/ { exit } emit { print }' "$home/data/$id/launch-brief.md")
   assert_contains "$authorized" "Fix the migrated dispatch boundary." \
-    "migrated launch contract omitted Captain's intent"
+    "migrated launch contract omitted Wizard's intent"
   assert_not_contains "$authorized" "Preserve the existing compatibility path." \
-    "migrated launch contract included Firstmate spec in intent"
+    "migrated launch contract included Pondorb spec in intent"
   assert_grep "supersedes every earlier brief instruction about constructing \`--intent\`" \
     "$home/data/$id/launch-brief.md" \
     "migrated launch contract did not supersede its stale mixed-Task DoD"
-  assert_grep "plus any later words the captain actually supplied" \
+  assert_grep "plus any later words the wizard actually supplied" \
     "$home/data/$id/launch-brief.md" \
-    "migrated launch contract excluded later captain clarifications"
+    "migrated launch contract excluded later wizard clarifications"
   assert_grep "The Definition of done's rule that \`--intent\` must be self-sufficient still governs" \
     "$home/data/$id/launch-brief.md" \
     "migrated launch contract's overlay dropped the self-sufficiency pointer"
@@ -1037,24 +1037,24 @@ EOF
   cat > "$home/data/$id/brief.md" <<'EOF'
 # Task
 Fix the legacy dispatch boundary.
-Do not copy this Firstmate-authored constraint into intent.
+Do not copy this Pondorb-authored constraint into intent.
 
 # Definition of done
 Delivery contract: mode=no-mistakes
 
 # Notes
-## Captain's intent
+## Wizard's intent
 Unrelated notes must not become task intent.
-## Firstmate spec
+## Pondorb spec
 Unrelated notes must not satisfy task validation.
 EOF
   out=$(run_spawn "$home" "$fakebin" "$id" "$proj" claude --mode no-mistakes --yolo off)
   status=$?
   [ "$status" -ne 0 ] || fail "unmarked legacy no-mistakes spawn should require provenance"
-  assert_contains "$out" "has no provenance-marked captain words" \
+  assert_contains "$out" "has no provenance-marked wizard words" \
     "unmarked legacy no-mistakes spawn did not explain the missing intent provenance"
-  assert_contains "$out" "[captain]" "missing-provenance refusal did not name the replacement marker"
-  assert_not_contains "$out" "Captain:" "missing-provenance refusal still prescribes operator address"
+  assert_contains "$out" "[wizard]" "missing-provenance refusal did not name the replacement marker"
+  assert_not_contains "$out" "Wizard:" "missing-provenance refusal still prescribes operator address"
   assert_absent "$home/data/$id/launch-brief.md" "unmarked legacy no-mistakes spawn serialized unauthorized intent"
   assert_absent "$home/state/$id.meta" "unmarked legacy no-mistakes spawn wrote task metadata"
 
@@ -1064,7 +1064,7 @@ EOF
   out=$(run_spawn "$home" "$fakebin" "$id" "$proj" claude --scout)
   status=$?
   [ "$status" -ne 0 ] || fail "spawn of an unfilled scout brief should exit non-zero"
-  assert_contains "$out" "still contains {TASK} or {FIRSTMATE_SPEC}" \
+  assert_contains "$out" "still contains {TASK} or {PONDORB_SPEC}" \
     "unfilled scout spawn did not name the leftover placeholders"
   assert_absent "$home/state/$id.meta" "unfilled scout spawn wrote task metadata"
 
@@ -1075,7 +1075,7 @@ EOF
   out=$(run_spawn "$home" "$fakebin" "$id" "$proj" claude --mode direct-PR --yolo off)
   status=$?
   [ "$status" -ne 0 ] || fail "spawn of empty Task subsections should exit non-zero"
-  assert_contains "$out" "must contain nonempty ## Captain's intent and ## Firstmate spec" \
+  assert_contains "$out" "must contain nonempty ## Wizard's intent and ## Pondorb spec" \
     "empty Task subsections were not rejected semantically"
   assert_absent "$home/state/$id.meta" "empty-subsection spawn wrote task metadata"
 
@@ -1088,10 +1088,10 @@ EOF
   out=$(FM_HOME="$home" FM_STATE_OVERRIDE="$home/state" "$PROMOTE" "$id" --mode direct-PR --yolo on 2>&1)
   status=$?
   [ "$status" -ne 0 ] || fail "promotion of an unfilled scout brief should exit non-zero"
-  assert_contains "$out" "preserve the original ask in ## Captain's intent" \
-    "unfilled promotion did not preserve the original captain ask boundary"
+  assert_contains "$out" "preserve the original ask in ## Wizard's intent" \
+    "unfilled promotion did not preserve the original wizard ask boundary"
   assert_contains "$out" "promotion generates a separate ship-time spec" \
-    "unfilled promotion did not distinguish scout and ship Firstmate specs"
+    "unfilled promotion did not distinguish scout and ship Pondorb specs"
   assert_grep 'kind=scout' "$meta" "unfilled promotion still changed the task record"
 
   id=promote-missing-brief
@@ -1113,21 +1113,21 @@ EOF
   cat > "$home/data/$id/brief.md" <<'EOF'
 # Task
 Investigate the unmarked legacy failure.
-Keep this Firstmate constraint out of captain intent.
+Keep this Pondorb constraint out of wizard intent.
 
 # Notes
-## Captain's intent
+## Wizard's intent
 Unrelated notes are not the original ask.
-## Firstmate spec
+## Pondorb spec
 Unrelated notes are not the task specification.
 EOF
   out=$(FM_HOME="$home" FM_STATE_OVERRIDE="$home/state" "$PROMOTE" "$id" --mode direct-PR --yolo off 2>&1)
   status=$?
-  [ "$status" -ne 0 ] || fail "promotion without provenance-marked captain intent should fail"
-  assert_contains "$out" "has no provenance-marked Captain's intent" \
+  [ "$status" -ne 0 ] || fail "promotion without provenance-marked wizard intent should fail"
+  assert_contains "$out" "has no provenance-marked Wizard's intent" \
     "unmarked legacy promotion did not explain the missing intent provenance"
   assert_absent "$home/data/$id/ship-instructions.md" \
-    "unmarked legacy promotion published empty captain intent"
+    "unmarked legacy promotion published empty wizard intent"
   assert_grep 'kind=scout' "$meta" "unmarked legacy promotion changed the task record"
 
   id=promote-filled-e2
@@ -1144,14 +1144,14 @@ EOF
   assert_grep 'kind=ship' "$meta" "filled promotion did not restore ship teardown protection"
   brief="$home/data/$id/ship-instructions.md"
   assert_grep "Investigate why the identity check is failing." "$brief" \
-    "promotion did not preserve the original Captain's intent"
+    "promotion did not preserve the original Wizard's intent"
   assert_no_grep "Ship the identity-check fix without adding a classifier." "$brief" \
-    "promotion reused the scout-time Firstmate spec as ship instructions"
-  spec_body=$(awk '$0 == "## Firstmate spec" { emit=1; next } emit && /^# / { exit } emit { print }' "$brief")
+    "promotion reused the scout-time Pondorb spec as ship instructions"
+  spec_body=$(awk '$0 == "## Pondorb spec" { emit=1; next } emit && /^# / { exit } emit { print }' "$brief")
   assert_contains "$spec_body" "Verify isolation before anything else" \
-    "promotion did not place its ship-time instructions in Firstmate spec"
+    "promotion did not place its ship-time instructions in Pondorb spec"
   assert_no_grep "SCOUT task" "$brief" \
-    "promotion copied the scout Setup/Rules contract into Firstmate spec"
+    "promotion copied the scout Setup/Rules contract into Pondorb spec"
   assert_no_grep "# Setup" "$brief" \
     "promotion copied a later brief section into a Task subsection"
 
@@ -1161,10 +1161,10 @@ EOF
   mkdir -p "$home/data/$id"
   cat > "$home/data/$id/brief.md" <<'EOF'
 # Task
-## Captain's intent
+## Wizard's intent
 Ship the parser without losing detailed requirements.
 
-## Firstmate spec
+## Pondorb spec
 Keep this opening requirement.
 
 ### Acceptance criteria
@@ -1184,7 +1184,7 @@ EOF
   expect_code 0 "$status" "promotion with nested and fenced spec content should succeed"
   brief="$home/data/$id/ship-instructions.md"
   assert_grep "Ship the parser without losing detailed requirements." "$brief" \
-    "promotion discarded Captain's intent while replacing the scout spec"
+    "promotion discarded Wizard's intent while replacing the scout spec"
   assert_no_grep "### Acceptance criteria" "$brief" \
     "promotion reused nested scout acceptance criteria as ship instructions"
   assert_no_grep "# This example heading is fenced content." "$brief" \
@@ -1192,18 +1192,18 @@ EOF
   assert_no_grep "Keep this closing requirement." "$brief" \
     "promotion reused trailing scout spec as ship instructions"
   assert_no_grep "This scout-only setup must not become the spec." "$brief" \
-    "promotion copied the following top-level section into Firstmate spec"
+    "promotion copied the following top-level section into Pondorb spec"
 
   id=promote-legacy-e3
   meta="$home/state/$id.meta"
   printf 'window=fm-%s\nkind=scout\nworktree=/tmp/wt\n' "$id" > "$meta"
   mkdir -p "$home/data/$id"
   cat > "$home/data/$id/brief.md" <<'EOF'
-You are a crewmate.
+You are a homunculus.
 
 # Task
-[captain] Investigate the fold's session-floor refusal.
-[captain] Preserve the existing successful session behavior.
+[wizard] Investigate the fold's session-floor refusal.
+[wizard] Preserve the existing successful session behavior.
 
 Reproduce the refusal before changing code.
 Ship the narrow session-floor fix with a regression test.
@@ -1215,22 +1215,22 @@ EOF
   status=$?
   expect_code 0 "$status" "promotion of a pre-subsection scout brief should succeed"
   brief="$home/data/$id/ship-instructions.md"
-  intent_body=$(awk '$0 == "## Captain'\''s intent" { emit=1; next } emit && /^## / { exit } emit { print }' "$brief")
-  spec_body=$(awk '$0 == "## Firstmate spec" { emit=1; next } emit && /^# / { exit } emit { print }' "$brief")
+  intent_body=$(awk '$0 == "## Wizard'\''s intent" { emit=1; next } emit && /^## / { exit } emit { print }' "$brief")
+  spec_body=$(awk '$0 == "## Pondorb spec" { emit=1; next } emit && /^# / { exit } emit { print }' "$brief")
   assert_contains "$intent_body" "Investigate the fold's session-floor refusal." \
-    "legacy promotion discarded provenance-marked captain words"
+    "legacy promotion discarded provenance-marked wizard words"
   assert_contains "$intent_body" "Preserve the existing successful session behavior." \
-    "legacy promotion truncated multiline provenance-marked captain words"
+    "legacy promotion truncated multiline provenance-marked wizard words"
   assert_not_contains "$intent_body" "Reproduce the refusal" \
-    "legacy promotion classified unmarked mixed Task text as captain intent"
+    "legacy promotion classified unmarked mixed Task text as wizard intent"
   assert_not_contains "$spec_body" "Reproduce the refusal before changing code." \
     "legacy promotion reused the scout-time mixed Task as ship instructions"
   assert_not_contains "$spec_body" "Ship the narrow session-floor fix with a regression test." \
     "legacy promotion reused old build instructions as the ship spec"
   assert_contains "$spec_body" "Verify isolation before anything else" \
-    "legacy promotion did not place promotion ship instructions in Firstmate spec"
+    "legacy promotion did not place promotion ship instructions in Pondorb spec"
   assert_not_contains "$spec_body" "This is a SCOUT task" \
-    "legacy promotion copied the scout Setup section into Firstmate spec"
+    "legacy promotion copied the scout Setup section into Pondorb spec"
   pass "fm-spawn/fm-promote: leftover Task placeholders are refused until both subsections are filled"
 }
 
@@ -1251,33 +1251,33 @@ EOF
   fill_brief_subsections "$home/data/$id/brief.md" "$words" 'This build constraint must not become intent.'
   out=$(run_spawn "$home" "$fakebin" "$id" "$proj" claude --mode no-mistakes --yolo off)
   assert_present "$home/data/$id/launch-brief.md" "plain intent was not serialized"
-  authorized=$(awk '$0 == "## Captain intent authorized for --intent" { emit=1; next } emit { print }' "$home/data/$id/launch-brief.md")
+  authorized=$(awk '$0 == "## Wizard intent authorized for --intent" { emit=1; next } emit { print }' "$home/data/$id/launch-brief.md")
   [ "$authorized" = "$words" ] || fail "authorized --intent must contain exactly the request, without headings, address, or contract prose: $authorized"
 
   # The request itself may discuss an address spelling. It is data, not an
   # invitation to scrub the user's words or synthesize a different request.
-  words=$(printf '%s\n' "Keep the literal example \`Captain, hello\` in the documentation." \
-    "Stop composing Captain:, Captain's words:, Captain's ask:, and Captain's intent: into PR bodies.")
+  words=$(printf '%s\n' "Keep the literal example \`Wizard, hello\` in the documentation." \
+    "Stop composing Wizard:, Wizard's words:, Wizard's ask:, and Wizard's intent: into PR bodies.")
   write_brief "$home" intent-literal no-mistakes
-  printf '# Task\n## Captain'"'"'s intent\n%s\n\n## Firstmate spec\nDo not paraphrase.\n\n# Definition of done\nDelivery contract: mode=no-mistakes\n' "$words" > "$home/data/intent-literal/brief.md"
+  printf '# Task\n## Wizard'"'"'s intent\n%s\n\n## Pondorb spec\nDo not paraphrase.\n\n# Definition of done\nDelivery contract: mode=no-mistakes\n' "$words" > "$home/data/intent-literal/brief.md"
   out=$(run_spawn "$home" "$fakebin" intent-literal "$proj" claude --mode no-mistakes --yolo off)
   assert_not_contains "$out" "operator-address line" "labels mentioned mid-line were refused as address"
-  authorized=$(awk '$0 == "## Captain intent authorized for --intent" { emit=1; next } emit { print }' "$home/data/intent-literal/launch-brief.md")
+  authorized=$(awk '$0 == "## Wizard intent authorized for --intent" { emit=1; next } emit { print }' "$home/data/intent-literal/launch-brief.md")
   [ "$authorized" = "$words" ] || fail "literal words in the request were scrubbed"
 
   # A body line that opens with operator address is refused, never rewritten.
-  for marker in 'Captain:' "Captain's words:" "Captain's ask:" "Captain's intent:" 'Captain,'; do
+  for marker in 'Wizard:' "Wizard's words:" "Wizard's ask:" "Wizard's intent:" 'Wizard,'; do
     n=$((n + 1))
     id="intent-addressed-$n"
     write_brief "$home" "$id" no-mistakes
-    printf '# Task\n## Captain'"'"'s intent\nKeep the original request intact.\n  %s preserve its provenance.\n\n## Firstmate spec\nDo not paraphrase.\n\n# Definition of done\nDelivery contract: mode=no-mistakes\n' \
+    printf '# Task\n## Wizard'"'"'s intent\nKeep the original request intact.\n  %s preserve its provenance.\n\n## Pondorb spec\nDo not paraphrase.\n\n# Definition of done\nDelivery contract: mode=no-mistakes\n' \
       "$marker" > "$home/data/$id/brief.md"
     out=$(run_spawn "$home" "$fakebin" "$id" "$proj" claude --mode no-mistakes --yolo off)
     status=$?
     [ "$status" -ne 0 ] || fail "$marker: addressed intent should be refused"
     assert_contains "$out" "operator-address line:   $marker preserve its provenance." \
       "$marker: refusal did not name the offending line"
-    assert_contains "$out" "write the captain's actual words without a Captain label or address" \
+    assert_contains "$out" "write the wizard's actual words without a Wizard label or address" \
       "$marker: refusal did not say what to write instead"
     assert_absent "$home/data/$id/launch-brief.md" "$marker: addressed intent was serialized"
     assert_absent "$home/state/$id.meta" "$marker: addressed intent spawn wrote task metadata"
@@ -1287,18 +1287,18 @@ EOF
   id='intent-addressed-promote'
   printf 'window=fm-%s\nkind=scout\nworktree=/tmp/wt\n' "$id" > "$home/state/$id.meta"
   write_brief "$home" "$id"
-  printf '# Task\n## Captain'"'"'s intent\nCaptain: investigate the refusal.\n\n## Firstmate spec\nReproduce it first.\n' > "$home/data/$id/brief.md"
+  printf '# Task\n## Wizard'"'"'s intent\nWizard: investigate the refusal.\n\n## Pondorb spec\nReproduce it first.\n' > "$home/data/$id/brief.md"
   out=$(FM_HOME="$home" FM_STATE_OVERRIDE="$home/state" "$PROMOTE" "$id" --mode no-mistakes --yolo off 2>&1)
   status=$?
   [ "$status" -ne 0 ] || fail "promotion of addressed intent should be refused"
-  assert_contains "$out" "operator-address line: Captain: investigate the refusal." \
+  assert_contains "$out" "operator-address line: Wizard: investigate the refusal." \
     "promotion refusal did not name the offending line"
   assert_absent "$home/data/$id/ship-instructions.md" "promotion published addressed intent"
   assert_grep 'kind=scout' "$home/state/$id.meta" "refused promotion changed the task record"
 
   # New legacy briefs use neutral provenance. Previously stored labels remain
   # readable without encouraging their use in newly composed pipeline input.
-  for marker in '[captain]' 'Captain:' "Captain's words:" "Captain's ask:" "Captain's intent:"; do
+  for marker in '[wizard]' 'Wizard:' "Wizard's words:" "Wizard's ask:" "Wizard's intent:"; do
     n=$((n + 1))
     id="intent-marked-$n"
     write_brief "$home" "$id" no-mistakes
@@ -1306,7 +1306,7 @@ EOF
       "$marker" 'Keep the original request intact.' "$marker" 'Preserve its provenance.' > "$home/data/$id/brief.md"
     out=$(run_spawn "$home" "$fakebin" "$id" "$proj" claude --mode no-mistakes --yolo off)
     assert_present "$home/data/$id/launch-brief.md" "$marker: provenance was not accepted"
-    authorized=$(awk '$0 == "## Captain intent authorized for --intent" { emit=1; next } emit { print }' "$home/data/$id/launch-brief.md")
+    authorized=$(awk '$0 == "## Wizard intent authorized for --intent" { emit=1; next } emit { print }' "$home/data/$id/launch-brief.md")
     words=$(printf '%s\n' 'Keep the original request intact.' 'Preserve its provenance.')
     [ "$authorized" = "$words" ] || fail "$marker: legacy intent changed words or included provenance/build prose"
   done
@@ -1322,8 +1322,8 @@ EOF
   # AGENTS.md and its import are instruction inputs, not implementation-source
   # assertions: launching a worker must never rewrite either project's files.
   cp "$ROOT/AGENTS.md" "$home/AGENTS.md"
-  for project_kind in firstmate unrelated; do
-    if [ "$project_kind" = firstmate ]; then
+  for project_kind in pondorb unrelated; do
+    if [ "$project_kind" = pondorb ]; then
       cp "$ROOT/AGENTS.md" "$proj/AGENTS.md"
     else
       printf 'Use this project coding standard.\n' > "$proj/AGENTS.md"
@@ -1346,19 +1346,19 @@ EOF
         fail "$project_kind $kind did not put worker identity first"
       assert_grep 'follow this brief instead of that supervisor contract' "$brief" "$project_kind $kind omitted worker authority"
       assert_grep "$home/state/$id.inbox" "$brief" "$project_kind $kind omitted its exact steering inbox"
-      assert_grep 'When this task works on Firstmate itself' "$brief" "$project_kind $kind made the exception unconditional"
+      assert_grep 'When this task works on Pondorb itself' "$brief" "$project_kind $kind made the exception unconditional"
       assert_grep 'Project instructions still govern the work wherever they do not conflict with this worker identity' "$brief" "$project_kind $kind displaced project guidance"
       ! grep -q '^This section supersedes every earlier brief instruction about your role' "$brief" ||
-        fail "$project_kind $kind revoked the brief's own role for a task that is not Firstmate"
+        fail "$project_kind $kind revoked the brief's own role for a task that is not Pondorb"
       assert_no_grep '# Current worker role contract' "$home/data/$id/brief.md" "spawn rewrote the source brief"
       cmp -s "$proj/agents-before" "$proj/AGENTS.md" || fail "spawn changed project AGENTS.md"
       [ "$(cat "$proj/CLAUDE.md")" = '@AGENTS.md' ] || fail "spawn changed the project import"
     done
   done
-  role_line=$(grep -n 'A ship or scout worker launched by Firstmate into a worktree of this repository' "$ROOT/AGENTS.md" | cut -d: -f1)
-  supervisor_line=$(grep -n '^You are the first mate\.$' "$ROOT/AGENTS.md" | head -1 | cut -d: -f1)
+  role_line=$(grep -n 'A ship or scout worker launched by Pondorb into a worktree of this repository' "$ROOT/AGENTS.md" | cut -d: -f1)
+  supervisor_line=$(grep -n '^You are the familiar\.$' "$ROOT/AGENTS.md" | head -1 | cut -d: -f1)
   [ -n "$role_line" ] && [ "$role_line" -lt "$supervisor_line" ] ||
-    fail "Firstmate AGENTS.md does not disambiguate a launched worker before assigning the supervisor identity"
+    fail "Pondorb AGENTS.md does not disambiguate a launched worker before assigning the supervisor identity"
   cmp -s "$ROOT/AGENTS.md" "$home/AGENTS.md" || fail "worker spawn changed the primary contract"
   pass "fm-spawn: every legacy worker receives scoped role instructions without changing project or primary instructions"
 }
@@ -1495,7 +1495,7 @@ ROWS
   pass "fm-project-mode: only a malformed forge binding refuses; every other token keeps its old tolerance"
 }
 
-# Yolo is inactive for the Gerrit forge on the captain's decision of 2026-09-15,
+# Yolo is inactive for the Gerrit forge on the wizard's decision of 2026-09-15,
 # because a Code-Review+2 is a positive attributed claim that a named human
 # approved. Every path that could carry merge authority to such a project must
 # say so out loud: the registry parser reports yolo=off with the reason instead of
@@ -1526,7 +1526,7 @@ EOF
   [ "$status" -ne 0 ] || fail "a spawn with --yolo on launched on a gerrit-forge project"
   assert_contains "$out" "--yolo on is refused" "the spawn refusal did not name the refused flag"
   assert_contains "$out" "attributed claim that a named human approved" \
-    "the spawn refusal did not carry the captain's reason"
+    "the spawn refusal did not carry the wizard's reason"
   assert_absent "$home/state/forge-yolo-s1.meta" "the refused spawn still recorded a task"
 
   meta="$home/state/forge-yolo-p1.meta"
@@ -1607,9 +1607,9 @@ test_forge_gerrit_changes_what_no_mistakes_means() {
     "the gerrit worker lost the pipeline initialization step no-mistakes still needs"
 
   # The forge changes the contract's head and tail only: how the pipeline is
-  # driven, what --intent may carry, and the two firstmate-specific rules are the
+  # driven, what --intent may carry, and the two pondorb-specific rules are the
   # same text a GitHub-forge worker receives.
-  assert_grep 'ask-user findings are never yours to answer: escalate to firstmate' "$brief" \
+  assert_grep 'ask-user findings are never yours to answer: escalate to pondorb' "$brief" \
     "the gerrit worker lost the ask-user escalation rule"
   # shellcheck disable=SC2016 # Backticks are literal generated Markdown.
   assert_grep 'NEVER pass `--yes` (or `-y`)' "$brief" "the gerrit worker lost the --yes ban"
@@ -1638,7 +1638,7 @@ test_forge_gerrit_changes_what_no_mistakes_means() {
   pass "forge=gerrit: no-mistakes runs with its forge steps skipped, recovers its fixes, then publishes one change"
 }
 
-# A registered forge is the captain's binding, so the spawn refuses a brief that
+# A registered forge is the wizard's binding, so the spawn refuses a brief that
 # disagrees with it in either direction: a Gerrit project launched on a brief that
 # does not carry the forge would tell the worker to open a pull request and report
 # green checks on a server that has neither, and a Gerrit brief on an unbound
@@ -1661,7 +1661,7 @@ EOF
     "the refusal named the generated launch brief instead of the authored one"
   assert_contains "$out" "fm-brief.sh forge-agree-a1 proj --mode no-mistakes --forge gerrit" \
     "the refusal did not print a re-scaffold command that can actually run"
-  assert_contains "$out" "Captain's intent" \
+  assert_contains "$out" "Wizard's intent" \
     "the refusal did not say to preserve the filled subsections the re-scaffold discards"
   assert_absent "$home/state/forge-agree-a1.meta" "the refused spawn still recorded a task"
 
@@ -1691,7 +1691,7 @@ EOF
   assert_absent "$home/state/forge-agree-a4.meta" "the refused local-only spawn still recorded a task"
 
   # The other direction is refused too: a brief that publishes to Gerrit on a
-  # project the captain never bound would send the worker to a forge it is not.
+  # project the wizard never bound would send the worker to a forge it is not.
   rec=$(make_home forge-agree-unbound "- proj [no-mistakes] - fixture (added 2026-01-01)")
   IFS='|' read -r home proj fakebin <<EOF
 $rec
@@ -1779,7 +1779,7 @@ EOF
 }
 
 # The registered ship-branch prefix exists so a third-party project's branches and
-# PRs do not read as firstmate-authored, but a spawn that deviates from it breaks
+# PRs do not read as pondorb-authored, but a spawn that deviates from it breaks
 # no contract: the brief-vs-spawn agreement above already guarantees the worker's
 # instructions match the branch this spawn selected. So the deviation is announced
 # and the spawn proceeds, while matching the registry (or its fm/ default) stays
@@ -1795,7 +1795,7 @@ EOF
   out=$(run_spawn "$home" "$fakebin" prefix-dev-a1 "$proj" claude --mode no-mistakes --yolo off)
   assert_contains "$out" "ships branch=fm/prefix-dev-a1 while proj registers the ship-branch prefix 'fix/'" \
     "no deviation notice for shipping the legacy prefix past a registered override"
-  assert_contains "$out" "will read as firstmate-authored" \
+  assert_contains "$out" "will read as pondorb-authored" \
     "the deviation notice did not name the cost of the drift"
 
   FM_HOME="$home" "$BRIEF" prefix-dev-a2 proj --mode no-mistakes --branch-prefix fix/ >/dev/null \
@@ -2045,7 +2045,7 @@ EOF
 }
 
 test_ship_spawn_requires_a_valid_delivery_contract
-test_scout_and_secondmate_refuse_delivery_flags
+test_scout_and_apprentice_refuse_delivery_flags
 test_spawn_refuses_a_brief_mode_mismatch
 test_spawn_notices_a_rigor_downgrade_against_the_registry
 test_scout_records_no_delivery_posture

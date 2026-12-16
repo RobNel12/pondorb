@@ -10,7 +10,7 @@
 #
 # Covers the watcher scan (scan_signals, the heartbeat fail-safe backstop), the
 # away-mode daemon's twin catch-all scan (fm-supervise-daemon.sh housekeeping),
-# and fm-classify-lib.sh's fleet-wide folds (whole-file, incremental,
+# and fm-classify-lib.sh's tower-wide folds (whole-file, incremental,
 # presentation snapshot, unread surface), each against a real remote mate
 # fixture plus the main-home and local-mate negative cases, and the real
 # fm-wake-drain.sh end to end.
@@ -35,25 +35,25 @@ cleanup() { rm -rf -- "$TMP_ROOT"; }
 trap cleanup EXIT
 
 # seed_remote_mate <dir>: build a remote mate home whose state dir carries one
-# genuine task log and the outbound parent channel, with one captain-facing
+# genuine task log and the outbound parent channel, with one wizard-facing
 # decision, one reserved-key resolution, and one informational note on the
 # channel - exactly the line shapes a mate home publishes mechanically.
 seed_remote_mate() {  # <dir>
   local dir=$1
   mkdir -p "$dir/state"
-  printf '%s\n' mate > "$dir/.fm-secondmate-home"
-  printf 'schema=fm-secondmate-parent.v1\nroute=remote\nparent_host=remote.example\n' \
-    > "$dir/.fm-secondmate-parent"
-  printf 'needs-decision [key=captain-hold-pr-7-1]: captain hold pr-7: merge the green PR?\n' \
+  printf '%s\n' mate > "$dir/.fm-apprentice-home"
+  printf 'schema=fm-apprentice-parent.v1\nroute=remote\nparent_host=remote.example\n' \
+    > "$dir/.fm-apprentice-parent"
+  printf 'needs-decision [key=wizard-hold-pr-7-1]: wizard hold pr-7: merge the green PR?\n' \
     > "$dir/state/parent-replies.status"
-  printf 'resolved [key=captain-hold-pr-5-2]: captain chose the staged rollout\n' \
+  printf 'resolved [key=wizard-hold-pr-5-2]: wizard chose the staged rollout\n' \
     >> "$dir/state/parent-replies.status"
   printf 'note: the release branch is cut\n' >> "$dir/state/parent-replies.status"
   printf 'needs-decision [key=api-shape]: pick REST or RPC\n' > "$dir/state/real-task.status"
   printf 'note: benchmark results are in\n' >> "$dir/state/real-task.status"
 }
 
-# seed_plain_home <dir>: a main home (no secondmate identity marker) whose
+# seed_plain_home <dir>: a main home (no apprentice identity marker) whose
 # state dir carries a parent-replies.status that merely shares the name.
 seed_plain_home() {  # <dir>
   local dir=$1
@@ -70,9 +70,9 @@ seed_plain_home() {  # <dir>
 seed_local_mate() {  # <dir> <parent-home>
   local dir=$1 parent_home=$2
   mkdir -p "$dir/state"
-  printf '%s\n' mate > "$dir/.fm-secondmate-home"
-  printf 'schema=fm-secondmate-parent.v1\nroute=local\nparent_home=%s\n' "$parent_home" \
-    > "$dir/.fm-secondmate-parent"
+  printf '%s\n' mate > "$dir/.fm-apprentice-home"
+  printf 'schema=fm-apprentice-parent.v1\nroute=local\nparent_home=%s\n' "$parent_home" \
+    > "$dir/.fm-apprentice-parent"
   printf 'needs-decision [key=local-shape]: still an ordinary self-home file\n' \
     > "$dir/state/parent-replies.status"
 }
@@ -139,7 +139,7 @@ test_resolver_predicates_on_home_shape_not_name() {
   pass "fm_parent_channel_outbound_status resolves only the remote route"
 }
 
-# --- unit: the fleet-wide folds omit the channel and keep genuine tasks -----
+# --- unit: the tower-wide folds omit the channel and keep genuine tasks -----
 
 test_remote_folds_omit_channel_and_keep_genuine_task() {
   local dir out
@@ -190,7 +190,7 @@ test_channel_lines_never_reach_the_remote_unread_surface() {
     . "$1/bin/fm-classify-lib.sh"
     scan_unread_surface_lines "$2"
   ' _ "$ROOT" "$dir/home/state") || fail "the unread-surface scan failed"
-  case "$out" in *parent-replies*|*captain-hold*|*release\ branch*)
+  case "$out" in *parent-replies*|*wizard-hold*|*release\ branch*)
     fail "channel decision, resolution, or note surfaced as self-home unread status: $out" ;;
   esac
   pass "the channel's resolution and note lines stay off the remote unread surface"
@@ -261,8 +261,8 @@ test_heartbeat_backstop_skips_channel_in_remote_mate() {
   case "$FM_HEARTBEAT_SURFACE_ENDPOINTS" in
     *parent-replies*) fail "the channel leaked into the heartbeat backstop: $FM_HEARTBEAT_SURFACE_ENDPOINTS" ;;
   esac
-  # A genuine task's captain-relevant line must keep reaching the backstop.
-  printf 'blocked [key=wedge]: the crew is stuck\n' >> "$dir/home/state/real-task.status"
+  # A genuine task's wizard-relevant line must keep reaching the backstop.
+  printf 'blocked [key=wedge]: the coven is stuck\n' >> "$dir/home/state/real-task.status"
   heartbeat_scan_finds_actionable; rc=$?
   [ "$rc" -eq 0 ] || fail "a genuine task's decision must surface through the heartbeat backstop"
   case "$FM_HEARTBEAT_SURFACE_ENDPOINTS" in
@@ -360,14 +360,14 @@ test_daemon_heartbeat_backstop_skips_channel_in_remote_mate() {
   printf 'note: benchmark results are in\n' > "$dir/home/state/real-task.status"
   daemon_heartbeat_scan "$dir/home"
   buffer=$(cat "$dir/home/state/.subsuper-escalations" 2>/dev/null || true)
-  case "$buffer" in *parent-replies*|*captain-hold*|*release\ branch*)
+  case "$buffer" in *parent-replies*|*wizard-hold*|*release\ branch*)
     fail "the channel leaked into the daemon's catch-all scan: $buffer" ;;
   esac
   [ -z "$(cat "$dir/home/state/.subsuper-seen-status-parent-replies" 2>/dev/null || true)" ] \
     || fail "the daemon tracked the channel as a phantom parent-replies task"
 
-  # A genuine task's captain-relevant line must keep reaching the backstop.
-  printf 'blocked [key=wedge]: the crew is stuck\n' >> "$dir/home/state/real-task.status"
+  # A genuine task's wizard-relevant line must keep reaching the backstop.
+  printf 'blocked [key=wedge]: the coven is stuck\n' >> "$dir/home/state/real-task.status"
   daemon_heartbeat_scan "$dir/home"
   buffer=$(cat "$dir/home/state/.subsuper-escalations" 2>/dev/null || true)
   printf '%s\n' "$buffer" | grep -F 'real-task.status' >/dev/null \

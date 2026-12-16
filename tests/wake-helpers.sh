@@ -8,7 +8,7 @@
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 # fm-wake-drain.sh now calls fm-guard.sh to assert watcher liveness on every
-# drain. fm-guard.sh's first check warns when the firstmate PRIMARY checkout
+# drain. fm-guard.sh's first check warns when the pondorb PRIMARY checkout
 # (FM_ROOT) sits on a feature branch; with no override FM_ROOT resolves to the
 # test runner's own checkout, which during validation is on a feature branch, so
 # each drain would emit a spurious worktree-tangle banner. Point the tangle check
@@ -114,37 +114,37 @@ fi
 exit 1
 SH
   chmod +x "$fakebin/tmux"
-  make_fake_crew_state "$fakebin" >/dev/null
+  make_fake_coven_state "$fakebin" >/dev/null
   printf '%s\n' "$dir"
 }
 
-# Install a hermetic fake fm-crew-state.sh into <fakebin> and echo its path. The
+# Install a hermetic fake fm-coven-state.sh into <fakebin> and echo its path. The
 # watcher's absorb-only-when-provably-working triage calls this (via
-# FM_CREW_STATE_BIN) to read a crew's current state on no-verb signal and stale
+# FM_COVEN_STATE_BIN) to read a coven's current state on no-verb signal and stale
 # paths; the fake returns a canned "state: <s> · source: <src> · <detail>"
 # verdict line so a test can fix the provably-working decision without a real
 # worktree or no-mistakes.
-# A per-id override FM_FAKE_CREW_STATE_<sanitized-id> wins; otherwise the shared
-# FM_FAKE_CREW_STATE; otherwise an unknown verdict (NOT provably working), the
+# A per-id override FM_FAKE_COVEN_STATE_<sanitized-id> wins; otherwise the shared
+# FM_FAKE_COVEN_STATE; otherwise an unknown verdict (NOT provably working), the
 # safe default so a test that forgets to set one surfaces rather than absorbs.
-# Exporting FM_FAKE_CREW_STATE_LOG appends one line per call, so a test that
+# Exporting FM_FAKE_COVEN_STATE_LOG appends one line per call, so a test that
 # asserts how many current-state reads a path spends - the reads are the costly
 # half of watcher triage - can count them instead of inferring them.
-make_fake_crew_state() {  # <fakebin>
+make_fake_coven_state() {  # <fakebin>
   local fakebin=$1
-  cat > "$fakebin/fm-crew-state.sh" <<'SH'
+  cat > "$fakebin/fm-coven-state.sh" <<'SH'
 #!/usr/bin/env bash
 set -u
 id=${1:-}
-[ -z "${FM_FAKE_CREW_STATE_LOG:-}" ] || printf '%s\n' "$id" >> "$FM_FAKE_CREW_STATE_LOG"
+[ -z "${FM_FAKE_COVEN_STATE_LOG:-}" ] || printf '%s\n' "$id" >> "$FM_FAKE_COVEN_STATE_LOG"
 key=$(printf '%s' "$id" | tr -c 'A-Za-z0-9' '_')
-var="FM_FAKE_CREW_STATE_$key"
-val=${!var:-${FM_FAKE_CREW_STATE:-}}
+var="FM_FAKE_COVEN_STATE_$key"
+val=${!var:-${FM_FAKE_COVEN_STATE:-}}
 printf '%s\n' "${val:-state: unknown · source: none · fake default}"
 exit 0
 SH
-  chmod +x "$fakebin/fm-crew-state.sh"
-  printf '%s\n' "$fakebin/fm-crew-state.sh"
+  chmod +x "$fakebin/fm-coven-state.sh"
+  printf '%s\n' "$fakebin/fm-coven-state.sh"
 }
 
 # Prime <file>'s .seen-* marker to its CURRENT signature through the production
@@ -194,7 +194,7 @@ case "${1:-}" in
     [ "$_print" = 1 ] && printf 'fakepane\n'
     exit 0 ;;
   list-windows)
-    _window=${FM_FAKE_TMUX_WINDOW:-firstmate:supervisor}
+    _window=${FM_FAKE_TMUX_WINDOW:-pondorb:supervisor}
     case "$*" in
       *'#{session_name}:#{window_name}'*) printf '%s\n' "$_window" ;;
       *'#{window_id}'*'#{window_index}'*'#{window_name}'*)

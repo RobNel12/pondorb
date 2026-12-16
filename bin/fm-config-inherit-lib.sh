@@ -1,21 +1,21 @@
 # shellcheck shell=bash
-# Inheritance propagation: the PRIMARY firstmate pushes a declared, extensible
-# set of LOCAL (gitignored) config items down into each secondmate home's
-# config/, so a secondmate's OWN crewmates inherit the primary's settings
-# (e.g. primary config/crew-dispatch.json makes a secondmate use the same dispatch
+# Inheritance propagation: the PRIMARY pondorb pushes a declared, extensible
+# set of LOCAL (gitignored) config items down into each apprentice home's
+# config/, so an apprentice's OWN homunculi inherit the primary's settings
+# (e.g. primary config/coven-dispatch.json makes an apprentice use the same dispatch
 # profile rules and primary config/dispatch-never-send keeps the same values
-# out of its dispatch resolver requests, primary config/crew-harness=codex makes a secondmate's crewmates
+# out of its dispatch resolver requests, primary config/coven-harness=codex makes an apprentice's homunculi
 # spawn on codex too, primary config/backlog-backend=manual makes that home
 # hand-edit backlog files too, primary config/backend pins that home's local
 # runtime-backend default for future spawns, primary config/startup-memory-budget
-# bounds that home's startup-memory curation, primary config/firstmate-role
-# carries the primary's resolved firstmate-repository role with a
-# proof-of-state receipt (so a secondmate inherits only what the primary
+# bounds that home's startup-memory curation, primary config/pondorb-role
+# carries the primary's resolved pondorb-repository role with a
+# proof-of-state receipt (so an apprentice inherits only what the primary
 # resolves), and primary
 # config/herdr-presentation-spaces carries the same Herdr presentation-projection
 # preference - an absent primary file and an absent destination file both mean
 # the same unconfigured default, so the generic absence mirror below converges
-# a secondmate without deciding the release-dependent floor; explicit "on" and
+# an apprentice without deciding the release-dependent floor; explicit "on" and
 # "off" preferences propagate as files. Primary config/herdr-project-groups
 # carries the opt-in Herdr project-group rules, because the agents view they
 # sort is one per Herdr server and every home's tasks share it. Primary
@@ -24,20 +24,20 @@
 # Primary config/lavish-axi-host carries the one per-machine Lavish server address
 # to every worker so a worker never starts a second server on another interface.
 # The primary passes its frozen home-session decision into a newly launched
-# Secondmate; see docs/trace-context.md.
+# Apprentice; see docs/trace-context.md.
 # Primary approval-mode settings follow the same inheritance rules as other
 # declared configuration.
 # Primary config/t3code-instances selects the T3 provider account for each
-# harness, so secondmates inherit it rather than falling back to a default.
+# harness, so apprentices inherit it rather than falling back to a default.
 # Primary config/keep-ai-trailers is a home-wide commit-attribution choice, so
-# a secondmate's own crewmates keep AI co-author trailers too.
-# Primary config/supervision-host-off is the fleet's supervision-host opt-out,
-# so a primary that opts out opts every secondmate home out too, while each
+# an apprentice's own homunculi keep AI co-author trailers too.
+# Primary config/supervision-host-off is the tower's supervision-host opt-out,
+# so a primary that opts out opts every apprentice home out too, while each
 # home's config/supervision-host engine line stays its own.
 # It also pushes
-# the one primary-authoritative shared captain-preference file,
-# data/captain-shared.md, into each secondmate home's data/ as a read-only copy.
-# Shared-captain convergence records the SHA-256 of the last successfully
+# the one primary-authoritative shared wizard-preference file,
+# data/wizard-shared.md, into each apprentice home's data/ as a read-only copy.
+# Shared-wizard convergence records the SHA-256 of the last successfully
 # published destination generation beside that copy. A destination whose bytes
 # still match that receipt is replaced quietly when the primary source advances.
 # A destination that differs from the receipt, or that has no usable receipt, is
@@ -51,20 +51,20 @@
 # Why this is separate from the tracked-files fast-forward (fm-ff-lib.sh): config/
 # is gitignored, so a tracked-files fast-forward never carries these items. This
 # is an explicit copy run at the convergence points the primary owns - a
-# secondmate spawn (bin/fm-spawn.sh), the bootstrap secondmate sweep
+# apprentice spawn (bin/fm-spawn.sh), the bootstrap apprentice sweep
 # (bin/fm-bootstrap.sh), and the focused mid-session config push
 # (bin/fm-config-push.sh). It is PRIMARY-AUTHORITATIVE: the primary's value wins
-# and is re-pushed on every convergence, so the fleet stays converged on the
+# and is re-pushed on every convergence, so the tower stays converged on the
 # primary; an item the primary does not set is mirrored as absence downstream.
-# After successful config/* changes under an already-running secondmate, callers
+# After successful config/* changes under an already-running apprentice, callers
 # invoke fm_config_send_reread_nudge so the live agent re-reads exact post-write
 # bytes (spawn/respawn already re-reads at launch and needs no redundant nudge).
 #
 # Extensible by design: FM_INHERITABLE_CONFIG is the single declared list of
 # config-dir-relative items the primary propagates. Add an item there and every
-# convergence point inherits it - no other change needed. config/secondmate-harness
+# convergence point inherits it - no other change needed. config/apprentice-harness
 # is deliberately NOT in the list: it is the primary's own setting for launching
-# secondmates, and a secondmate never spawns secondmates, so it must not flow
+# apprentices, and an apprentice never spawns apprentices, so it must not flow
 # downstream.
 #
 # That single declaration is also the ONE owner of the inherited-material
@@ -86,18 +86,18 @@
 
 # The one shared data file in this inheritance contract. There is deliberately
 # no shared learnings file.
-FM_SHARED_CAPTAIN_FILE="captain-shared.md"
-FM_SHARED_CAPTAIN_REL="data/$FM_SHARED_CAPTAIN_FILE"
-FM_SHARED_CAPTAIN_MODE="444"
+FM_SHARED_WIZARD_FILE="wizard-shared.md"
+FM_SHARED_WIZARD_REL="data/$FM_SHARED_WIZARD_FILE"
+FM_SHARED_WIZARD_MODE="444"
 
 # The declared inheritable set (space-separated, config-dir-relative item paths).
 # Extend here to inherit more of the primary's local config; override via the
 # environment only in tests. Items must not contain whitespace.
-FM_INHERITABLE_CONFIG="${FM_INHERITABLE_CONFIG:-crew-dispatch.json dispatch-never-send crew-harness backlog-backend backend herdr-presentation-spaces herdr-project-groups startup-memory-budget trace-context launch-env-allowlist claude-permission-mode codex-approval-mode lavish-axi-host t3code-instances keep-ai-trailers supervision-host-off firstmate-role}"
+FM_INHERITABLE_CONFIG="${FM_INHERITABLE_CONFIG:-coven-dispatch.json dispatch-never-send coven-harness backlog-backend backend herdr-presentation-spaces herdr-project-groups startup-memory-budget trace-context launch-env-allowlist claude-permission-mode codex-approval-mode lavish-axi-host t3code-instances keep-ai-trailers supervision-host-off pondorb-role}"
 
-# firstmate-role additionally carries a proof-of-state receipt: a scoped role
-# grant (or its recorded absence) authorizes a secondmate home only while
-# config/.fm-inherit-firstmate-role.generation there proves the exact bytes the
+# pondorb-role additionally carries a proof-of-state receipt: a scoped role
+# grant (or its recorded absence) authorizes an apprentice home only while
+# config/.fm-inherit-pondorb-role.generation there proves the exact bytes the
 # primary last published, so revocation converges and a grant without a matching
 # receipt is dead on arrival. The receipt proves consistency, not provenance;
 # deliberately forged local records are out of scope. Both routes publish the
@@ -105,7 +105,7 @@ FM_INHERITABLE_CONFIG="${FM_INHERITABLE_CONFIG:-crew-dispatch.json dispatch-neve
 # a primary file its own resolver rejects propagates as an absence, never as a
 # grant. The remote route's receiver already writes that same receipt through
 # its generation machinery; the local route commits
-# it in propagate_secondmate_inheritance, and a failed propagation removes it
+# it in propagate_apprentice_inheritance, and a failed propagation removes it
 # rather than leaving a stale proof. bin/fm-role-lib.sh owns how the grant and
 # receipt are interpreted.
 
@@ -134,7 +134,7 @@ fm_config_inherit_items() {
   for item in $FM_INHERITABLE_CONFIG; do
     printf 'config/%s\n' "$item"
   done
-  printf '%s\n' "$FM_SHARED_CAPTAIN_REL"
+  printf '%s\n' "$FM_SHARED_WIZARD_REL"
 }
 
 fm_config_source_present() {
@@ -226,7 +226,7 @@ destination_allows_inherited_item() {
 
 # propagate_inheritable_config <src-config-dir> <dest-config-dir>
 # Copy each declared inheritable item from the primary's config dir (src) into a
-# secondmate home's config dir (dest). SILENT on stdout - callers parse stdout,
+# apprentice home's config dir (dest). SILENT on stdout - callers parse stdout,
 # so this writes nothing there. It emits concise stderr diagnostics only for
 # notable events: a guard skip or a copy/remove error. A source item that is
 # present is copied only when its content differs (idempotent: a re-run never
@@ -244,7 +244,7 @@ destination_allows_inherited_item() {
 # error, such as copy or remove failure, occurs.
 record_inheritable_config_result() {
   local item=$1 status=$2 reason=${3:-}
-  if [ "$item" = firstmate-role ] && [ -n "${FM_INHERIT_DEST_CONFIG:-}" ]; then
+  if [ "$item" = pondorb-role ] && [ -n "${FM_INHERIT_DEST_CONFIG:-}" ]; then
     # The inherited role grant is provable only through its receipt: write it
     # for converged outcomes that produced a destination state (a copied grant
     # or a mirrored absence), and drop it for every outcome that wrote nothing,
@@ -257,24 +257,24 @@ record_inheritable_config_result() {
       if ! fm_inherit_role_receipt_commit "$FM_INHERIT_DEST_CONFIG"; then
         status=error
         reason="could not commit the role inheritance receipt"
-        warn_inheritable_config_error "$item" "$FM_INHERIT_DEST_CONFIG/firstmate-role" "$reason"
+        warn_inheritable_config_error "$item" "$FM_INHERIT_DEST_CONFIG/pondorb-role" "$reason"
         FM_INHERIT_ROLE_RECEIPT_FAILED=1
       fi
       ;;
     unchanged)
-      if [ -f "$FM_INHERIT_DEST_CONFIG/firstmate-role" ] && [ ! -L "$FM_INHERIT_DEST_CONFIG/firstmate-role" ]; then
+      if [ -f "$FM_INHERIT_DEST_CONFIG/pondorb-role" ] && [ ! -L "$FM_INHERIT_DEST_CONFIG/pondorb-role" ]; then
         if ! fm_inherit_role_receipt_commit "$FM_INHERIT_DEST_CONFIG"; then
           status=error
           reason="could not commit the role inheritance receipt"
-          warn_inheritable_config_error "$item" "$FM_INHERIT_DEST_CONFIG/firstmate-role" "$reason"
+          warn_inheritable_config_error "$item" "$FM_INHERIT_DEST_CONFIG/pondorb-role" "$reason"
           FM_INHERIT_ROLE_RECEIPT_FAILED=1
         fi
       else
-        rm -f "$FM_INHERIT_DEST_CONFIG/.fm-inherit-firstmate-role.generation" 2>/dev/null || true
+        rm -f "$FM_INHERIT_DEST_CONFIG/.fm-inherit-pondorb-role.generation" 2>/dev/null || true
       fi
       ;;
     *)
-      rm -f "$FM_INHERIT_DEST_CONFIG/.fm-inherit-firstmate-role.generation" 2>/dev/null || true
+      rm -f "$FM_INHERIT_DEST_CONFIG/.fm-inherit-pondorb-role.generation" 2>/dev/null || true
       ;;
     esac
   fi
@@ -293,8 +293,8 @@ record_inheritable_config_result() {
 # never land.
 fm_inherit_role_receipt_commit() {
   local dest_config=$1 dest receipt gen bytes sha cmd tmp prior_gen
-  dest=$dest_config/firstmate-role
-  receipt=$dest_config/.fm-inherit-firstmate-role.generation
+  dest=$dest_config/pondorb-role
+  receipt=$dest_config/.fm-inherit-pondorb-role.generation
   [ -d "$dest_config" ] && [ ! -L "$dest_config" ] || return 1
   gen=1
   if [ -f "$receipt" ] && [ ! -L "$receipt" ]; then
@@ -358,17 +358,17 @@ warn_inheritable_config_error() {
 # Otherwise prints the first required phrase it did not find on stdout and
 # returns 1, so a caller can name the concrete gap instead of a generic
 # rejection. The accept set itself is unchanged.
-shared_captain_header_valid() {
+shared_wizard_header_valid() {
   local src=$1 head
   head=$(sed -n '1,12p' "$src" 2>/dev/null) || return 1
   case "$head" in *main-authoritative*) ;; *) printf '%s' "main-authoritative"; return 1 ;; esac
-  case "$head" in *"read-only in secondmate homes"*) ;; *) printf '%s' "read-only in secondmate homes"; return 1 ;; esac
+  case "$head" in *"read-only in apprentice homes"*) ;; *) printf '%s' "read-only in apprentice homes"; return 1 ;; esac
   case "$head" in *"must not be edited there"*) ;; *) printf '%s' "must not be edited there"; return 1 ;; esac
-  case "$head" in *"main firstmate"*) ;; *) printf '%s' "main firstmate"; return 1 ;; esac
+  case "$head" in *"main pondorb"*) ;; *) printf '%s' "main pondorb"; return 1 ;; esac
   case "$head" in *"marked status"*|*"document pointer"*) ;; *) printf '%s' "marked status\" or \"document pointer"; return 1 ;; esac
 }
 
-shared_captain_dir_safe() {
+shared_wizard_dir_safe() {
   local dir=$1
   [ -n "$dir" ] || return 1
   if [ -e "$dir" ] || [ -L "$dir" ]; then
@@ -379,33 +379,33 @@ shared_captain_dir_safe() {
   [ -d "$dir" ] && [ ! -L "$dir" ] || return 1
 }
 
-shared_captain_file_safe_existing() {
+shared_wizard_file_safe_existing() {
   local path=$1
   [ -f "$path" ] && [ ! -L "$path" ] || return 1
   [ "$(fm_inherit_file_link_count "$path")" = 1 ]
 }
 
-restore_shared_captain_readonly() {
+restore_shared_wizard_readonly() {
   local dest=$1
   [ -e "$dest" ] || [ -L "$dest" ] || return 0
-  shared_captain_file_safe_existing "$dest" || return 1
-  chmod "$FM_SHARED_CAPTAIN_MODE" "$dest" 2>/dev/null || return 1
+  shared_wizard_file_safe_existing "$dest" || return 1
+  chmod "$FM_SHARED_WIZARD_MODE" "$dest" 2>/dev/null || return 1
 }
 
-shared_captain_inherited_receipt_path() {
-  printf '%s/.%s.inherited\n' "$1" "$FM_SHARED_CAPTAIN_FILE"
+shared_wizard_inherited_receipt_path() {
+  printf '%s/.%s.inherited\n' "$1" "$FM_SHARED_WIZARD_FILE"
 }
 
 # Prints the recorded SHA-256 when the receipt is a safe ordinary file containing
 # exactly one 64-hex digest. Returns 1 for every other receipt state, which the
 # callers treat as "no usable receipt" and answer by quarantining first.
-shared_captain_read_inherited_hash() {
+shared_wizard_read_inherited_hash() {
   local parent=$1 path hash
-  path=$(shared_captain_inherited_receipt_path "$parent")
+  path=$(shared_wizard_inherited_receipt_path "$parent")
   if [ ! -e "$path" ] && [ ! -L "$path" ]; then
     return 1
   fi
-  shared_captain_file_safe_existing "$path" || return 1
+  shared_wizard_file_safe_existing "$path" || return 1
   hash=$(awk '
     NR == 1 { digest = $0; next }
     { extra = 1 }
@@ -418,48 +418,48 @@ shared_captain_read_inherited_hash() {
   printf '%s\n' "$hash"
 }
 
-shared_captain_write_inherited_hash() {
+shared_wizard_write_inherited_hash() {
   local parent=$1 hash=$2 path tmp
-  shared_captain_dir_safe "$parent" || return 1
-  path=$(shared_captain_inherited_receipt_path "$parent")
-  tmp=$(mktemp "$parent/.fm-captain-shared-inherited.XXXXXX" 2>/dev/null) || return 1
+  shared_wizard_dir_safe "$parent" || return 1
+  path=$(shared_wizard_inherited_receipt_path "$parent")
+  tmp=$(mktemp "$parent/.fm-wizard-shared-inherited.XXXXXX" 2>/dev/null) || return 1
   if ! printf '%s\n' "$hash" > "$tmp"; then
     rm -f "$tmp" 2>/dev/null || true
     return 1
   fi
   chmod 0600 "$tmp" 2>/dev/null || { rm -f "$tmp" 2>/dev/null || true; return 1; }
-  shared_captain_file_safe_existing "$tmp" || { rm -f "$tmp" 2>/dev/null || true; return 1; }
+  shared_wizard_file_safe_existing "$tmp" || { rm -f "$tmp" 2>/dev/null || true; return 1; }
   if mv -f -- "$tmp" "$path" 2>/dev/null; then
-    shared_captain_file_safe_existing "$path" || return 1
+    shared_wizard_file_safe_existing "$path" || return 1
     return 0
   fi
   rm -f "$tmp" 2>/dev/null || true
   return 1
 }
 
-shared_captain_remove_inherited_receipt() {
+shared_wizard_remove_inherited_receipt() {
   local parent=$1 path
-  path=$(shared_captain_inherited_receipt_path "$parent")
+  path=$(shared_wizard_inherited_receipt_path "$parent")
   [ -e "$path" ] || [ -L "$path" ] || return 0
-  shared_captain_file_safe_existing "$path" || return 1
+  shared_wizard_file_safe_existing "$path" || return 1
   rm -f -- "$path" 2>/dev/null
 }
 
 # Record hash after the destination already matches that generation. Skip a
 # rewrite when the receipt already names the same digest.
-shared_captain_record_inherited_hash() {
+shared_wizard_record_inherited_hash() {
   local parent=$1 hash=$2 current
-  if current=$(shared_captain_read_inherited_hash "$parent" 2>/dev/null); then
+  if current=$(shared_wizard_read_inherited_hash "$parent" 2>/dev/null); then
     [ "$current" = "$hash" ] && return 0
   fi
-  shared_captain_write_inherited_hash "$parent" "$hash"
+  shared_wizard_write_inherited_hash "$parent" "$hash"
 }
 
-shared_captain_quarantine_existing_for_hash() {
+shared_wizard_quarantine_existing_for_hash() {
   local parent=$1 hash=$2 artifact artifact_hash
-  for artifact in "$parent"/."$FM_SHARED_CAPTAIN_FILE".quarantine.*."$hash" "$parent"/."$FM_SHARED_CAPTAIN_FILE".quarantine.*."$hash".[0-9]*; do
+  for artifact in "$parent"/."$FM_SHARED_WIZARD_FILE".quarantine.*."$hash" "$parent"/."$FM_SHARED_WIZARD_FILE".quarantine.*."$hash".[0-9]*; do
     [ -e "$artifact" ] || [ -L "$artifact" ] || continue
-    shared_captain_file_safe_existing "$artifact" || return 1
+    shared_wizard_file_safe_existing "$artifact" || return 1
     artifact_hash=$(fm_inherit_sha256 "$artifact") || return 1
     [ "$artifact_hash" = "$hash" ] || continue
     printf '%s\n' "$artifact"
@@ -468,10 +468,10 @@ shared_captain_quarantine_existing_for_hash() {
   return 1
 }
 
-shared_captain_quarantine_name() {
+shared_wizard_quarantine_name() {
   local parent=$1 hash=$2 stamp base candidate n
   stamp=$(date -u +%Y%m%dT%H%M%SZ 2>/dev/null) || return 1
-  base="$parent/.$FM_SHARED_CAPTAIN_FILE.quarantine.$stamp.$hash"
+  base="$parent/.$FM_SHARED_WIZARD_FILE.quarantine.$stamp.$hash"
   candidate=$base
   n=0
   while [ -e "$candidate" ] || [ -L "$candidate" ]; do
@@ -481,183 +481,183 @@ shared_captain_quarantine_name() {
   printf '%s\n' "$candidate"
 }
 
-quarantine_shared_captain_dest() {
+quarantine_shared_wizard_dest() {
   local dest=$1 dest_parent=$2 dest_hash artifact existing
-  shared_captain_file_safe_existing "$dest" || return 1
+  shared_wizard_file_safe_existing "$dest" || return 1
   dest_hash=$(fm_inherit_sha256 "$dest") || return 1
-  if existing=$(shared_captain_quarantine_existing_for_hash "$dest_parent" "$dest_hash" 2>/dev/null); then
+  if existing=$(shared_wizard_quarantine_existing_for_hash "$dest_parent" "$dest_hash" 2>/dev/null); then
     chmod u+w "$dest" 2>/dev/null || return 1
     if rm -f -- "$dest" 2>/dev/null; then
       printf '%s\n' "$existing"
       return 0
     fi
-    restore_shared_captain_readonly "$dest" || true
+    restore_shared_wizard_readonly "$dest" || true
     return 1
   fi
-  artifact=$(shared_captain_quarantine_name "$dest_parent" "$dest_hash") || return 1
+  artifact=$(shared_wizard_quarantine_name "$dest_parent" "$dest_hash") || return 1
   chmod u+w "$dest" 2>/dev/null || return 1
   if mv -- "$dest" "$artifact" 2>/dev/null; then
     chmod 0600 "$artifact" 2>/dev/null || return 1
-    shared_captain_file_safe_existing "$artifact" || return 1
+    shared_wizard_file_safe_existing "$artifact" || return 1
     printf '%s\n' "$artifact"
     return 0
   fi
-  restore_shared_captain_readonly "$dest" || true
+  restore_shared_wizard_readonly "$dest" || true
   return 1
 }
 
-copy_shared_captain_file() {
+copy_shared_wizard_file() {
   local src=$1 dest=$2 dest_parent tmp
   dest_parent=${dest%/*}
-  shared_captain_dir_safe "$dest_parent" || return 1
-  tmp=$(mktemp "$dest_parent/.fm-captain-shared.XXXXXX" 2>/dev/null) || return 1
+  shared_wizard_dir_safe "$dest_parent" || return 1
+  tmp=$(mktemp "$dest_parent/.fm-wizard-shared.XXXXXX" 2>/dev/null) || return 1
   if ! cp "$src" "$tmp" 2>/dev/null; then
     rm -f "$tmp" 2>/dev/null || true
     return 1
   fi
   chmod 0600 "$tmp" 2>/dev/null || { rm -f "$tmp" 2>/dev/null || true; return 1; }
-  shared_captain_file_safe_existing "$tmp" || { rm -f "$tmp" 2>/dev/null || true; return 1; }
+  shared_wizard_file_safe_existing "$tmp" || { rm -f "$tmp" 2>/dev/null || true; return 1; }
   if mv -f -- "$tmp" "$dest" 2>/dev/null; then
-    chmod "$FM_SHARED_CAPTAIN_MODE" "$dest" 2>/dev/null || return 1
-    shared_captain_file_safe_existing "$dest" || return 1
+    chmod "$FM_SHARED_WIZARD_MODE" "$dest" 2>/dev/null || return 1
+    shared_wizard_file_safe_existing "$dest" || return 1
     return 0
   fi
   rm -f "$tmp" 2>/dev/null || true
   return 1
 }
 
-propagate_shared_captain_preferences() {
+propagate_shared_wizard_preferences() {
   local src_data=$1 dest_data=$2 src dest src_hash dest_hash dest_parent dest_home
   local quarantine inherited_hash reason rc missing
   [ -n "$src_data" ] || return 1
   [ -n "$dest_data" ] || return 1
-  src="$src_data/$FM_SHARED_CAPTAIN_FILE"
-  dest="$dest_data/$FM_SHARED_CAPTAIN_FILE"
+  src="$src_data/$FM_SHARED_WIZARD_FILE"
+  dest="$dest_data/$FM_SHARED_WIZARD_FILE"
   dest_parent=${dest%/*}
   dest_home=${dest_data%/data}
   rc=0
 
   if [ -e "$src" ] || [ -L "$src" ]; then
-    if ! shared_captain_file_safe_existing "$src"; then
+    if ! shared_wizard_file_safe_existing "$src"; then
       reason="unsafe primary source"
-      warn_inheritable_config_error "$FM_SHARED_CAPTAIN_REL" "$src" "$reason"
-      record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" error "$reason"
+      warn_inheritable_config_error "$FM_SHARED_WIZARD_REL" "$src" "$reason"
+      record_inheritable_config_result "$FM_SHARED_WIZARD_REL" error "$reason"
       return 1
     fi
-    if ! missing=$(shared_captain_header_valid "$src"); then
+    if ! missing=$(shared_wizard_header_valid "$src"); then
       reason="primary source header missing required main-authoritative warning"
       [ -z "$missing" ] || reason="$reason: missing \"$missing\""
-      warn_inheritable_config_error "$FM_SHARED_CAPTAIN_REL" "$src" "$reason"
-      record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" error "$reason"
+      warn_inheritable_config_error "$FM_SHARED_WIZARD_REL" "$src" "$reason"
+      record_inheritable_config_result "$FM_SHARED_WIZARD_REL" error "$reason"
       return 1
     fi
     src_hash=$(fm_inherit_sha256 "$src") || {
       reason="failed to hash primary source"
-      warn_inheritable_config_error "$FM_SHARED_CAPTAIN_REL" "$src" "$reason"
-      record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" error "$reason"
+      warn_inheritable_config_error "$FM_SHARED_WIZARD_REL" "$src" "$reason"
+      record_inheritable_config_result "$FM_SHARED_WIZARD_REL" error "$reason"
       return 1
     }
     if [ -e "$dest" ] || [ -L "$dest" ]; then
-      if ! shared_captain_file_safe_existing "$dest"; then
+      if ! shared_wizard_file_safe_existing "$dest"; then
         reason="unsafe destination"
-        warn_inheritable_config_error "$FM_SHARED_CAPTAIN_REL" "$dest" "$reason"
-        record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" error "$reason"
+        warn_inheritable_config_error "$FM_SHARED_WIZARD_REL" "$dest" "$reason"
+        record_inheritable_config_result "$FM_SHARED_WIZARD_REL" error "$reason"
         return 1
       fi
       dest_hash=$(fm_inherit_sha256 "$dest") || {
         reason="failed to hash destination"
-        warn_inheritable_config_error "$FM_SHARED_CAPTAIN_REL" "$dest" "$reason"
-        record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" error "$reason"
-        restore_shared_captain_readonly "$dest" || true
+        warn_inheritable_config_error "$FM_SHARED_WIZARD_REL" "$dest" "$reason"
+        record_inheritable_config_result "$FM_SHARED_WIZARD_REL" error "$reason"
+        restore_shared_wizard_readonly "$dest" || true
         return 1
       }
-      inherited_hash=$(shared_captain_read_inherited_hash "$dest_parent" 2>/dev/null) || inherited_hash=
+      inherited_hash=$(shared_wizard_read_inherited_hash "$dest_parent" 2>/dev/null) || inherited_hash=
       if [ "$src_hash" = "$dest_hash" ]; then
-        if restore_shared_captain_readonly "$dest" \
-          && shared_captain_record_inherited_hash "$dest_parent" "$dest_hash"; then
-          record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" unchanged ""
+        if restore_shared_wizard_readonly "$dest" \
+          && shared_wizard_record_inherited_hash "$dest_parent" "$dest_hash"; then
+          record_inheritable_config_result "$FM_SHARED_WIZARD_REL" unchanged ""
           return 0
         fi
         reason="failed to restore read-only mode or record inherited generation"
-        warn_inheritable_config_error "$FM_SHARED_CAPTAIN_REL" "$dest" "$reason"
-        record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" error "$reason"
+        warn_inheritable_config_error "$FM_SHARED_WIZARD_REL" "$dest" "$reason"
+        record_inheritable_config_result "$FM_SHARED_WIZARD_REL" error "$reason"
         return 1
       fi
-      if ! shared_captain_dir_safe "$dest_parent"; then
+      if ! shared_wizard_dir_safe "$dest_parent"; then
         reason="unsafe destination directory"
-        warn_inheritable_config_error "$FM_SHARED_CAPTAIN_REL" "$dest_parent" "$reason"
-        record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" error "$reason"
-        restore_shared_captain_readonly "$dest" || true
+        warn_inheritable_config_error "$FM_SHARED_WIZARD_REL" "$dest_parent" "$reason"
+        record_inheritable_config_result "$FM_SHARED_WIZARD_REL" error "$reason"
+        restore_shared_wizard_readonly "$dest" || true
         return 1
       fi
       if [ "$dest_hash" != "$inherited_hash" ]; then
-        if ! quarantine=$(quarantine_shared_captain_dest "$dest" "$dest_parent"); then
+        if ! quarantine=$(quarantine_shared_wizard_dest "$dest" "$dest_parent"); then
           reason="failed to quarantine divergent destination"
-          warn_inheritable_config_error "$FM_SHARED_CAPTAIN_REL" "$dest" "$reason"
-          record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" error "$reason"
-          restore_shared_captain_readonly "$dest" || true
+          warn_inheritable_config_error "$FM_SHARED_WIZARD_REL" "$dest" "$reason"
+          record_inheritable_config_result "$FM_SHARED_WIZARD_REL" error "$reason"
+          restore_shared_wizard_readonly "$dest" || true
           return 1
         fi
-        printf 'SECONDMATE_SYNC: secondmate home %s: quarantined %s drift at %s\n' "$dest_home" "$FM_SHARED_CAPTAIN_REL" "$quarantine"
+        printf 'APPRENTICE_SYNC: apprentice home %s: quarantined %s drift at %s\n' "$dest_home" "$FM_SHARED_WIZARD_REL" "$quarantine"
       fi
-    elif ! shared_captain_dir_safe "$dest_parent"; then
+    elif ! shared_wizard_dir_safe "$dest_parent"; then
       reason="unsafe destination directory"
-      warn_inheritable_config_error "$FM_SHARED_CAPTAIN_REL" "$dest_parent" "$reason"
-      record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" error "$reason"
+      warn_inheritable_config_error "$FM_SHARED_WIZARD_REL" "$dest_parent" "$reason"
+      record_inheritable_config_result "$FM_SHARED_WIZARD_REL" error "$reason"
       return 1
     fi
-    if copy_shared_captain_file "$src" "$dest"; then
-      if shared_captain_record_inherited_hash "$dest_parent" "$src_hash"; then
+    if copy_shared_wizard_file "$src" "$dest"; then
+      if shared_wizard_record_inherited_hash "$dest_parent" "$src_hash"; then
         if [ -n "${quarantine:-}" ]; then
-          record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" pushed "quarantined local drift at $quarantine"
+          record_inheritable_config_result "$FM_SHARED_WIZARD_REL" pushed "quarantined local drift at $quarantine"
         else
-          record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" pushed ""
+          record_inheritable_config_result "$FM_SHARED_WIZARD_REL" pushed ""
         fi
       else
         reason="failed to record inherited generation"
-        warn_inheritable_config_error "$FM_SHARED_CAPTAIN_REL" "$dest" "$reason"
-        record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" error "$reason"
+        warn_inheritable_config_error "$FM_SHARED_WIZARD_REL" "$dest" "$reason"
+        record_inheritable_config_result "$FM_SHARED_WIZARD_REL" error "$reason"
         rc=1
       fi
     else
       reason="failed to copy"
-      warn_inheritable_config_error "$FM_SHARED_CAPTAIN_REL" "$dest" "$reason"
-      record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" error "$reason"
+      warn_inheritable_config_error "$FM_SHARED_WIZARD_REL" "$dest" "$reason"
+      record_inheritable_config_result "$FM_SHARED_WIZARD_REL" error "$reason"
       rc=1
     fi
   elif [ -e "$dest" ] || [ -L "$dest" ]; then
-    if ! shared_captain_file_safe_existing "$dest"; then
+    if ! shared_wizard_file_safe_existing "$dest"; then
       reason="unsafe destination"
-      warn_inheritable_config_error "$FM_SHARED_CAPTAIN_REL" "$dest" "$reason"
-      record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" error "$reason"
+      warn_inheritable_config_error "$FM_SHARED_WIZARD_REL" "$dest" "$reason"
+      record_inheritable_config_result "$FM_SHARED_WIZARD_REL" error "$reason"
       return 1
     fi
-    if ! shared_captain_dir_safe "$dest_parent"; then
+    if ! shared_wizard_dir_safe "$dest_parent"; then
       reason="unsafe destination directory"
-      warn_inheritable_config_error "$FM_SHARED_CAPTAIN_REL" "$dest_parent" "$reason"
-      record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" error "$reason"
-      restore_shared_captain_readonly "$dest" || true
+      warn_inheritable_config_error "$FM_SHARED_WIZARD_REL" "$dest_parent" "$reason"
+      record_inheritable_config_result "$FM_SHARED_WIZARD_REL" error "$reason"
+      restore_shared_wizard_readonly "$dest" || true
       return 1
     fi
-    if quarantine=$(quarantine_shared_captain_dest "$dest" "$dest_parent"); then
-      shared_captain_remove_inherited_receipt "$dest_parent" || true
-      printf 'SECONDMATE_SYNC: secondmate home %s: quarantined %s drift at %s\n' "$dest_home" "$FM_SHARED_CAPTAIN_REL" "$quarantine"
-      record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" pushed "mirrored primary absence after quarantining local copy at $quarantine"
+    if quarantine=$(quarantine_shared_wizard_dest "$dest" "$dest_parent"); then
+      shared_wizard_remove_inherited_receipt "$dest_parent" || true
+      printf 'APPRENTICE_SYNC: apprentice home %s: quarantined %s drift at %s\n' "$dest_home" "$FM_SHARED_WIZARD_REL" "$quarantine"
+      record_inheritable_config_result "$FM_SHARED_WIZARD_REL" pushed "mirrored primary absence after quarantining local copy at $quarantine"
     else
       reason="failed to quarantine destination before mirroring primary absence"
-      warn_inheritable_config_error "$FM_SHARED_CAPTAIN_REL" "$dest" "$reason"
-      record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" error "$reason"
-      restore_shared_captain_readonly "$dest" || true
+      warn_inheritable_config_error "$FM_SHARED_WIZARD_REL" "$dest" "$reason"
+      record_inheritable_config_result "$FM_SHARED_WIZARD_REL" error "$reason"
+      restore_shared_wizard_readonly "$dest" || true
       rc=1
     fi
   else
-    shared_captain_remove_inherited_receipt "$dest_parent" || true
-    record_inheritable_config_result "$FM_SHARED_CAPTAIN_REL" unchanged ""
+    shared_wizard_remove_inherited_receipt "$dest_parent" || true
+    record_inheritable_config_result "$FM_SHARED_WIZARD_REL" unchanged ""
   fi
   return "$rc"
 }
 
-propagate_secondmate_inheritance() {
+propagate_apprentice_inheritance() {
   local src_home=$1 dest_home=$2 src_config=${3:-} src_data=${4:-} rc
   [ -n "$src_home" ] || return 1
   [ -n "$dest_home" ] || return 1
@@ -665,7 +665,7 @@ propagate_secondmate_inheritance() {
   [ -n "$src_data" ] || src_data="$src_home/data"
   rc=0
   propagate_inheritable_config "$src_config" "$dest_home/config" "$src_home" || rc=1
-  propagate_shared_captain_preferences "$src_data" "$dest_home/data" || rc=1
+  propagate_shared_wizard_preferences "$src_data" "$dest_home/data" || rc=1
   return "$rc"
 }
 
@@ -675,7 +675,7 @@ propagate_inheritable_config() {
   [ -n "$src_config" ] || return 1
   [ -n "$dest_config" ] || return 1
   rc=0
-  # Dest dir the per-item outcome recorder uses for firstmate-role receipt
+  # Dest dir the per-item outcome recorder uses for pondorb-role receipt
   # bookkeeping; restored on return so nested callers keep their own.
   FM_INHERIT_DEST_CONFIG=$dest_config
   FM_INHERIT_ROLE_RECEIPT_FAILED=
@@ -693,7 +693,7 @@ propagate_inheritable_config() {
     fi
     src="$src_config/$item"
     dest="$dest_config/$item"
-    if [ "$item" = firstmate-role ]; then
+    if [ "$item" = pondorb-role ]; then
       if ! role_stage=$(mktemp -d "${TMPDIR:-/tmp}/fm-inherit-role.XXXXXX" 2>/dev/null) ||
         ! fm_role_inherit_payload "$src_home" "$src_config" "$role_stage/$item"; then
         reason="cannot resolve the primary role"
@@ -803,7 +803,7 @@ propagate_inheritable_config() {
 }
 
 # Relative prefix of per-home instruction files written after a successful
-# config push so the live secondmate can re-read exact post-write bytes.
+# config push so the live apprentice can re-read exact post-write bytes.
 # Kept under state/ (gitignored operational dir) so it never dirties the home.
 FM_CONFIG_REREAD_INSTRUCTION_PREFIX_REL="state/.fm-inherited-config-reread"
 FM_CONFIG_REREAD_MAX_SENT=16
@@ -818,7 +818,7 @@ FM_CONFIG_REREAD_FRAMING='These inherited config files changed. Re-read and appl
 
 # fm_config_reread_is_allowlisted_item <item>
 # True only for the declared inheritable config allowlist (bare item name as
-# recorded in FM_CONFIG_INHERIT_REPORT). data/captain-shared.md is never
+# recorded in FM_CONFIG_INHERIT_REPORT). data/wizard-shared.md is never
 # allowlisted here and must never be inlined into a reread instruction.
 fm_config_reread_is_allowlisted_item() {
   local item=$1 candidate
@@ -899,7 +899,7 @@ fm_config_reread_retry_queue_is_full() {
 fm_config_reread_retry_pending() {
   local id=$1 dest_home=$2 report retry_out rc
   report=$(mktemp "${TMPDIR:-/tmp}/fm-config-reread-retry.XXXXXX" 2>/dev/null) || {
-    printf 'CONFIG_REREAD: secondmate %s: send failed: could not create retry report\n' "$id"
+    printf 'CONFIG_REREAD: apprentice %s: send failed: could not create retry report\n' "$id"
     return 1
   }
   retry_out=$(fm_config_send_reread_nudge "$id" "$dest_home" "$report" 2>&1)
@@ -949,7 +949,7 @@ fm_config_reread_save_retry_report() {
 # relative path, begin/end delimiters, and either the destination file's full
 # exact post-write bytes (streamed unparsed) or the literal token ABSENT when
 # the destination copy was removed. Returns 1 when no allowlisted config item
-# changed (or on write failure). Never inlines data/captain-shared.md, SHA
+# changed (or on write failure). Never inlines data/wizard-shared.md, SHA
 # values, selected profiles, or any generated interpretation.
 fm_config_write_reread_instruction() {
   local dest_home=$1 report=$2 instruction_path=$3 item rel dest parent tmp first=1
@@ -1114,7 +1114,7 @@ fm_config_reread_send_failure() {
   if ! fm_config_reread_mark_pending "$instruction_path" "$pending_path"; then
     detail="$detail; could not record retry marker"
   fi
-  printf 'CONFIG_REREAD: secondmate %s: send failed: %s\n' "$id" "$detail"
+  printf 'CONFIG_REREAD: apprentice %s: send failed: %s\n' "$id" "$detail"
   return 1
 }
 
@@ -1123,12 +1123,12 @@ fm_config_reread_send_pointer() {
   local id=$1 instruction_path=$2 pending_path selector out rc send_bin message pending_pointer
   pending_path="$instruction_path.pending"
   if [ ! -f "$instruction_path" ] || [ -L "$instruction_path" ]; then
-    printf 'CONFIG_REREAD: secondmate %s: send failed: pending instruction file is missing\n' "$id"
+    printf 'CONFIG_REREAD: apprentice %s: send failed: pending instruction file is missing\n' "$id"
     return 1
   fi
   pending_pointer=$(cat "$pending_path" 2>/dev/null || true)
   if [ "$pending_pointer" != "$instruction_path" ]; then
-    printf 'CONFIG_REREAD: secondmate %s: send failed: pending instruction file is mismatched\n' "$id"
+    printf 'CONFIG_REREAD: apprentice %s: send failed: pending instruction file is mismatched\n' "$id"
     return 1
   fi
   selector="fm-$id"
@@ -1301,10 +1301,10 @@ fm_config_reread_quarantine_pending() {
 # fm_config_send_reread_nudge <id> <dest-home> <report>
 # After successful propagation, if any allowlisted config item changed for this
 # home, write the exact-byte instruction under the destination home and send a
-# single-line pointers to those files through the routed secondmate path
+# single-line pointers to those files through the routed apprentice path
 # (fm-send). The files contain only changed config paths, clear delimiters, and
 # the destination's full exact post-write bytes (or ABSENT) - never summaries,
-# SHA values, selected profiles, or data/captain-shared.md. No-op (return 0) when
+# SHA values, selected profiles, or data/wizard-shared.md. No-op (return 0) when
 # nothing changed and no pending delivery exists. On publication or send
 # failure, print a concrete CONFIG_REREAD retry diagnostic to stdout and return
 # non-zero - never claim the live agent reread the values.
@@ -1317,7 +1317,7 @@ fm_config_send_reread_nudge() {
   [ -n "$dest_home" ] || return 1
   [ -n "$report" ] && [ -f "$report" ] || return 1
   dest_home_abs=$(cd "$dest_home" 2>/dev/null && pwd -P) || {
-    printf 'CONFIG_REREAD: secondmate %s: send failed: destination home is not readable\n' "$id"
+    printf 'CONFIG_REREAD: apprentice %s: send failed: destination home is not readable\n' "$id"
     return 1
   }
   state="$dest_home_abs/${FM_CONFIG_REREAD_INSTRUCTION_PREFIX_REL%/*}"
@@ -1363,11 +1363,11 @@ fm_config_send_reread_nudge() {
         fi
         stage_paths+="$retry_stage_path"
       elif [ -n "$exact_tmp" ] && [ -f "$exact_tmp" ]; then
-        printf 'CONFIG_REREAD: secondmate %s: send failed: retained exact retry temporary %s\n' "$id" "$exact_tmp"
+        printf 'CONFIG_REREAD: apprentice %s: send failed: retained exact retry temporary %s\n' "$id" "$exact_tmp"
         send_failures=1
         break
       else
-        printf 'CONFIG_REREAD: secondmate %s: send failed: could not rebuild retry instruction\n' "$id"
+        printf 'CONFIG_REREAD: apprentice %s: send failed: could not rebuild retry instruction\n' "$id"
         send_failures=1
         break
       fi
@@ -1382,31 +1382,31 @@ EOF
   if [ -n "$changed_items" ]; then
     source_home_abs=$(cd "${FM_HOME:-}" 2>/dev/null && pwd -P || true)
     if [ -z "$source_home_abs" ]; then
-      printf 'CONFIG_REREAD: secondmate %s: send failed: could not reserve retry instruction\n' "$id"
+      printf 'CONFIG_REREAD: apprentice %s: send failed: could not reserve retry instruction\n' "$id"
       return 1
     fi
     if fm_config_reread_retry_queue_is_full "$source_home_abs" "$id"; then
-      printf 'CONFIG_REREAD: secondmate %s: send failed: retry instruction queue is full\n' "$id"
+      printf 'CONFIG_REREAD: apprentice %s: send failed: retry instruction queue is full\n' "$id"
       return 1
     fi
     current_stage_path=$(fm_config_reread_new_retry_stage_path "$source_home_abs" "$id") || {
-      printf 'CONFIG_REREAD: secondmate %s: send failed: could not reserve retry instruction\n' "$id"
+      printf 'CONFIG_REREAD: apprentice %s: send failed: could not reserve retry instruction\n' "$id"
       return 1
     }
     if ! fm_config_write_reread_instruction "$dest_home_abs" "$report" "$current_stage_path"; then
       exact_tmp=${FM_CONFIG_REREAD_FAILED_TEMP:-}
       if [ -n "$exact_tmp" ] \
         && fm_config_reread_adopt_exact_temp "$exact_tmp" "$current_stage_path"; then
-        printf 'CONFIG_REREAD: secondmate %s: send failed: could not publish retry instruction; retained exact retry generation %s\n' "$id" "$current_stage_path"
+        printf 'CONFIG_REREAD: apprentice %s: send failed: could not publish retry instruction; retained exact retry generation %s\n' "$id" "$current_stage_path"
       elif [ -n "$exact_tmp" ] && [ -f "$exact_tmp" ]; then
         rm -f "$current_stage_path" 2>/dev/null || true
-        printf 'CONFIG_REREAD: secondmate %s: send failed: retained exact retry temporary %s\n' "$id" "$exact_tmp"
+        printf 'CONFIG_REREAD: apprentice %s: send failed: retained exact retry temporary %s\n' "$id" "$exact_tmp"
       elif retry_record_path=$(fm_config_reread_save_retry_report "$report" "$current_stage_path"); then
         rm -f "$current_stage_path" 2>/dev/null || true
-        printf 'CONFIG_REREAD: secondmate %s: send failed: could not write retry instruction; retained retry report %s\n' "$id" "$retry_record_path"
+        printf 'CONFIG_REREAD: apprentice %s: send failed: could not write retry instruction; retained retry report %s\n' "$id" "$retry_record_path"
       else
         rm -f "$current_stage_path" 2>/dev/null || true
-        printf 'CONFIG_REREAD: secondmate %s: send failed: could not write retry instruction or retain retry report\n' "$id"
+        printf 'CONFIG_REREAD: apprentice %s: send failed: could not write retry instruction or retain retry report\n' "$id"
       fi
       return 1
     fi
@@ -1428,7 +1428,7 @@ EOF
         delivery_paths="$instruction_path"
       fi
     else
-      printf 'CONFIG_REREAD: secondmate %s: send failed: could not publish retry instruction\n' "$id"
+      printf 'CONFIG_REREAD: apprentice %s: send failed: could not publish retry instruction\n' "$id"
       send_failures=1
       break
     fi

@@ -42,7 +42,7 @@ concurrency:
 # Outside pull request gate: the full suite (lint, every test lane, macOS and
 # the timing aggregate) runs on main pushes, PRs from this repository's own
 # branches, PRs whose author has write access (OWNER, MEMBER, COLLABORATOR),
-# and PRs carrying the full-ci label, which the maintainer or their fleet adds
+# and PRs carrying the full-ci label, which the maintainer or their tower adds
 # when a PR is picked up for review. Any other PR runs only the coverage guard
 # and the invariants, and the Full suite job fails naming the label, so no
 # outside PR looks fully tested before the go-ahead. A label event for any
@@ -370,7 +370,7 @@ jobs:
             echo "::error::herdr protocol $protocol is below the required floor 16"
             exit 1
           }
-      - name: Start default Herdr session for fleet-state tripwire
+      - name: Start default Herdr session for tower-state tripwire
         run: |
           set -eu
           # Lab provision requires exactly one running default session so the
@@ -438,7 +438,7 @@ jobs:
 
   # Required real-herdr-core (`hc`) lane: pinned install, serial hc family,
   # hard-fail on "skip: hc not found". Mirrors tests-herdr's posture: the
-  # lab (bin/fm-hc-lab.sh) gives each session a private core, a fleet-state
+  # lab (bin/fm-hc-lab.sh) gives each session a private core, a tower-state
   # tripwire, and a serve/hold daemon sweep at teardown.
   tests-hc:
     name: ${{ (github.event.action == 'labeled' && github.event.label.name != 'full-ci') && 'Not run for label - ' || '' }}Behavior tests (herdr-core)
@@ -618,8 +618,8 @@ jobs:
           # Each suite declares its own TAP plan; the helper fails an early
           # exit 0 that does not reach FM_TEST_COMPLETE or whose ok count
           # disagrees with the plan. Per-suite totals live in the test files.
-          /bin/bash bin/fm-test-tap-verify.sh tests/fm-fleet-snapshot-view.test.sh
-          /bin/bash bin/fm-test-tap-verify.sh tests/fm-bearings-snapshot.test.sh
+          /bin/bash bin/fm-test-tap-verify.sh tests/fm-tower-snapshot-view.test.sh
+          /bin/bash bin/fm-test-tap-verify.sh tests/fm-scry-snapshot.test.sh
 
           # The full public-followup suite is not a stock-bash snapshot; run only
           # the empty-lock register regression under real /bin/bash 3.2.
@@ -659,12 +659,12 @@ jobs:
             '@AGENTS.md' >"$tmp"
           cmp -s CLAUDE.md "$tmp" || { echo "::error::CLAUDE.md must be the canonical @AGENTS.md pointer"; exit 1; }
           [ "$(readlink .claude/skills)" = "../.agents/skills" ] || { echo "::error::.claude/skills must be a symlink to ../.agents/skills"; exit 1; }
-      - name: Personal fleet paths must not be tracked
+      - name: Personal tower paths must not be tracked
         run: |
           set -eu
           tracked=$(git ls-files -- data state config projects .no-mistakes)
           if [ -n "$tracked" ]; then
-            echo "::error::Personal fleet paths are tracked in git:"
+            echo "::error::Personal tower paths are tracked in git:"
             printf '%s\n' "$tracked"
             exit 1
           fi

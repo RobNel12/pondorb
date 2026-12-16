@@ -2,7 +2,7 @@
 # bin/backends/t3code.sh - the T3 Code orchestration-server adapter.
 #
 # T3 owns the agent session (it launches Claude or Codex itself) while
-# Treehouse still owns the task worktree. Firstmate drives the T3 server only
+# Treehouse still owns the task worktree. Pondorb drives the T3 server only
 # through its Orchestrator V2 `/mcp` endpoint, signed in as an OAuth
 # `mcp-client`; bin/fm-t3-mcp.mjs owns that transport, the credential, the
 # `tools/list` capability gate, and the environment-id check, and every
@@ -12,16 +12,16 @@
 # Target string shape: the T3 thread id T3 assigned at launch.
 #
 # T3 sets environment variables per provider instance, never per thread, so
-# every fact firstmate would type into a pane before launch (GOTMPDIR,
+# every fact pondorb would type into a pane before launch (GOTMPDIR,
 # COMPACT_ADVISER_DISABLE, FM_TASK_INBOX, the Git hook override, optional
 # LAVISH_AXI_HOST, FM_TASK_ID, TRACEPARENT,
-# and a secondmate's FM_* launch prefix) travels
+# and an apprentice's FM_* launch prefix) travels
 # instead as per-directory harness config that bin/fm-spawn.sh writes into the
 # launch directory before the first turn: `.claude/settings.local.json` `env`
 # for Claude, `.codex/config.toml` `[shell_environment_policy] set` for Codex.
 #
 # Config (gitignored config/ of the active home):
-#   t3code-token      the mcp-client credential the captain's
+#   t3code-token      the mcp-client credential the wizard's
 #                     `bin/fm-t3-mcp.mjs login` writes, mode 0600
 #   t3code-instances  optional `harness=instanceId` lines (claude=claudeAgent,
 #                     codex=codex by default)
@@ -83,7 +83,7 @@ fm_backend_t3code_runtime_check() {
 fm_backend_t3code_project_ensure() {  # <project-path> -> project id
   local project=$1 real
   real=$(cd "$project" 2>/dev/null && pwd -P) || { echo "error: project path $project is not a directory" >&2; return 1; }
-  # The fm- prefix keeps firstmate's projects apart from the owner's own T3
+  # The fm- prefix keeps pondorb's projects apart from the owner's own T3
   # project names; matching stays by real path, so the title never binds.
   fm_backend_t3code_mcp project-ensure --root "$real" --title "fm-$(basename "$real")" | fm_backend_t3code_json_get projectId
 }
@@ -124,7 +124,7 @@ process.stdout.write(JSON.stringify(d.selection));
 # fm_backend_t3code_thread_create: launch an idle thread at full access and
 # print the id T3 assigned. A worktree launches with the existing_worktree
 # strategy; an empty one launches at the project's own root, which is a
-# secondmate's home. The helper reads the binding back and archives a thread
+# apprentice's home. The helper reads the binding back and archives a thread
 # T3 bound anywhere else. Exit 1 means the outcome is uncertain: a lost
 # reply can leave a thread behind whose id never came back, a failed binding
 # read-back leaves the binding unproven even after requesting archive, and a
@@ -141,7 +141,7 @@ fm_backend_t3code_thread_create() {  # <project-id> <title> <branch> <worktree> 
 }
 
 # fm_backend_t3code_thread_for_home <home>: the live T3 thread running the
-# firstmate whose home is <home>, for away-mode supervisor discovery
+# pondorb whose home is <home>, for away-mode supervisor discovery
 # (bin/fm-t3-mcp.mjs thread-for-root owns the cwd match). Exactly one match
 # prints its id (0); none prints nothing (1); more than one is an error naming
 # the ids (2); an unreadable server is silent (1) so the caller falls through
@@ -166,7 +166,7 @@ console.error("error: " + d.error.message);
 # One logical delivery keeps one client request id across retries and
 # restarts: T3 derives the message id from it within the auth session that
 # sent it, so a resend after a lost reply lands on the message T3 already
-# committed instead of a second one, until the captain signs in again; under
+# committed instead of a second one, until the wizard signs in again; under
 # a new sign-in the same id is a new delivery and can duplicate. A caller
 # that holds its own logical delivery (the away daemon's frozen digest) passes
 # its id in FM_T3CODE_CLIENT_REQUEST_ID, with no expiry. Otherwise the id is
@@ -398,16 +398,16 @@ fm_backend_t3code_kill() {  # <thread-id>
   [ "$(printf '%s' "$out" | fm_backend_t3code_json_get closed)" = true ]
 }
 
-# fm_backend_t3code_home_env_cleanup: remove what a T3 secondmate spawn wrote
+# fm_backend_t3code_home_env_cleanup: remove what a T3 apprentice spawn wrote
 # into its home, so the home never reaches its next holder or launch with it:
-# the Codex overlay or marked config, Firstmate's keys (FM_T3CODE_ENV_KEYS) in
+# the Codex overlay or marked config, Pondorb's keys (FM_T3CODE_ENV_KEYS) in
 # the home's own .claude/settings.local.json, and the link to the primary's
 # credential. A home without them is left untouched.
 fm_backend_t3code_home_env_cleanup() {  # <home>
   local home=$1 git_dir codex="$1/.codex/config.toml" settings="$1/.claude/settings.local.json"
   git_dir=$(git -C "$home" rev-parse --absolute-git-dir 2>/dev/null || true)
   if { [ -n "$git_dir" ] && [ -e "$git_dir/fm-t3code-codex-env.json" ]; } \
-    || { [ -f "$codex" ] && [ ! -L "$codex" ] && [ "$(head -n 1 "$codex")" = '# Generated by Firstmate T3 Code' ]; }; then
+    || { [ -f "$codex" ] && [ ! -L "$codex" ] && [ "$(head -n 1 "$codex")" = '# Generated by Pondorb T3 Code' ]; }; then
     "$(dirname -- "$FM_BACKEND_T3CODE_HELPER")/fm-t3code-codex-env.sh" cleanup "$home" || return 1
   fi
   if [ -f "$settings" ] && [ ! -L "$settings" ] && grep -q '"FM_T3CODE_ENV_KEYS"' "$settings"; then
@@ -567,12 +567,12 @@ fm_backend_t3code_claude_pr_tools_verified() {
   fm_backend_t3code_version_at_least "$version" "$FM_BACKEND_T3CODE_PR_TOOLS_VERIFIED_FROM"
 }
 
-# fm_backend_t3code_resume_failed: continue a secondmate whose last run
+# fm_backend_t3code_resume_failed: continue an apprentice whose last run
 # failed in its own readable thread, rather than replacing the thread and
 # losing its conversation. A new turn runs on the same driver and transcript,
 # so it carries the re-read a fresh launch would have done.
 fm_backend_t3code_resume_failed() {  # <thread-id>
-  fm_backend_t3code_turn_start "$1" "Firstmate recovery: your previous T3 run ended failed. Re-read your AGENTS.md and your home's config first, since either may have changed while the run was down. Then reconcile the work already recorded in your home, report anything your parent needs through your parent channel, then idle as your charter says."
+  fm_backend_t3code_turn_start "$1" "Pondorb recovery: your previous T3 run ended failed. Re-read your AGENTS.md and your home's config first, since either may have changed while the run was down. Then reconcile the work already recorded in your home, report anything your parent needs through your parent channel, then idle as your charter says."
 }
 
 fm_backend_t3code_validate_harness() {  # <harness>
@@ -585,7 +585,7 @@ fm_backend_t3code_validate_harness() {  # <harness>
 # fm_backend_t3code_codex_trusted: whether ${CODEX_HOME:-~/.codex}/config.toml
 # trusts the directory a <kind> thread spawned from <project> runs in, the way
 # Codex resolves trust by physical path: the directory itself or the main
-# checkout of its repository. A secondmate runs in <project>, its home; a ship
+# checkout of its repository. An apprentice runs in <project>, its home; a ship
 # or scout runs in a leased worktree, which only the main checkout's entry
 # covers. That trust is the only case in which Codex applies the launch
 # directory's .codex/config.toml. Fails when that file, or a Python with
@@ -602,7 +602,7 @@ import os, subprocess, sys, tomllib
 config, project, kind = sys.argv[1:]
 with open(config, "rb") as stream:
     projects = tomllib.load(stream).get("projects", {})
-paths = [os.path.realpath(project)] if kind == "secondmate" else []
+paths = [os.path.realpath(project)] if kind == "apprentice" else []
 common = subprocess.run(["git", "-C", project, "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True, text=True)
 if common.returncode == 0:
     paths.append(os.path.dirname(os.path.realpath(common.stdout.strip())))

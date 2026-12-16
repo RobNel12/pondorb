@@ -34,7 +34,7 @@ fm_live_gate default-on FM_KIMI_TRUST_PROMPT_LIVE tmux
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Mirror bin/fm-spawn.sh's own resolution order so the guard covers the binary
-# firstmate would launch: PATH first, then the installer's default location.
+# pondorb would launch: PATH first, then the installer's default location.
 KIMI_BIN=$(command -v kimi 2>/dev/null || true)
 if [ -z "$KIMI_BIN" ] && [ -n "${HOME:-}" ] && [ -x "$HOME/.kimi-code/bin/kimi" ]; then
   KIMI_BIN=$HOME/.kimi-code/bin/kimi

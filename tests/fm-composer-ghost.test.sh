@@ -15,7 +15,7 @@
 #      pending, while still treating real (normal/bright) text as pending.
 #   3. The tmux reader structurally scans every row of a multi-row composer.
 #   4. The human/LLM-facing capture path (fm-peek.sh) stays PLAIN - no escape codes
-#      ever reach firstmate's context.
+#      ever reach pondorb's context.
 set -u
 
 # shellcheck source=tests/lib.sh
@@ -159,7 +159,7 @@ test_strip_ghost_drops_dark_truecolor_ghost() {
 # These are muse 0.1.0-R708.1's real captured composer rows. Its prompt glyph
 # `⟩` is truecolor 38;2;90;160;255 (luminance ~149.9) and its typed text is
 # 38;2;204;211;219 (~209.8), so the glyph clears the 128 default by the
-# narrowest margin in the fleet - roughly a fifth of grok's real-input margin.
+# narrowest margin in the tower - roughly a fifth of grok's real-input margin.
 # Both must survive stripping: dropping the glyph would empty an idle composer's
 # plain row, and dropping the typed text would read a pending pane as empty and
 # make it an injection target.
@@ -171,8 +171,8 @@ test_strip_ghost_keeps_muse_composer_colors() {
     || fail "muse's idle composer glyph was stripped as ghost text: '$out'"
   # The submitted-prompt row carries a background colour too; an SGR 48 payload
   # must not be luminance-tested as if it were the foreground.
-  out=$(printf '\033[38;2;90;160;255m\033[48;2;38;56;84m\xe2\x9f\xa9 \033[38;2;204;211;219mhello from firstmate\033[39m\n' | fm_tmux_strip_ghost)
-  [ "$out" = "$(printf '%s hello from firstmate' "$glyph")" ] \
+  out=$(printf '\033[38;2;90;160;255m\033[48;2;38;56;84m\xe2\x9f\xa9 \033[38;2;204;211;219mhello from pondorb\033[39m\n' | fm_tmux_strip_ghost)
+  [ "$out" = "$(printf '%s hello from pondorb' "$glyph")" ] \
     || fail "muse's typed text or background-coloured glyph row was stripped: '$out'"
   # The restored prompt muse puts back into the composer after an Escape
   # interrupt is real bright text and must stay visible as pending input.
@@ -386,7 +386,7 @@ test_bordered_busy_signatures_are_pending() {
 }
 
 test_non_bordered_busy_footer_is_unknown_strict() {
-  # STRICT divergence (captain decision blank-row-injection-posture): a bare
+  # STRICT divergence (wizard decision blank-row-injection-posture): a bare
   # busy-footer row under the cursor is not a composer container, so it no
   # longer reads `empty` the way the old allow-busy compatibility fallback
   # did. Its one load-bearing consumer - submit confirmation on a harness
@@ -611,7 +611,7 @@ test_legitimate_empty_routes_remain_empty() {
   fb=$(make_fake_tmux "$dir")
   capture="$dir/styled.txt"
   # A blank pane is deliberately absent here: under the strict container-proof
-  # rule (captain decision blank-row-injection-posture) a blank cursor row is
+  # rule (wizard decision blank-row-injection-posture) a blank cursor row is
   # unknown, pinned by tests/fm-daemon.test.sh and tests/fm-composer-lib.test.sh.
   for fixture in bordered double-bordered agent-prompt; do
     case "$fixture" in
@@ -663,7 +663,7 @@ test_peek_output_is_escape_free() {
   fb=$(make_fake_tmux "$dir")
   capture="$dir/styled.txt"
   # A pane full of styling, including dim ghost text. The plain peek path must
-  # surface NONE of these escape codes into firstmate's context.
+  # surface NONE of these escape codes into pondorb's context.
   printf 'normal output line\n\xe2\x9d\xaf \033[2mpredicted next prompt\033[0m\n' > "$capture"
   # Empty FM_HOME so fm-guard.sh finds no in-flight task and stays silent.
   home="$dir/home"; mkdir -p "$home/state"
@@ -678,7 +678,7 @@ test_peek_output_is_escape_free() {
     *"predicted next prompt"*) : ;;
     *) fail "fm-peek dropped pane content (expected the ghost text body as plain text)" ;;
   esac
-  pass "fm-peek output is escape-free (no raw -e bytes reach firstmate context)"
+  pass "fm-peek output is escape-free (no raw -e bytes reach pondorb context)"
 }
 
 test_strip_ghost_drops_dim_keeps_normal

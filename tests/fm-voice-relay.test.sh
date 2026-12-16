@@ -4,11 +4,11 @@
 # Every case here runs offline. The three things worth protecting in this feature
 # are all offline properties: the frame format the laptop and the desktop agree
 # on, WHAT a status answer is allowed to contain, and the fact that real work is
-# handed to firstmate rather than done by the voice agent. The latency work that
+# handed to pondorb rather than done by the voice agent. The latency work that
 # motivated the build is a measurement, not an assertion, so it is not here; the
 # numbers and the method live in docs/voice-relay.md.
 #
-# THE CASE THAT MATTERS MOST is the confidentiality boundary. The captain granted
+# THE CASE THAT MATTERS MOST is the confidentiality boundary. The wizard granted
 # the voice agent full read access to their records, so the reader defaults to the
 # wider scope. What keeps that safe is structural: finished work and free-form
 # note bodies are never assembled at all, and those are exactly where commercial
@@ -45,30 +45,30 @@ seed_home() {
 - [ ] alpha-one - Fix the sign-in redirect (repo: alpha) (kind: ship) (priority: 0) (since 2026-08-01)
   Long note body written for someone with the whole file open, mentioning
   $NEVER_TOKEN and the rate we agreed.
-- [ ] beta-two - Decide the storage shape (repo: beta) (kind: captain) (priority: 1)
+- [ ] beta-two - Decide the storage shape (repo: beta) (kind: wizard) (priority: 1)
 - [ ] gamma-three - Migrate the $DENY_TOKEN account onto the new plan (repo: gamma) (kind: ship)
 
 ## Queued
-- [ ] delta-four - Add the retry (repo: delta) (kind: ship) (hold-kind: captain) (hold: waiting on the captain)
+- [ ] delta-four - Add the retry (repo: delta) (kind: ship) (hold-kind: wizard) (hold: waiting on the wizard)
 - [ ] epsilon-five - Tidy the logs (repo: epsilon) (kind: ship)
 
 ## Done
 - [x] old-six - Shipped the $NEVER_TOKEN integration (repo: alpha) (done 2026-07-01)
-# An unticked line under Done, held for the captain. Two separate mechanisms keep
+# An unticked line under Done, held for the wizard. Two separate mechanisms keep
 # finished work out of an answer: the section is never parsed, and a ticked box is
 # dropped. A ticked line is blocked by both, so it cannot tell which one broke.
 # This line is blocked by the section rule alone, and the list of what waits on
-# the captain is assembled with no section filter at all, so it is the one place
+# the wizard is assembled with no section filter at all, so it is the one place
 # where losing that rule would put finished work into a spoken answer.
-- [ ] old-seven - Decide the $NEVER_TOKEN renewal (repo: alpha) (kind: captain)
+- [ ] old-seven - Decide the $NEVER_TOKEN renewal (repo: alpha) (kind: wizard)
 EOF
 
   fm_write_meta "$HOME_FIXTURE/state/alpha-one.meta" \
-    kind=ship mode=no-mistakes window=firstmate:fm-alpha-one \
+    kind=ship mode=no-mistakes window=pondorb:fm-alpha-one \
     pr=https://github.com/example/alpha/pull/7
   fm_write_meta "$HOME_FIXTURE/state/gamma-three.meta" kind=ship mode=direct-PR
   printf 'working: reading the failing test\n' > "$HOME_FIXTURE/state/alpha-one.status"
-  # The bracketed shape, which is what bin/fm-secondmate-report.sh writes and
+  # The bracketed shape, which is what bin/fm-apprentice-report.sh writes and
   # what a keyed decision line looks like. Status metadata sits between the verb
   # and the colon, so a reader that only cuts at the colon reads no verb here.
   printf 'blocked [key=api-shape]: needs a credential (via-helper)\n' \
@@ -101,7 +101,7 @@ buf = io.BytesIO()
 w = frame.Writer(buf)
 w.send(frame.TALK_START)
 w.send(frame.AUDIO, b"\x01\x02" * 1600)
-w.send_json(frame.TEXT, {"role": "USER", "text": "how is the fleet"})
+w.send_json(frame.TEXT, {"role": "USER", "text": "how is the tower"})
 w.send(frame.TALK_END)
 buf.seek(0)
 r = frame.Reader(buf)
@@ -114,7 +114,7 @@ while True:
 check([k for k, _ in got] == [frame.TALK_START, frame.AUDIO, frame.TEXT,
                               frame.TALK_END], "kinds did not round trip")
 check(got[1][1] == b"\x01\x02" * 1600, "audio payload did not round trip")
-check(frame.decode_json(got[2][1])["text"] == "how is the fleet",
+check(frame.decode_json(got[2][1])["text"] == "how is the tower",
       "json payload did not round trip")
 
 # A clean close between frames is end of input, not an error.
@@ -170,7 +170,7 @@ except frame.FrameError:
 # The relay's uplink decodes headers itself, on an asynchronous stream Reader
 # cannot drive, and calls this to decide whether to read the payload at all. A
 # bogus length has to be refused BEFORE the read, or the relay waits for up to
-# four gigabytes while the captain waits for an answer.
+# four gigabytes while the wizard waits for an answer.
 for kind, length in ((b"\xff", 0), (frame.AUDIO, frame.MAX_PAYLOAD + 1)):
     try:
         frame.check_header(kind, length)
@@ -183,11 +183,11 @@ pass "wire format round trips and rejects a desynchronised stream"
 
 # --- the relay's uplink ------------------------------------------------------
 #
-# The relay decodes the captain's frames on an asyncio stream, which frame.Reader
+# The relay decodes the wizard's frames on an asyncio stream, which frame.Reader
 # cannot drive, so the rule above has to be exercised on that path as well. The
 # failure mode it prevents is not a wrong answer, it is no answer: a relay that
 # reads the payload before it checks the length waits inside readexactly for up
-# to four gigabytes that will never arrive, while the captain sits in front of a
+# to four gigabytes that will never arrive, while the wizard sits in front of a
 # client that never replies. The timeout below is what tells those two apart.
 
 python3 - "$ROOT/bin" <<'PY' || fail "relay uplink"
@@ -309,7 +309,7 @@ os.environ.pop("FM_VOICE_REGION", None)
 os.environ.pop("FM_VOICE_ID", None)
 
 # THE PROFILE IS READ BY PRESENCE, NOT BY TRUTHINESS. An empty FM_VOICE_PROFILE is
-# the captain saying "use the credentials I already have", so it must not fall
+# the wizard saying "use the credentials I already have", so it must not fall
 # through to a configured profile and spend a second exporting from an account
 # they just opted out of. fm-inbox.sh reads its own equivalent that way and
 # docs/configuration.md promises it for both.
@@ -338,7 +338,7 @@ check(options.region == "eu-somewhere-1",
       "an empty region variable should fall through to the file: %r" % options.region)
 os.environ.pop("FM_VOICE_REGION", None)
 
-# --help must work in a home that has configured nothing, or the captain cannot
+# --help must work in a home that has configured nothing, or the wizard cannot
 # read how to configure it.
 PY
 pass "the relay reads whose account to use from this home and refuses to guess"
@@ -352,7 +352,7 @@ assert_contains "$help_out" 'voice-region' \
   "--help should name the files a home has to write"
 pass "an unconfigured home can still read how to configure the relay"
 
-# The captain inbox is the same rule with a different consequence: note, status,
+# The wizard inbox is the same rule with a different consequence: note, status,
 # list and drain make no model call, so they must keep working unconfigured. The
 # voice handover depends on note, so that is not a nicety.
 #
@@ -384,7 +384,7 @@ chmod +x "$INBOX_FAKEBIN/aws"
 inbox_env+=(PATH="$INBOX_FAKEBIN:$PATH")
 
 set +e
-ask_out=$(env "${inbox_env[@]}" "$ROOT/bin/fm-inbox.sh" ask "how is the fleet" 2>&1)
+ask_out=$(env "${inbox_env[@]}" "$ROOT/bin/fm-inbox.sh" ask "how is the tower" 2>&1)
 ask_code=$?
 set -e
 [ "$ask_code" -ne 0 ] || fail "ask ran with nothing configured"
@@ -394,7 +394,7 @@ assert_contains "$ask_out" 'inbox-region' \
 # One file at a time, so each refusal names one thing to do.
 printf 'eu-somewhere-1\n' > "$CONFIG_HOME/config/inbox-region"
 set +e
-ask_out=$(env "${inbox_env[@]}" "$ROOT/bin/fm-inbox.sh" ask "how is the fleet" 2>&1)
+ask_out=$(env "${inbox_env[@]}" "$ROOT/bin/fm-inbox.sh" ask "how is the tower" 2>&1)
 ask_code=$?
 set -e
 [ "$ask_code" -ne 0 ] || fail "ask ran without a configured model"
@@ -452,17 +452,17 @@ relay = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(relay)
 
 names = sorted(t["toolSpec"]["name"] for t in relay.TOOLS["tools"])
-if names != ["get_fleet_status", "hand_over_to_firstmate"]:
+if names != ["get_tower_status", "hand_over_to_pondorb"]:
     sys.exit("relay declares unexpected tools: %s" % names)
 
 # The handover tool has to take the request text, or the agent can announce a
 # handover it never performed.
 handover = [t["toolSpec"] for t in relay.TOOLS["tools"]
-            if t["toolSpec"]["name"] == "hand_over_to_firstmate"][0]
+            if t["toolSpec"]["name"] == "hand_over_to_pondorb"][0]
 import json
 schema = json.loads(handover["inputSchema"]["json"])
 if schema.get("required") != ["request"]:
-    sys.exit("hand_over_to_firstmate must require the request text")
+    sys.exit("hand_over_to_pondorb must require the request text")
 
 # Push to talk is the default for this build and is meant to be one setting.
 options = relay.parse_args(["--self-test", "x.pcm"])
@@ -646,7 +646,7 @@ check(len(calls) == 1,
       "a credential with no expiry should not be resolved again: %d" % len(calls))
 
 # Whenever a resolution does happen it must stay off the event loop, or the
-# relay stops reading the captain's audio for as long as it takes.
+# relay stops reading the wizard's audio for as long as it takes.
 del calls[:]
 stamp[0] = ""
 delay[0] = 0.3
@@ -783,7 +783,7 @@ pass "credentials are resolved once per relay, refreshed before expiry, off the 
 #
 # The relay rebuilds the model session on every turn by design, so every turn
 # reaches the model and every turn can fail on its own: a throttle, a dropped
-# stream, a token that went stale between turns. That has to cost the captain one
+# stream, a token that went stale between turns. That has to cost the wizard one
 # turn rather than the whole session, because the alternative is a traceback on
 # the stderr the client inherits and a relay restarted by hand.
 
@@ -859,7 +859,7 @@ check(serving and not good.failed,
       "a good turn must not mark the session spent")
 check(down.notices == [], "a good turn should not announce a failure")
 
-# A model failure mid-turn: the captain is told what happened, the relay stays
+# A model failure mid-turn: the wizard is told what happened, the relay stays
 # up, and the session is marked spent so nothing reuses a dead stream.
 broken = Stub(raises=RuntimeError("ThrottlingException"))
 session, serving, down = asyncio.run(drive(broken, [(frame.AUDIO, b"1234")]))
@@ -871,11 +871,11 @@ check([n["event"] for n in down.notices] == ["turn-failed"],
 check("ThrottlingException" in down.notices[0].get("error", ""),
       "the notice should name the failure: %s" % down.notices[0])
 
-# ONCE PER TURN, not once per frame. The captain is still holding the talk key
+# ONCE PER TURN, not once per frame. The wizard is still holding the talk key
 # when the failure lands, so the rest of that press is another thirty audio
 # frames, one per hundred milliseconds. The client says every notice out loud on
 # stderr, so reporting each one would put ten identical lines a second in front of
-# the captain while they are still speaking, and would keep calling into a session
+# the wizard while they are still speaking, and would keep calling into a session
 # that is already gone.
 held = Stub(raises=RuntimeError("ValidationException"))
 frames = [(frame.TALK_START, b"")] + [(frame.AUDIO, b"x" * 3200)] * 30
@@ -904,7 +904,7 @@ check(renewed == [broken], "a spent session must be replaced on the next turn")
 check(session is fresh and fresh.calls == ["talk_start"],
       "the replacement session must take the turn: %s" % fresh.calls)
 
-# A reconnect that fails is itself just a failed turn: the captain presses the
+# A reconnect that fails is itself just a failed turn: the wizard presses the
 # key again rather than restarting the relay.
 async def failing_renew(session, options, down):
     raise RuntimeError("EndpointConnectionError")
@@ -967,7 +967,7 @@ pass "a turn the model refuses is announced and costs one turn, not the relay"
 #
 # Both listen modes send a talk start before any audio, so audio outside a turn
 # means the capture callback raced the key release and a stray chunk landed behind
-# the talk end. Opening a block for it would append the captain's stray tenth of a
+# the talk end. Opening a block for it would append the wizard's stray tenth of a
 # second to a session that is already answering, which is the unconditional
 # barge-in the per-turn reconnect exists to avoid, and would leave that block open
 # so the next turn skipped its own reset and its first-audio mark.
@@ -1043,11 +1043,11 @@ pass "audio that arrives with no turn open is dropped, not turned into a turn"
 # must absorb it, because close() is the first thing renew does. Neither held
 # once, and the cost was not one lost turn but every later one: the reader task
 # kept its exception, close() re-raised it on every await, renew never reached
-# the line that builds a replacement, and the captain heard the same failure
+# the line that builds a replacement, and the wizard heard the same failure
 # forever with no way back short of restarting the relay.
 #
 # Releasing the waiting turn is only half of it. The client waits for a reply end
-# or a notice, so a reader failure that says nothing costs the captain their whole
+# or a notice, so a reader failure that says nothing costs the wizard their whole
 # timeout and leaves a record that says the turn was not answered without saying
 # why. It has to be named, once, and only when it really is a failure: a stream
 # that simply ends, and a stream that went away because close() asked it to, are
@@ -1163,7 +1163,7 @@ async def one_case(how):
     check(session.failed, "%s: the session must be marked spent" % how)
     named = failures(down)
     check(len(named) == 1,
-          "%s: the captain must be told once, not never and not twice: %r"
+          "%s: the wizard must be told once, not never and not twice: %r"
           % (how, down.notices))
     check(named[0].get("error"),
           "%s: the notice must carry the cause: %r" % (how, named[0]))
@@ -1212,7 +1212,7 @@ for how in ("handler", "tool-result", "drop"):
 # A stream that simply ends is the end of a session, not a failed turn. It is
 # still said out loud, once, and it says what it is: the client is waiting on a
 # turn that is not coming, and only a notice releases it, but calling it a failure
-# would tell the captain something broke when the model merely finished.
+# would tell the wizard something broke when the model merely finished.
 async def clean_end():
     down = Down()
     session = relay.Session(options, down, None)
@@ -1225,13 +1225,13 @@ down, ended = asyncio.run(clean_end())
 check(ended.turn_done.is_set(), "a clean end must release a waiting turn too")
 check(not ended.failed, "a clean end of stream is not a turn failure")
 check(not failures(down),
-      "and no failure should be named to the captain: %r" % (down.notices,))
+      "and no failure should be named to the wizard: %r" % (down.notices,))
 check([n.get("event") for n in down.notices] == ["session-ended"],
       "a clean end must be announced once, as the end it is: %r" % (down.notices,))
 
 # Nor is a stream that went away because close() asked it to. renew closes the
 # old session on every single turn, so announcing that would put a failure notice
-# in front of the captain on every ordinary turn.
+# in front of the wizard on every ordinary turn.
 async def torn_down():
     down = Down()
     session = relay.Session(options, down, None)
@@ -1274,7 +1274,7 @@ check(not down.notices,
       "and an ordinary renew must say nothing at all: %r" % (down.notices,))
 PY
 pass "a failure inside the model reader costs one turn, not every later one"
-pass "a reader failure is named to the captain, a clean end and a close are not"
+pass "a reader failure is named to the wizard, a clean end and a close are not"
 
 # --- the laptop end ---------------------------------------------------------
 #
@@ -1317,9 +1317,9 @@ try:
 except SystemExit as exc:
     check(exc.code != 0, "a missing relay path must be a refusal, not a default")
 
-os.environ["FM_VOICE_RELAY"] = "/desktop/firstmate/bin/fm-voice-relay.py"
+os.environ["FM_VOICE_RELAY"] = "/desktop/pondorb/bin/fm-voice-relay.py"
 check(client.parse_args(["--host", "desk"]).relay
-      == "/desktop/firstmate/bin/fm-voice-relay.py",
+      == "/desktop/pondorb/bin/fm-voice-relay.py",
       "FM_VOICE_RELAY should supply the relay path for a whole shell")
 check(client.parse_args(["--host", "desk", "--relay", "/other/relay.py"]).relay
       == "/other/relay.py", "an explicit --relay must win over the variable")
@@ -1328,7 +1328,7 @@ check(client.parse_args(["--host", "desk", "--relay", "/other/relay.py"]).relay
 check(client.parse_args(["--host", "h"]).listen == client.PUSH_TO_TALK,
       "push to talk must be the default")
 
-# An open microphone needs to know when the captain stopped speaking, and this
+# An open microphone needs to know when the wizard stopped speaking, and this
 # client cannot: it would open a turn and stream forever without ever marking a
 # boundary. So the setting is accepted as a value and refuses at parse time,
 # before any ssh connection is opened or any model session is paid for. The value
@@ -1346,7 +1346,7 @@ check(refusal not in (None, 0),
 # The audio devices themselves cannot be reached from here, but their SELECTOR
 # can be, and it is typed: sounddevice reads an int as an index into its device
 # list and a str as a name to match, so an index left as text is looked up as a
-# device literally called "3" and raises on the captain's first live run.
+# device literally called "3" and raises on the wizard's first live run.
 picked = client.parse_args(["--host", "h", "--input-device", "3",
                             "--output-device", "External Headphones"])
 check(picked.input_device == 3 and not isinstance(picked.input_device, str),
@@ -1379,7 +1379,7 @@ check(argv[-2:] == ["--scope", "counts"],
       "relay arguments must reach the relay: %s" % argv)
 
 # A relay that dies after the handshake must be reported at once rather than at
-# the end of the timeout. Its own one-line error is already on the captain's
+# the end of the timeout. Its own one-line error is already on the wizard's
 # terminal, because the relay's stderr is inherited rather than piped, so the only
 # thing a full timeout adds is thirty seconds of watching nothing. This is the
 # likely first-run shape: the Bedrock SDK is imported inside the model session, so
@@ -1622,7 +1622,7 @@ check(closing_runs[0]["answered"] and closing_runs[0]["relay_error"] is None,
 check(closing_code != 0,
       "a session that took 1 of 2 runs must not exit 0, got %r" % closing_code)
 check("the connection ended before run 2 of 2" in spoken.getvalue(),
-      "and the captain should be told why it stopped, in the words the path that "
+      "and the wizard should be told why it stopped, in the words the path that "
       "stopped it recorded: %r" % spoken.getvalue())
 
 # The case above is the connection going while the run loop is watching for it.
@@ -1685,7 +1685,7 @@ check(gone.uplink.sent == [],
 check(gone_code != 0,
       "a session that took none of its 2 runs must not exit 0, got %r" % gone_code)
 check("the connection was lost before run 1 of 2" in gone_said.getvalue(),
-      "and the captain should be told why nothing was taken, naming the run it "
+      "and the wizard should be told why nothing was taken, naming the run it "
       "stopped at and the cause the read that failed recorded: %r"
       % gone_said.getvalue())
 
@@ -1865,11 +1865,11 @@ def turn_lost(label, make_stream, out_name, runs="1"):
           "runs.jsonl exactly like a turn the model declined: %r"
           % (label, runs[0]))
     # With one run asked for, the run loop never reaches its "and the rest were
-    # not taken" line. A record on stdout and silence on stderr is a captain who
+    # not taken" line. A record on stdout and silence on stderr is a wizard who
     # spoke, heard nothing back, and was told nothing either; the module docstring
     # puts everything human on stderr.
     check("client:" in said.getvalue(),
-          "%s: the captain must be told the connection went, not only the file: "
+          "%s: the wizard must be told the connection went, not only the file: "
           "%r" % (label, said.getvalue()))
     return runs[0], said.getvalue()
 
@@ -1885,7 +1885,7 @@ check("the connection ended" in eof_said,
       "and should say so on stderr as well: %r" % eof_said)
 
 # A goodbye nobody asked for. This end sent no quit, so the relay stopping is the
-# relay's own decision, and mid-turn it costs the captain their question.
+# relay's own decision, and mid-turn it costs the wizard their question.
 bye_run, bye_said = turn_lost(
     "goodbye",
     lambda gate: ScriptedStream(gate, frame.encode(frame.BYE), "the goodbye"),
@@ -1896,7 +1896,7 @@ check("the relay stopped" in bye_run["relay_error"],
       % bye_run["relay_error"])
 # Distinct from the line above, because they are distinct faults: a stream that
 # stopped, versus a relay that chose to stop. One line for both would send the
-# captain looking for the wrong thing.
+# wizard looking for the wrong thing.
 check("stopped without being asked" in bye_said
       and "the connection ended" not in bye_said,
       "a goodbye should name itself on stderr rather than borrowing the wording "
@@ -1926,7 +1926,7 @@ check(named_run["relay_error"] == RELAY_REASON,
 # that finished, so nothing pinned the middle.
 #
 # In the middle both halves of the record are true at once and must say so: sound
-# reached the captain, so the turn was answered and first_audio_s measures when,
+# reached the wizard, so the turn was answered and first_audio_s measures when,
 # AND the answer stopped partway, so the reason has to say the reply did not
 # finish rather than that the turn was never answered. A record asserting both
 # "answered" and "before this turn was answered" sends whoever reads it to the
@@ -1984,7 +1984,7 @@ for label, payload, subject in (
         "%s, part of a reply played" % label, SOME_REPLY + payload,
         "reply-partial-%s.pcm" % slug)
     check(partial["answered"] and partial["reply_audio_seconds"] > 0,
-          "%s: audio reached the captain, so the turn was answered: %r"
+          "%s: audio reached the wizard, so the turn was answered: %r"
           % (label, partial))
     check(partial["first_audio_s"] is not None,
           "%s: and when it reached them is a real measurement, not a null: %r"
@@ -2001,12 +2001,12 @@ for label, payload, subject in (
           "one run and even though the turn was answered, got %r"
           % (label, partial_code))
 
-# THE FOURTH SUBJECT, and the one a real captain is likeliest to meet. The three
+# THE FOURTH SUBJECT, and the one a real wizard is likeliest to meet. The three
 # above all reach the client as an orderly end: a close, a goodbye frame, or a
 # notice. A dropped SSH link is a reset instead, which arrives as a raised error
 # from the read rather than as anything the far end chose to send, and that is a
 # separate path in the downlink from all three. It has to tell the same two halves
-# apart, because the fault is no different from the captain's side.
+# apart, because the fault is no different from the wizard's side.
 #
 # Its never-played half is the cut-header case far above, which pins the other
 # wording, so this is the half that was missing.
@@ -2020,7 +2020,7 @@ reset, _, reset_code = turn_cut(
     "reset, part of a reply played", SOME_REPLY, "reply-partial-reset.pcm",
     at_end=a_reset)
 check(reset["answered"] and reset["reply_audio_seconds"] > 0,
-      "a reset after some of the reply played still reached the captain, so the "
+      "a reset after some of the reply played still reached the wizard, so the "
       "turn was answered: %r" % reset)
 check(reset["first_audio_s"] is not None,
       "and when it reached them is a real measurement, not a null: %r" % reset)
@@ -2154,7 +2154,7 @@ def fault_after_answer(label, make_stream, out_name):
 # The read-failure path: a reset rather than a clean end of stream.
 rst_said = fault_after_answer(
     "a reset after the answer", RaisingAfterReply, "reply-rst.pcm")
-# The guard is on the record and nothing else, so the captain is still told.
+# The guard is on the record and nothing else, so the wizard is still told.
 check("connection lost" in rst_said,
       "the connection going is still said on stderr, only not recorded against a "
       "turn it did not cost: %r" % rst_said)
@@ -2169,7 +2169,7 @@ check("could not finish that turn" in failed_said,
 
 # With runs still to take, the loop also has to say why they were not taken, and
 # that line has to restate the cause that was recorded rather than asserting a
-# default. Told "the relay stopped" and then "the connection closed", the captain
+# default. Told "the relay stopped" and then "the connection closed", the wizard
 # has been given two causes for one event and has to guess which end to look at.
 for label, payload, expected in (
         ("end of stream", b"", "the connection ended"),
@@ -2244,13 +2244,13 @@ check("connection" not in handling_runs[0]["relay_error"],
 handling_lines = [line for line in handling_said.splitlines()
                   if line.startswith("client:")]
 check(not any("connection" in line for line in handling_lines),
-      "and the captain must not be sent to a connection that is working: %r"
+      "and the wizard must not be sent to a connection that is working: %r"
       % handling_lines)
 check("No space left on device" in handling_said
       and "run 2 of 2" in handling_said,
       "the run loop should name the real reason and the run it stopped at: %r"
       % handling_said)
-# The one line is what the captain and the record get. The traceback is what
+# The one line is what the wizard and the record get. The traceback is what
 # whoever has to find the bug behind it gets, and before the guard existed a dying
 # thread printed one, so losing it would make a programming error in the frame
 # handling strictly harder to locate than it used to be.
@@ -2530,7 +2530,7 @@ check(slip_drained, "fixture: the parked stream never ended")
 # relay's exit and the relay's own teardown can outlast that bound, so the child is
 # killed with no goodbye written and the still-live downlink reads the empty stream
 # it left behind. Every turn was answered and the session exits 0, so the mid-turn
-# fault line must not be the last thing the captain reads: an alarm that also fires
+# fault line must not be the last thing the wizard reads: an alarm that also fires
 # on success is one they learn to skip past, and then the real one is invisible too.
 #
 # The discriminator is the same one the goodbye branch uses, whether this end asked
@@ -2597,7 +2597,7 @@ check(tidy.closed_because == "the connection ended",
       "fixture: the downlink did not take the end of stream at all: %r"
       % tidy.closed_because)
 # THE POINT. The session answered everything asked of it, so nothing may read as a
-# fault, least of all as the last line the captain sees.
+# fault, least of all as the last line the wizard sees.
 check("the connection ended" not in tidy_said.getvalue(),
       "an end of stream during this end's own teardown is the relay doing as it "
       "was told, not a fault to alarm on: %r" % tidy_said.getvalue())
@@ -2613,7 +2613,7 @@ check(tidy_records[0]["answered"] and tidy_records[0]["relay_error"] is None,
 # whatever turn came next: it named the new turn with the old turn's fault, and
 # released it before its own answer had arrived. A turn that would have been
 # answered normally was reported unanswered, carrying a reason belonging to a turn
-# the captain had already been told about.
+# the wizard had already been told about.
 #
 # Driven through the client's own say(), not a sleep: the notice is parked exactly
 # where the real window is, after the frame has arrived and before its handler
@@ -2760,14 +2760,14 @@ check(second["first_frame_s"] is None,
 check(late_code != 0,
       "a session that lost a turn must not exit 0, got %r" % late_code)
 # And the audio was still written. Attributing it to nobody must not mean dropping
-# it: it is the tail of an answer the captain is still listening to.
+# it: it is the tail of an answer the wizard is still listening to.
 check(os.path.getsize(late_out_file) == 2400,
       "the late chunk must still reach the output, not be discarded to make the "
       "figures tidy: %d bytes" % os.path.getsize(late_out_file))
 
 # The wait between turns is the last thing a lost session should do. It exists
 # only to avoid talking over the model's own speech, and a relay that is already
-# gone is not speaking, so waiting it out leaves the captain sitting through the
+# gone is not speaking, so waiting it out leaves the wizard sitting through the
 # previous reply's whole spoken duration before anyone tells them the session
 # stopped. The gap here is deliberately long and the reply deliberately short, so
 # the elapsed time distinguishes stopping from waiting; nothing in the case sleeps
@@ -2811,7 +2811,7 @@ check("the connection ended before run 2 of 3" in prompt_said.getvalue(),
 # was the one piece of that logic with no coverage at all while the file path it
 # mirrors had plenty. Its correctness rests on the earlier turns' bytes being a
 # prefix of the buffer, and a sign or bound slip in the prefix count would
-# silently mismeasure the headline latency on the path the captain will use.
+# silently mismeasure the headline latency on the path the wizard will use.
 class StubStream:
     """Stands in for the output device: accepts the settings, plays nothing."""
 
@@ -2948,7 +2948,7 @@ check(speaker.first_played is None, "and the padding stamps nothing")
 # A chunk arriving after close, which is the same teardown race the file path
 # already discards and counts. Nothing here goes near a device: the stream is the
 # same stub, and stopping it is what makes the chunk unplayable, so queuing it
-# would be recording a measurement the captain never heard.
+# would be recording a measurement the wizard never heard.
 speaker = fresh_speaker()
 speaker.turn_reset(1)
 speaker.write(b"\x0b\x0b" * 300, 1)
@@ -2970,7 +2970,7 @@ check((speaker.turn_bytes, speaker._earlier, speaker.first_played) == was[:3],
       "and must leave every per-turn figure exactly as it was: %r"
       % ((speaker.turn_bytes, speaker._earlier, speaker.first_played),))
 
-# And the count reaches the captain on this path through the same close() that
+# And the count reaches the wizard on this path through the same close() that
 # reports it on the file path, so the counter is not merely present here.
 heard = fresh_speaker()
 heard.turn_reset(1)
@@ -3147,7 +3147,7 @@ check((client.IN_RATE, client.OUT_RATE) == (relay.IN_RATE, relay.OUT_RATE),
 PY
 pass "the laptop client builds the right remote command and survives a chatty login shell"
 
-# docs/voice-relay.md tells the captain to copy exactly two files to the laptop,
+# docs/voice-relay.md tells the wizard to copy exactly two files to the laptop,
 # so the real property is that the client runs from a directory holding exactly
 # those two and nothing else from bin/. A third local import would leave that
 # instruction wrong and the laptop dying at import time, a long way from the
@@ -3181,8 +3181,8 @@ assert_contains "$short_out" 'fm_voice_frame' \
 pass "the client runs from a laptop holding only the two files the guide names"
 
 # --listen open-mic refuses, out loud and early. The mode has no way to tell when
-# the captain stopped speaking, so it would stream a turn that never ends; the
-# captain should be told that rather than watching it half work. Early matters as
+# the wizard stopped speaking, so it would stream a turn that never ends; the
+# wizard should be told that rather than watching it half work. Early matters as
 # much as loud: an ssh stub here records any attempt to reach the desktop, and the
 # refusal must come before it, so nothing is opened and nothing is spent.
 OPENMIC_FAKEBIN=$(fm_fakebin "$TMP_ROOT/openmic-fake")
@@ -3223,7 +3223,7 @@ narrow=$(records_status --scope counts) || fail "counts scope failed"
 assert_contains "$narrow" '"scope": "counts"' "counts scope should say so"
 assert_contains "$narrow" '"in_flight": 3' "counts scope should still count in-flight work"
 assert_contains "$narrow" '"queued": 2' "counts scope should still count queued work"
-assert_contains "$narrow" '"awaiting_captain": 2' "counts scope should count what waits on the captain"
+assert_contains "$narrow" '"awaiting_wizard": 2' "counts scope should count what waits on the wizard"
 assert_contains "$narrow" '"open_pull_requests": 1' "counts scope should count open pull requests"
 # No record free text is assembled at all at this scope, so there is nothing to
 # filter and nothing to get wrong.
@@ -3238,8 +3238,8 @@ assert_contains "$wide" 'alpha-one' "full scope should name in-flight work"
 assert_contains "$wide" 'sign-in redirect' "full scope should carry titles"
 assert_contains "$wide" 'https://github.com/example/alpha/pull/7' \
   "full scope should carry the pull request link"
-assert_contains "$wide" 'beta-two' "full scope should name what waits on the captain"
-# The state verb only. The agent speaks to the captain and must not read an
+assert_contains "$wide" 'beta-two' "full scope should name what waits on the wizard"
+# The state verb only. The agent speaks to the wizard and must not read an
 # internal event line aloud.
 assert_contains "$wide" '"state": "working"' "full scope should carry the state verb"
 assert_not_contains "$wide" 'reading the failing test' \
@@ -3257,7 +3257,7 @@ pass "the wide scope names open work and reports state without quoting event lin
 # THE DEFAULT IS THE NARROW SCOPE. A home that has configured nothing has granted
 # nothing, and sending task identifiers, titles and pull request links to a model
 # in another region is not something to inherit from somebody else's settings
-# file. Widening is one line the captain of those records writes themselves.
+# file. Widening is one line the wizard of those records writes themselves.
 default=$(records_status) || fail "default scope failed"
 assert_contains "$default" '"scope": "counts"' \
   "an unconfigured home should get the narrow scope"
@@ -3295,9 +3295,9 @@ for scope in full counts; do
   assert_not_contains "$answer" 'the rate we agreed' \
     "a note body must not reach a $scope answer"
   # The count is the assertion that bites if the section rule is lost: old-seven
-  # is held for the captain and that list has no section filter of its own.
-  assert_contains "$answer" '"awaiting_captain": 2' \
-    "finished work must not be counted as waiting on the captain at $scope scope"
+  # is held for the wizard and that list has no section filter of its own.
+  assert_contains "$answer" '"awaiting_wizard": 2' \
+    "finished work must not be counted as waiting on the wizard at $scope scope"
 done
 pass "finished work and note bodies never reach a spoken answer at any scope"
 
@@ -3322,14 +3322,14 @@ assert_not_contains "$denied" "$DENY_TOKEN" "the deny list must suppress a match
 assert_not_contains "$denied" 'gamma-three' \
   "a denied item must not be named at all"
 assert_contains "$denied" '"withheld_as_confidential": 1' \
-  "a denied item must still be counted so the captain knows it exists"
+  "a denied item must still be counted so the wizard knows it exists"
 assert_contains "$denied" '"in_flight": 3' \
   "denying an item must not change the count of in-flight work"
 # The other in-flight work is unaffected: this is a substring list, not a switch.
 assert_contains "$denied" 'alpha-one' "the deny list must not suppress everything"
 pass "a denied item becomes a withheld count without hiding that work exists"
 
-# Case-insensitive, because a confidentiality list that depends on the captain
+# Case-insensitive, because a confidentiality list that depends on the wizard
 # matching the file's capitalisation is a confidentiality list that fails quietly.
 printf '%s\n' "$(printf '%s' "$DENY_TOKEN" | tr '[:upper:]' '[:lower:]')" \
   > "$HOME_FIXTURE/config/voice-read-deny"
@@ -3339,9 +3339,9 @@ pass "the deny list matches regardless of case"
 
 # The withheld figure counts denied items, not refusals, and the lists overlap by
 # design: alpha-one is in flight AND carries a pull request, beta-two is in flight
-# AND waiting on the captain. Counting each refusal would tell the captain four
+# AND waiting on the wizard. Counting each refusal would tell the wizard four
 # things are being withheld when two are, which is a wrong number spoken
-# confidently about exactly the subject the captain is most careful with.
+# confidently about exactly the subject the wizard is most careful with.
 printf '%s\n%s\n' alpha-one beta-two > "$HOME_FIXTURE/config/voice-read-deny"
 overlap=$(records_status --scope full) || fail "overlapping deny list failed"
 assert_contains "$overlap" '"withheld_as_confidential": 2' \
@@ -3361,7 +3361,7 @@ rm -f "$HOME_FIXTURE/config/voice-read-deny"
 # THE CASE THE DENY LIST EXISTS FOR, and the one a per-list decision gets wrong.
 # The docstring says the list is for a future open task carrying a customer name,
 # and a name like that lives in the TITLE or in the HOLD text of an item that is
-# also in flight, also waiting on the captain, and also carrying a pull request.
+# also in flight, also waiting on the wizard, and also carrying a pull request.
 # A decision taken separately in each list, from whichever fields that list
 # happens to use, withholds such an item from one list and names it in another.
 # That is not a narrower answer, it is a leak with a reassuring count beside it.
@@ -3369,7 +3369,7 @@ rm -f "$HOME_FIXTURE/config/voice-read-deny"
 # one of those lists reads.
 #
 # The third item is the one an in-flight-only fixture cannot catch: a QUEUED item
-# that nothing holds for the captain, so no list iterates it, while its pull
+# that nothing holds for the wizard, so no list iterates it, while its pull
 # request link still reaches the answer through the worker records. Assembling its
 # fields only where some list walks past it misses a match on its own title.
 LEAK_HOME="$TMP_ROOT/deny-every-list"
@@ -3381,14 +3381,14 @@ cat > "$LEAK_HOME/data/backlog.md" <<EOF
 # Backlog
 
 ## In flight
-- [ ] omega-nine - Renew the $TITLE_TOKEN contract (repo: omega) (kind: captain)
-- [ ] sigma-ten - Move the account onto the new tier (repo: sigma) (kind: ship) (hold-kind: captain) (hold: waiting on the $HOLD_TOKEN owner)
+- [ ] omega-nine - Renew the $TITLE_TOKEN contract (repo: omega) (kind: wizard)
+- [ ] sigma-ten - Move the account onto the new tier (repo: sigma) (kind: ship) (hold-kind: wizard) (hold: waiting on the $HOLD_TOKEN owner)
 
 ## Queued
 - [ ] zeta-eight - Migrate the $QUEUED_TOKEN estate (repo: zeta) (kind: ship)
 EOF
 fm_write_meta "$LEAK_HOME/state/omega-nine.meta" \
-  kind=captain pr=https://github.com/example/omega/pull/11
+  kind=wizard pr=https://github.com/example/omega/pull/11
 fm_write_meta "$LEAK_HOME/state/sigma-ten.meta" \
   kind=ship pr=https://github.com/example/sigma/pull/12
 fm_write_meta "$LEAK_HOME/state/zeta-eight.meta" \
@@ -3405,8 +3405,8 @@ assert_contains "$reachable" 'omega-nine' "fixture: the item should be named"
 assert_contains "$reachable" 'pull/11' "fixture: its pull request should be reachable"
 assert_contains "$reachable" 'sigma-ten' "fixture: the held item should be named"
 assert_contains "$reachable" 'pull/12' "fixture: its pull request should be reachable"
-assert_contains "$reachable" '"awaiting_captain": 2' \
-  "fixture: both in-flight items should be waiting on the captain"
+assert_contains "$reachable" '"awaiting_wizard": 2' \
+  "fixture: both in-flight items should be waiting on the wizard"
 assert_contains "$reachable" 'pull/99' \
   "fixture: the queued item should reach the answer through its pull request"
 assert_contains "$reachable" '"queued": 1' "fixture: the queued item should be counted"
@@ -3428,7 +3428,7 @@ assert_contains "$by_title" 'pull/99' "the other pull requests should still be n
 assert_contains "$by_title" '"open_pull_requests": 3' \
   "denying an item must not change the count of open pull requests"
 
-# Matched on its hold text, which only the captain list reads. The mirror of the
+# Matched on its hold text, which only the wizard list reads. The mirror of the
 # case above: get one list right and this one still leaks.
 printf '%s\n' "$HOLD_TOKEN" > "$LEAK_HOME/config/voice-read-deny"
 by_hold=$(leak_status) || fail "deny by hold text failed"
@@ -3464,11 +3464,11 @@ pass "one deny decision per item covers every list that item could appear in"
 
 # --- what a status line may say ---------------------------------------------
 #
-# A status line is free text a crewmate appended, and the verb taken off the
+# A status line is free text a homunculus appended, and the verb taken off the
 # front of it is the ONE record-derived string a counts-scope answer says out
 # loud. At that scope there is no title and no link, so there is nothing for the
 # deny list to filter and no scope setting that makes it safe. The vocabulary is
-# therefore closed to the states bin/fm-brief.sh gives every crewmate plus the two
+# therefore closed to the states bin/fm-brief.sh gives every homunculus plus the two
 # bin/fm-classify-lib.sh adds when a decision closes, and anything else is a note.
 VERB_HOME="$TMP_ROOT/status-verbs"
 # Lowercase on purpose. The reader lowercases a verb before it could ever be
@@ -3594,7 +3594,7 @@ pass "the backlog and the state directory always come from the same home"
 # removing the record and moving the item are separate steps. So a reader that took
 # every worker carrying a pull request would count and name finished work, which
 # this module promises never to read. Worse, the deny list could not reach those
-# items: with no open item there is no title in the field set, so a captain
+# items: with no open item there is no title in the field set, so a wizard
 # substring matching the title silently failed for exactly them while working
 # everywhere else. Losing the count of a pull request on a finished task is the
 # accepted cost of that control applying everywhere it appears to.
@@ -3651,7 +3651,7 @@ pass "a finished task's pull request is neither counted nor named"
 # A substring matching an OPEN task's title takes that task out of the pull
 # request detail and says one thing is being withheld, while the count stays
 # honest: that split is the contract this module states and the earlier cases
-# pin, so the captain learns how much is waiting without learning what it is.
+# pin, so the wizard learns how much is waiting without learning what it is.
 printf '%s\n' 'Fix the retry' > "$DONE_HOME/config/voice-read-deny"
 denied_open=$(done_status) || fail "deny by an open title failed"
 assert_not_contains "$denied_open" 'still-open' \
@@ -3659,7 +3659,7 @@ assert_not_contains "$denied_open" 'still-open' \
 assert_not_contains "$denied_open" 'pull/1' \
   "a denied open task's pull request link must go with it"
 assert_contains "$denied_open" '"withheld_as_confidential": 1' \
-  "and the captain must be told one thing is being withheld"
+  "and the wizard must be told one thing is being withheld"
 assert_contains "$denied_open" '"open_pull_requests": 1' \
   "while the count of open pull requests stays honest"
 rm -f "$DONE_HOME/config/voice-read-deny"
@@ -3687,7 +3687,7 @@ pass "the configured read scope is honoured"
 
 # --- handover ---------------------------------------------------------------
 #
-# The point of the boundary: real work is queued for firstmate, not done by the
+# The point of the boundary: real work is queued for pondorb, not done by the
 # voice agent. It reuses bin/fm-inbox.sh rather than carrying a second queue.
 
 before=$(find "$HOME_FIXTURE/state" -maxdepth 2 -name '*.note' | wc -l | tr -d '[:space:]')
@@ -3704,21 +3704,21 @@ notes=$(find "$HOME_FIXTURE/state/inbox" -maxdepth 1 -name '*.note' | wc -l | tr
 [ "$notes" = 1 ] || fail "handover should leave exactly one note, found $notes"
 note_file=$(find "$HOME_FIXTURE/state/inbox" -maxdepth 1 -name '*.note' | head -1)
 assert_grep 'Refactor the login module' "$note_file" \
-  "the note should carry the captain's words"
+  "the note should carry the wizard's words"
 
-# Exactly one wake, so a spoken request is presented once at firstmate's next
+# Exactly one wake, so a spoken request is presented once at pondorb's next
 # check rather than queued twice or lost.
 assert_present "$HOME_FIXTURE/state/.wake-queue" \
-  "handover should wake firstmate"
+  "handover should wake pondorb"
 wakes=$(grep -c 'inbox:' "$HOME_FIXTURE/state/.wake-queue")
 [ "$wakes" = 1 ] || fail "handover should append exactly one wake, found $wakes"
 
 # The reading half must see what the queueing half just wrote, or the agent says
 # the request is queued and then, asked what is waiting, says nothing is.
 paired=$(records_status --scope counts) || fail "status after a handover failed"
-assert_contains "$paired" '"captain_notes_waiting": 1' \
+assert_contains "$paired" '"wizard_notes_waiting": 1' \
   "the reader should count the note the handover just queued"
-pass "handover queues the request for firstmate and wakes it exactly once"
+pass "handover queues the request for pondorb and wakes it exactly once"
 
 # The same pairing when the state directory is moved. bin/fm-inbox.sh resolves
 # ${FM_STATE_OVERRIDE:-$FM_HOME/state} and the handover queues through it with
@@ -3740,7 +3740,7 @@ moved=$(find "$alt_state/inbox" -maxdepth 1 -name '*.note' | wc -l | tr -d '[:sp
 overridden=$(FM_STATE_OVERRIDE="$alt_state" python3 \
   "$ROOT/bin/fm_voice_records.py" status --home "$alt_home") \
   || fail "status with an overridden state directory failed"
-assert_contains "$overridden" '"captain_notes_waiting": 1' \
+assert_contains "$overridden" '"wizard_notes_waiting": 1' \
   "the reader must count notes where the queue actually wrote them"
 pass "the reader and the queue resolve the state directory the same way"
 
@@ -3769,9 +3769,9 @@ pass "a home with no records answers nothing rather than failing"
 # --- the whole round trip ----------------------------------------------------
 #
 # Every case above holds one piece of the spoken interface still. This one runs
-# the piece the captain experiences: the laptop client opens the transport, the
+# the piece the wizard experiences: the laptop client opens the transport, the
 # relay answers a spoken question from the records and hands a spoken request for
-# real work to firstmate, and the reply audio and the timing come back down the
+# real work to pondorb, and the reply audio and the timing come back down the
 # same stream. It is the only case that would notice the round trip stopping
 # working while all of the pieces still passed.
 #
@@ -3786,7 +3786,7 @@ pass "a home with no records answers nothing rather than failing"
 # What only this case can hold:
 #   the round trip completes at all, in both of its shapes, a status answer and a
 #   handover, and a second turn is not treated as an interruption of the first;
-#   the headline figure is measured from the captain's talk end rather than from
+#   the headline figure is measured from the wizard's talk end rather than from
 #   the start of their speech, which on this clip is the difference between half
 #   a second and two and a half;
 #   the talk-end silence padding really is sent, which is trap 2 and the
@@ -3812,10 +3812,10 @@ cat > "$E2E/home/data/backlog.md" <<EOF
 ## In flight
 - [ ] alpha-one - Fix the sign-in redirect (repo: alpha) (kind: ship) (priority: 0)
   A note body, which is never assembled: $NEVER_TOKEN and the rate we agreed.
-- [ ] beta-two - Decide the storage shape (repo: beta) (kind: captain)
+- [ ] beta-two - Decide the storage shape (repo: beta) (kind: wizard)
 
 ## Queued
-- [ ] delta-four - Add the retry (repo: delta) (kind: ship) (hold-kind: captain)
+- [ ] delta-four - Add the retry (repo: delta) (kind: ship) (hold-kind: wizard)
 
 ## Done
 - [x] old-six - Shipped the $NEVER_TOKEN integration (repo: alpha) (done 2026-07-01)
@@ -3832,7 +3832,7 @@ cat > "$E2E/fakesdk/aws_sdk_bedrock_runtime/__init__.py" <<'PY'
 """A scripted stand-in for Nova Sonic's bidirectional stream.
 
 It answers with what the relay's own tool results contain, so a spoken answer
-here is derived from firstmate's records rather than from a fixture string, and
+here is derived from pondorb's records rather than from a fixture string, and
 it appends one JSON line per session describing what that session was opened
 with and what it was asked. tests/fm-voice-relay.test.sh reads that record.
 
@@ -3840,10 +3840,10 @@ with and what it was asked. tests/fm-voice-relay.test.sh reads that record.
   FM_FAKE_THINK    seconds before the reply begins, standing in for the model
   FM_FAKE_STATE    file holding the turn counter across the relay's reconnects
   FM_FAKE_LOG      where to append the per-session record
-  FM_FAKE_REQUEST  the words the captain uses when asking for real work
+  FM_FAKE_REQUEST  the words the wizard uses when asking for real work
   FM_FAKE_EARLY    1 to answer from the first audio in, not from the talk end
 
-A clean-end turn is a session the model finishes with while the captain is still
+A clean-end turn is a session the model finishes with while the wizard is still
 speaking: the output stream simply ends, with no error and no answer. That is an
 ordinary end of a Bedrock session rather than a fault, and the relay has to
 survive it, so it is a turn kind here rather than a failure injection.
@@ -3876,9 +3876,9 @@ LOG = os.environ.get("FM_FAKE_LOG", "")
 REQUEST = os.environ.get("FM_FAKE_REQUEST", "open a pull request for the retry")
 EARLY = os.environ.get("FM_FAKE_EARLY", "") == "1"
 
-HEARD = {"status": "how is the fleet doing right now", "handover": REQUEST}
+HEARD = {"status": "how is the tower doing right now", "handover": REQUEST}
 
-# How much of the captain's speech a clean-end session takes before its output
+# How much of the wizard's speech a clean-end session takes before its output
 # stream ends. Three chunks is 300 ms, so on a two second clip the end lands well
 # inside the key press and the rest of that press arrives at a session that is
 # already over.
@@ -3921,14 +3921,14 @@ def _status_sentence(result):
     if result.get("error"):
         return "I could not read the records: {}".format(result["error"])
     said = "Right now, {} in flight, {} waiting on you, {} open pull requests.".format(
-        result.get("in_flight"), result.get("awaiting_captain"),
+        result.get("in_flight"), result.get("awaiting_wizard"),
         result.get("open_pull_requests"))
     names = [row.get("id") for row in result.get("in_flight_detail", [])][:2]
     if names:
         said += " The ones moving are {}.".format(" and ".join(names))
-    notes = result.get("captain_notes_waiting") or 0
+    notes = result.get("wizard_notes_waiting") or 0
     if notes:
-        said += " {} note is queued for the first mate.".format(notes)
+        said += " {} note is queued for the familiar.".format(notes)
     if result.get("scope") == "counts":
         said += " Identifiers are not available by voice at this read scope."
     return said
@@ -3937,7 +3937,7 @@ def _status_sentence(result):
 def _queued_sentence(result):
     if result.get("error"):
         return "I could not queue that: {}".format(result["error"])
-    return ("That is queued with the first mate as {}. I have not done any of it "
+    return ("That is queued with the familiar as {}. I have not done any of it "
             "myself.".format(result.get("note_id") or "a note"))
 
 
@@ -4020,7 +4020,7 @@ class _Stream:
                     base64.b64decode(body.get("content", "")))
                 self._maybe_end_cleanly()
                 if EARLY and not self._replied and not self._ended_early:
-                    # Answering while the captain's clip is still arriving, which
+                    # Answering while the wizard's clip is still arriving, which
                     # is what the model's own endpoint detector does to a clip
                     # that ends in silence.
                     self._replied = True
@@ -4030,7 +4030,7 @@ class _Stream:
             elif name == "contentEnd":
                 if (body.get("contentName") == self._audio_content
                         and not self._replied and not self._ended_early):
-                    # The captain's talk end. Everything measured is measured
+                    # The wizard's talk end. Everything measured is measured
                     # from here, so the reply starts no earlier than this.
                     self._replied = True
                     self._audio_content = None
@@ -4042,7 +4042,7 @@ class _Stream:
         None on the output queue is what the SDK gives the reader for a stream
         that is simply over: no exception, no stop reason, nothing to report. The
         input half stays open, exactly as it does when the model is the side that
-        finished, so the rest of the captain's key press still arrives here and
+        finished, so the rest of the wizard's key press still arrives here and
         goes nowhere.
         """
         if (self.kind != "clean-end" or self._ended_early
@@ -4083,16 +4083,16 @@ class _Stream:
 
     async def _reply(self):
         await asyncio.sleep(THINK)
-        heard = HEARD.get(self.kind, "how is the fleet doing")
+        heard = HEARD.get(self.kind, "how is the tower doing")
         self.record["heard"] = heard
         self._emit({"textOutput": {"role": "USER", "content": heard}})
         if self.kind == "handover":
-            self._say("I am not the first mate, so I am handing that to it.")
-            result = await self._call_tool("hand_over_to_firstmate",
+            self._say("I am not the familiar, so I am handing that to it.")
+            result = await self._call_tool("hand_over_to_pondorb",
                                            {"request": REQUEST})
             self._say(_queued_sentence(result))
         else:
-            result = await self._call_tool("get_fleet_status", {})
+            result = await self._call_tool("get_tower_status", {})
             self._say(_status_sentence(result))
         pcm = _speech(REPLY_SECONDS)
         step = OUT_RATE * 2 * CHUNK_MS // 1000
@@ -4222,7 +4222,7 @@ printf '0\n' > "$E2E/turn-counter"
 : > "$E2E/model-sessions.jsonl"
 
 # env -i: the laptop has PATH and HOME and nothing else. No AWS variable, no
-# interpreter that can reach Bedrock, no firstmate home.
+# interpreter that can reach Bedrock, no pondorb home.
 laptop_aws=$(env -i PATH="$E2E/bin:$PATH" HOME="$E2E/laptop-home" env \
   | grep -c '^AWS_' || true)
 [ "$laptop_aws" = 0 ] || fail "the laptop end should hold no AWS variables"
@@ -4299,7 +4299,7 @@ for session in sessions:
     check(session["credential_key_id"] == key,
           "session opened with %r" % session["credential_key_id"])
     check(session["tool_names_offered"] ==
-          ["get_fleet_status", "hand_over_to_firstmate"],
+          ["get_tower_status", "hand_over_to_pondorb"],
           "tools offered were %r" % session["tool_names_offered"])
     # Trap 2: a push-to-talk release supplies no trailing silence, so the relay
     # appends its own. Without it the model truncates the turn and never answers.
@@ -4310,10 +4310,10 @@ for session in sessions:
 # The status answer is the records. Every number the agent said aloud came from
 # the reader, checked against a separate read of the same home.
 status = sessions[0]
-check([c["name"] for c in status["tool_calls"]] == ["get_fleet_status"],
+check([c["name"] for c in status["tool_calls"]] == ["get_tower_status"],
       "the status turn called %r" % [c["name"] for c in status["tool_calls"]])
 served = status["tool_calls"][0]["result"]
-for field in ("in_flight", "awaiting_captain", "open_pull_requests", "queued"):
+for field in ("in_flight", "awaiting_wizard", "open_pull_requests", "queued"):
     check(served[field] == records[field],
           "the reader served %s=%r but the records say %r"
           % (field, served[field], records[field]))
@@ -4324,17 +4324,17 @@ check(records["in_flight_detail"][0]["id"] in said,
       "the spoken answer named no open work: %r" % said)
 check(never not in said and never not in json.dumps(served),
       "a note body or finished title reached a spoken answer")
-check(said in transcript, "the captain never saw the answer: %r" % transcript)
+check(said in transcript, "the wizard never saw the answer: %r" % transcript)
 
-# The handover turn queues real work and says so. The note is firstmate's own
+# The handover turn queues real work and says so. The note is pondorb's own
 # queue, written by bin/fm-inbox.sh, and the agent's confirmation carries the id
 # that queue gave it, so it cannot be claiming to have queued something it did
 # not.
 handover = sessions[1]
-check([c["name"] for c in handover["tool_calls"]] == ["hand_over_to_firstmate"],
+check([c["name"] for c in handover["tool_calls"]] == ["hand_over_to_pondorb"],
       "the handover turn called %r" % [c["name"] for c in handover["tool_calls"]])
 check(handover["tool_calls"][0]["arguments"]["request"] == request,
-      "the captain's words were rewritten: %r"
+      "the wizard's words were rewritten: %r"
       % handover["tool_calls"][0]["arguments"])
 queued = handover["tool_calls"][0]["result"]
 check(queued.get("queued") is True, "the request was not queued: %r" % queued)
@@ -4345,16 +4345,16 @@ check(runs[1]["queued_note"] == note_id,
       % (runs[1]["queued_note"], note_id))
 check(note_id in " ".join(handover["said"]),
       "the agent did not confirm the queued note: %r" % handover["said"])
-check("handed to the first mate" in transcript,
-      "the captain was never told it was handed over: %r" % transcript)
+check("handed to the familiar" in transcript,
+      "the wizard was never told it was handed over: %r" % transcript)
 note = os.path.join(root, "home", "state", "inbox", note_id + ".note")
 check(os.path.exists(note), "no note on disk at %s" % note)
 check(request in open(note, encoding="utf-8").read(),
-      "the note does not carry the captain's words")
+      "the note does not carry the wizard's words")
 
 # THE NUMBER THIS BUILD EXISTS TO PRODUCE, and the instant it is measured from.
 # The clip is two seconds long and the stand-in waits 0.4 s before speaking, so a
-# figure measured from the captain's talk end lands near half a second and one
+# figure measured from the wizard's talk end lands near half a second and one
 # measured from the start of their speech lands near two and a half. The bound is
 # loose enough for a loaded machine and nowhere near the wrong clock.
 for run in runs:
@@ -4362,7 +4362,7 @@ for run in runs:
     check(first is not None, "turn %s reported no first audio" % run["run"])
     check(0.2 < first < 1.6,
           "turn %s reported first audio at %.3fs, which is not measured from the "
-          "captain's talk end" % (run["run"], first))
+          "wizard's talk end" % (run["run"], first))
     marks = run["relay_marks_since_talk_end"]
     for mark in ("tool_use", "tool_answered", "first_audio", "reply_end"):
         check(mark in marks, "turn %s is missing the %s mark" % (run["run"], mark))
@@ -4381,7 +4381,7 @@ check(sent > 0 and sent == got,
 # build added. The relay's goodbye arrives on this path too, at the end of every
 # ordinary session, so a line that reads as a fault would fire here on a session
 # where all of it worked. An alarm that also goes off on success is worse than no
-# alarm: the captain learns to skip it, and then the one that means their question
+# alarm: the wizard learns to skip it, and then the one that means their question
 # was lost is invisible as well. The session end still speaks, in its own words.
 for alarming in ("stopped without being asked", "could not handle the relay's",
                  "connection lost", "the connection ended",
@@ -4400,21 +4400,21 @@ check("the relay signed off" in transcript,
       "but the end of the session should still be said, in wording that cannot be "
       "read as a fault: %r" % transcript)
 PY
-pass "a spoken turn goes out and comes back: the records answer, firstmate gets the work"
+pass "a spoken turn goes out and comes back: the records answer, pondorb gets the work"
 
-# --- a model session that ends while the captain is still talking ------------
+# --- a model session that ends while the wizard is still talking ------------
 #
 # A Bedrock session ending is not a fault. The stream simply stops: no exception,
 # no stop reason, nothing to report. It can happen mid-conversation, and when it
-# does the captain is usually still holding the talk key, because that is when
+# does the wizard is usually still holding the talk key, because that is when
 # the relay is talking to the model at all.
 #
 # The relay used to treat that as its own reason to stop, which is the worst
-# available failure shape: the relay dies without saying anything the captain can
+# available failure shape: the relay dies without saying anything the wizard can
 # act on, and they find out by speaking a whole question into nothing and getting
 # no answer. Per-turn reconnect already covers this - the next talk key builds a
 # new session, at a measured cost of 0.02 s - and a reconnect that cannot be made
-# is spoken to the captain through the turn-failed path. So the session ending
+# is spoken to the wizard through the turn-failed path. So the session ending
 # costs them the remainder of one key press, and nothing else.
 #
 # This case is the round trip above with one difference: the model finishes with
@@ -4482,7 +4482,7 @@ sessions = read("model-sessions.jsonl")
 records = json.load(open(records_path, encoding="utf-8"))
 transcript = open(os.path.join(root, "session.log"), encoding="utf-8").read()
 
-# The first session really did end part way through the captain's key press,
+# The first session really did end part way through the wizard's key press,
 # rather than after answering: it took some of the clip and not all of it.
 check(len(sessions) >= 1, "the model was never asked anything")
 first = sessions[0]
@@ -4518,13 +4518,13 @@ check("could not finish that turn" not in transcript,
       "the relay must not have called this a failed turn: %r" % transcript)
 
 # And it was a working session rather than a closed pipe: a real answer, composed
-# from a real read of the records, spoken to the captain over the same connection.
+# from a real read of the records, spoken to the wizard over the same connection.
 good = runs[1]
 check(good["answered"] and good["reply_audio_seconds"] > 0,
       "the next talk key got no answer: %r" % good)
 check(good["relay_error"] is None,
       "the replacement session failed: %r" % good["relay_error"])
-check([c["name"] for c in sessions[1]["tool_calls"]] == ["get_fleet_status"],
+check([c["name"] for c in sessions[1]["tool_calls"]] == ["get_tower_status"],
       "the replacement turn called %r"
       % [c["name"] for c in sessions[1]["tool_calls"]])
 # The whole question, not an answer to nothing: every byte of the clip and the
@@ -4540,10 +4540,10 @@ for field in ("in_flight", "open_pull_requests"):
 said = " ".join(sessions[1]["said"])
 check("{} in flight".format(records["in_flight"]) in said,
       "the answer did not carry the count: %r" % said)
-check(said in transcript, "the captain never heard the answer: %r" % transcript)
+check(said in transcript, "the wizard never heard the answer: %r" % transcript)
 check(good["first_audio_s"] is not None and 0.2 < good["first_audio_s"] < 1.6,
       "the recovered turn reported first audio at %r, which is not measured from "
-      "the captain's talk end" % good["first_audio_s"])
+      "the wizard's talk end" % good["first_audio_s"])
 check(os.path.getsize(os.path.join(root, "reply.pcm"))
       == sessions[1]["reply_audio_bytes"],
       "the reply audio the client wrote is not what the good session sent")
@@ -4551,7 +4551,7 @@ check(os.path.getsize(os.path.join(root, "reply.pcm"))
 # Said once. The rest of that key press is another seventeen audio frames, and
 # the flag saying the session is over stays set for every one of them, so a
 # notice sent from the frame loop instead of from the end itself would put this
-# line in front of the captain ten times a second while they were still speaking.
+# line in front of the wizard ten times a second while they were still speaking.
 check(transcript.count("the relay ended the session") == 1,
       "the session ending was announced %d times: %r"
       % (transcript.count("the relay ended the session"), transcript))
@@ -4563,10 +4563,10 @@ pass "a model session that ends mid-conversation costs one turn, not the relay"
 # --- an uplink that stops being a frame stream --------------------------------
 #
 # One of the three things that ends the relay, and the only one it diagnoses: the
-# captain's uplink desynchronises, so the relay can no longer tell a header from
+# wizard's uplink desynchronises, so the relay can no longer tell a header from
 # audio. It writes what it saw on its own stderr and exits 2, which is honest,
 # and it used to tell the client only goodbye. Everything the relay knew stayed
-# on a stderr no run file quotes, while the turn the captain was in the middle of
+# on a stderr no run file quotes, while the turn the wizard was in the middle of
 # came back as answered: false with nothing in relay_error - the reason existed
 # and was thrown away.
 #
@@ -4610,7 +4610,7 @@ try:
           "the relay was never ready: %r %r" % (kind, payload))
 
     # A turn is open when the uplink goes, which is when it goes in practice: the
-    # captain is holding the talk key, so that is when there are frames on the
+    # wizard is holding the talk key, so that is when there are frames on the
     # wire to be corrupted at all.
     proc.stdin.write(frame.encode(frame.TALK_START))
     proc.stdin.write(b"\xff\x00\x00\x00\x00")
@@ -4646,7 +4646,7 @@ failed_at = next(i for i, (k, p) in enumerate(frames)
 check(failed_at < kinds.index(frame.BYE),
       "the reason must reach the client ahead of the goodbye: %r" % kinds)
 
-# Still said on the relay's own stderr, which the captain reads over SSH, and
+# Still said on the relay's own stderr, which the wizard reads over SSH, and
 # still the unhappy exit code: naming the fault down the connection does not make
 # it a turn the relay recovered from.
 check("not a frame stream any more" in said,
@@ -4661,10 +4661,10 @@ pass "a desynchronised uplink is named to the client before the goodbye, not onl
 # --- the desktop's own check, and the clock it refuses to lie about ----------
 #
 # `fm-voice-relay.py --self-test <clip.pcm>` is what docs/voice-relay.md tells the
-# captain to run before they touch the laptop, and it is also the instrument the
+# wizard to run before they touch the laptop, and it is also the instrument the
 # direct column of the latency table was measured with. Everything above drives
 # the relay through the client; this drives the desktop check itself, because a
-# broken --self-test is a captain who cannot tell a configured desktop from an
+# broken --self-test is a wizard who cannot tell a configured desktop from an
 # unconfigured one, and a number in a table that nobody can reproduce.
 #
 # The second case is the one worth having. A clip that already ends in silence
@@ -4727,7 +4727,7 @@ check(report["answered"] and report["reply_audio_seconds"] > 0, "it did not answ
 check(report["relay_error"] is None, "it reported an error")
 check(report["region"] == region and report["model"] == model,
       "it used the wrong account's model")
-check(report["tool_names"] == ["get_fleet_status"], "it called the wrong tool")
+check(report["tool_names"] == ["get_tower_status"], "it called the wrong tool")
 # The words are the records, the same as over the relay.
 check("{} in flight".format(records["in_flight"]) in report["said"],
       "the spoken answer did not carry the count")

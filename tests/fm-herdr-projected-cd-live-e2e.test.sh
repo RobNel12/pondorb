@@ -82,7 +82,7 @@ esac
 HERDR_SOCKET_PATH=$(lab session list --json | jq -er --arg session "$HERDR_LAB_SESSION" '.sessions[] | select(.name == $session) | .socket_path')
 export HERDR_SOCKET_PATH
 fm_git_init_commit "$TMP_ROOT/project"
-PARENT=$(lab workspace create --cwd "$TMP_ROOT/project" --label firstmate --focus)
+PARENT=$(lab workspace create --cwd "$TMP_ROOT/project" --label pondorb --focus)
 HERDR_PANE_ID=$(printf '%s' "$PARENT" | jq -er '.result.root_pane.pane_id')
 export HERDR_PANE_ID
 for DELAY_ENTRY in 0 1; do

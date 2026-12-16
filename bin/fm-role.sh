@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# fm-role.sh - report and check this home's firstmate role.
+# fm-role.sh - report and check this home's pondorb role.
 #
 # Usage:
 #   bin/fm-role.sh report
@@ -16,12 +16,12 @@
 #            "authorized: <authority>" when this home may run a publication
 #            contract there, exits 1 and prints "refused: <reason>" when it may
 #            not, and exits 2 with "not a self-repository task" when the task
-#            project is not firstmate's own repository (the boundary does not
+#            project is not pondorb's own repository (the boundary does not
 #            apply). The optional `upstream-consent <scope>` argument is the
 #            recorded per-task consent a dispatcher captured.
 #
 # bin/fm-role-lib.sh owns the schema summary and mechanics;
-# docs/configuration.md "Firstmate role" owns the operator-facing schema.
+# docs/configuration.md "Pondorb role" owns the operator-facing schema.
 set -eu
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

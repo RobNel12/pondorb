@@ -21,7 +21,7 @@ One term recurs throughout:
 
 ## Session-open tiers
 
-Firstmate ships two session-open tiers.
+Pondorb ships two session-open tiers.
 The tier is a property of the harness surface, not of the home.
 
 | Tier | What the adapter does | Used by |
@@ -190,18 +190,18 @@ When the root otherwise qualifies as primary, the run wrapper creates the state 
 If that creation fails, the run wrapper prints one stderr line naming the state directory and the reason, then stands down as it would for any ineligible root.
 The nudge wrapper and every other hook still stand down while the state directory is missing.
 
-The Guard Predicates section of [`turnend-guard.md`](turnend-guard.md#guard-predicates) owns marker validation, plain-checkout detection, and required Firstmate-shaped paths.
+The Guard Predicates section of [`turnend-guard.md`](turnend-guard.md#guard-predicates) owns marker validation, plain-checkout detection, and required Pondorb-shaped paths.
 
 ### Nudge payload
 
 The nudge payload has three parts:
 
-- It starts with U+2063 and the stable `FIRSTMATE_OP: ` label.
+- It starts with U+2063 and the stable `PONDORB_OP: ` label.
 - It carries the current `session-start` protocol kind.
 - It retains exactly ``Run `bin/fm-session-start.sh` now, exactly once, before executing any other instructions.`` as its body.
 
-The Ahoy skill owns the rule that this marked operational input is never a captain-authored session boundary, including its narrow legacy compatibility cases.
-The Ahoy skill's own step 0 helm check is the fallback that protects a nudge-tier harness whose first command is a skill.
+The Hark skill owns the rule that this marked operational input is never a wizard-authored session boundary, including its narrow legacy compatibility cases.
+The Hark skill's own step 0 helm check is the fallback that protects a nudge-tier harness whose first command is a skill.
 
 ### Nudge wrapper lock check
 
@@ -252,18 +252,18 @@ Codex exec is a run-tier harness.
 The `.codex/hooks.json` transport does three things:
 
 1. It anchors to the hook process working directory.
-2. It verifies a Firstmate-shaped hook-bearing root.
+2. It verifies a Pondorb-shaped hook-bearing root.
 3. It pipes the hook payload into the wrapper with a 180s timeout.
 
 Native stdout context injection is supported under `codex exec`.
 
 ### Codex interactive TUI
 
-For an eligible Firstmate primary, the tracked project `SessionStart` hook delivers the ordered startup digest before the first model call regardless of whether the [native Stop park](configuration.md#codex-native-stop-park-configcodex-stop-park) is enabled.
+For an eligible Pondorb primary, the tracked project `SessionStart` hook delivers the ordered startup digest before the first model call regardless of whether the [native Stop park](configuration.md#codex-native-stop-park-configcodex-stop-park) is enabled.
 The digest uses the native Codex process in its ancestry to identify the harness and render its supervision instructions.
 See the [native TUI verification](verification/runtime-backends.md#native-codex-supervision-park) and the [SessionStart ancestry regression](verification/runtime-backends.md#ancestry-reach-across-the-codex-sessionstart-hook) for measured coverage.
 Run the digest manually when the project hook does not fire.
-Firstmate ships no global hook and does not claim compaction, re-emit, or instruction-refresh delivery for this surface.
+Pondorb ships no global hook and does not claim compaction, re-emit, or instruction-refresh delivery for this surface.
 
 ### Pi and pi-signed
 
@@ -285,7 +285,7 @@ Each mapped session generation starts one native prerequisite.
 #### Pi message delivery
 
 Pi is the only adapter that injects a message rather than hook stdout.
-So whatever it injects must carry operational provenance, or the Ahoy skill would have to guess whether it was captain-authored.
+So whatever it injects must carry operational provenance, or the Hark skill would have to guess whether it was wizard-authored.
 
 For `session_start`, the extension does the following:
 
@@ -339,7 +339,7 @@ So this path is intentionally fail-open and cannot use the run tier.
 
 Grok's guaranteed-loading alternative is a global token-guarded hook like the pattern used by `bin/fm-spawn.sh`.
 That alternative expands trust and writes outside this repository.
-So Firstmate never installs it or grants folder trust automatically.
+So Pondorb never installs it or grants folder trust automatically.
 
 ### Cursor
 
@@ -377,9 +377,9 @@ A later in-process `clear` re-emits only when this lock owner completed a full s
 
 Antigravity CLI is a run-tier harness.
 `.agents/hooks.json` registers `SessionStart`, anchored to the project root with a 30s timeout, invoking `bin/fm-sessionstart-agy.sh`.
-The wrapper drains stdin for the payload's `source` and delegates to `bin/fm-sessionstart-run.sh`, which owns primary or persistent secondmate home scope, source routing, and the digest.
-In linked crewmate worktrees or foreign checkouts, `bin/fm-sessionstart-run.sh` stands down silently and the wrapper emits `{}`.
-In primary or secondmate homes, the wrapper emits the captured digest as `{injectSteps:[{systemMessage:{systemMessage:$digest}}]}` on stdout with exit 0.
+The wrapper drains stdin for the payload's `source` and delegates to `bin/fm-sessionstart-run.sh`, which owns primary or persistent apprentice home scope, source routing, and the digest.
+In linked homunculus worktrees or foreign checkouts, `bin/fm-sessionstart-run.sh` stands down silently and the wrapper emits `{}`.
+In primary or apprentice homes, the wrapper emits the captured digest as `{injectSteps:[{systemMessage:{systemMessage:$digest}}]}` on stdout with exit 0.
 Native stdout context injection gates the ordered digest into model context before the first agent turn.
 
 ### Cursor compaction
@@ -391,7 +391,7 @@ Delivering one needs its own design and is deliberately deferred to a follow-up.
 A Cursor primary does not re-emit its digest after a compaction.
 
 Cursor's compaction surface is uncovered in the same sense as compaction in [Codex's interactive TUI](#codex-interactive-tui).
-Firstmate registers nothing for `preCompact`.
+Pondorb registers nothing for `preCompact`.
 So a compacted Cursor session keeps whatever context survived rather than receiving a fresh digest.
 
 ## Regression coverage
@@ -406,7 +406,7 @@ It proves the nudge wrapper's silence for these cases:
 - A missing state directory.
 - An already-owned lock.
 
-It also proves the nudge wrapper's exact U+2063 `FIRSTMATE_OP:`-prefixed, `session-start`-typed one-line output.
+It also proves the nudge wrapper's exact U+2063 `PONDORB_OP:`-prefixed, `session-start`-typed one-line output.
 
 It separately proves the run wrapper's silence for the gate environment and an unmarked linked worktree, including the internal Pi prerequisite's explicit silent stand-down.
 It proves the run wrapper creates a missing state directory on a fresh primary and delivers the full digest, while an unmarked linked worktree gets none.
@@ -446,9 +446,9 @@ It uses a TERM-resistant digest that exceeds its budget and proves that the dige
 - Leaves no completion proof.
 - Exits 0.
 
-### Native startup and Ahoy tests
+### Native startup and Hark tests
 
-`tests/fm-pi-primary-live-e2e.test.sh` and `tests/fm-opencode-primary-live-e2e.test.sh` exercise native startup paths with first-message and later-message Ahoy regressions.
+`tests/fm-pi-primary-live-e2e.test.sh` and `tests/fm-opencode-primary-live-e2e.test.sh` exercise native startup paths with first-message and later-message Hark regressions.
 
 ### Cursor tests
 

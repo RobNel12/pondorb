@@ -1,4 +1,4 @@
-// Shared OpenCode 2 server-plugin adapters for Firstmate primary plugins.
+// Shared OpenCode 2 server-plugin adapters for Pondorb primary plugins.
 // OpenCode 2 calls setup(ctx), exposes event streams through ctx.event.subscribe,
 // and exposes blocking tool hooks through ctx.tool.hook("execute.before", fn).
 

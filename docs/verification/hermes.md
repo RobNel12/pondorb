@@ -1,8 +1,8 @@
-# Hermes TUI worker verification
+# Hermes TUI homunculus verification
 
 Verified on 2026-11-02 on Linux with `Hermes Agent v0.21.7 (2026.9.24) · stable · local 71d34bad1045` and tmux 3.6.
 The [adapter reference](../../.agents/skills/harness-adapters/references/harness/hermes.md) owns operating limits; the [spawn header](../../bin/fm-spawn.sh) owns concrete launch/profile mechanics.
-Primary, secondmate, non-tmux backends, desktop/web, bridges, and Hermes messaging were not exercised and remain unsupported.
+Primary, apprentice, non-tmux backends, desktop/web, bridges, and Hermes messaging were not exercised and remain unsupported.
 
 ## Reusable guards
 
@@ -30,11 +30,11 @@ bash bin/fm-test-run.sh tests/fm-hermes-harness.test.sh tests/fm-tmux-agent-live
 FM_TEST_STOCK_BASH=1 bash tests/fm-backend.test.sh
 ```
 
-`FM_HERMES_PYTHON` must name the interpreter from the installed Hermes environment, so the native profile-safety guard imports that version's own APIs rather than substituting Firstmate implementations.
+`FM_HERMES_PYTHON` must name the interpreter from the installed Hermes environment, so the native profile-safety guard imports that version's own APIs rather than substituting Pondorb implementations.
 When the bare runtime interpreter cannot import the gateway modules, point `FM_HERMES_PYTHON` at a small wrapper that runs it through Hermes's own `hermes_bootstrap`.
 An unavailable required tool is reported by the shared `fm_live_gate`; explicit opt-in refuses missing capabilities.
 
-## Live worker observations
+## Live homunculus observations
 
 The credentialed tmux guard produced these results with the profile's configured Codex model:
 
@@ -46,7 +46,7 @@ ok - hermes Hermes Agent v0.21.7 (2026.9.24) · stable · local 71d34bad1045: id
 ok - hermes Hermes Agent v0.21.7 (2026.9.24) · stable · local 71d34bad1045: /quit and deterministic relaunch retain profile and task endpoint
 ```
 
-The actual worker calculated `80235`, detected its harness as `hermes`, appended task status outside its worktree, and acknowledged the real durable steering record by moving it into `handled/`.
+The actual homunculus calculated `80235`, detected its harness as `hermes`, appended task status outside its worktree, and acknowledged the real durable steering record by moving it into `handled/`.
 Allocation and initial launch staging use isolated test fixtures; the subsequent tmux processes, busy events, composer reads, steering, interrupt, exit, and relaunch are real.
 The spawn's native readiness gate and the relaunch both consume the adapter's current TUI/hook facts.
 
@@ -74,7 +74,7 @@ The shared rendered delivery guard also recognizes the native per-turn elapsed f
 A foreground Hermes identity, the native status rule, and the prompt position are required to classify the profile composer.
 The default profile's unprefixed `❯` also matches the generic cursor-anchored shape, so the tmux read checks Hermes identity first; the portable tmux liveness guard covers that prompt's idle placeholder, native busy hint, bright draft, and missing status rule.
 Unrecognized themes or wrapped input defer delivery instead of claiming empty.
-Double Escape cancels a running turn and preserves an idle worker; it also discards an unsent draft, so the control plane refuses interrupt unless the composer is proven empty.
+Double Escape cancels a running turn and preserves an idle homunculus; it also discards an unsent draft, so the control plane refuses interrupt unless the composer is proven empty.
 `/quit` returned to the pane shell, and deterministic relaunch retained the profile, task endpoint, and local worktree.
 Ctrl+C was not used because native idle handling can exit the TUI.
 
@@ -95,7 +95,7 @@ native TUI foreground liveness: alive
 The native `hermes --help`, `hermes chat --help`, and installed `hermes_cli.observability.shared_metrics_consent` define the observed startup path.
 A fresh-profile offer showed all three choices, with `No thanks` already selected; submitting Enter recorded `telemetry.shared_metrics.enabled=false`, `send=false`, and `offer_version=2`, then reached the TUI.
 The guard reads those values back through `hermes -p consent config get telemetry.shared_metrics --json`.
-The canonical worker query normally skips that offer, and the startup guard handles the complete observed screen if it does appear.
+The canonical homunculus query normally skips that offer, and the startup guard handles the complete observed screen if it does appear.
 The TUI path did not submit `--query-file` on this version, while interactive `-q` submitted the typed operational envelope and kept the TUI addressable.
 
 ## Native profile safety
@@ -139,15 +139,15 @@ The gateway ran under a cleared environment with a private `HOME`, `XDG_STATE_HO
 The profile configured no messaging platform; the guard refuses one.
 Both the spawn and the relaunch preflights accepted the live idle gateway.
 The same gateway process stayed running and idle, its heartbeat kept advancing, and native `gateway status` still reported it running.
-The SQLite store passed `integrity_check`, every prior session kept its message count, the worker added its own sessions, and `MEMORY.md` was byte-identical.
+The SQLite store passed `integrity_check`, every prior session kept its message count, the homunculus added its own sessions, and `MEMORY.md` was byte-identical.
 
-Firstmate therefore accepts the profile's own gateway only when its native runtime status shows it running and idle at a fresh heartbeat.
-This does not verify a gateway turn overlapping a worker turn, writes to one shared session, platform traffic, or external memory providers.
+Pondorb therefore accepts the profile's own gateway only when its native runtime status shows it running and idle at a fresh heartbeat.
+This does not verify a gateway turn overlapping a homunculus turn, writes to one shared session, platform traffic, or external memory providers.
 The gateway can begin a turn after dispatch, so the preflight is not a lifetime reservation.
 The portable guard exercises idle, mid-turn, draining, stale, and malformed status; systemd activity and transitions; held versus stale native locks; default-root, other-home, and own-home rendezvous; profile validation; and pre-stop relaunch refusal.
 
 ## Model discovery and primary boundary
 
 The tested native surfaces were `hermes -p <profile> config get model.default --json`, `config get model.provider --json`, CLI help, and the actual provider response.
-Firstmate leaves model and reasoning selection with the profile rather than hardcoding that account's catalog.
-No primary hook, watcher protocol, secondmate integration, or Herdr lifecycle was verified; executable primary/secondmate/backend refusals and their portable regressions enforce that boundary.
+Pondorb leaves model and reasoning selection with the profile rather than hardcoding that account's catalog.
+No primary hook, watcher protocol, apprentice integration, or Herdr lifecycle was verified; executable primary/apprentice/backend refusals and their portable regressions enforce that boundary.

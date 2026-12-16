@@ -19,7 +19,7 @@
 #   FM_TIMING_LOG       append-only record file. Unset or empty disables recording.
 #                       Exported across process boundaries on purpose: the phases
 #                       being measured run in bin/fm-bootstrap.sh and
-#                       bin/fm-fleet-sync.sh, which are children of the stage.
+#                       bin/fm-tower-sync.sh, which are children of the stage.
 #   FM_TIMING_EPOCH_MS  the run's start instant, so every record carries an offset
 #                       from ONE origin even though the records are written by
 #                       several processes. Defaults to the first recording
@@ -30,7 +30,7 @@
 # Appends are single short lines opened O_APPEND, so concurrent writers interleave
 # whole lines rather than corrupting each other.
 #
-# NO SECRETS, BY CONSTRUCTION. `detail` names an identity - a secondmate id, a
+# NO SECRETS, BY CONSTRUCTION. `detail` names an identity - an apprentice id, a
 # host, a clone directory name - and identities never contain whitespace, while
 # the things that must never reach this file (a command line, an environment
 # dump, a captured error) always do. So a detail carrying ANY whitespace is not a

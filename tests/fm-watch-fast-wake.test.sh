@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end behavior tests for opt-in fast watcher wakes (config/watch-fast-wake)
 # under production FM_POLL=15 and FM_SIGNAL_GRACE=30 cadences: inbox arrivals,
-# crew completion, zero false wakes on mid-turn signals, and single-wake
+# coven completion, zero false wakes on mid-turn signals, and single-wake
 # coalescing when done: precedes the trailing turn-end hook.
 set -u
 
@@ -40,12 +40,12 @@ start_fast_watcher() {  # <dir> <out> [extra-env...]
     FM_STATE_OVERRIDE="$dir/state" \
     FM_CONFIG_OVERRIDE="$dir/config" \
     FM_DATA_OVERRIDE="$dir/data" \
-    FM_CREW_STATE_BIN="$dir/fakebin/fm-crew-state.sh" \
+    FM_COVEN_STATE_BIN="$dir/fakebin/fm-coven-state.sh" \
     FM_POLL=15 \
     FM_SIGNAL_GRACE=30 \
     FM_CHECK_INTERVAL=999999 \
     FM_HEARTBEAT=999999 \
-    FM_SECONDMATE_LIVENESS_SECS=99999999 \
+    FM_APPRENTICE_LIVENESS_SECS=99999999 \
     "$@" "$BASH" "$WATCH" > "$out" &
   FAST_WATCH_PID=$!
   wait_first_beacon "$dir/state" "$FAST_WATCH_PID" \
@@ -105,10 +105,10 @@ test_inbox_note_interrupts_signal_grace() {
   [ "$elapsed" -lt 1000 ] || fail "inbox note took ${elapsed}ms during signal grace"
   assert_contains "$(cat "$out")" "check: rearm-resurface" "inbox wake was not delivered"
   assert_absent "$state/.seen-cdx_status" "inbox wake consumed the unsettled Codex status"
-  pass "config/watch-fast-wake: inbox note interrupts crew settling (${elapsed}ms)"
+  pass "config/watch-fast-wake: inbox note interrupts coven settling (${elapsed}ms)"
 }
 
-test_crew_completion_wakes_fast_under_30s_signal_grace() {
+test_coven_completion_wakes_fast_under_30s_signal_grace() {
   local dir state cfg out window gen epoch t0 t1 elapsed
   dir=$(make_case done-fast)
   state="$dir/state"
@@ -134,15 +134,15 @@ test_crew_completion_wakes_fast_under_30s_signal_grace() {
     --source pi-ext --event agent-settled --turn-ended \
     || { reap "$FAST_WATCH_PID"; fail "fm-busy-event.sh apply idle failed"; }
   wait_for_exit "$FAST_WATCH_PID" 80 \
-    || { reap "$FAST_WATCH_PID"; fail "watcher did not wake promptly on crew completion"; }
+    || { reap "$FAST_WATCH_PID"; fail "watcher did not wake promptly on coven completion"; }
   t1=$(now_ms)
   elapsed=$((t1 - t0))
   [ "$elapsed" -lt 4500 ] \
-    || fail "crew completion took ${elapsed}ms despite config/watch-fast-wake (FM_POLL=15, FM_SIGNAL_GRACE=30)"
+    || fail "coven completion took ${elapsed}ms despite config/watch-fast-wake (FM_POLL=15, FM_SIGNAL_GRACE=30)"
   assert_contains "$(cat "$out")" "signal:" "completion wake did not emit signal: reason"
   assert_contains "$(cat "$out")" "ship1.status" "completion wake omitted ship1.status"
   assert_contains "$(cat "$out")" "ship1.turn-ended" "completion wake omitted ship1.turn-ended"
-  pass "config/watch-fast-wake: crew completion wakes a 15s-poll/30s-grace watcher immediately (${elapsed}ms)"
+  pass "config/watch-fast-wake: coven completion wakes a 15s-poll/30s-grace watcher immediately (${elapsed}ms)"
 }
 
 test_midturn_working_and_inner_turnend_produce_zero_false_wakes() {
@@ -163,7 +163,7 @@ test_midturn_working_and_inner_turnend_produce_zero_false_wakes() {
 
   start_fast_watcher "$dir" "$out" \
     FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$dir/pane.txt" \
-    FM_FAKE_CREW_STATE="state: working · source: pane · harness busy"
+    FM_FAKE_COVEN_STATE="state: working · source: pane · harness busy"
 
   # 1. Mid-turn working: append + doorbell ring must be absorbed without waking.
   epoch=$(date +%s)
@@ -379,7 +379,7 @@ test_frequent_progress_doorbells_cannot_starve_inactive_reconcile() {
     FM_INACTIVE_RECONCILE_SECS=60 \
     FM_FAKE_TMUX_WINDOWS="fm-chatty"$'\n'"fm-oldfail" \
     FM_FAKE_TMUX_CAPTURE="$dir/pane.txt" \
-    FM_FAKE_CREW_STATE="state: working · source: pane · harness busy"
+    FM_FAKE_COVEN_STATE="state: working · source: pane · harness busy"
 
   # Keep ringing progress doorbells every 0.05s (< FM_POLL=.2s) so every cycle
   # after startup is doorbell-driven.
@@ -420,7 +420,7 @@ test_frequent_progress_doorbells_cannot_starve_inactive_reconcile() {
 
 test_inbox_note_wakes_fast_under_15s_poll
 test_inbox_note_interrupts_signal_grace
-test_crew_completion_wakes_fast_under_30s_signal_grace
+test_coven_completion_wakes_fast_under_30s_signal_grace
 test_midturn_working_and_inner_turnend_produce_zero_false_wakes
 test_midturn_done_coalesces_with_trailing_turnend_once
 test_codex_unarmed_done_coalesces_with_notify_turnend

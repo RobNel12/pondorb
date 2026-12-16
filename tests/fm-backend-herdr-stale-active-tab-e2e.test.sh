@@ -82,7 +82,7 @@ OUT=$(PATH="$FAKEBIN:$HERDR_ORIGINAL_PATH" bash -c '
 STATUS=$?
 [ "$STATUS" -eq 0 ] || fail "detached persisted-focus close failed (status $STATUS): $OUT"
 case "$OUT" in
-  *"target is the captain's active tab"*)
+  *"target is the wizard's active tab"*)
     fail "detached persisted-focus close still used the live-viewer refusal: $OUT"
     ;;
 esac

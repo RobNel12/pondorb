@@ -8,7 +8,7 @@
 #   - the lock-refusal read-only path: banner leads, every mutating step is
 #     skipped (including bootstrap's seven mutating sweeps, verified by their
 #     ABSENCE), the digest still completes
-#   - output section ordering: the safety preamble leads unchanged, live fleet
+#   - output section ordering: the safety preamble leads unchanged, live tower
 #     state precedes the curated memory a truncated tail may take, and the
 #     read-once contract precedes both
 #   - context-aware next-step guidance for read-only, AFK, X mode, and normal
@@ -40,11 +40,11 @@ SESSION_START="$ROOT/bin/fm-session-start.sh"
 BASE_PATH=${FM_TEST_BASE_PATH:-/usr/bin:/bin:/usr/sbin:/sbin}
 TMP_ROOT=$(fm_test_tmproot fm-session-start-tests)
 SESSION_START_TEST_HARNESS_PID=$$
-SESSION_START_SECOND_MATE_ID="fmtest-sm-${TMP_ROOT##*.}"
-SESSION_START_SECOND_MATE_TMP="/tmp/fm-$SESSION_START_SECOND_MATE_ID"
-SESSION_START_HERDR_SECOND_MATE_ID="fmtest-herdr-${TMP_ROOT##*.}"
-SESSION_START_HERDR_SECOND_MATE_TMP="/tmp/fm-$SESSION_START_HERDR_SECOND_MATE_ID"
-FM_TEST_CLEANUP_DIRS+=("$TMP_ROOT" "$SESSION_START_SECOND_MATE_TMP" "$SESSION_START_HERDR_SECOND_MATE_TMP")
+SESSION_START_APPRENTICE_ID="fmtest-sm-${TMP_ROOT##*.}"
+SESSION_START_APPRENTICE_TMP="/tmp/fm-$SESSION_START_APPRENTICE_ID"
+SESSION_START_HERDR_APPRENTICE_ID="fmtest-herdr-${TMP_ROOT##*.}"
+SESSION_START_HERDR_APPRENTICE_TMP="/tmp/fm-$SESSION_START_HERDR_APPRENTICE_ID"
+FM_TEST_CLEANUP_DIRS+=("$TMP_ROOT" "$SESSION_START_APPRENTICE_TMP" "$SESSION_START_HERDR_APPRENTICE_TMP")
 trap fm_test_cleanup EXIT
 fm_git_identity fmtest fmtest@example.invalid
 
@@ -52,7 +52,7 @@ fm_git_identity fmtest fmtest@example.invalid
 
 # new_world <name>: a real, throwaway git repo on `main` (so the worktree-tangle
 # and default-branch checks behave exactly as they do against the real
-# firstmate repo) to use as FM_ROOT_OVERRIDE, plus an empty FM_HOME with
+# pondorb repo) to use as FM_ROOT_OVERRIDE, plus an empty FM_HOME with
 # state/, data/, config/, and a fakebin. Echoes "<root-dir>|<home-dir>|<fakebin>".
 new_world() {
   local name=$1 w root home fakebin
@@ -162,7 +162,7 @@ case "${1:-}" in
     printf 'ready[%s]{id,state,kind,repo,title}:\n' "$ready_count"
     i=1
     while [ "$i" -le "$ready_count" ]; do
-      printf '  ready-%s,queued,ship,firstmate,Ready item %s\n' "$i" "$i"
+      printf '  ready-%s,queued,ship,pondorb,Ready item %s\n' "$i" "$i"
       i=$((i + 1))
     done
     printf 'ready_public_followups: 0 delivery-ready obligations\n'
@@ -185,15 +185,15 @@ case "${1:-}" in
         ;;
       *'--state in_flight'*)
         task_header 1
-        printf '%s\n' '  compact-startup,in_flight,ship,firstmate,Compact startup digest,none,captain,captain choice pending'
+        printf '%s\n' '  compact-startup,in_flight,ship,pondorb,Compact startup digest,none,wizard,wizard choice pending'
         ;;
       *'--state held'*)
         task_header 1
-        printf '%s\n' '  held-queued,queued,ship,firstmate,Held queued work,none,captain,captain choice pending'
+        printf '%s\n' '  held-queued,queued,ship,pondorb,Held queued work,none,wizard,wizard choice pending'
         ;;
       *'--state queued'*'--blocked'*)
         task_header 1
-        printf '%s\n' '  blocked-followup,queued,scout,firstmate,Follow compact startup,compact-startup,"-","-"'
+        printf '%s\n' '  blocked-followup,queued,scout,pondorb,Follow compact startup,compact-startup,"-","-"'
         ;;
       *)
         printf '%s\n' 'startup recovery must not request an unfiltered whole-backlog listing' >&2
@@ -327,11 +327,11 @@ SH
   chmod +x "$fakebin/tmux"
 }
 
-# make_fake_tmux_secondmate_recovery <fakebin>: a stateful tmux boundary
+# make_fake_tmux_apprentice_recovery <fakebin>: a stateful tmux boundary
 # fixture for the real session-start -> bootstrap -> spawn path.
 # FM_FAKE_TMUX_MODE selects missing, ambiguous, unreadable, or shell; missing
 # reproduces real tmux's active-window fallback while inventory omits the mate.
-make_fake_tmux_secondmate_recovery() {
+make_fake_tmux_apprentice_recovery() {
   local fakebin=$1
   cat > "$fakebin/tmux" <<'SH'
 #!/usr/bin/env bash
@@ -340,8 +340,8 @@ mode=${FM_FAKE_TMUX_MODE:?}
 log=${FM_FAKE_TMUX_LOG:?}
 spawned=${FM_FAKE_TMUX_SPAWNED:?}
 killed=${spawned}.killed
-mate_home=${FM_FAKE_SECOND_MATE_HOME:?}
-mate_id=${FM_FAKE_SECOND_MATE_ID:?}
+mate_home=${FM_FAKE_APPRENTICE_HOME:?}
+mate_id=${FM_FAKE_APPRENTICE_ID:?}
 mate_window="fm-$mate_id"
 case "${1:-}" in
   display-message)
@@ -416,7 +416,7 @@ SH
   chmod +x "$fakebin/tmux"
 }
 
-make_fake_herdr_secondmate_recovery() {
+make_fake_herdr_apprentice_recovery() {
   local fakebin=$1
   # The recovery kill now requires the shared named-session lock and an exact
   # focus snapshot. Keep a focused sibling tab so this test's husk close is
@@ -426,7 +426,7 @@ make_fake_herdr_secondmate_recovery() {
 set -u
 log=${FM_FAKE_HERDR_LOG:?}
 state=${FM_FAKE_HERDR_STATE:?}
-mate_id=${FM_FAKE_SECOND_MATE_ID:?}
+mate_id=${FM_FAKE_APPRENTICE_ID:?}
 killed="${state}.killed"
 spawned="${state}.spawned"
 printf '%s\n' "$*" >> "$log"
@@ -442,11 +442,11 @@ case "${1:-} ${2:-}" in
     ;;
   "tab list")
     if [ -e "$spawned" ]; then
-      printf '{"result":{"tabs":[{"tab_id":"t-focus","workspace_id":"ws1","label":"captain","focused":true},{"tab_id":"t-new","workspace_id":"ws1","label":"fm-%s","focused":false}]}}\n' "$mate_id"
+      printf '{"result":{"tabs":[{"tab_id":"t-focus","workspace_id":"ws1","label":"wizard","focused":true},{"tab_id":"t-new","workspace_id":"ws1","label":"fm-%s","focused":false}]}}\n' "$mate_id"
     elif [ -e "$killed" ]; then
-      printf '%s\n' '{"result":{"tabs":[{"tab_id":"t-focus","workspace_id":"ws1","label":"captain","focused":true}]}}'
+      printf '%s\n' '{"result":{"tabs":[{"tab_id":"t-focus","workspace_id":"ws1","label":"wizard","focused":true}]}}'
     else
-      printf '{"result":{"tabs":[{"tab_id":"t-focus","workspace_id":"ws1","label":"captain","focused":true},{"tab_id":"t-old","workspace_id":"ws1","label":"fm-%s","focused":false}]}}\n' "$mate_id"
+      printf '{"result":{"tabs":[{"tab_id":"t-focus","workspace_id":"ws1","label":"wizard","focused":true},{"tab_id":"t-old","workspace_id":"ws1","label":"fm-%s","focused":false}]}}\n' "$mate_id"
     fi
     ;;
   "tab create")
@@ -600,31 +600,31 @@ run_named_harness_session_start() {  # <harness> <home> <root> <path> [fm-sessio
     "$SESSION_START" "$@"
 }
 
-# prepare_session_start_secondmate <name>: a throwaway main home and Pi
-# secondmate home wired to the real spawn implementation through the fixture
+# prepare_session_start_apprentice <name>: a throwaway main home and Pi
+# apprentice home wired to the real spawn implementation through the fixture
 # root. Echoes root|home|fakebin|mate|log|spawned.
-prepare_session_start_secondmate() {
-  local name=$1 rec root home fakebin w mate log spawned id=$SESSION_START_SECOND_MATE_ID
+prepare_session_start_apprentice() {
+  local name=$1 rec root home fakebin w mate log spawned id=$SESSION_START_APPRENTICE_ID
   rec=$(new_world "$name")
   IFS='|' read -r root home fakebin <<EOF
 $rec
 EOF
   w=${root%/root}
-  mate="$w/secondmate-$id"
+  mate="$w/apprentice-$id"
   log="$w/tmux.log"
   spawned="$w/tmux.spawned"
   mkdir -p "$mate/bin" "$mate/data" "$mate/state" "$mate/config" "$mate/projects"
-  printf '%s\n' "$id" > "$mate/.fm-secondmate-home"
-  printf '# Firstmate\n' > "$mate/AGENTS.md"
-  printf 'Second mate charter.\n' > "$mate/data/charter.md"
+  printf '%s\n' "$id" > "$mate/.fm-apprentice-home"
+  printf '# Pondorb\n' > "$mate/AGENTS.md"
+  printf 'Apprentice charter.\n' > "$mate/data/charter.md"
   printf '%s\n' 'projects/' 'state/' 'data/' 'config/' '.no-mistakes/' > "$mate/.gitignore"
   git -C "$mate" init -q -b main
-  printf '%s\n' pi > "$home/config/secondmate-harness"
+  printf '%s\n' pi > "$home/config/apprentice-harness"
   printf '%s\n' manual > "$home/config/backlog-backend"
   touch "$home/state/.last-watcher-beat"
   {
-    printf 'window=firstmate:fm-%s\n' "$id"
-    printf 'kind=secondmate\n'
+    printf 'window=pondorb:fm-%s\n' "$id"
+    printf 'kind=apprentice\n'
     printf 'harness=pi\n'
     printf 'home=%s\n' "$mate"
   } > "$home/state/$id.meta"
@@ -632,43 +632,43 @@ EOF
   make_fake_toolchain "$fakebin"
   make_fake_ps_claude "$fakebin"
   fm_fake_exit0 "$fakebin" pi
-  make_fake_tmux_secondmate_recovery "$fakebin"
+  make_fake_tmux_apprentice_recovery "$fakebin"
   : > "$log"
   printf '%s|%s|%s|%s|%s|%s\n' "$root" "$home" "$fakebin" "$mate" "$log" "$spawned"
 }
 
-run_session_start_secondmate() {
+run_session_start_apprentice() {
   local root=$1 home=$2 fakebin=$3 mate=$4 log=$5 spawned=$6 mode=$7
   TMUX='' FM_BACKEND=tmux FM_FAKE_TMUX_MODE="$mode" FM_FAKE_TMUX_LOG="$log" \
-    FM_FAKE_TMUX_SPAWNED="$spawned" FM_FAKE_SECOND_MATE_HOME="$mate" \
-    FM_FAKE_SECOND_MATE_ID="$SESSION_START_SECOND_MATE_ID" \
+    FM_FAKE_TMUX_SPAWNED="$spawned" FM_FAKE_APPRENTICE_HOME="$mate" \
+    FM_FAKE_APPRENTICE_ID="$SESSION_START_APPRENTICE_ID" \
     FM_FAKE_HARNESS_PID=$$ \
     run_session_start "$home" "$root" "$fakebin:$BASE_PATH"
 }
 
-prepare_session_start_herdr_secondmate() {
-  local name=$1 rec root home fakebin w mate log state id=$SESSION_START_HERDR_SECOND_MATE_ID
+prepare_session_start_herdr_apprentice() {
+  local name=$1 rec root home fakebin w mate log state id=$SESSION_START_HERDR_APPRENTICE_ID
   rec=$(new_world "$name")
   IFS='|' read -r root home fakebin <<EOF
 $rec
 EOF
   w=${root%/root}
-  mate="$w/secondmate-$id"
+  mate="$w/apprentice-$id"
   log="$w/herdr.log"
   state="$w/herdr.state"
   mkdir -p "$mate/bin" "$mate/data" "$mate/state" "$mate/config" "$mate/projects"
-  printf '%s\n' "$id" > "$mate/.fm-secondmate-home"
-  printf '# Firstmate\n' > "$mate/AGENTS.md"
-  printf 'Second mate charter.\n' > "$mate/data/charter.md"
+  printf '%s\n' "$id" > "$mate/.fm-apprentice-home"
+  printf '# Pondorb\n' > "$mate/AGENTS.md"
+  printf 'Apprentice charter.\n' > "$mate/data/charter.md"
   printf '%s\n' 'projects/' 'state/' 'data/' 'config/' '.no-mistakes/' > "$mate/.gitignore"
   git -C "$mate" init -q -b main
   printf '%s\n' herdr > "$home/config/backend"
-  printf '%s\n' pi > "$home/config/secondmate-harness"
+  printf '%s\n' pi > "$home/config/apprentice-harness"
   printf '%s\n' manual > "$home/config/backlog-backend"
   touch "$home/state/.last-watcher-beat"
   {
     printf 'window=default:p-old\n'
-    printf 'kind=secondmate\n'
+    printf 'kind=apprentice\n'
     printf 'harness=pi\n'
     printf 'home=%s\n' "$mate"
     printf 'backend=herdr\n'
@@ -681,15 +681,15 @@ EOF
   make_fake_toolchain "$fakebin"
   make_fake_ps_claude "$fakebin"
   fm_fake_exit0 "$fakebin" pi
-  make_fake_herdr_secondmate_recovery "$fakebin"
+  make_fake_herdr_apprentice_recovery "$fakebin"
   : > "$log"
   printf '%s|%s|%s|%s|%s|%s\n' "$root" "$home" "$fakebin" "$mate" "$log" "$state"
 }
 
-run_session_start_herdr_secondmate() {
+run_session_start_herdr_apprentice() {
   local root=$1 home=$2 fakebin=$3 mate=$4 log=$5 state=$6
   FM_BACKEND=herdr FM_FAKE_HERDR_LOG="$log" FM_FAKE_HERDR_STATE="$state" \
-    FM_FAKE_SECOND_MATE_ID="$SESSION_START_HERDR_SECOND_MATE_ID" \
+    FM_FAKE_APPRENTICE_ID="$SESSION_START_HERDR_APPRENTICE_ID" \
     FM_FAKE_HARNESS_PID=$$ \
     run_session_start "$home" "$root" "$fakebin:$BASE_PATH"
 }
@@ -817,36 +817,36 @@ EOF
   make_fake_ps_claude "$fakebin"
 
   printf '%s\n' '- demo [no-mistakes] - a demo project (added 2026-07-01)' > "$home/data/projects.md"
-  : > "$home/data/captain.md"
-  # secondmates.md, captain-shared.md, and learnings.md deliberately absent
+  : > "$home/data/wizard.md"
+  # apprentices.md, wizard-shared.md, and learnings.md deliberately absent
 
   out=$(run_session_start "$home" "$root" "$fakebin:$BASE_PATH")
 
   jq -e --arg home "$home" '
-    .schema == "fm-secondmate-home-summary.v1"
+    .schema == "fm-apprentice-home-summary.v1"
     and .home == $home
     and (.generated_epoch | type) == "number"
   ' "$home/state/home-summary.json" >/dev/null \
     || fail "a locked session start did not publish the home summary ledger"
   assert_contains "$out" "data/projects.md" "digest did not label the projects.md section"
   assert_contains "$out" "- demo [no-mistakes] - a demo project (added 2026-07-01)" "digest did not print projects.md content"
-  assert_contains "$out" "fm-role: user (default)" "digest did not report the home's firstmate-repository role"
+  assert_contains "$out" "fm-role: user (default)" "digest did not report the home's pondorb-repository role"
 
-  assert_contains "$out" "data/captain.md" "digest did not label the captain.md section"
-  assert_contains "$out" "data/captain-shared.md (shared, main-authoritative, read-only in secondmate homes)" \
-    "digest did not label the shared captain section"
+  assert_contains "$out" "data/wizard.md" "digest did not label the wizard.md section"
+  assert_contains "$out" "data/wizard-shared.md (shared, main-authoritative, read-only in apprentice homes)" \
+    "digest did not label the shared wizard section"
 
-  assert_contains "$out" "data/secondmates.md" "digest did not label the secondmates.md section"
+  assert_contains "$out" "data/apprentices.md" "digest did not label the apprentices.md section"
   assert_contains "$out" "data/learnings.md" "digest did not label the learnings.md section"
 
-  # Exactly four context ABSENT markers (secondmates.md, captain-shared.md,
+  # Exactly four context ABSENT markers (apprentices.md, wizard-shared.md,
   # learnings.md; backlog.md is covered by its own test) - and the
-  # present-but-empty captain.md must NOT print ABSENT.
+  # present-but-empty wizard.md must NOT print ABSENT.
   absent_count=$(printf '%s\n' "$out" | grep -c '^ABSENT$')
-  [ "$absent_count" -eq 4 ] || fail "expected 4 ABSENT markers (secondmates.md, captain-shared.md, learnings.md, backlog.md), got $absent_count: $out"
+  [ "$absent_count" -eq 4 ] || fail "expected 4 ABSENT markers (apprentices.md, wizard-shared.md, learnings.md, backlog.md), got $absent_count: $out"
 
-  cap_section=$(printf '%s\n' "$out" | awk '/^data\/captain\.md$/{flag=1;next}/^data\//{flag=0}flag')
-  assert_contains "$cap_section" "(present, empty)" "empty-but-present captain.md was not distinguished from ABSENT"
+  cap_section=$(printf '%s\n' "$out" | awk '/^data\/wizard\.md$/{flag=1;next}/^data\//{flag=0}flag')
+  assert_contains "$cap_section" "(present, empty)" "empty-but-present wizard.md was not distinguished from ABSENT"
 
   pass "context digest distinguishes ABSENT, empty-but-present, and populated files"
 }
@@ -862,13 +862,13 @@ EOF
   make_fake_toolchain "$fakebin"
   make_fake_ps_claude "$fakebin"
 
-  # A live secondmate meta with a window pointed at nothing real - if the
-  # bootstrap sweep's secondmate_sync ran (a MUTATING step), it would try to
-  # fast-forward this "home" and/or report a SECONDMATE_SYNC/NUDGE_SECONDMATES
+  # A live apprentice meta with a window pointed at nothing real - if the
+  # bootstrap sweep's apprentice_sync ran (a MUTATING step), it would try to
+  # fast-forward this "home" and/or report a APPRENTICE_SYNC/NUDGE_APPRENTICES
   # line. Absence of any such line is this test's proof that
   # FM_BOOTSTRAP_DETECT_ONLY=1 actually suppressed the mutating sweep.
-  mkdir -p "$home/other-secondmate/state"
-  fm_write_secondmate_meta "$home/state/sm-x.meta" "$home/other-secondmate" "firstmate:fm-sm-x" alpha
+  mkdir -p "$home/other-apprentice/state"
+  fm_write_apprentice_meta "$home/state/sm-x.meta" "$home/other-apprentice" "pondorb:fm-sm-x" alpha
   append_wake "$home/state" signal sm-x "done: surfaced before refusal" || fail "seed wake failed"
   git -C "$root" checkout -q -B fm/read-only-tangle
 
@@ -883,11 +883,11 @@ EOF
 
   expect_code 0 "$status" "fm-session-start.sh must exit 0 even on a lock refusal"
   assert_contains "$out" "READ-ONLY SESSION" "read-only banner missing on lock refusal"
-  assert_contains "$out" "another live firstmate session holds the lock" "read-only banner did not surface fm-lock.sh's own error text"
+  assert_contains "$out" "another live pondorb session holds the lock" "read-only banner did not surface fm-lock.sh's own error text"
   assert_contains "$out" "Skipping every mutating step" "read-only banner did not explain what was skipped"
   assert_contains "$out" "skipped (read-only session)" "wake-queue section did not report itself skipped"
   assert_contains "$out" "WATCHER DOWN - SUPERVISION IS OFF" "read-only guard did not surface watcher-liveness alarm"
-  assert_contains "$out" "queued wakes pending - left untouched because this session lacks verified fleet-lock ownership" "read-only guard did not leave queued wakes untouched without verified lock ownership"
+  assert_contains "$out" "queued wakes pending - left untouched because this session lacks verified tower-lock ownership" "read-only guard did not leave queued wakes untouched without verified lock ownership"
   assert_contains "$out" "TANGLE: primary checkout on feature branch 'fm/read-only-tangle'" "read-only bootstrap did not surface the tangle diagnostic"
   assert_contains "$out" "read-only session must leave restore work" "read-only tangle diagnostic did not explain restore ownership"
   assert_contains "$out" "Stay read-only: do not arm" "read-only next step did not block direct watcher repair"
@@ -901,14 +901,14 @@ EOF
   # deterministically regardless of what is installed on the test host).
   assert_contains "$out" "MISSING: tasks-axi (install:" "detect-only bootstrap diagnostics did not run on the read-only path"
 
-  # The mutating secondmate sweep must NOT have run: no SECONDMATE_SYNC/
-  # NUDGE_SECONDMATES line, and the sowed secondmate meta's target dir is
+  # The mutating apprentice sweep must NOT have run: no APPRENTICE_SYNC/
+  # NUDGE_APPRENTICES line, and the sowed apprentice meta's target dir is
   # untouched (fm-ff-lib would have tried to fast-forward it otherwise).
-  assert_not_contains "$out" "SECONDMATE_SYNC" "mutating secondmate sweep ran during a lock refusal"
-  assert_not_contains "$out" "NUDGE_SECONDMATES" "mutating secondmate sweep ran during a lock refusal"
+  assert_not_contains "$out" "APPRENTICE_SYNC" "mutating apprentice sweep ran during a lock refusal"
+  assert_not_contains "$out" "NUDGE_APPRENTICES" "mutating apprentice sweep ran during a lock refusal"
 
   # The rest of the digest (read-only-safe) still completed.
-  assert_contains "$out" "FLEET STATE" "fleet-state digest section missing on the read-only path"
+  assert_contains "$out" "TOWER STATE" "tower-state digest section missing on the read-only path"
   assert_contains "$out" "NEXT STEP" "closing reminder missing on the read-only path"
 
   pass "a lock refusal prints a loud read-only banner, skips every mutating step, and still completes the digest"
@@ -932,9 +932,9 @@ EOF
   expect_code 0 "$status" "fm-session-start.sh must exit 0 when lock publication fails"
   assert_contains "$out" "cannot write session lock" "lock publication failure was not surfaced"
   assert_contains "$out" "READ-ONLY SESSION" "lock publication failure did not force a read-only session"
-  assert_contains "$out" "FLEET LOCK OWNERSHIP WAS NOT VERIFIED" "lock publication failure was misreported as a live holder"
-  assert_contains "$out" "lacks verified fleet-lock ownership" "lock publication failure did not explain why queued wakes remain untouched"
-  assert_not_contains "$out" "ANOTHER LIVE FIRSTMATE SESSION HOLDS THE FLEET LOCK" "lock publication failure falsely claimed a live lock holder"
+  assert_contains "$out" "TOWER LOCK OWNERSHIP WAS NOT VERIFIED" "lock publication failure was misreported as a live holder"
+  assert_contains "$out" "lacks verified tower-lock ownership" "lock publication failure did not explain why queued wakes remain untouched"
+  assert_not_contains "$out" "ANOTHER LIVE PONDORB SESSION HOLDS THE TOWER LOCK" "lock publication failure falsely claimed a live lock holder"
   [ -s "$home/state/.wake-queue" ] || fail "lock publication failure allowed the wake queue to mutate"
 
   pass "session start stays read-only when lock ownership cannot be published"
@@ -1063,11 +1063,11 @@ SH
 
 # The digest is delivered through a harness that truncates from the TAIL, so
 # section order decides what a truncated startup loses. The safety preamble
-# still leads, live fleet identity now outranks curated memory, and the
+# still leads, live tower identity now outranks curated memory, and the
 # read-once contract arrives before the payload it governs.
 test_output_ordering_diagnostics_lead() {
   local rec root home fakebin out lock_line boot_line wake_line read_once_line
-  local context_line fleet_line next_line inventory_line missing_line
+  local context_line tower_line next_line inventory_line missing_line
   rec=$(new_world ordering)
   IFS='|' read -r root home fakebin <<EOF
 $rec
@@ -1078,7 +1078,7 @@ EOF
   rm -f "$fakebin/node"
 
   printf 'window=fm-sess:w1\nkind=ship\n' > "$home/state/task-a.meta"
-  printf 'Captain memory that may be truncated away safely.\n' > "$home/data/captain.md"
+  printf 'Wizard memory that may be truncated away safely.\n' > "$home/data/wizard.md"
 
   out=$(run_session_start "$home" "$root" "$fakebin:$(fm_test_base_path_sans "$BASE_PATH" node)")
 
@@ -1087,12 +1087,12 @@ EOF
   wake_line=$(printf '%s\n' "$out" | grep -n '^WAKE QUEUE$' | head -1 | cut -d: -f1)
   read_once_line=$(printf '%s\n' "$out" | grep -n '^READ-ONCE CONTRACT$' | head -1 | cut -d: -f1)
   context_line=$(printf '%s\n' "$out" | grep -n '^CONTEXT$' | head -1 | cut -d: -f1)
-  fleet_line=$(printf '%s\n' "$out" | grep -n '^FLEET STATE$' | head -1 | cut -d: -f1)
+  tower_line=$(printf '%s\n' "$out" | grep -n '^TOWER STATE$' | head -1 | cut -d: -f1)
   next_line=$(printf '%s\n' "$out" | grep -n '^NEXT STEP$' | head -1 | cut -d: -f1)
   inventory_line=$(printf '%s\n' "$out" | grep -n '^--- task-a ---$' | head -1 | cut -d: -f1)
 
   if [ -z "$lock_line" ] || [ -z "$boot_line" ] || [ -z "$wake_line" ] \
-    || [ -z "$read_once_line" ] || [ -z "$context_line" ] || [ -z "$fleet_line" ] \
+    || [ -z "$read_once_line" ] || [ -z "$context_line" ] || [ -z "$tower_line" ] \
     || [ -z "$next_line" ] || [ -z "$inventory_line" ]; then
     fail "one or more section headers missing from digest: $out"
   fi
@@ -1103,22 +1103,22 @@ EOF
   [ "$boot_line" -lt "$wake_line" ] || fail "BOOTSTRAP did not precede WAKE QUEUE"
   [ "$wake_line" -lt "$read_once_line" ] || fail "WAKE QUEUE did not precede the read-once contract"
 
-  [ "$read_once_line" -lt "$fleet_line" ] || fail "the read-once contract did not precede FLEET STATE"
-  [ "$fleet_line" -lt "$context_line" ] || fail "FLEET STATE did not precede CONTEXT"
+  [ "$read_once_line" -lt "$tower_line" ] || fail "the read-once contract did not precede TOWER STATE"
+  [ "$tower_line" -lt "$context_line" ] || fail "TOWER STATE did not precede CONTEXT"
   [ "$context_line" -lt "$next_line" ] || fail "CONTEXT did not precede NEXT STEP"
 
   # The live-task inventory - the record recovery actually depends on - must sit
   # ahead of the curated memory a truncated tail is allowed to take.
   [ "$inventory_line" -lt "$context_line" ] \
     || fail "the live-task inventory was buried behind the curated memory files"
-  assert_contains "$out" "Captain memory that may be truncated away safely." \
+  assert_contains "$out" "Wizard memory that may be truncated away safely." \
     "the ordering fixture did not actually print a memory file"
 
   missing_line=$(printf '%s\n' "$out" | grep -n 'MISSING: node' | head -1 | cut -d: -f1)
   [ -n "$missing_line" ] || fail "MISSING diagnostic did not appear at all"
-  [ "$missing_line" -lt "$fleet_line" ] || fail "actionable MISSING diagnostic was buried after the bulk fleet-state digest"
+  [ "$missing_line" -lt "$tower_line" ] || fail "actionable MISSING diagnostic was buried after the bulk tower-state digest"
 
-  pass "digest sections are ordered safety-preamble first, live fleet state before curated memory"
+  pass "digest sections are ordered safety-preamble first, live tower state before curated memory"
 }
 
 # The contract has to survive tail truncation and stay honest once it precedes
@@ -1218,10 +1218,10 @@ EOF
   pass "status tail is bounded to the configured line count, with the full log path always printed"
 }
 
-# A crewmate writes its own status lines, so nothing upstream bounds their
+# A homunculus writes its own status lines, so nothing upstream bounds their
 # length: an observed one ran 865 characters. The tail is a wake-EVENT view
 # whose full log path is printed beside it, so a long line is cut, marked, and
-# left recoverable rather than allowed to scale the digest with fleet load.
+# left recoverable rather than allowed to scale the digest with tower load.
 test_status_tail_line_cap() {
   local rec root home fakebin out lede longest capped tail_section
   rec=$(new_world status-line-cap)
@@ -1290,44 +1290,44 @@ EOF
   pass "orphan status logs are printed once with bounded tails"
 }
 
-# --- session-start secondmate recovery boundary -----------------------------
+# --- session-start apprentice recovery boundary -----------------------------
 
-test_session_start_relaunches_missing_pi_secondmate() {
+test_session_start_relaunches_missing_pi_apprentice() {
   local rec root home fakebin mate log spawned out first_calls second_calls
-  rec=$(prepare_session_start_secondmate secondmate-missing-pi)
+  rec=$(prepare_session_start_apprentice apprentice-missing-pi)
   IFS='|' read -r root home fakebin mate log spawned <<EOF
 $rec
 EOF
 
-  out=$(run_session_start_secondmate "$root" "$home" "$fakebin" "$mate" "$log" "$spawned" missing)
+  out=$(run_session_start_apprentice "$root" "$home" "$fakebin" "$mate" "$log" "$spawned" missing)
 
   # The relaunch now runs off the blocking path, so the digest's own liveness
   # read may legitimately still show the pre-relaunch endpoint. What must NOT
   # happen is silence: the section names the relaunch as either done or not yet
   # confirmed.
   assert_contains "$out" "NETWORK CHECKS" "the digest lost its deferred network-check section"
-  assert_contains "$out" "dead-secondmate relaunch" \
-    "the digest never accounted for the dead-secondmate relaunch"
+  assert_contains "$out" "dead-apprentice relaunch" \
+    "the digest never accounted for the dead-apprentice relaunch"
 
   wait_for_network_stage "$home" "$root" \
     || fail "the deferred network stage never published: $(network_stage_report "$home" "$root")"
 
-  assert_not_contains "$(network_stage_report "$home" "$root")" "SECONDMATE_LIVENESS:" \
+  assert_not_contains "$(network_stage_report "$home" "$root")" "APPRENTICE_LIVENESS:" \
     "successful missing-window recovery should stay non-actionable"
-  assert_contains "$(cat "$log")" "new-window" "the deferred stage did not relaunch the missing Pi secondmate"
+  assert_contains "$(cat "$log")" "new-window" "the deferred stage did not relaunch the missing Pi apprentice"
   assert_not_contains "$(cat "$log")" "kill-window" "the deferred stage tried to kill an already-absent window"
-  assert_grep 'harness=pi' "$home/state/$SESSION_START_SECOND_MATE_ID.meta" \
-    "the real respawn path did not preserve the Pi harness: $(cat "$home/state/$SESSION_START_SECOND_MATE_ID.meta")"
+  assert_grep 'harness=pi' "$home/state/$SESSION_START_APPRENTICE_ID.meta" \
+    "the real respawn path did not preserve the Pi harness: $(cat "$home/state/$SESSION_START_APPRENTICE_ID.meta")"
 
   first_calls=$(grep -c 'new-window' "$log" || true)
   rm -f "$home/state/.lock"
-  run_session_start_secondmate "$root" "$home" "$fakebin" "$mate" "$log" "$spawned" missing >/dev/null
+  run_session_start_apprentice "$root" "$home" "$fakebin" "$mate" "$log" "$spawned" missing >/dev/null
   wait_for_network_stage "$home" "$root" \
     || fail "the second pass's deferred network stage never published"
   second_calls=$(grep -c 'new-window' "$log" || true)
   [ "$first_calls" -eq 1 ] && [ "$second_calls" -eq 1 ] \
-    || fail "a second session-start pass duplicated the relaunched Pi secondmate: $(cat "$log")"
-  pass "session start: an absent recorded tmux window relaunches its Pi secondmate exactly once, off the blocking path"
+    || fail "a second session-start pass duplicated the relaunched Pi apprentice: $(cat "$log")"
+  pass "session start: an absent recorded tmux window relaunches its Pi apprentice exactly once, off the blocking path"
 }
 
 # The relaunch is the sharpest deferral: it mutates the very endpoint record the
@@ -1336,16 +1336,16 @@ EOF
 # on, and the report says the digest's records are now behind.
 test_deferred_relaunch_is_always_reported() {
   local rec root home fakebin mate log spawned report
-  rec=$(prepare_session_start_secondmate secondmate-relaunch-reported)
+  rec=$(prepare_session_start_apprentice apprentice-relaunch-reported)
   IFS='|' read -r root home fakebin mate log spawned <<EOF
 $rec
 EOF
 
-  run_session_start_secondmate "$root" "$home" "$fakebin" "$mate" "$log" "$spawned" missing >/dev/null
+  run_session_start_apprentice "$root" "$home" "$fakebin" "$mate" "$log" "$spawned" missing >/dev/null
   wait_for_network_stage "$home" "$root" || fail "the deferred network stage never published"
 
   report=$(network_stage_report "$home" "$root")
-  assert_contains "$report" "secondmate $SESSION_START_SECOND_MATE_ID relaunched" \
+  assert_contains "$report" "apprentice $SESSION_START_APPRENTICE_ID relaunched" \
     "a relaunch performed after the digest was composed went unreported"
   assert_contains "$report" "re-read any record" \
     "the report did not tell the reader the digest's records are now behind"
@@ -1354,75 +1354,75 @@ EOF
 
 test_session_start_preserves_ambiguous_pi_process() {
   local rec root home fakebin mate log spawned out
-  rec=$(prepare_session_start_secondmate secondmate-ambiguous-pi)
+  rec=$(prepare_session_start_apprentice apprentice-ambiguous-pi)
   IFS='|' read -r root home fakebin mate log spawned <<EOF
 $rec
 EOF
 
-  out=$(run_session_start_secondmate "$root" "$home" "$fakebin" "$mate" "$log" "$spawned" ambiguous)
+  out=$(run_session_start_apprentice "$root" "$home" "$fakebin" "$mate" "$log" "$spawned" ambiguous)
   wait_for_network_stage "$home" "$root" || fail "the deferred network stage never published"
 
   assert_contains "$(network_stage_report "$home" "$root")" \
-    "SECONDMATE_LIVENESS: secondmate $SESSION_START_SECOND_MATE_ID: skipped: existing endpoint has ambiguous agent process (backend=tmux)" \
+    "APPRENTICE_LIVENESS: apprentice $SESSION_START_APPRENTICE_ID: skipped: existing endpoint has ambiguous agent process (backend=tmux)" \
     "session start did not distinguish an existing Pi-shaped process from a missing window"
   [ ! -s "$log" ] || fail "session start touched an ambiguous existing Pi process: $(cat "$log")"
-  assert_contains "$out" "endpoint: alive (backend=tmux window=firstmate:fm-$SESSION_START_SECOND_MATE_ID)" \
-    "the later fleet read should still see the ambiguous endpoint"
+  assert_contains "$out" "endpoint: alive (backend=tmux window=pondorb:fm-$SESSION_START_APPRENTICE_ID)" \
+    "the later tower read should still see the ambiguous endpoint"
   pass "session start: an existing ambiguous Pi process prevents duplicate recovery"
 }
 
 test_session_start_preserves_transiently_unreadable_tmux() {
   local rec root home fakebin mate log spawned out
-  rec=$(prepare_session_start_secondmate secondmate-unreadable-pi)
+  rec=$(prepare_session_start_apprentice apprentice-unreadable-pi)
   IFS='|' read -r root home fakebin mate log spawned <<EOF
 $rec
 EOF
 
-  out=$(run_session_start_secondmate "$root" "$home" "$fakebin" "$mate" "$log" "$spawned" unreadable)
+  out=$(run_session_start_apprentice "$root" "$home" "$fakebin" "$mate" "$log" "$spawned" unreadable)
   wait_for_network_stage "$home" "$root" || fail "the deferred network stage never published"
 
   assert_contains "$(network_stage_report "$home" "$root")" \
-    "SECONDMATE_LIVENESS: secondmate $SESSION_START_SECOND_MATE_ID: skipped: endpoint probe unreadable (backend=tmux)" \
+    "APPRENTICE_LIVENESS: apprentice $SESSION_START_APPRENTICE_ID: skipped: endpoint probe unreadable (backend=tmux)" \
     "session start did not distinguish transient unreadability from absence"
   [ ! -s "$log" ] || fail "session start touched a transiently unreadable target: $(cat "$log")"
-  assert_contains "$out" "endpoint: dead (backend=tmux window=firstmate:fm-$SESSION_START_SECOND_MATE_ID)" \
+  assert_contains "$out" "endpoint: dead (backend=tmux window=pondorb:fm-$SESSION_START_APPRENTICE_ID)" \
     "the later cheap presence read should preserve the visible offline symptom"
   pass "session start: transient tmux unreadability never licenses a relaunch"
 }
 
 test_session_start_preserves_proven_bare_shell_recovery() {
   local rec root home fakebin mate log spawned out
-  rec=$(prepare_session_start_secondmate secondmate-bare-shell)
+  rec=$(prepare_session_start_apprentice apprentice-bare-shell)
   IFS='|' read -r root home fakebin mate log spawned <<EOF
 $rec
 EOF
 
-  run_session_start_secondmate "$root" "$home" "$fakebin" "$mate" "$log" "$spawned" shell >/dev/null
+  run_session_start_apprentice "$root" "$home" "$fakebin" "$mate" "$log" "$spawned" shell >/dev/null
   wait_for_network_stage "$home" "$root" || fail "the deferred network stage never published"
 
   out=$(network_stage_report "$home" "$root")
-  assert_not_contains "$out" "SECONDMATE_LIVENESS:" "successful bare-shell recovery should stay non-actionable"
-  assert_contains "$(cat "$log")" "kill-window -t =firstmate:=fm-$SESSION_START_SECOND_MATE_ID" \
+  assert_not_contains "$out" "APPRENTICE_LIVENESS:" "successful bare-shell recovery should stay non-actionable"
+  assert_contains "$(cat "$log")" "kill-window -t =pondorb:=fm-$SESSION_START_APPRENTICE_ID" \
     "the proven bare-shell path did not remove its existing dead endpoint"
   assert_contains "$(cat "$log")" "new-window" "the proven bare-shell path did not relaunch"
   pass "session start: the proven bare-shell recovery path remains intact"
 }
 
-test_session_start_relaunches_herdr_husk_secondmate() {
+test_session_start_relaunches_herdr_husk_apprentice() {
   local rec root home fakebin mate log state out
-  rec=$(prepare_session_start_herdr_secondmate secondmate-herdr-husk)
+  rec=$(prepare_session_start_herdr_apprentice apprentice-herdr-husk)
   IFS='|' read -r root home fakebin mate log state <<EOF
 $rec
 EOF
 
-  run_session_start_herdr_secondmate "$root" "$home" "$fakebin" "$mate" "$log" "$state" >/dev/null
+  run_session_start_herdr_apprentice "$root" "$home" "$fakebin" "$mate" "$log" "$state" >/dev/null
   wait_for_network_stage "$home" "$root" || fail "the deferred network stage never published"
 
   out=$(network_stage_report "$home" "$root")
-  assert_not_contains "$out" "SECONDMATE_LIVENESS:" "successful Herdr husk recovery should stay non-actionable"
+  assert_not_contains "$out" "APPRENTICE_LIVENESS:" "successful Herdr husk recovery should stay non-actionable"
   assert_contains "$(cat "$log")" "pane close p-old" "session start did not close the confirmed Herdr husk"
-  assert_contains "$(cat "$log")" "tab create" "session start did not relaunch the Herdr secondmate"
-  assert_grep 'herdr_pane_id=p-new' "$home/state/$SESSION_START_HERDR_SECOND_MATE_ID.meta" \
+  assert_contains "$(cat "$log")" "tab create" "session start did not relaunch the Herdr apprentice"
+  assert_grep 'herdr_pane_id=p-new' "$home/state/$SESSION_START_HERDR_APPRENTICE_ID.meta" \
     "the real respawn path did not record the replacement Herdr pane"
   pass "session start: a confirmed Herdr husk is closed and relaunched"
 }
@@ -1657,7 +1657,7 @@ SH
   assert_contains "$out" 'stopped during the "lock" stage' \
     "the abnormal-death banner did not name the stage that never finished"
   assert_contains "$out" \
-    "wake-queue supervision-instructions read-once fleet-state network-checks context next-step" \
+    "wake-queue supervision-instructions read-once tower-state network-checks context next-step" \
     "the abnormal-death banner did not list every stage that never ran"
   assert_not_contains "$out" "RUNTIME BOUND" \
     "an abnormal death was misreported as the runtime bound firing"
@@ -1701,7 +1701,7 @@ EOF
   pass "fm-session-start.sh composes the real fm-lock.sh, fm-bootstrap.sh, and fm-wake-drain.sh output verbatim"
 }
 
-test_branch_outcome_replay_respects_captain_barrier_and_lease_sweep() {
+test_branch_outcome_replay_respects_wizard_barrier_and_lease_sweep() {
   local rec root home fakebin out
   rec=$(new_world branch-recovery)
   IFS='|' read -r root home fakebin <<EOF
@@ -1711,13 +1711,13 @@ EOF
   make_fake_ps_harness "$fakebin" pi
 
   # A crash window the locked start must preserve: the supervision branch
-  # stored a leading routine row and a captain row that never reached Pi, plus one lease whose
+  # stored a leading routine row and a wizard row that never reached Pi, plus one lease whose
   # supervising process died and one still held by a live process.
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
     --task task-a --verdict routine --summary 'worker recovered automatically' >/dev/null \
     || fail "could not seed the unread routine branch outcome"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-b --verdict captain --summary 'PR https://example.com/pr/b checks green' >/dev/null \
+    --task task-b --verdict wizard --summary 'PR https://example.com/pr/b checks green' >/dev/null \
     || fail "could not seed the unread branch outcome"
   printf 'branch\t999999\t123\n' > "$home/state/.lease-task-dead"
   FM_HOME="$home" FM_SUPERVISION_ACTOR=branch FM_LEASE_HOLDER_PID=$$ "$ROOT/bin/fm-lease.sh" claim task-live --actor branch \
@@ -1727,22 +1727,22 @@ EOF
   assert_contains "$out" "BRANCH OUTCOMES (handled by the supervision branch, not yet seen by this session):" \
     "locked start did not replay the leading routine branch outcome"
   assert_contains "$out" "worker recovered automatically" "replayed routine outcome lost its content"
-  assert_not_contains "$out" "https://example.com/pr/b" "locked start crossed the captain delivery barrier"
+  assert_not_contains "$out" "https://example.com/pr/b" "locked start crossed the wizard delivery barrier"
   assert_contains "$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" unread)" \
-    "https://example.com/pr/b" "locked start marked the unrendered captain outcome read"
-  [ "$(cat "$home/state/.branch-outcomes-cursor")" = 1 ] || fail "locked start advanced past the captain row"
+    "https://example.com/pr/b" "locked start marked the unrendered wizard outcome read"
+  [ "$(cat "$home/state/.branch-outcomes-cursor")" = 1 ] || fail "locked start advanced past the wizard row"
   [ ! -e "$home/state/.lease-task-dead" ] || fail "locked start left a provably dead lease in place"
   [ -e "$home/state/.lease-task-live" ] || fail "locked start swept a live lease"
 
-  # Routine replay is one-shot, while the captain row remains held for Pi's
+  # Routine replay is one-shot, while the wizard row remains held for Pi's
   # sequence-keyed visible-entry reconciliation.
   out=$(run_pi_session_start "$home" "$root" "$fakebin:$BASE_PATH")
   case "$out" in
     *"BRANCH OUTCOMES"*) fail "second start re-presented already-replayed branch outcomes" ;;
   esac
   assert_contains "$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" unread)" \
-    "https://example.com/pr/b" "second start consumed the captain row without a Pi entry"
-  pass "locked Pi session start replays leading routine outcomes, preserves the captain barrier, and sweeps only dead leases"
+    "https://example.com/pr/b" "second start consumed the wizard row without a Pi entry"
+  pass "locked Pi session start replays leading routine outcomes, preserves the wizard barrier, and sweeps only dead leases"
 }
 
 test_non_pi_session_start_leaves_branch_state_untouched() {
@@ -1758,7 +1758,7 @@ EOF
   : > "$home/config/supervision-host-off"
 
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-b --verdict captain --summary 'unread Pi branch outcome' >/dev/null \
+    --task task-b --verdict wizard --summary 'unread Pi branch outcome' >/dev/null \
     || fail "could not seed the non-Pi unread branch outcome"
   rm -f "$home/state/.branch-outcomes-cursor"
   printf 'branch\t999999\t123\n' > "$home/state/.lease-task-dead"
@@ -1783,8 +1783,8 @@ EOF
   store="$home/state/branch-outcomes.jsonl"
   tail="$home/state/.branch-outcomes-tail.jsonl"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append \
-    --task task-a --verdict captain --summary 'decision still waiting' >/dev/null \
-    || fail "could not store the captain outcome"
+    --task task-a --verdict wizard --summary 'decision still waiting' >/dev/null \
+    || fail "could not store the wizard outcome"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" mark-read --through 1 || fail "could not mark the outcome read"
   rm -f "$tail"
   FM_HOME="$home" "$ROOT/bin/fm-afk-contract.sh" enter --words 'away for the afternoon' >/dev/null \
@@ -1795,7 +1795,7 @@ EOF
   [ -f "$tail" ] || fail "session start did not seed the display tail copy of an existing outcome store while away"
   [ "$(cat "$tail")" = "$(cat "$store")" ] || fail "the seeded display tail is not the store's rows verbatim"
   [ "$(cat "$home/state/.branch-outcomes-cursor")" = 1 ] || fail "seeding the display tail moved the read cursor"
-  [ ! -e "$home/state/.branch-outcomes-processed" ] || fail "seeding the display tail acknowledged the captain outcome"
+  [ ! -e "$home/state/.branch-outcomes-processed" ] || fail "seeding the display tail acknowledged the wizard outcome"
   pass "session start seeds an existing outcome store's absent display tail copy while away, moving no marker"
 }
 
@@ -1827,7 +1827,7 @@ SH
 # so "the digest did not wait for it" is decided by what had happened when the
 # digest returned and not by how fast the host was.
 test_inactive_reconcile_never_blocks_the_digest() {
-  local rec root home fakebin world worktree crew_state calls out waited=0
+  local rec root home fakebin world worktree coven_state calls out waited=0
   local release_gate read_finished
   rec=$(new_world inactive-reconcile-deferred)
   IFS='|' read -r root home fakebin <<EOF
@@ -1835,7 +1835,7 @@ $rec
 EOF
   world=${root%/root}
   worktree="$world/child-worktree"
-  crew_state="$world/slow-crew-state.sh"
+  coven_state="$world/slow-coven-state.sh"
   calls="$world/no-mistakes-state.calls"
   ln -s "$ROOT/bin" "$root/bin"
   make_fake_toolchain "$fakebin"
@@ -1870,16 +1870,16 @@ if [ "${1:-} ${2:-}" = 'axi status' ]; then
 fi
 exit 0
 SH
-  cat > "$crew_state" <<'SH'
+  cat > "$coven_state" <<'SH'
 #!/usr/bin/env bash
 set -u
 no-mistakes axi status >/dev/null
 printf '%s\n' 'state: done · source: run-step · passed'
 SH
-  chmod +x "$fakebin/no-mistakes" "$crew_state"
+  chmod +x "$fakebin/no-mistakes" "$coven_state"
 
   fm_write_meta "$home/state/slow-child.meta" \
-    'window=firstmate:fm-slow-child' "worktree=$worktree" 'project=firstmate' \
+    'window=pondorb:fm-slow-child' "worktree=$worktree" 'project=pondorb' \
     'harness=pi' 'kind=scout' 'mode=no-mistakes' 'yolo=off' 'spawn_gen=slow-child.1'
   printf '%s\n' 'working: validating' > "$home/state/slow-child.status"
   : > "$home/state/slow-child.turn-ended"
@@ -1889,7 +1889,7 @@ SH
   out=$(FM_BACKEND=tmux FM_FAKE_HARNESS_PID="$SESSION_START_TEST_HARNESS_PID" \
     FM_FAKE_NM_CALLS="$calls" FM_FAKE_NM_RELEASE="$release_gate" \
     FM_FAKE_NM_READ_FINISHED="$read_finished" FM_INACTIVE_RECONCILE_SECS=60 \
-    FM_INACTIVE_RECONCILE_BUDGET_SECS=30 FM_INACTIVE_CREW_STATE_BIN="$crew_state" \
+    FM_INACTIVE_RECONCILE_BUDGET_SECS=30 FM_INACTIVE_COVEN_STATE_BIN="$coven_state" \
     run_session_start "$home" "$root" "$fakebin:$BASE_PATH")
 
   assert_contains "$out" "SESSION START" "the digest did not complete"
@@ -1917,7 +1917,7 @@ SH
 # run and land afterwards.
 test_unreachable_network_never_blocks_the_digest() {
   local rec root home fakebin mate log spawned network_finished out started elapsed
-  rec=$(prepare_session_start_secondmate secondmate-slow-network)
+  rec=$(prepare_session_start_apprentice apprentice-slow-network)
   IFS='|' read -r root home fakebin mate log spawned <<EOF
 $rec
 EOF
@@ -1925,7 +1925,7 @@ EOF
   install_slow_gh "$fakebin" 12 "$network_finished"
 
   started=$(date +%s)
-  out=$(run_session_start_secondmate "$root" "$home" "$fakebin" "$mate" "$log" "$spawned" missing)
+  out=$(run_session_start_apprentice "$root" "$home" "$fakebin" "$mate" "$log" "$spawned" missing)
   elapsed=$(( $(date +%s) - started ))
 
   [ ! -e "$network_finished" ] \
@@ -1933,7 +1933,7 @@ EOF
   assert_contains "$out" "SESSION START" "the digest did not complete"
   assert_contains "$out" "IN PROGRESS - the deferred network checks have not finished yet." \
     "the digest did not disclose that its network checks were still running"
-  assert_contains "$out" "NOT yet confirmed: GitHub authentication, dead-secondmate relaunch" \
+  assert_contains "$out" "NOT yet confirmed: GitHub authentication, dead-apprentice relaunch" \
     "the digest did not name the checks it has not confirmed"
   assert_not_contains "$out" "NEEDS_GH_AUTH" \
     "the digest reported a GitHub-auth verdict it could not yet have"
@@ -1944,7 +1944,7 @@ EOF
   assert_contains "$(network_stage_report "$home" "$root")" "NEEDS_GH_AUTH" \
     "the deferred stage lost the GitHub-auth verdict it was deferring"
   assert_contains "$(cat "$log")" "new-window" \
-    "the deferred stage lost the dead-secondmate relaunch"
+    "the deferred stage lost the dead-apprentice relaunch"
   pass "session start: an unreachable host delays a reported check, not the digest"
 }
 
@@ -1954,14 +1954,14 @@ EOF
 # claim can be set up directly instead of raced against digest composition.
 test_deferred_result_reaches_the_agent_when_the_digest_cannot_print_it() {
   local rec root home fakebin mate log spawned queue
-  rec=$(prepare_session_start_secondmate secondmate-wake-once)
+  rec=$(prepare_session_start_apprentice apprentice-wake-once)
   IFS='|' read -r root home fakebin mate log spawned <<EOF
 $rec
 EOF
   install_slow_gh "$fakebin" 8
   queue="$home/state/.wake-queue"
 
-  run_session_start_secondmate "$root" "$home" "$fakebin" "$mate" "$log" "$spawned" missing >/dev/null
+  run_session_start_apprentice "$root" "$home" "$fakebin" "$mate" "$log" "$spawned" missing >/dev/null
   wait_for_network_stage "$home" "$root" 60 || fail "the deferred stage never finished"
   wait_for_network_wake "$home" 60 || fail "the deferred stage never settled wake delivery"
   assert_grep 'check	startup-network' "$queue" \
@@ -2028,7 +2028,7 @@ EOF
   pass "session start: the tasks-axi compatibility verdict is computed once and reused"
 }
 
-# --- fleet-state digest: compact backlog rendering --------------------------
+# --- tower-state digest: compact backlog rendering --------------------------
 
 # A backlog whose Done section, held row, blocked row, and plain queued rows can
 # each be told apart in the rendered digest. DONE-ROW-LINE and the *-BODY-LINE
@@ -2039,23 +2039,23 @@ write_long_body_backlog() {
 # Backlog
 
 ## In flight
-- [ ] compact-startup - Compact startup digest (repo: firstmate) (kind: ship) (since 2026-07-15) (hold: captain choice pending) (hold-kind: captain)
+- [ ] compact-startup - Compact startup digest (repo: pondorb) (kind: ship) (since 2026-07-15) (hold: wizard choice pending) (hold-kind: wizard)
   OVERSIZED-BODY-LINE current startup leaks task note bodies into the session digest.
   Another long body line that should not be printed after the fix.
 
 ## Queued
-- [ ] blocked-followup - Follow compact startup blocked-by: compact-startup - waits for implementation (repo: firstmate) (kind: scout) (since 2026-07-15)
+- [ ] blocked-followup - Follow compact startup blocked-by: compact-startup - waits for implementation (repo: pondorb) (kind: scout) (since 2026-07-15)
   QUEUED-BODY-LINE this is another long multiline note.
-- [ ] held-queued - Held queued work (repo: firstmate) (kind: ship) (hold: captain choice pending) (hold-kind: captain)
+- [ ] held-queued - Held queued work (repo: pondorb) (kind: ship) (hold: wizard choice pending) (hold-kind: wizard)
 EOF
   while [ "$i" -le 25 ]; do
-    printf -- '- [ ] plain-%s - Plain queued item %s (repo: firstmate) (kind: ship)\n' "$i" "$i" >> "$path"
+    printf -- '- [ ] plain-%s - Plain queued item %s (repo: pondorb) (kind: ship)\n' "$i" "$i" >> "$path"
     i=$((i + 1))
   done
   cat >> "$path" <<'EOF'
 
 ## Done
-- [x] landed-earlier - DONE-ROW-LINE already landed and torn down (repo: firstmate) (kind: ship)
+- [x] landed-earlier - DONE-ROW-LINE already landed and torn down (repo: pondorb) (kind: ship)
 EOF
 }
 
@@ -2069,8 +2069,8 @@ EOF
   make_fake_tasks_axi_compact "$fakebin"
   make_fake_ps_claude "$fakebin"
   write_long_body_backlog "$home/data/backlog.md"
-  mkdir -p "$home/projects/firstmate"
-  printf 'window=fm-sess:compact\nworktree=%s\nproject=firstmate\nkind=ship\n' "$home/projects/firstmate" \
+  mkdir -p "$home/projects/pondorb"
+  printf 'window=fm-sess:compact\nworktree=%s\nproject=pondorb\nkind=ship\n' "$home/projects/pondorb" \
     > "$home/state/compact-startup.meta"
   log="$home/tasks-axi.log"
 
@@ -2081,19 +2081,19 @@ EOF
     "compatible tasks-axi backend did not render the compact backlog listing"
   assert_contains "$out" "tasks[1]{id,state,kind,repo,title,blocked_by,hold_kind,hold_reason}:" \
     "tasks-axi compact listing omitted the expected structured field header"
-  assert_contains "$out" "compact-startup,in_flight,ship,firstmate,Compact startup digest,none,captain,captain choice pending" \
+  assert_contains "$out" "compact-startup,in_flight,ship,pondorb,Compact startup digest,none,wizard,wizard choice pending" \
     "tasks-axi compact listing omitted in-flight identity, state, or hold metadata"
-  assert_contains "$out" "held-queued,queued,ship,firstmate,Held queued work,none,captain,captain choice pending" \
+  assert_contains "$out" "held-queued,queued,ship,pondorb,Held queued work,none,wizard,wizard choice pending" \
     "tasks-axi compact listing omitted a held row or its hold metadata"
-  assert_contains "$out" 'blocked-followup,queued,scout,firstmate,Follow compact startup,compact-startup,"-","-"' \
+  assert_contains "$out" 'blocked-followup,queued,scout,pondorb,Follow compact startup,compact-startup,"-","-"' \
     "tasks-axi compact listing omitted blocked-by metadata"
-  assert_contains "$out" "ready-3,queued,ship,firstmate,Ready item 3" \
+  assert_contains "$out" "ready-3,queued,ship,pondorb,Ready item 3" \
     "tasks-axi compact listing omitted a dispatchable queued row inside the bound"
   assert_not_contains "$out" "OVERSIZED-BODY-LINE" "tasks-axi compact digest leaked an in-flight task body"
   assert_not_contains "$out" "QUEUED-BODY-LINE" "tasks-axi compact digest leaked a queued task body"
   assert_not_contains "$out" "DONE-ROW-LINE" "tasks-axi compact digest listed a done row at startup"
   assert_contains "$out" "--- compact-startup ---" "in-flight meta identity disappeared from startup recovery digest"
-  assert_contains "$out" "worktree=$home/projects/firstmate" "in-flight recovery worktree identity disappeared from startup digest"
+  assert_contains "$out" "worktree=$home/projects/pondorb" "in-flight recovery worktree identity disappeared from startup digest"
   assert_contains "$out" "Full task bodies remain available on demand: bin/fm-tasks-axi.sh show <id> --full" \
     "compact digest omitted the full-body lookup pointer"
   assert_contains "$out" "ready_public_followups: 0 delivery-ready obligations" \
@@ -2133,7 +2133,7 @@ EOF
   out=$(FM_FAKE_TASKS_AXI_READY=7 FM_SESSION_START_QUEUED_LIMIT=3 \
     run_session_start "$home" "$root" "$fakebin:$BASE_PATH")
 
-  assert_contains "$out" "ready-3,queued,ship,firstmate,Ready item 3" \
+  assert_contains "$out" "ready-3,queued,ship,pondorb,Ready item 3" \
     "the queued bound dropped a row inside its own limit"
   assert_not_contains "$out" "ready-4,queued" "the queued bound did not actually bound the ready listing"
   assert_contains "$out" "(shown 3 of 7 ready queued item(s))" \
@@ -2142,11 +2142,11 @@ EOF
     "the bounded queued listing did not disclose an exact remainder and how to see it"
 
   # The bound is for dispatchable work only: held and blocked rows stay whole.
-  assert_contains "$out" "held-queued,queued,ship,firstmate,Held queued work,none,captain,captain choice pending" \
+  assert_contains "$out" "held-queued,queued,ship,pondorb,Held queued work,none,wizard,wizard choice pending" \
     "the queued bound swallowed a held row"
-  assert_contains "$out" 'blocked-followup,queued,scout,firstmate,Follow compact startup,compact-startup,"-","-"' \
+  assert_contains "$out" 'blocked-followup,queued,scout,pondorb,Follow compact startup,compact-startup,"-","-"' \
     "the queued bound swallowed a blocked row"
-  assert_contains "$out" "compact-startup,in_flight,ship,firstmate,Compact startup digest,none,captain,captain choice pending" \
+  assert_contains "$out" "compact-startup,in_flight,ship,pondorb,Compact startup digest,none,wizard,wizard choice pending" \
     "the queued bound swallowed an in-flight row"
 
   pass "the startup backlog bound cuts only dispatchable queued rows and discloses the remainder exactly"
@@ -2170,7 +2170,7 @@ EOF
   assert_contains "$out" "## In flight" "manual compact rendering omitted the in-flight section heading"
   assert_contains "$out" "- [ ] compact-startup - Compact startup digest" \
     "manual compact rendering omitted the in-flight title line"
-  assert_contains "$out" "(hold: captain choice pending) (hold-kind: captain)" \
+  assert_contains "$out" "(hold: wizard choice pending) (hold-kind: wizard)" \
     "manual compact rendering omitted hold metadata"
   assert_contains "$out" "blocked-by: compact-startup - waits for implementation" \
     "manual compact rendering omitted blocker metadata"
@@ -2291,7 +2291,7 @@ EOF
   assert_contains "$out" "RUNTIME BOUND" "the truncation banner did not name the bound it hit"
   assert_contains "$out" 'stopped during the "bootstrap" stage' "the truncation banner did not name the incomplete stage"
   assert_contains "$out" "RECONCILE these stages" "the truncation banner did not tell the agent what to reconcile"
-  assert_contains "$out" "wake-queue supervision-instructions read-once fleet-state network-checks context next-step" \
+  assert_contains "$out" "wake-queue supervision-instructions read-once tower-state network-checks context next-step" \
     "the truncation banner did not list every stage that never ran"
   assert_not_contains "$out" "NEXT STEP" "a truncated digest claimed to have reached its closing reminder"
   assert_absent "$home/state/.session-start-complete" \
@@ -2454,7 +2454,7 @@ EOF
   w=${root%/root}
   make_fake_toolchain "$fakebin"
   # The session-start runner takes the helm only for a primary-shaped root.
-  printf '# Firstmate\n' > "$root/AGENTS.md"
+  printf '# Pondorb\n' > "$root/AGENTS.md"
   ln -s "$ROOT/bin" "$root/bin"
   mkdir -p "$w/vendor"
   cp "$(command -v bash)" "$w/vendor/codex"
@@ -2499,7 +2499,7 @@ $rec
 FIXTURE
   make_fake_toolchain "$fakebin"
   make_fake_ps_claude "$fakebin"
-  awk 'BEGIN { for (i = 0; i < 400; i++) printf "preference line %04d padding padding padding\n", i }' > "$home/data/captain.md"
+  awk 'BEGIN { for (i = 0; i < 400; i++) printf "preference line %04d padding padding padding\n", i }' > "$home/data/wizard.md"
   awk 'BEGIN { for (i = 0; i < 400; i++) printf "learning line %04d padding padding padding\n", i }' > "$home/data/learnings.md"
   awk 'BEGIN {
     print "# Backlog\n\n## In flight\n"
@@ -2518,7 +2518,7 @@ FIXTURE
 
   normal=$(FM_FAKE_HARNESS_PID=$$ run_session_start "$home" "$root" "$fakebin:$BASE_PATH")
   assert_not_contains "$normal" "RE-EMIT CUE" "a normal start printed the re-emit cue"
-  assert_contains "$normal" "preference line 0399" "a normal start stopped printing captain preferences in full"
+  assert_contains "$normal" "preference line 0399" "a normal start stopped printing wizard preferences in full"
   [ "${#normal}" -gt 10000 ] || fail "the fixture did not make a full digest exceed the hook output cap"
 
   reemit=$(FM_HOME="$home" FM_ROOT_OVERRIDE="$root" FM_FAKE_HARNESS_PID=$$ PATH="$fakebin:$BASE_PATH" \
@@ -2529,10 +2529,10 @@ FIXTURE
   assert_contains "$head2k" "RE-EMIT CUE" "the re-emit cue is not inside the first 2000 characters"
   assert_not_contains "$reemit" "read that whole file" "the re-emit cue still asks for the whole saved output"
 
-  for label in "$home/data/captain.md" "$home/data/learnings.md" "$home/data/backlog.md" "$home/state/<id>.status"; do
+  for label in "$home/data/wizard.md" "$home/data/learnings.md" "$home/data/backlog.md" "$home/state/<id>.status"; do
     assert_contains "$reemit" "$label" "the re-emit did not point to $label"
   done
-  assert_not_contains "$reemit" "preference line 0000" "the re-emit inlined captain preferences"
+  assert_not_contains "$reemit" "preference line 0000" "the re-emit inlined wizard preferences"
   assert_not_contains "$reemit" "learning line 0000" "the re-emit inlined learnings"
   assert_not_contains "$reemit" "in-flight-000" "the re-emit inlined the backlog listing"
   assert_not_contains "$reemit" "status event 049" "the re-emit inlined a status tail"
@@ -2563,16 +2563,16 @@ $rec
 EOF
   make_fake_toolchain "$fakebin"
   make_fake_ps_claude "$fakebin"
-  mkdir -p "$home/other-secondmate/state"
-  fm_write_secondmate_meta "$home/state/sm-r.meta" "$home/other-secondmate" "firstmate:fm-sm-r" alpha
+  mkdir -p "$home/other-apprentice/state"
+  fm_write_apprentice_meta "$home/state/sm-r.meta" "$home/other-apprentice" "pondorb:fm-sm-r" alpha
   append_wake "$home/state" signal task-r "done: queued after startup" || fail "seed wake failed"
 
-  # A full startup reconciles the secondmate sweep and reports it.
+  # A full startup reconciles the apprentice sweep and reports it.
   FM_FAKE_HARNESS_PID=$$ run_session_start "$home" "$root" "$fakebin:$BASE_PATH" >/dev/null
   wait_for_network_stage "$home" "$root" \
     || fail "the full startup fixture's deferred network stage never published"
   network_report=$(network_stage_report "$home" "$root")
-  assert_contains "$network_report" "SECONDMATE_LIVENESS" \
+  assert_contains "$network_report" "APPRENTICE_LIVENESS" \
     "the full startup fixture did not exercise a mutating sweep"
 
   append_wake "$home/state" signal task-r "done: queued after the re-emit too" || fail "seed second wake failed"
@@ -2581,7 +2581,7 @@ EOF
     "$SESSION_START" --reemit)
 
   assert_contains "$reemit" "SESSION START (CONTEXT RE-EMIT) - $home" "--reemit did not label itself"
-  assert_not_contains "$reemit" "SECONDMATE_LIVENESS" "--reemit repeated a mutating sweep startup already ran"
+  assert_not_contains "$reemit" "APPRENTICE_LIVENESS" "--reemit repeated a mutating sweep startup already ran"
   assert_contains "$reemit" "done: queued after the re-emit too" "--reemit did not drain the wake queue"
   [ -s "$home/state/.wake-queue" ] || fail "--reemit removed the wake before its handling acknowledgement"
   sequence=$(printf '%s\n' "$reemit" | sed -n 's/^WAKE_ACK_REQUIRED:.*--ack-through \([0-9][0-9]*\) --recovery-generation [A-Za-z0-9._-][A-Za-z0-9._-]*$/\1/p' | tail -1)
@@ -2592,7 +2592,7 @@ EOF
     --recovery-generation "$generation" || fail "--reemit wake acknowledgement failed"
   [ ! -s "$home/state/.wake-queue" ] || fail "--reemit acknowledgement left queued wakes behind"
   assert_contains "$reemit" "CONTEXT" "--reemit dropped the context digest"
-  assert_contains "$reemit" "FLEET STATE" "--reemit dropped the fleet-state digest"
+  assert_contains "$reemit" "TOWER STATE" "--reemit dropped the tower-state digest"
   assert_contains "$reemit" "NEXT STEP" "--reemit dropped the closing reminder"
 
   pass "--reemit reprints the digest without repeating startup's mutating sweeps and still drains queued wakes"
@@ -2628,7 +2628,7 @@ EOF
   make_fake_toolchain "$fakebin"
   make_fake_ps_harness "$fakebin" pi
   cat > "$root/AGENTS.md" <<'EOF'
-FIRSTMATE_TEST_INSTRUCTION=original
+PONDORB_TEST_INSTRUCTION=original
 Keep this original instruction.
 EOF
 
@@ -2647,7 +2647,7 @@ EOF
     || fail "a no-drift compact rewrote the true-start baseline"
 
   cat > "$root/AGENTS.md" <<'EOF'
-FIRSTMATE_TEST_INSTRUCTION=updated
+PONDORB_TEST_INSTRUCTION=updated
 The complete updated instruction must survive every stale rebuild.
 EOF
   resume_out=$(FM_FAKE_HARNESS=pi run_pi_session_start "$home" "$root" "$fakebin:$BASE_PATH" --source resume)
@@ -2659,7 +2659,7 @@ EOF
   compact_first=$(FM_FAKE_HARNESS=pi run_pi_session_start "$home" "$root" "$fakebin:$BASE_PATH" --reemit --source compact)
   assert_contains "$compact_first" "CURRENT AGENTS.md - INSTRUCTION REFRESH" \
     "a drifted Pi compact did not emit the replacement instructions"
-  assert_contains "$compact_first" "FIRSTMATE_TEST_INSTRUCTION=updated" \
+  assert_contains "$compact_first" "PONDORB_TEST_INSTRUCTION=updated" \
     "a drifted Pi compact did not emit the complete current AGENTS content"
   refresh_line=$(printf '%s\n' "$compact_first" | grep -n '^CURRENT AGENTS.md - INSTRUCTION REFRESH$' | head -1 | cut -d: -f1)
   bootstrap_line=$(printf '%s\n' "$compact_first" | grep -n '^BOOTSTRAP$' | head -1 | cut -d: -f1)
@@ -2669,7 +2669,7 @@ EOF
     || fail "a drifted compact rebased the original-session baseline"
 
   compact_second=$(FM_FAKE_HARNESS=pi run_pi_session_start "$home" "$root" "$fakebin:$BASE_PATH" --reemit --source compact)
-  assert_contains "$compact_second" "FIRSTMATE_TEST_INSTRUCTION=updated" \
+  assert_contains "$compact_second" "PONDORB_TEST_INSTRUCTION=updated" \
     "a second drifted compact suppressed the required replacement instructions"
   [ "$(cat "$home/state/.session-start-agents-baseline")" = "$baseline" ] \
     || fail "a repeated compact rebased the original-session baseline"
@@ -2688,14 +2688,14 @@ EOF
 
   rm -f "$home/state/.session-start-agents-baseline"
   compact_first=$(FM_FAKE_HARNESS=pi run_pi_session_start "$home" "$root" "$fakebin:$BASE_PATH" --reemit --source compact)
-  assert_contains "$compact_first" "FIRSTMATE_TEST_INSTRUCTION=updated" \
+  assert_contains "$compact_first" "PONDORB_TEST_INSTRUCTION=updated" \
     "a missing baseline did not trigger first-post-fix replacement instructions"
   assert_absent "$home/state/.session-start-agents-baseline" \
     "a rebuild fabricated a baseline instead of preserving true-start-only ownership"
 
   printf 'wrong-session\n%s\n' "$(hash_file_for_test "$root/AGENTS.md")" > "$home/state/.session-start-agents-baseline"
   compact_first=$(FM_FAKE_HARNESS=pi run_pi_session_start "$home" "$root" "$fakebin:$BASE_PATH" --reemit --source compact)
-  assert_contains "$compact_first" "FIRSTMATE_TEST_INSTRUCTION=updated" \
+  assert_contains "$compact_first" "PONDORB_TEST_INSTRUCTION=updated" \
     "a wrong-session baseline did not trigger replacement instructions"
   baseline_after=$(cat "$home/state/.session-start-agents-baseline")
   [ "$baseline_after" = "wrong-session
@@ -2824,7 +2824,7 @@ EOF
   # the lock, so it must still own repair rather than deferring to a lock holder.
   assert_contains "$reemit" "restore the primary with: git -C $root checkout main" \
     "--reemit disowned a repair it is entitled to perform"
-  assert_not_contains "$reemit" "must leave restore work to the session holding the fleet lock" \
+  assert_not_contains "$reemit" "must leave restore work to the session holding the tower lock" \
     "--reemit misreported itself as an unlocked read-only session"
 
   rm -f "$home/state/.lock"
@@ -2839,17 +2839,17 @@ EOF
 
   assert_contains "$readonly_out" "READ-ONLY SESSION" \
     "--reemit assumed lock ownership instead of re-verifying it"
-  assert_contains "$readonly_out" "must leave restore work to the session holding the fleet lock" \
+  assert_contains "$readonly_out" "must leave restore work to the session holding the tower lock" \
     "a lock-refused --reemit still claimed repair ownership"
 
   pass "--reemit re-verifies lock ownership and keeps repair ownership with whoever holds it"
 }
 
-# --- fleet-state digest: no in-flight tasks ----------------------------------
+# --- tower-state digest: no in-flight tasks ----------------------------------
 
-test_fleet_digest_empty_fleet() {
+test_tower_digest_empty_tower() {
   local rec root home fakebin out
-  rec=$(new_world empty-fleet)
+  rec=$(new_world empty-tower)
   IFS='|' read -r root home fakebin <<EOF
 $rec
 EOF
@@ -2857,10 +2857,10 @@ EOF
   make_fake_ps_claude "$fakebin"
 
   out=$(run_session_start "$home" "$root" "$fakebin:$BASE_PATH")
-  assert_contains "$out" "(none)" "empty fleet did not report (none) for in-flight tasks"
-  assert_contains "$out" "absent" "empty fleet's AFK section did not report absent"
+  assert_contains "$out" "(none)" "empty tower did not report (none) for in-flight tasks"
+  assert_contains "$out" "absent" "empty tower's AFK section did not report absent"
 
-  pass "an empty fleet reports (none) for in-flight tasks and an absent AFK flag"
+  pass "an empty tower reports (none) for in-flight tasks and an absent AFK flag"
 }
 
 test_next_step_sources_x_mode_cadence() {
@@ -2929,7 +2929,7 @@ EOF
 }
 
 # A restart under daemon-backed quiet mode must not read the quiet record as
-# hold-for-return: the captain is present and requested actions proceed, while
+# hold-for-return: the wizard is present and requested actions proceed, while
 # an away record keeps its hold-for-return line.
 test_quiet_record_digest_holds_nothing_for_a_return() {
   local rec root home fakebin out
@@ -2954,7 +2954,7 @@ EOF
   assert_contains "$out" "present - away posture recorded at" "AFK digest did not name the away record"
   assert_contains "$out" "hold-for-return only" "AFK digest lost hold-for-return for an away record"
 
-  pass "the AFK digest reads a quiet record as a present captain holding nothing, and an away record as hold-for-return"
+  pass "the AFK digest reads a quiet record as a present wizard holding nothing, and an away record as hold-for-return"
 }
 
 test_next_step_afk_legacy_empty_flag_defaults_away() {
@@ -3126,7 +3126,7 @@ EOF
   assert_contains "$out" "$root/.omp/extensions/fm-primary-turnend-guard.ts and $root/.omp/extensions/fm-primary-omp-watch.ts auto-load" "omp diagnostic omits the two tracked extension paths"
   # shellcheck disable=SC2016  # backticks are literal text
   assert_contains "$out" 'exit omp and relaunch through `fm <project>` (the launcher sets FM_HOME and --cwd)' "omp diagnostic for a non-checkout home must direct to the fm launcher"
-  assert_contains "$out" "a bare omp or /resume from the firstmate checkout does not register the extensions for this home" "omp diagnostic omits the bare omp warning"
+  assert_contains "$out" "a bare omp or /resume from the pondorb checkout does not register the extensions for this home" "omp diagnostic omits the bare omp warning"
   assert_not_contains "$out" "restart omp with this home as its working directory" "omp diagnostic still tells a non-checkout home to restart omp inside it"
   assert_not_contains "$out" "PI_WATCH_EXTENSION" "omp primary must not receive the Pi diagnostic"
   assert_not_contains "$out" "project trust" "omp diagnostic must not carry Pi's trust prerequisite"
@@ -3251,7 +3251,7 @@ test_session_lock_concurrent_single_winner
 test_output_ordering_diagnostics_lead
 test_read_once_contract_is_stated_once_before_its_subject
 test_herdr_backend_diagnostics_follow_real_session_start
-test_session_start_relaunches_missing_pi_secondmate
+test_session_start_relaunches_missing_pi_apprentice
 test_deferred_relaunch_is_always_reported
 test_inactive_reconcile_never_blocks_the_digest
 test_unreachable_network_never_blocks_the_digest
@@ -3261,7 +3261,7 @@ test_tasks_axi_compatibility_is_probed_once
 test_session_start_preserves_ambiguous_pi_process
 test_session_start_preserves_transiently_unreadable_tmux
 test_session_start_preserves_proven_bare_shell_recovery
-test_session_start_relaunches_herdr_husk_secondmate
+test_session_start_relaunches_herdr_husk_apprentice
 test_status_tail_bounding
 test_status_tail_line_cap
 test_orphan_status_logs_are_printed
@@ -3273,14 +3273,14 @@ test_endpoint_bound_rejects_padded_zero
 test_perl_timeout_fallback_reports_signal_death_nonzero
 test_abnormal_digest_death_banners_and_exits_zero
 test_composition_invokes_real_scripts
-test_branch_outcome_replay_respects_captain_barrier_and_lease_sweep
+test_branch_outcome_replay_respects_wizard_barrier_and_lease_sweep
 test_non_pi_session_start_leaves_branch_state_untouched
 test_session_start_seeds_the_outcome_display_tail_while_away
 test_backlog_compact_tasks_axi_omits_bodies_and_keeps_metadata
 test_backlog_queued_bound_discloses_its_remainder
 test_backlog_compact_manual_backend_skips_indented_bodies
 test_backlog_compact_tasks_axi_unavailable_uses_manual_fallback
-test_fleet_digest_empty_fleet
+test_tower_digest_empty_tower
 test_next_step_sources_x_mode_cadence
 test_next_step_afk_delegates_to_daemon
 test_next_step_quiet_mode_delegates_to_daemon

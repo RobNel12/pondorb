@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Behavior tests for the verified Rovo CLI crewmate/scout adapter.
+# Behavior tests for the verified Rovo CLI homunculus/scout adapter.
 set -u
 
 # shellcheck source=tests/lib.sh
@@ -62,7 +62,7 @@ case "$*" in
   *"#{cursor_y}"*) fake_cursor_y; exit 0 ;;
 esac
 case "${1:-}" in
-  display-message) printf 'firstmate\n'; exit 0 ;;
+  display-message) printf 'pondorb\n'; exit 0 ;;
   list-windows)
     [ ! -s "$FM_FAKE_ROVO_STATE.window" ] || cat "$FM_FAKE_ROVO_STATE.window"
     exit 0 ;;
@@ -155,13 +155,13 @@ make_spawn_case() {
   mkdir -p "$home/data/$id" "$home/projects" "$home/state" "$home/config"
   cat > "$home/data/$id/brief.md" <<'EOF'
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise Rovo dispatch.
 
-## Firstmate spec
+## Pondorb spec
 Verify launch and delivery behavior.
 EOF
-  printf 'rovo\n' > "$home/config/crew-harness"
+  printf 'rovo\n' > "$home/config/coven-harness"
   fm_git_worktree "$proj" "$wt" "wt-$name"
   touch "$home/state/.last-watcher-beat"
   : > "$case_dir/launch.log"
@@ -355,21 +355,21 @@ test_rovo_missing_binary_refuses_before_pane_creation() {
   pass "fm-spawn: missing rovo executable refuses before pane creation"
 }
 
-test_rovo_secondmate_is_refused() {
+test_rovo_apprentice_is_refused() {
   local id rec out rc
-  id="rovo-secondmate-z5-$$"
-  rec=$(make_spawn_case secondmate-refuse "$id")
+  id="rovo-apprentice-z5-$$"
+  rec=$(make_spawn_case apprentice-refuse "$id")
   read_spawn_record "$rec"
   rc=0
   out=$(HOME="$HOME_DIR" FM_ROOT_OVERRIDE='' FM_HOME="$HOME_DIR" \
     FM_STATE_OVERRIDE="$HOME_DIR/state" FM_DATA_OVERRIDE="$HOME_DIR/data" \
     FM_PROJECTS_OVERRIDE="$HOME_DIR/projects" FM_CONFIG_OVERRIDE="$HOME_DIR/config" \
     FM_SPAWN_NO_GUARD=1 PATH="$FAKEBIN_DIR:$BASE_PATH" \
-    "$SPAWN" "$id" --secondmate rovo 2>&1) || rc=$?
-  [ "$rc" -ne 0 ] || fail "a rovo secondmate spawn should be refused"
-  assert_contains "$out" "rovo is a verified crewmate/scout adapter only" \
-    "rovo secondmate refusal lacked its concrete reason"
-  pass "fm-spawn: rovo cannot be launched as a secondmate"
+    "$SPAWN" "$id" --apprentice rovo 2>&1) || rc=$?
+  [ "$rc" -ne 0 ] || fail "a rovo apprentice spawn should be refused"
+  assert_contains "$out" "rovo is a verified homunculus/scout adapter only" \
+    "rovo apprentice refusal lacked its concrete reason"
+  pass "fm-spawn: rovo cannot be launched as an apprentice"
 }
 
 test_rovo_detection_precedence_and_ancestry() {
@@ -438,8 +438,8 @@ test_rovo_control_lib_table() {
   [ "$(fm_control_harness_family rovo-anything)" = rovo ] || fail "rovo harness family prefix match failed"
   fm_control_harness_supports_kind rovo ship || fail "rovo should support ship tasks"
   fm_control_harness_supports_kind rovo scout || fail "rovo should support scout tasks"
-  if fm_control_harness_supports_kind rovo secondmate; then
-    fail "rovo should never support secondmate tasks"
+  if fm_control_harness_supports_kind rovo apprentice; then
+    fail "rovo should never support apprentice tasks"
   fi
   pass "fm-control-lib: rovo's lifecycle table matches its verified facts"
 }
@@ -492,7 +492,7 @@ test_rovo_effort_high_sets_config_override
 test_rovo_readiness_gate_precedes_pointer
 test_rovo_unconfirmed_delivery_fails_loudly
 test_rovo_missing_binary_refuses_before_pane_creation
-test_rovo_secondmate_is_refused
+test_rovo_apprentice_is_refused
 test_rovo_detection_precedence_and_ancestry
 test_rovo_control_lib_table
 test_rovo_busy_regex_isolated

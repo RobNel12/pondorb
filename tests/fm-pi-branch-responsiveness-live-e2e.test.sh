@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Default-on live guard for the ONE thing only a real Pi TUI can answer: whether
-# the captain can still type and see the screen repaint while a supervision
+# the wizard can still type and see the screen repaint while a supervision
 # outcome is being delivered into his session.
 #
 # The portable regression in tests/fm-pi-branch-extension.test.sh pins the
 # mechanism (the delivery path must not block the event loop) with real
-# processes and no harness. This one measures the symptom the captain
+# processes and no harness. This one measures the symptom the wizard
 # actually reported, against the installed Pi, by typing into the pane and
 # timing how long each keystroke takes to be echoed - the method of
 # data/<scout>/report.md section 4.1.
@@ -77,7 +77,7 @@ chmod +x "$LAB/launch.sh"
 
 cat > "$LAB/probe.mjs" <<'JS'
 // Types markers into the pane and records, for each one, how long it took to
-// be echoed. The worst of those delays is the captain's symptom: the window
+// be echoed. The worst of those delays is the wizard's symptom: the window
 // in which the TUI refuses to repaint or echo.
 //
 // Typing continues until the pane proves the measured event actually happened

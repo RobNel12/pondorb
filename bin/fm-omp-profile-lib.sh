@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# fm-omp-profile-lib.sh - the single owner of the opt-in per-secondmate omp
+# fm-omp-profile-lib.sh - the single owner of the opt-in per-apprentice omp
 # profile pin: which launch reads it, how the pin file is parsed, and the
 # refusals.
 #
-# docs/configuration.md "Per-secondmate omp profile" owns the operator-facing
+# docs/configuration.md "Per-apprentice omp profile" owns the operator-facing
 # contract. Sourced by bin/fm-spawn.sh and bin/fm-control.sh.
 #
-# The pin is config/secondmate-accounts/<id>/omp-profile in the launching
-# (primary) home. Only a local secondmate's own omp agent reads it: ships,
-# scouts, other harnesses, and remote secondmates never do, and there is no
+# The pin is config/apprentice-accounts/<id>/omp-profile in the launching
+# (primary) home. Only a local apprentice's own omp agent reads it: ships,
+# scouts, other harnesses, and remote apprentices never do, and there is no
 # home-wide fallback file. It names an omp profile (`omp --profile <name>`,
 # omp's own isolated auth, sessions, settings, and caches); it is independent
 # of the worker account pin in bin/fm-worker-account-lib.sh, which pins a
@@ -47,17 +47,17 @@ fm_omp_profile_read() {
   ' -- "$1"
 }
 
-# fm_omp_profile_select <harness> <config-dir> <secondmate-id> [<raw-command>]
+# fm_omp_profile_select <harness> <config-dir> <apprentice-id> [<raw-command>]
 # The whole launch-time decision. Prints nothing when no pin applies: a harness
-# other than omp, an empty secondmate id (a ship or scout), or an absent file.
-# Prints the profile name for a pinned local secondmate. On refusal prints one
+# other than omp, an empty apprentice id (a ship or scout), or an absent file.
+# Prints the profile name for a pinned local apprentice. On refusal prints one
 # error naming the file and returns 1. bin/fm-spawn.sh runs it before any
 # endpoint exists, and bin/fm-control.sh before a relaunch stops the live
 # agent.
 fm_omp_profile_select() {
   local harness=$1 config=$2 mate=${3:-} raw=${4:-} cfg name rc
   [ "$harness" = omp ] && [ -n "$mate" ] || return 0
-  cfg="$config/secondmate-accounts/$mate/omp-profile"
+  cfg="$config/apprentice-accounts/$mate/omp-profile"
   name=$(fm_omp_profile_read "$cfg")
   rc=$?
   case "$rc" in
@@ -74,7 +74,7 @@ fm_omp_profile_select() {
     ;;
   esac
   if [ -n "$raw" ]; then
-    echo "error: $cfg pins secondmate $mate to omp profile $name, and a raw omp launch command runs verbatim, so it cannot carry --profile; launch with --harness omp instead, or remove $cfg" >&2
+    echo "error: $cfg pins apprentice $mate to omp profile $name, and a raw omp launch command runs verbatim, so it cannot carry --profile; launch with --harness omp instead, or remove $cfg" >&2
     return 1
   fi
   printf '%s\n' "$name"

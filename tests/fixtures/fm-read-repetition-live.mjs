@@ -86,7 +86,7 @@ try {
   await command("get_state");
   await prompt("Run the synthetic read replay");
   assert.deepEqual(JSON.parse(readFileSync(receipt)), { requests: 4, executions: 3 });
-  await prompt("\u2063FIRSTMATE_OP: v1 watcher: synthetic wake");
+  await prompt("\u2063PONDORB_OP: v1 watcher: synthetic wake");
   assert.deepEqual(JSON.parse(readFileSync(receipt)), { requests: 4, executions: 3 });
   await prompt("RESET_ONCE");
   assert.deepEqual(JSON.parse(readFileSync(receipt)), { requests: 6, executions: 4 });

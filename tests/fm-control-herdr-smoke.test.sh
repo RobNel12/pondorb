@@ -84,10 +84,10 @@ HOME_DIR="$SCRATCH/home"
 mkdir -p "$HOME_DIR/state" "$HOME_DIR/data/hsmoke"
 cat > "$HOME_DIR/data/hsmoke/brief.md" <<'EOF'
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise Herdr lifecycle control safely.
 
-## Firstmate spec
+## Pondorb spec
 Keep the isolated endpoint and worktree intact.
 EOF
 
@@ -98,7 +98,7 @@ mkdir -p "$PROJ"
 git -C "$PROJ" init -q
 printf '# proj\n' > "$PROJ/README.md"
 git -C "$PROJ" add README.md
-git -C "$PROJ" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qm initial
+git -C "$PROJ" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm initial
 git -C "$PROJ" worktree add --quiet -b hsmoke "$WT"
 PROJ_REAL=$(cd "$PROJ" && pwd -P)
 WT_REAL=$(cd "$WT" && pwd -P)
@@ -291,7 +291,7 @@ pass "real herdr: no control verb removed the endpoint or the task's local copy"
 # --- record is not, and recovery must proceed anyway ------------------------
 #
 # Stopping the agent-named process leaves the pane a plain shell while Herdr
-# keeps the registration, which is exactly the shape a Pi crew leaves behind
+# keeps the registration, which is exactly the shape a Pi coven leaves behind
 # when it exits under a nested shell. Before the fix this read `alive` forever:
 # exit waited out its timeout and refused, and relaunch was refused for good.
 AGENT_PID=$(herdr pane process-info --pane "$PANE_ID" --session "$SESSION" 2>/dev/null \

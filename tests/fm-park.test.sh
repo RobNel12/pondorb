@@ -5,7 +5,7 @@
 #
 # The forges are faked through gh and glab stubs that serve recorded JSON, and
 # the lifecycle owners (bin/fm-control.sh, bin/fm-teardown.sh,
-# bin/fm-crew-state.sh) through the script's documented FM_PARK_*_BIN
+# bin/fm-coven-state.sh) through the script's documented FM_PARK_*_BIN
 # overrides, so each case drives the real decision procedure end to end and
 # asserts what it did to the lane: its record, its status log, and the exact
 # lifecycle calls it made.
@@ -127,9 +127,9 @@ SH
 case " \$* " in *" -t ttysfake "*) echo "1 1 1 claude"; exit 0 ;; esac
 exec /bin/ps "\$@"
 SH
-  cat > "$fakebin/fm-crew-state.sh" <<SH
+  cat > "$fakebin/fm-coven-state.sh" <<SH
 #!/usr/bin/env bash
-cat "$world/crew-state" 2>/dev/null || echo 'state: done · source: status-log · PR ready'
+cat "$world/coven-state" 2>/dev/null || echo 'state: done · source: status-log · PR ready'
 SH
   chmod +x "$fakebin"/*
   printf '%s\n' "$world"
@@ -143,14 +143,14 @@ run_park() {  # <world> <args...>
       FM_HOME="$world" FM_STATE_OVERRIDE="$world/state" FM_CONFIG_OVERRIDE="$world/config" \
       FM_PARK_CONTROL_BIN="$world/fakebin/fm-control.sh" \
       FM_PARK_TEARDOWN_BIN="$world/fakebin/fm-teardown.sh" \
-      FM_PARK_CREW_STATE_BIN="$world/fakebin/fm-crew-state.sh" \
+      FM_PARK_COVEN_STATE_BIN="$world/fakebin/fm-coven-state.sh" \
       FM_PARK_QUIET_SECS="${FM_TEST_QUIET:-900}" \
       PATH="$world/fakebin:$PATH" "$PARK" "$@"
   fi
   FM_HOME="$world" FM_STATE_OVERRIDE="$world/state" FM_CONFIG_OVERRIDE="$world/config" \
     FM_PARK_CONTROL_BIN="$world/fakebin/fm-control.sh" \
     FM_PARK_TEARDOWN_BIN="$world/fakebin/fm-teardown.sh" \
-    FM_PARK_CREW_STATE_BIN="$world/fakebin/fm-crew-state.sh" \
+    FM_PARK_COVEN_STATE_BIN="$world/fakebin/fm-coven-state.sh" \
     FM_PARK_QUIET_SECS="${FM_TEST_QUIET:-900}" \
     PATH="$world/fakebin:$PATH" "$PARK" "$@"
 }
@@ -561,9 +561,9 @@ test_interrupted_park_reads_as_parking_and_the_tick_settles_it() {
   gh_fixture "$w/gh.1.json"
   kill_park_during_stop "$w"
   grep -qx 'pending=1' "$w/state/lane.review-park" || fail "interrupted: no pending park record"
-  out=$(FM_HOME="$w" FM_STATE_OVERRIDE="$w/state" "$ROOT/bin/fm-crew-state.sh" lane 2>&1 | head -1)
-  case "$out" in *"parking on review"*) ;; *) fail "interrupted: crew state does not read parking: $out" ;; esac
-  case "$out" in *"agent stopped"*) fail "interrupted: crew state claims the agent stopped: $out" ;; esac
+  out=$(FM_HOME="$w" FM_STATE_OVERRIDE="$w/state" "$ROOT/bin/fm-coven-state.sh" lane 2>&1 | head -1)
+  case "$out" in *"parking on review"*) ;; *) fail "interrupted: coven state does not read parking: $out" ;; esac
+  case "$out" in *"agent stopped"*) fail "interrupted: coven state claims the agent stopped: $out" ;; esac
   case "$(run_park "$w" list)" in *"parking; stop not yet confirmed"*) ;; *) fail "interrupted: list: $(run_park "$w" list)" ;; esac
   # Feedback after the crash still relaunches the lane, and the tick first
   # promotes the record because the agent is confirmed dead.
@@ -664,10 +664,10 @@ test_park_preflight_refusals_leave_the_agent_running() {
   case "$rc:$out" in 1:*"the agent is not idle"*) ;; *) fail "busy: $rc $out" ;; esac
   printf 'v1 gen=gen1 seq=5 state=idle source=claude-hook event=Stop ts=%s\n' "$(date +%s)" > "$w/state/lane.busy-state"
 
-  printf 'state: working · source: run-step · ci\n' > "$w/crew-state"
+  printf 'state: working · source: run-step · ci\n' > "$w/coven-state"
   rc=0; out=$(run_park "$w" park lane 2>&1) || rc=$?
   case "$rc:$out" in 1:*"has not finished at a ready report"*) ;; *) fail "working: $rc $out" ;; esac
-  rm -f "$w/crew-state"
+  rm -f "$w/coven-state"
 
   mkdir -p "$w/state/lane.inbox"; : > "$w/state/lane.inbox/001.msg"
   rc=0; out=$(run_park "$w" park lane 2>&1) || rc=$?
@@ -714,7 +714,7 @@ test_park_refuses_a_declared_wait_for_the_workers_own_job() {
   local w out rc=0
   w=$(make_world park-own-job "$GH_URL")
   gh_fixture "$w/gh.1.json"
-  printf 'state: paused · source: status-log · own background checks\n' > "$w/crew-state"
+  printf 'state: paused · source: status-log · own background checks\n' > "$w/coven-state"
   printf 'paused [wait=job] [at=1]: own background checks; resume when /tmp/end exists\n' > "$w/state/lane.status"
   out=$(run_park "$w" park lane 2>&1) || rc=$?
   case "$rc:$out" in 1:*"declared a wait for its own running job"*) ;; *) fail "own-job wait: $rc $out" ;; esac
@@ -728,13 +728,13 @@ test_park_refuses_a_job_wait_behind_supervisor_lines() {
   for variant in overdue resolved held; do
     w=$(make_world "park-job-$variant" "$GH_URL")
     gh_fixture "$w/gh.1.json"
-    printf 'state: done · source: run-step · pipeline done\n' > "$w/crew-state"
+    printf 'state: done · source: run-step · pipeline done\n' > "$w/coven-state"
     {
       printf 'paused [wait=job] [at=1]: own job\n'
       case "$variant" in
         overdue) printf 'blocked [key=paused-overdue-lane]: paused 90000s, wait overdue - decide or release\n' ;;
         resolved) printf 'blocked [key=paused-overdue-lane]: wait overdue\nresolved [key=paused-overdue-lane]: keep waiting\n' ;;
-        held) printf 'captain-held [key=other]: transferred\n' ;;
+        held) printf 'wizard-held [key=other]: transferred\n' ;;
       esac
     } > "$w/state/lane.status"
     rc=0; out=$(run_park "$w" park lane 2>&1) || rc=$?
@@ -745,7 +745,7 @@ test_park_refuses_a_job_wait_behind_supervisor_lines() {
   for variant in "done" own-resolved other-blocked; do
     w=$(make_world "park-job-end-$variant" "$GH_URL")
     gh_fixture "$w/gh.1.json"
-    printf 'state: done · source: run-step · pipeline done\n' > "$w/crew-state"
+    printf 'state: done · source: run-step · pipeline done\n' > "$w/coven-state"
     case "$variant" in
       done) printf 'paused [wait=job] [at=1]: own job\ndone [at=2]: PR %s\n' "$GH_URL" ;;
       own-resolved) printf 'paused [wait=job] [at=1]: own job\nresolved: finished\n' ;;
@@ -778,7 +778,7 @@ test_park_still_parks_a_done_pr_lane_and_a_paused_review_wait() {
   [ "$(cat "$w/control.log")" = "lane exit" ] || fail "done PR lane was not stopped: $(cat "$w/control.log" 2>/dev/null)"
   w=$(make_world park-paused-review "$GH_URL")
   gh_fixture "$w/gh.1.json"
-  printf 'state: paused · source: status-log · awaiting review\n' > "$w/crew-state"
+  printf 'state: paused · source: status-log · awaiting review\n' > "$w/coven-state"
   printf 'paused [at=1]: PR %s awaits review\n' "$GH_URL" > "$w/state/lane.status"
   rc=0; out=$(run_park "$w" park lane 2>&1) || rc=$?
   [ "$rc" = 0 ] || fail "paused review wait: exit $rc: $out"

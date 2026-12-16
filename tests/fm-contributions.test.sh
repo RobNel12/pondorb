@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Published-contribution behavior through Bearings and the authenticated checks.
+# Published-contribution behavior through Scry and the authenticated checks.
 set -u
 # shellcheck source=tests/lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -18,10 +18,10 @@ new_home() {
   printf '%s\n' "$home"
 }
 
-bearings() {
+scry() {
   PATH="$1/fakebin:$PATH" FM_HOME="$1" FM_ROOT_OVERRIDE="$ROOT" \
     FM_STATE_OVERRIDE="$1/state" FM_DATA_OVERRIDE="$1/data" FM_CONFIG_OVERRIDE="$1/config" \
-    FM_BEARINGS_NOW="$NOW" "$ROOT/bin/fm-bearings-snapshot.sh" --json
+    FM_SCRY_NOW="$NOW" "$ROOT/bin/fm-scry-snapshot.sh" --json
 }
 
 record() { # home id number forge-state mergeability [hold]
@@ -47,39 +47,39 @@ mutate_record() {
 test_actor_coverage() {
   local home out
   home=$(new_home actors)
-  record "$home" own 1 open mergeable '(hold: choose scope) (hold-kind: captain)'
+  record "$home" own 1 open mergeable '(hold: choose scope) (hold-kind: wizard)'
   record "$home" repair 2 open conflicting
   record "$home" external 3 open mergeable
   record "$home" landed 4 merged mergeable
-  out=$(bearings "$home") || fail 'Bearings could not read contribution fixture'
+  out=$(scry "$home") || fail 'Scry could not read contribution fixture'
   printf '%s' "$out" | jq -e '
     .contributions.known == 4 and .contributions.checked == 4
-    and .contributions.counts == {captain:1,fleet:1,maintainer:1,nobody:1}
-    and (.contributions.captain | length) == 1
-    and .contributions.captain[0].url == "https://github.com/o/r/pull/1"
+    and .contributions.counts == {wizard:1,tower:1,maintainer:1,nobody:1}
+    and (.contributions.wizard | length) == 1
+    and .contributions.wizard[0].url == "https://github.com/o/r/pull/1"
     and .contributions.complete == true and .contributions.proven_clear == false' >/dev/null \
     || fail "published deliveries must report actors and measured coverage: $out"
-  pass 'only required-captain contributions are rows; other actors are counted'
+  pass 'only required-wizard contributions are rows; other actors are counted'
 }
 
 test_stale_verdict() {
   local home out
   home=$(new_home stale)
   record "$home" changed 5 open mergeable
-  mutate_record "$home" changed ".records[0].verdict = {head:\"$HEAD_B\",actor:\"captain\",source:\"https://github.com/o/r/pull/5#issuecomment-8\",summary:\"choose contract\"}"
-  out=$(bearings "$home") || fail 'Bearings could not read stale verdict fixture'
+  mutate_record "$home" changed ".records[0].verdict = {head:\"$HEAD_B\",actor:\"wizard\",source:\"https://github.com/o/r/pull/5#issuecomment-8\",summary:\"choose contract\"}"
+  out=$(scry "$home") || fail 'Scry could not read stale verdict fixture'
   printf '%s' "$out" | jq -e '
-    .contributions.stale_verdicts == 1 and .contributions.counts.captain == 0
-    and .contributions.counts.fleet == 1' >/dev/null \
-    || fail "a verdict on a replaced head must be STALE, not current captain work: $out"
-  pass 'replaced-head verdict is stale and cannot create a captain requirement'
+    .contributions.stale_verdicts == 1 and .contributions.counts.wizard == 0
+    and .contributions.counts.tower == 1' >/dev/null \
+    || fail "a verdict on a replaced head must be STALE, not current wizard work: $out"
+  pass 'replaced-head verdict is stale and cannot create a wizard requirement'
 }
 
 test_unchecked_is_not_silence() {
   local home out
   home=$(new_home unchecked)
   printf -- '- [ ] unseen - Unchecked https://github.com/o/r/pull/6 (repo: sample) (kind: ship)\n' >> "$home/data/backlog.md"
-  out=$(bearings "$home") || fail 'Bearings could not read unchecked fixture'
+  out=$(scry "$home") || fail 'Scry could not read unchecked fixture'
   printf '%s' "$out" | jq -e '
     .contributions.known == 1 and .contributions.checked == 0
     and .contributions.complete == false and .contributions.proven_clear == false' >/dev/null \
@@ -92,9 +92,9 @@ test_newest_check_has_no_verdict() {
   home=$(new_home no-verdict)
   record "$home" missing 7 open mergeable
   mutate_record "$home" missing '.records[0].observation.checks += [{name:"test",id:2,status:"completed",conclusion:null,started_at:"2026-09-16T08:00:01Z"}]'
-  out=$(bearings "$home") || fail 'Bearings could not read missing verdict fixture'
+  out=$(scry "$home") || fail 'Scry could not read missing verdict fixture'
   printf '%s' "$out" | jq -e '
-    .contributions.missing_verdicts == 1 and .contributions.counts.fleet == 1
+    .contributions.missing_verdicts == 1 and .contributions.counts.tower == 1
     and .contributions.counts.maintainer == 0' >/dev/null \
     || fail "newest distinct check must not inherit an earlier success: $out"
   pass 'newest check with no verdict is distinct from passing and pending'
@@ -227,8 +227,8 @@ test_fresh_issue_requires_maintainer() {
   forge_home "$home"
   printf -- '- [ ] filed - Measured defect https://github.com/o/r/issues/9 (repo: sample) (kind: ship)\n' >> "$home/data/backlog.md"
   with_home "$home" "$ROOT/bin/fm-contributions.sh" poll >/dev/null || fail 'could not observe filed issue'
-  bearings "$home" | jq -e '.contributions.known == 2 and .contributions.checked == 2
-    and .contributions.counts.maintainer == 2 and .contributions.counts.fleet == 0
+  scry "$home" | jq -e '.contributions.known == 2 and .contributions.checked == 2
+    and .contributions.counts.maintainer == 2 and .contributions.counts.tower == 0
     and .contributions.complete == true and .contributions.proven_clear == true' >/dev/null \
     || fail 'a fresh open issue did not remain measured maintainer triage'
   pass 'a fresh open issue remains measured maintainer triage'
@@ -264,10 +264,10 @@ test_enrolled_issue_replies() {
     (.[0] | .task == "filed" and .url == $url and .author == "outsider" and .type == "comment")' >/dev/null \
     || fail 'only the other account should have a pending issue reply'
   [ "$(wc -l < "$home/state/.wake-queue")" -eq 1 ] || fail 'issue reply did not wake exactly once'
-  with_home "$home" "$ROOT/bin/fm-fleet-snapshot.sh" --contribution-input > "$home/input.json" || fail 'contribution input failed'
+  with_home "$home" "$ROOT/bin/fm-tower-snapshot.sh" --contribution-input > "$home/input.json" || fail 'contribution input failed'
   with_home "$home" "$tool" snapshot "$home/input.json" --all | jq -e --arg url "$url" \
-    'any(.rows[]; .url == $url and .actor == "fleet" and .reason == "incoming issue reply needs triage")' >/dev/null \
-    || fail 'the snapshot did not route the issue reply to the owning fleet'
+    'any(.rows[]; .url == $url and .actor == "tower" and .reason == "incoming issue reply needs triage")' >/dev/null \
+    || fail 'the snapshot did not route the issue reply to the owning tower'
 
   printf 'closed\n' > "$home/forge/issue-state"
   with_home "$home" "$tool" poll >/dev/null || fail 'closure poll failed'
@@ -378,11 +378,11 @@ test_review_bot_inline_wake() {
   printf '%s' "$out" | jq -e 'length == 1 and .[0].author == "greptile-apps[bot]" and .[0].review_bot == true' >/dev/null \
     || fail "a Greptile inline comment must be the only pending signal: $out"
   [ "$(awk 'END { print NR }' "$home/state/.wake-queue")" = 1 ] || fail 'a review-bot finding must enqueue exactly one wake'
-  with_home "$home" "$ROOT/bin/fm-fleet-snapshot.sh" --contribution-input > "$home/input.json" \
+  with_home "$home" "$ROOT/bin/fm-tower-snapshot.sh" --contribution-input > "$home/input.json" \
     || fail 'could not collect review-bot contribution input'
   with_home "$home" "$ROOT/bin/fm-contributions.sh" snapshot "$home/input.json" --all \
-    | jq -e '.rows[0].actor == "fleet" and .rows[0].reason == "incoming review-bot finding needs triage"' >/dev/null \
-    || fail 'a review-bot finding must route to the fleet'
+    | jq -e '.rows[0].actor == "tower" and .rows[0].reason == "incoming review-bot finding needs triage"' >/dev/null \
+    || fail 'a review-bot finding must route to the tower'
   token=$(printf '%s' "$out" | jq -er '.[0].token') || fail 'the review-bot signal had no token'
   with_home "$home" "$ROOT/bin/fm-contributions.sh" ack delivery https://github.com/o/r/pull/8 "$token" >/dev/null \
     || fail 'the review-bot signal could not be acknowledged'
@@ -394,7 +394,7 @@ test_review_bot_inline_wake() {
     "$ROOT/bin/fm-contributions.sh" snapshot "$home/input.json" --all \
     | jq -e '.rows[0].reason == "incoming review-bot finding needs triage"' >/dev/null \
     || fail 'a re-raised review-bot finding must still route as review-bot triage'
-  pass 'a listed collaborator bot and its re-raise remain review-bot fleet signals'
+  pass 'a listed collaborator bot and its re-raise remain review-bot tower signals'
 }
 
 test_review_bot_watching_is_opt_in() {
@@ -455,7 +455,7 @@ test_missing_lane_remains_missing() {
   mutate_record "$home" delivery '.records[0].observation.checks += [{name:"required-extra",id:2,status:"completed",conclusion:"success",started_at:"2026-09-16T07:59:00Z"}]'
   with_home "$home" "$ROOT/bin/fm-contributions.sh" poll >/dev/null || fail 'first poll failed'
   with_home "$home" "$ROOT/bin/fm-contributions.sh" poll >/dev/null || fail 'second poll failed'
-  bearings "$home" | jq -e '.contributions.missing_verdicts == 1 and .contributions.counts.fleet == 1' >/dev/null \
+  scry "$home" | jq -e '.contributions.missing_verdicts == 1 and .contributions.counts.tower == 1' >/dev/null \
     || fail 'repeated polling erased the absent lane from measured readiness'
   pass 'an absent check lane remains missing across repeated observations'
 }
@@ -463,14 +463,14 @@ test_missing_lane_remains_missing() {
 test_partial_freshness_keeps_measured_rows() {
   local home
   home=$(new_home mixed-age)
-  record "$home" current 10 open mergeable '(hold: choose scope) (hold-kind: captain)'
+  record "$home" current 10 open mergeable '(hold: choose scope) (hold-kind: wizard)'
   record "$home" expired 11 open mergeable
   mutate_record "$home" expired '.records[0].checked_at="2026-09-15T08:00:00Z"'
-  bearings "$home" | jq -e '.contributions.known == 2 and .contributions.checked == 1
-    and .contributions.counts.captain == 1 and (.contributions.captain | length) == 1
+  scry "$home" | jq -e '.contributions.known == 2 and .contributions.checked == 1
+    and .contributions.counts.wizard == 1 and (.contributions.wizard | length) == 1
     and .contributions.proven_clear == false' >/dev/null \
-    || fail 'one expired observation erased the independently measured captain row'
-  pass 'mixed freshness retains measured captain work and discloses the gap'
+    || fail 'one expired observation erased the independently measured wizard row'
+  pass 'mixed freshness retains measured wizard work and discloses the gap'
 }
 
 test_malformed_record_cannot_prove_silence() {
@@ -478,7 +478,7 @@ test_malformed_record_cannot_prove_silence() {
   home=$(new_home malformed)
   record "$home" invalid 12 open mergeable
   mutate_record "$home" invalid '.records[0].observation.state="not-a-forge-state"'
-  bearings "$home" | jq -e '.contributions.known == 1 and .contributions.checked == 0
+  scry "$home" | jq -e '.contributions.known == 1 and .contributions.checked == 0
     and .contributions.complete == false and .contributions.proven_clear == false' >/dev/null \
     || fail 'malformed durable evidence was counted as checked'
   pass 'malformed durable evidence cannot prove silence'
@@ -512,7 +512,7 @@ test_verdict_retains_judged_head() {
   registered_checks "$home" >/dev/null
   printf 'pr=https://github.com/o/r/pull/8\npr_head=%s\n' "$HEAD_B" >> "$home/state/delivery.meta"
   mutate_record "$home" delivery '.records[0].checked_at="2026-09-15T08:00:00Z"'
-  bearings "$home" | jq -e '.contributions.stale_verdicts == 1 and .contributions.checked == 0' >/dev/null \
+  scry "$home" | jq -e '.contributions.stale_verdicts == 1 and .contributions.checked == 0' >/dev/null \
     || fail 'changed published head reused a current verdict'
   jq -e --arg head "$HEAD_A" '.records[0].verdict.head==$head' "$home/data/delivery/contributions.json" >/dev/null \
     || fail 'projection rewrote the judged head'
@@ -530,14 +530,14 @@ test_verdict_actor_values_are_discoverable() {
     https://github.com/o/r/pull/8#issuecomment-99 bogus 'no such actor' 2>&1) \
     && fail 'an unknown actor was accepted'
   [ "$(printf '%s\n' "$help" | sed -n '/^  fm-contributions.sh verdict /p')" = \
-    '  fm-contributions.sh verdict <task> <url> <judged-head> <source-url> <captain|fleet|maintainer|nobody> <summary>' ] \
+    '  fm-contributions.sh verdict <task> <url> <judged-head> <source-url> <wizard|tower|maintainer|nobody> <summary>' ] \
     || fail "help usage does not name exactly the accepted actors: $help"
   [ "$(printf '%s\n' "$help" | sed -n '/^actor is exactly one of /p')" = \
-    'actor is exactly one of captain, fleet, maintainer or nobody; any other value' ] \
+    'actor is exactly one of wizard, tower, maintainer or nobody; any other value' ] \
     || fail "help explanation does not name exactly the accepted actors: $help"
-  [ "$out" = "fm-contributions: invalid required actor 'bogus'; expected one of: captain, fleet, maintainer, nobody" ] \
+  [ "$out" = "fm-contributions: invalid required actor 'bogus'; expected one of: wizard, tower, maintainer, nobody" ] \
     || fail "refusal does not name exactly the accepted actors: $out"
-  for actor in captain fleet maintainer nobody; do
+  for actor in wizard tower maintainer nobody; do
     with_home "$home" "$ROOT/bin/fm-contributions.sh" verdict delivery https://github.com/o/r/pull/8 "$HEAD_A" \
       https://github.com/o/r/pull/8#issuecomment-99 "$actor" 'documented actor' >/dev/null \
       || fail "documented actor $actor was refused"
@@ -557,8 +557,8 @@ test_observed_replacement_refreshes_verdict() {
   with_home "$home" "$ROOT/bin/fm-contributions.sh" verdict delivery https://github.com/o/r/pull/8 "$HEAD_B" \
     https://github.com/o/r/pull/8#issuecomment-100 maintainer 'awaiting maintainer' \
     || fail 'could not record verdict on the observed replacement'
-  bearings "$home" | jq -e '.contributions.checked == 1 and .contributions.stale_verdicts == 0
-    and .contributions.counts.maintainer == 1 and .contributions.counts.fleet == 0' >/dev/null \
+  scry "$home" | jq -e '.contributions.checked == 1 and .contributions.stale_verdicts == 0
+    and .contributions.counts.maintainer == 1 and .contributions.counts.tower == 0' >/dev/null \
     || fail 'a current forge observation did not refresh a verdict on its observed head'
   pass 'a current forge observation refreshes a verdict after a replacement'
 }
@@ -568,7 +568,7 @@ test_unobserved_head_leaves_verdict_unknown() {
   home=$(new_home unobserved-head)
   record "$home" delivery 17 open mergeable
   mutate_record "$home" delivery ".records[0].error=\"forge unavailable\" | .records[0].verdict={head:\"$HEAD_B\",actor:\"maintainer\",source:\"https://github.com/o/r/pull/17#issuecomment-101\",summary:\"awaiting maintainer\"}"
-  with_home "$home" "$ROOT/bin/fm-fleet-snapshot.sh" --contribution-input > "$home/input.json" \
+  with_home "$home" "$ROOT/bin/fm-tower-snapshot.sh" --contribution-input > "$home/input.json" \
     || fail 'could not collect contribution input without a forge read'
   out=$(with_home "$home" "$ROOT/bin/fm-contributions.sh" snapshot "$home/input.json" --all) \
     || fail 'could not project unavailable forge observation'
@@ -578,7 +578,7 @@ test_unobserved_head_leaves_verdict_unknown() {
   pass 'an unavailable current head leaves verdict freshness unknown'
 }
 
-test_away_yolo_is_fleet_work() {
+test_away_yolo_is_tower_work() {
   local home out
   home=$(new_home away-yolo)
   forge_home "$home"
@@ -588,22 +588,22 @@ test_away_yolo_is_fleet_work() {
   with_home "$home" "$ROOT/bin/fm-afk-contract.sh" enter --words 'merge the delivery PR when green' >/dev/null \
     || fail 'could not enter away posture'
   mutate_record "$home" delivery '.records[0].observation.can_merge=true'
-  with_home "$home" "$ROOT/bin/fm-fleet-snapshot.sh" --contribution-input > "$home/input.json" \
+  with_home "$home" "$ROOT/bin/fm-tower-snapshot.sh" --contribution-input > "$home/input.json" \
     || fail 'could not collect contribution input for away posture'
   out=$(with_home "$home" "$ROOT/bin/fm-contributions.sh" snapshot "$home/input.json" --all) \
     || fail 'could not project away delivery'
-  printf '%s' "$out" | jq -e '.checked == 1 and .counts.captain == 0 and .counts.fleet == 1' >/dev/null \
-    || fail 'away yolo delivery requiring a merge remained captain work'
-  pass 'away yolo delivery is fleet work without granting merge authority'
+  printf '%s' "$out" | jq -e '.checked == 1 and .counts.wizard == 0 and .counts.tower == 1' >/dev/null \
+    || fail 'away yolo delivery requiring a merge remained wizard work'
+  pass 'away yolo delivery is tower work without granting merge authority'
 }
 
-test_away_yolo_cross_home_is_fleet_work() {
+test_away_yolo_cross_home_is_tower_work() {
   local home child
   home=$(new_home away-yolo-parent)
   child=$(new_home away-yolo-child)
   mkdir -p "$child/bin"
   printf '# Fixture\n' > "$child/AGENTS.md"
-  printf 'child\n' > "$child/.fm-secondmate-home"
+  printf 'child\n' > "$child/.fm-apprentice-home"
   forge_home "$child"
   with_home "$child" "$ROOT/bin/fm-pr-check.sh" delivery https://github.com/o/r/pull/8 >/dev/null \
     || fail 'could not register child away delivery'
@@ -611,13 +611,13 @@ test_away_yolo_cross_home_is_fleet_work() {
   with_home "$child" "$ROOT/bin/fm-afk-contract.sh" enter --words 'merge the delivery PR when green' >/dev/null \
     || fail 'could not enter child away posture'
   mutate_record "$child" delivery '.records[0].observation.can_merge=true'
-  FM_SNAPSHOT_NOW="$NOW" with_home "$child" "$ROOT/bin/fm-fleet-snapshot.sh" --secondmate-home-summary > "$child/state/home-summary.json" \
+  FM_SNAPSHOT_NOW="$NOW" with_home "$child" "$ROOT/bin/fm-tower-snapshot.sh" --apprentice-home-summary > "$child/state/home-summary.json" \
     || fail 'could not collect child contribution summary'
-  printf -- '- child - fixture (home: %s; scope: fixture; projects: sample; added 2026-09-16)\n' "$child" > "$home/data/secondmates.md"
-  bearings "$home" | jq -e '.contributions.checked == 1 and .contributions.counts.captain == 0
-    and .contributions.counts.fleet == 1' >/dev/null \
-    || fail 'cross-home away yolo delivery requiring a merge remained captain work'
-  pass 'cross-home away yolo delivery is fleet work'
+  printf -- '- child - fixture (home: %s; scope: fixture; projects: sample; added 2026-09-16)\n' "$child" > "$home/data/apprentices.md"
+  scry "$home" | jq -e '.contributions.checked == 1 and .contributions.counts.wizard == 0
+    and .contributions.counts.tower == 1' >/dev/null \
+    || fail 'cross-home away yolo delivery requiring a merge remained wizard work'
+  pass 'cross-home away yolo delivery is tower work'
 }
 
 test_retired_and_unsupported_coverage() {
@@ -625,25 +625,25 @@ test_retired_and_unsupported_coverage() {
   home=$(new_home retained)
   record "$home" retained 14 open mergeable
   printf '# Backlog\n\n## Queued\n' > "$home/data/backlog.md"
-  bearings "$home" | jq -e '.contributions.known == 1 and .contributions.checked == 1
+  scry "$home" | jq -e '.contributions.known == 1 and .contributions.checked == 1
     and .contributions.proven_clear == true and .contributions.counts.maintainer == 1' >/dev/null \
     || fail 'endpoint retirement lost published ownership or proved nothing'
   printf -- '- [ ] unsupported - Filed https://gitlab.com/o/r/-/merge_requests/2 (repo: sample) (kind: ship)\n' >> "$home/data/backlog.md"
-  bearings "$home" | jq -e '.contributions.known == 2 and .contributions.checked == 1
+  scry "$home" | jq -e '.contributions.known == 2 and .contributions.checked == 1
     and .contributions.complete == false and .contributions.proven_clear == false' >/dev/null \
     || fail 'unsupported forge silently disappeared from coverage'
   pass 'retired ownership persists and unsupported forge remains visibly unmeasured'
 }
 
-test_unsupported_forge_is_not_fleet_work() {
+test_unsupported_forge_is_not_tower_work() {
   local home
   home=$(new_home unsupported-forge)
   printf -- '- [ ] unsupported - Filed https://gitlab.com/o/r/-/merge_requests/2 (repo: sample) (kind: ship)\n' >> "$home/data/backlog.md"
-  bearings "$home" | jq -e '.contributions.known == 1 and .contributions.checked == 0
-    and .contributions.unmeasured == 1 and .contributions.counts.fleet == 0
+  scry "$home" | jq -e '.contributions.known == 1 and .contributions.checked == 0
+    and .contributions.unmeasured == 1 and .contributions.counts.tower == 0
     and .contributions.complete == false and .contributions.proven_clear == false' >/dev/null \
-    || fail 'an unsupported forge was classified as fleet work instead of unmeasured coverage'
-  pass 'unsupported forge coverage is disclosed without inventing fleet work'
+    || fail 'an unsupported forge was classified as tower work instead of unmeasured coverage'
+  pass 'unsupported forge coverage is disclosed without inventing tower work'
 }
 
 test_unsupported_poll_is_silent_and_clears_legacy_errors() {
@@ -690,9 +690,9 @@ test_unsupported_poll_is_silent_and_clears_legacy_errors() {
         [ ! -e "$home/data/$task/contributions.json" ] || fail 'unsupported poll fabricated a record'
       fi
     done
-    bearings "$home" | jq -e '.contributions | .known == 4 and .checked == 0
+    scry "$home" | jq -e '.contributions | .known == 4 and .checked == 0
       and .unmeasured == 4 and .unreadable_records == 0
-      and .counts == {captain:0,fleet:0,maintainer:0,nobody:0}
+      and .counts == {wizard:0,tower:0,maintainer:0,nobody:0}
       and .complete == false and .proven_clear == false' >/dev/null \
       || fail "unsupported poll corrupted unmeasured coverage ($mode)"
   done
@@ -726,9 +726,9 @@ test_legacy_cleanup_preserves_supported_failure() {
       == ($expected[0] | sort_by(.url))' \
     "$home/data/delivery/contributions.json" >/dev/null \
     || fail 'unsupported cleanup erased supported failure or fabricated an observation'
-  bearings "$home" | jq -e '.contributions | .known == 4 and .checked == 0
+  scry "$home" | jq -e '.contributions | .known == 4 and .checked == 0
     and .unmeasured == 3 and .unreadable_records == 0
-    and .counts == {captain:0,fleet:1,maintainer:0,nobody:0} and .complete == false' >/dev/null \
+    and .counts == {wizard:0,tower:1,maintainer:0,nobody:0} and .complete == false' >/dev/null \
     || fail 'mixed legacy cleanup confused supported failures with unmeasured coverage'
   rm "$home/forge/fault"
   out=$(with_home "$home" bash "$ROOT/bin/fm-contributions.sh" poll 2>&1) \
@@ -739,22 +739,22 @@ test_legacy_cleanup_preserves_supported_failure() {
     [.records[] | select(.url != "https://github.com/o/r/pull/8")] | sort_by(.url)
     == ($expected[0] | sort_by(.url))' "$home/data/delivery/contributions.json" >/dev/null \
     || fail 'supported recovery changed retained unsupported evidence'
-  bearings "$home" | jq -e '.contributions | .known == 4 and .checked == 1
+  scry "$home" | jq -e '.contributions | .known == 4 and .checked == 1
     and .unmeasured == 3 and .unreadable_records == 0
-    and .counts == {captain:0,fleet:0,maintainer:1,nobody:0} and .complete == false' >/dev/null \
+    and .counts == {wizard:0,tower:0,maintainer:1,nobody:0} and .complete == false' >/dev/null \
     || fail 'real GitHub recovery lost mixed saved ownership'
   pass 'legacy cleanup preserves unsupported ownership and supported missing-evidence failure in the same file'
 }
 
-test_held_unsupported_forge_is_not_captain_work() {
+test_held_unsupported_forge_is_not_wizard_work() {
   local home
   home=$(new_home held-unsupported-forge)
-  printf -- '- [ ] unsupported - Filed https://gitlab.com/o/r/-/merge_requests/2 (repo: sample) (kind: ship) (hold: choose scope) (hold-kind: captain)\n' >> "$home/data/backlog.md"
-  bearings "$home" | jq -e '.contributions.known == 1 and .contributions.checked == 0
-    and .contributions.unmeasured == 1 and .contributions.counts.captain == 0
-    and .contributions.counts.fleet == 0 and (.contributions.captain | length) == 0
+  printf -- '- [ ] unsupported - Filed https://gitlab.com/o/r/-/merge_requests/2 (repo: sample) (kind: ship) (hold: choose scope) (hold-kind: wizard)\n' >> "$home/data/backlog.md"
+  scry "$home" | jq -e '.contributions.known == 1 and .contributions.checked == 0
+    and .contributions.unmeasured == 1 and .contributions.counts.wizard == 0
+    and .contributions.counts.tower == 0 and (.contributions.wizard | length) == 0
     and .contributions.complete == false and .contributions.proven_clear == false' >/dev/null \
-    || fail 'a held unsupported forge was classified as captain or fleet work'
+    || fail 'a held unsupported forge was classified as wizard or tower work'
   pass 'held unsupported forge coverage remains unmeasured'
 }
 
@@ -817,18 +817,18 @@ test_expired_child_unsupported_forge_stays_unmeasured() {
   child=$(new_home expired-unsupported-child)
   mkdir -p "$child/bin"
   printf '# Fixture\n' > "$child/AGENTS.md"
-  printf 'child\n' > "$child/.fm-secondmate-home"
+  printf 'child\n' > "$child/.fm-apprentice-home"
   printf -- '- [ ] unsupported - Filed https://gitlab.com/o/r/-/merge_requests/2 (repo: sample) (kind: ship)\n' >> "$child/data/backlog.md"
-  FM_SNAPSHOT_NOW="$NOW" with_home "$child" "$ROOT/bin/fm-fleet-snapshot.sh" --secondmate-home-summary > "$child/state/home-summary.json" \
+  FM_SNAPSHOT_NOW="$NOW" with_home "$child" "$ROOT/bin/fm-tower-snapshot.sh" --apprentice-home-summary > "$child/state/home-summary.json" \
     || fail 'could not collect child unsupported-forge coverage'
   jq '.contributions.valid_until=0' "$child/state/home-summary.json" > "$child/update.json"
   mv "$child/update.json" "$child/state/home-summary.json"
-  printf -- '- child - fixture (home: %s; scope: fixture; projects: sample; added 2026-09-16)\n' "$child" > "$home/data/secondmates.md"
-  bearings "$home" | jq -e '.contributions.known == 1 and .contributions.checked == 0
-    and .contributions.unmeasured == 1 and .contributions.counts.captain == 0
-    and .contributions.counts.fleet == 0 and .contributions.complete == false
+  printf -- '- child - fixture (home: %s; scope: fixture; projects: sample; added 2026-09-16)\n' "$child" > "$home/data/apprentices.md"
+  scry "$home" | jq -e '.contributions.known == 1 and .contributions.checked == 0
+    and .contributions.unmeasured == 1 and .contributions.counts.wizard == 0
+    and .contributions.counts.tower == 0 and .contributions.complete == false
     and .contributions.proven_clear == false' >/dev/null \
-    || fail 'expired child unsupported-forge coverage became fleet work'
+    || fail 'expired child unsupported-forge coverage became tower work'
   pass 'expired child unsupported-forge coverage remains unmeasured'
 }
 
@@ -866,16 +866,16 @@ test_home_summary_coverage() {
   child=$(new_home child)
   mkdir -p "$child/bin"
   printf '# Fixture\n' > "$child/AGENTS.md"
-  printf 'child\n' > "$child/.fm-secondmate-home"
+  printf 'child\n' > "$child/.fm-apprentice-home"
   record "$child" child-work 15 open mergeable
-  FM_SNAPSHOT_NOW="$NOW" with_home "$child" "$ROOT/bin/fm-fleet-snapshot.sh" --secondmate-home-summary > "$child/state/home-summary.json" \
+  FM_SNAPSHOT_NOW="$NOW" with_home "$child" "$ROOT/bin/fm-tower-snapshot.sh" --apprentice-home-summary > "$child/state/home-summary.json" \
     || fail 'child summary failed'
-  printf -- '- child - fixture (home: %s; scope: fixture; projects: sample; added 2026-09-16)\n' "$child" > "$home/data/secondmates.md"
-  bearings "$home" | jq -e '.contributions.known == 1 and .contributions.checked == 1
+  printf -- '- child - fixture (home: %s; scope: fixture; projects: sample; added 2026-09-16)\n' "$child" > "$home/data/apprentices.md"
+  scry "$home" | jq -e '.contributions.known == 1 and .contributions.checked == 1
     and .contributions.proven_clear == true' >/dev/null || fail 'measured child coverage did not reach parent'
   jq '.contributions.valid_until=0' "$child/state/home-summary.json" > "$child/update.json"
   mv "$child/update.json" "$child/state/home-summary.json"
-  bearings "$home" | jq -e '.contributions.known == 1 and .contributions.checked == 0
+  scry "$home" | jq -e '.contributions.known == 1 and .contributions.checked == 0
     and .contributions.proven_clear == false' >/dev/null || fail 'expired child evidence proved parent silence'
   pass 'parent consumes measured child coverage and refuses expired child silence'
 }
@@ -930,7 +930,7 @@ test_read_only_views_create_no_state() {
   local home before after
   home=$(new_home read-only-views)
   record "$home" delivery 8 open mergeable
-  with_home "$home" "$ROOT/bin/fm-fleet-snapshot.sh" --contribution-input > "$TMP_ROOT/read-only-input.json" \
+  with_home "$home" "$ROOT/bin/fm-tower-snapshot.sh" --contribution-input > "$TMP_ROOT/read-only-input.json" \
     || fail 'could not collect contribution input'
   rm -rf "${home:?}/state"
   before=$(find "$home" | sort)
@@ -1099,7 +1099,7 @@ test_scheduler_attempts_preserve_owner_observations() {
       cmp -s "$home/prior.json" "$home/data/delivery/contributions.json" \
         || fail 'budget refusal changed the owner record'
     fi
-    NOW="$at" bearings "$home" | jq -e '.contributions.checked == 2 and .contributions.complete == false' >/dev/null \
+    NOW="$at" scry "$home" | jq -e '.contributions.checked == 2 and .contributions.complete == false' >/dev/null \
       || fail 'a scheduling attempt was mistaken for a good observation'
   done
   pass 'scheduler attempts move failed heads behind the tail without changing observation freshness'
@@ -1141,7 +1141,7 @@ test_scheduler_accepts_owner_created_mid_poll() {
   rm -f "$home/data/delivery/contributions.json"
   printf '# Backlog\n\n## Queued\n- [ ] delivery - Contributions https://github.com/o/r/pull/8 https://github.com/o/r/pull/10 (repo: sample) (kind: ship)\n' \
     > "$home/data/backlog.md"
-  input=$(with_home "$home" "$ROOT/bin/fm-fleet-snapshot.sh" --contribution-input) || fail 'could not inspect valid fixture ownership'
+  input=$(with_home "$home" "$ROOT/bin/fm-tower-snapshot.sh" --contribution-input) || fail 'could not inspect valid fixture ownership'
   printf '%s' "$input" | jq -e 'any(.backlog.records[]; .id == "delivery" and .structured == true and (.links | length) == 2)' >/dev/null \
     || fail 'the mid-poll fixture does not own both URLs'
   printf '1000\n' > "$home/forge/clock"
@@ -1529,9 +1529,9 @@ test_terminal_contribution_settles() {
     cmp -s "$home/prior.json" "$home/data/delivery/contributions.json" \
       || fail "a $mode contribution record changed after it settled: $(cat "$home/data/delivery/contributions.json")"
     [ ! -s "$home/state/.wake-queue" ] || fail "a $mode contribution enqueued a wake"
-    NOW=$later bearings "$home" | jq -e '.contributions.checked == 1 and .contributions.counts.nobody == 1
+    NOW=$later scry "$home" | jq -e '.contributions.checked == 1 and .contributions.counts.nobody == 1
       and .contributions.complete == true' >/dev/null \
-      || fail "a settled $mode contribution expired into fleet work"
+      || fail "a settled $mode contribution expired into tower work"
   done
   home=$(new_home terminal-legacy-error)
   forge_home "$home"
@@ -1928,8 +1928,8 @@ test_unavailable_forge_records_error_and_wakes_once_per_episode() { # genuine ou
     && [ "$(jq -r .records[0].error "$home/data/delivery/contributions.json" | mask_budget)" = "forge observation unavailable: $why" ] \
     || fail 'a repeated read failure stopped recording its error and cause'
   [ "$(grep -cFx 'api repos/o/r/pulls/8' "$home/forge/calls")" = 4 ] || fail 'a failing open PR stopped being observed'
-  bearings "$home" | jq -e '.contributions | .known == 1 and .checked == 0
-    and .unmeasured == 0 and .counts.fleet == 1 and .complete == false' >/dev/null \
+  scry "$home" | jq -e '.contributions | .known == 1 and .checked == 0
+    and .unmeasured == 0 and .counts.tower == 1 and .complete == false' >/dev/null \
     || fail 'a supported GitHub failure became unmeasured or successful coverage'
   : > "$home/forge/fault"
   out=$(poll_at 2026-09-16T11:00:00Z)
@@ -1984,12 +1984,12 @@ test_retire_ends_observation_of_a_gone_contribution() {
   printf 'not-found\n' > "$home/forge/fault"
   out=$(with_home "$home" env FM_CONTRIBUTIONS_NOW=2026-09-16T09:00:00Z "$ROOT/bin/fm-contributions.sh" poll) || fail 'failing poll failed'
   [ "$(printf '%s\n' "$out" | mask_budget)" = "$line" ] || fail "a gone repository did not raise the unavailable check with its cause: $out"
-  bearings "$home" | jq -e '.contributions.known == 1 and .contributions.checked == 0
+  scry "$home" | jq -e '.contributions.known == 1 and .contributions.checked == 0
     and .contributions.complete == false and .contributions.proven_clear == false' >/dev/null \
     || fail 'an unreadable contribution did not hold coverage incomplete before retirement'
-  with_home "$home" env FM_CONTRIBUTIONS_NOW=2026-09-16T09:30:00Z "$ROOT/bin/fm-contributions.sh" retire delivery "$url" captain 'repository deleted' \
+  with_home "$home" env FM_CONTRIBUTIONS_NOW=2026-09-16T09:30:00Z "$ROOT/bin/fm-contributions.sh" retire delivery "$url" wizard 'repository deleted' \
     || fail 'retire of an owned unreadable contribution failed'
-  jq -e '.records[0].retired == {actor:"captain",reason:"repository deleted",at:"2026-09-16T09:30:00Z"}' \
+  jq -e '.records[0].retired == {actor:"wizard",reason:"repository deleted",at:"2026-09-16T09:30:00Z"}' \
     "$home/data/delivery/contributions.json" >/dev/null || fail 'retire did not record its provenance'
   : > "$home/forge/calls"
   for at in 2026-09-16T10:00:00Z 2026-09-16T10:05:00Z; do
@@ -1997,7 +1997,7 @@ test_retire_ends_observation_of_a_gone_contribution() {
     [ -z "$out" ] || fail "a retired contribution still raised a check: $out"
   done
   [ ! -s "$home/forge/calls" ] || fail "a retired contribution stayed in rotation: $(cat "$home/forge/calls")"
-  bearings "$home" | jq -e '.contributions.known == 0 and .contributions.checked == 0
+  scry "$home" | jq -e '.contributions.known == 0 and .contributions.checked == 0
     and .contributions.complete == true and .contributions.proven_clear == true' >/dev/null \
     || fail 'a retired contribution still counted against coverage despite its backlog link'
   pass 'retire stops the unavailable check, leaves rotation and restores complete coverage'
@@ -2009,7 +2009,7 @@ test_late_owner_of_a_retired_final_contribution_is_not_retired() {
   forge_home "$home"
   wrap_forge "$home"
   mutate_record "$home" delivery '.records[0].observation.state="merged"
-    | .records[0].retired={actor:"captain",reason:"repository deleted",at:"2026-09-16T09:30:00Z"}'
+    | .records[0].retired={actor:"wizard",reason:"repository deleted",at:"2026-09-16T09:30:00Z"}'
   record "$home" duplicate 8 merged mergeable
   mutate_record "$home" duplicate '.records[0].error="forge observation unavailable or changed during read"'
   printf -- '- [ ] late - Filed https://github.com/o/r/pull/8 (repo: sample) (kind: ship)\n' >> "$home/data/backlog.md"
@@ -2020,7 +2020,7 @@ test_late_owner_of_a_retired_final_contribution_is_not_retired() {
     "$home/data/late/contributions.json" >/dev/null || fail 'a late owner inherited another task'"'"'s retirement'
   jq -e '.records[0].retired.reason == "repository deleted"' "$home/data/delivery/contributions.json" >/dev/null \
     || fail 'settling a late owner changed the retired record'
-  with_home "$home" "$ROOT/bin/fm-fleet-snapshot.sh" --contribution-input > "$home/input.json" || fail 'contribution input failed'
+  with_home "$home" "$ROOT/bin/fm-tower-snapshot.sh" --contribution-input > "$home/input.json" || fail 'contribution input failed'
   with_home "$home" "$ROOT/bin/fm-contributions.sh" snapshot "$home/input.json" --all | jq -e '.rows[0].tasks == ["duplicate","late"]' >/dev/null \
     || fail 'a late owner settled beside a retired final record left known'
   pass 'a late owner settled beside a retired final record stays unretired and known'
@@ -2031,26 +2031,26 @@ test_retire_is_idempotent_and_refuses_unknown_pairs() {
   home=$(new_home retire-refusals)
   forge_home "$home"
   retire() { with_home "$home" "$ROOT/bin/fm-contributions.sh" retire "$@"; }
-  retire delivery "$url" fleet 'repository deleted' >/dev/null 2>&1 && fail 'retire accepted the fleet as its actor'
-  jq -e '.records[0].retired == null' "$home/data/delivery/contributions.json" >/dev/null || fail 'a fleet retire changed the record'
-  retire delivery "$url" captain 'repository deleted' >/dev/null || fail 'first retire failed'
+  retire delivery "$url" tower 'repository deleted' >/dev/null 2>&1 && fail 'retire accepted the tower as its actor'
+  jq -e '.records[0].retired == null' "$home/data/delivery/contributions.json" >/dev/null || fail 'a tower retire changed the record'
+  retire delivery "$url" wizard 'repository deleted' >/dev/null || fail 'first retire failed'
   before=$(cat "$home/data/delivery/contributions.json")
-  retire delivery "$url" captain 'second reason' >/dev/null || fail 'repeating a retire was refused'
+  retire delivery "$url" wizard 'second reason' >/dev/null || fail 'repeating a retire was refused'
   [ "$(cat "$home/data/delivery/contributions.json")" = "$before" ] || fail 'repeating a retire rewrote its first provenance'
   printf -- '- [ ] linked - Linked only https://github.com/o/r/pull/30 (repo: sample) (kind: ship)\n' >> "$home/data/backlog.md"
-  err=$(retire linked https://github.com/o/r/pull/30 captain gone 2>&1) && fail 'retire created a record for an unobserved pair'
+  err=$(retire linked https://github.com/o/r/pull/30 wizard gone 2>&1) && fail 'retire created a record for an unobserved pair'
   case "$err" in *'not recorded for this durable task'*) ;; *) fail "unrecorded-pair refusal was unclear: $err" ;; esac
   [ ! -e "$home/data/linked/contributions.json" ] || fail 'a refused retire created a record'
-  retire other "$url" captain gone >/dev/null 2>&1 && fail 'retire accepted a task that does not own the URL'
+  retire other "$url" wizard gone >/dev/null 2>&1 && fail 'retire accepted a task that does not own the URL'
   record "$home" queued 31 open mergeable
   retire queued https://github.com/o/r/pull/31 owner gone >/dev/null 2>&1 && fail 'retire accepted an unknown actor'
-  retire queued https://github.com/o/r/pull/31 captain '' >/dev/null 2>&1 && fail 'retire accepted an empty reason'
-  retire queued https://github.com/o/r/pull/31 captain ' 	 ' >/dev/null 2>&1 && fail 'retire accepted a whitespace-only reason'
-  retire queued https://github.com/o/r/pull/31 captain >/dev/null 2>&1 && fail 'retire accepted a missing reason'
+  retire queued https://github.com/o/r/pull/31 wizard '' >/dev/null 2>&1 && fail 'retire accepted an empty reason'
+  retire queued https://github.com/o/r/pull/31 wizard ' 	 ' >/dev/null 2>&1 && fail 'retire accepted a whitespace-only reason'
+  retire queued https://github.com/o/r/pull/31 wizard >/dev/null 2>&1 && fail 'retire accepted a missing reason'
   mutate_record "$home" queued '.records[0].pending=[{token:"comment:1:x",type:"comment"}]'
-  retire queued https://github.com/o/r/pull/31 captain gone >/dev/null 2>&1 && fail 'retire dropped an unacknowledged signal'
+  retire queued https://github.com/o/r/pull/31 wizard gone >/dev/null 2>&1 && fail 'retire dropped an unacknowledged signal'
   jq -e '.records[0].retired == null' "$home/data/queued/contributions.json" >/dev/null || fail 'a refused retire changed the record'
-  pass 'retire is idempotent and refuses non-captain, unknown, malformed and signal-bearing pairs'
+  pass 'retire is idempotent and refuses non-wizard, unknown, malformed and signal-bearing pairs'
 }
 
 # GitHub returns every review with its full body, user object and links; a
@@ -2099,7 +2099,7 @@ test_many_reviews_stay_readable() {
   out=$(with_home "$home" "$ROOT/bin/fm-contributions.sh" pending) || fail 'a many-review record made pending unreadable'
   printf '%s' "$out" | jq -e 'length == 60 and all(.[]; .type == "review")' >/dev/null \
     || fail "pending lost the maintainer review signals: $out"
-  with_home "$home" "$ROOT/bin/fm-fleet-snapshot.sh" --contribution-input > "$home/input.json" \
+  with_home "$home" "$ROOT/bin/fm-tower-snapshot.sh" --contribution-input > "$home/input.json" \
     || fail 'could not collect many-review contribution input'
   out=$(with_home "$home" "$ROOT/bin/fm-contributions.sh" snapshot "$home/input.json" --all) \
     || fail 'could not project the many-review record'
@@ -2113,7 +2113,7 @@ test_many_reviews_stay_readable() {
   with_home "$home" "$ROOT/bin/fm-contributions.sh" ack delivery https://github.com/o/r/pull/8 "$token" \
     || fail 'a many-review record refused an exact acknowledgement'
   with_home "$home" "$ROOT/bin/fm-contributions.sh" verdict delivery https://github.com/o/r/pull/8 "$HEAD_A" \
-    https://github.com/o/r/pull/8#pullrequestreview-1290 fleet 'address requested changes' \
+    https://github.com/o/r/pull/8#pullrequestreview-1290 tower 'address requested changes' \
     || fail 'a many-review record refused a verdict'
   with_home "$home" "$ROOT/bin/fm-contributions.sh" pending | jq -e 'length == 59' >/dev/null \
     || fail 'the acknowledgement did not persist in the many-review record'
@@ -2121,12 +2121,12 @@ test_many_reviews_stay_readable() {
 }
 
 # The 19-hour incident: a reviewer's inline comment was acknowledged while the
-# delivery sat on a captain hold, and nothing raised the thread again.
-unanswered_home() { # name: delivery on a captain hold with one unanswered inline comment
+# delivery sat on a wizard hold, and nothing raised the thread again.
+unanswered_home() { # name: delivery on a wizard hold with one unanswered inline comment
   local home
   home=$(new_home "$1")
   forge_home "$home"
-  sed -i.bak '/ delivery /s/$/ (hold: wait for the scope decision) (hold-kind: captain)/' "$home/data/backlog.md" \
+  sed -i.bak '/ delivery /s/$/ (hold: wait for the scope decision) (hold-kind: wizard)/' "$home/data/backlog.md" \
     && rm -f "$home/data/backlog.md.bak"
   jq -n --arg head "$HEAD_A" '[{id:31,user:{login:"maintainer"},author_association:"OWNER",
     body:"Why is this retried?",html_url:"https://github.com/o/r/pull/8#discussion_r31",
@@ -2332,27 +2332,27 @@ test_forge_settles_only_declared_holds() {
     for action in close release; do
       id="question-$action"
       with_home "$home" "$ROOT/bin/fm-tasks-axi.sh" add "$id" 'Decide this PR' --pr https://github.com/o/r/pull/8 >/dev/null || fail 'add failed'
-      with_home "$home" "$ROOT/bin/fm-captain-hold.sh" hold "$id" --reason 'Decide this PR' >/dev/null || fail 'hold failed'
-      with_home "$home" "$ROOT/bin/fm-captain-hold.sh" pr-policy "$id" https://github.com/o/r/pull/8 terminal "$action" >/dev/null || fail 'policy failed'
+      with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" hold "$id" --reason 'Decide this PR' >/dev/null || fail 'hold failed'
+      with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" pr-policy "$id" https://github.com/o/r/pull/8 terminal "$action" >/dev/null || fail 'policy failed'
     done
-    with_home "$home" "$ROOT/bin/fm-captain-hold.sh" hold delivery --reason 'Unrelated unfinished work' >/dev/null || fail 'unrelated hold failed'
-    with_home "$home" "$ROOT/bin/fm-tasks-axi.sh" add bystander 'Work without a captain hold' --pr https://github.com/o/r/pull/8 >/dev/null || fail 'bystander add failed'
+    with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" hold delivery --reason 'Unrelated unfinished work' >/dev/null || fail 'unrelated hold failed'
+    with_home "$home" "$ROOT/bin/fm-tasks-axi.sh" add bystander 'Work without a wizard hold' --pr https://github.com/o/r/pull/8 >/dev/null || fail 'bystander add failed'
     printf '%s\n' "$mode" > "$home/forge/state"
     out=$(with_home "$home" "$ROOT/bin/fm-contributions.sh" poll) || fail 'terminal poll failed'
     # Settlement must not cost a model turn: the watcher wakes on any poll line.
     [ "$mode" = closed ] || [ -z "$out" ] || fail "a successful settlement produced poll output: $out"
     for action in close release; do
       id="question-$action"
-      if with_home "$home" "$ROOT/bin/fm-captain-hold.sh" open "$id"; then fail "$mode left $id held"; fi
+      if with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" open "$id"; then fail "$mode left $id held"; fi
       body=$(with_home "$home" "$ROOT/bin/fm-tasks-axi.sh" show "$id" --full)
       printf '%s\n' "$body" | grep -F 'Reconciliation evidence:' >/dev/null || fail 'forge evidence missing'
       printf '%s\n' "$body" | grep -F "Forge PR $mode: https://github.com/o/r/pull/8" >/dev/null || fail 'terminal event missing'
-      printf '%s\n' "$body" | grep -F 'Captain decision:' >/dev/null && fail 'forge event claimed a captain answer'
+      printf '%s\n' "$body" | grep -F 'Wizard decision:' >/dev/null && fail 'forge event claimed a wizard answer'
       state=$(printf '%s\n' "$body" | sed -n 's/^  state: //p')
       if [ "$action" = close ]; then [ "$state" = "done" ] || fail 'decision-only row stayed unfinished'
       else [ "$state" != "done" ] || fail 'forge event completed unfinished work'; fi
     done
-    with_home "$home" "$ROOT/bin/fm-captain-hold.sh" open delivery || fail 'unrelated question was settled'
+    with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" open delivery || fail 'unrelated question was settled'
     if [ "$mode" = closed ]; then
       with_home "$home" "$ROOT/bin/fm-contributions.sh" pending | jq -e '[.[] | select(.type == "closed" and .url == "https://github.com/o/r/pull/8") | .task] == ["delivery"]' >/dev/null \
         || fail 'unmerged closure was not reported to exactly the task that is still held'
@@ -2371,15 +2371,15 @@ test_forge_hold_policy_guards() {
     forge_home "$home"
     touch "$home/config/hold-pr-settle"
     with_home "$home" "$ROOT/bin/fm-tasks-axi.sh" update delivery --pr https://github.com/o/r/pull/8 >/dev/null || fail 'link failed'
-    with_home "$home" "$ROOT/bin/fm-captain-hold.sh" hold delivery --reason 'Decide the PR' >/dev/null || fail 'hold failed'
-    with_home "$home" "$ROOT/bin/fm-captain-hold.sh" pr-policy delivery https://github.com/o/r/pull/8 merged close >/dev/null || fail 'policy failed'
+    with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" hold delivery --reason 'Decide the PR' >/dev/null || fail 'hold failed'
+    with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" pr-policy delivery https://github.com/o/r/pull/8 merged close >/dev/null || fail 'policy failed'
     case "$mode" in
       disabled) rm "$home/config/hold-pr-settle" ;;
-      reheld) with_home "$home" "$ROOT/bin/fm-captain-hold.sh" hold delivery --reason 'Another question about this work' >/dev/null || fail 'rehold failed' ;;
+      reheld) with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" hold delivery --reason 'Another question about this work' >/dev/null || fail 'rehold failed' ;;
     esac
     if [ "$mode" = unmatched ]; then printf 'closed\n'; else printf 'merged\n'; fi > "$home/forge/state"
     out=$(with_home "$home" "$ROOT/bin/fm-contributions.sh" poll) || fail 'guard poll failed'
-    with_home "$home" "$ROOT/bin/fm-captain-hold.sh" open delivery || fail "$mode policy settled the question"
+    with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" open delivery || fail "$mode policy settled the question"
     if [ "$mode" = unmatched ]; then
       printf '%s\n' "$out" | grep -F 'contributions: PR hold settlement failed for delivery https://github.com/o/r/pull/8' >/dev/null \
         || fail 'a policy that can never match was dropped without a diagnostic'
@@ -2390,7 +2390,7 @@ test_forge_hold_policy_guards() {
       [ -z "$out" ] || fail 'disabled feature emitted a terminal notification'
       touch "$home/config/hold-pr-settle"
       with_home "$home" "$ROOT/bin/fm-contributions.sh" poll >/dev/null || fail 'cached terminal poll failed'
-      if with_home "$home" "$ROOT/bin/fm-captain-hold.sh" open delivery; then fail 'cached forge event did not settle the hold'; fi
+      if with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" open delivery; then fail 'cached forge event did not settle the hold'; fi
     fi
   done
   pass 'disabled, unmatched, and superseded policies cannot settle a hold'
@@ -2401,8 +2401,8 @@ test_forge_hold_settlement_retry() {
   home=$(new_home hold-settlement-retry)
   forge_home "$home"
   touch "$home/config/hold-pr-settle"
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" hold delivery --reason 'Merge this PR?' >/dev/null || fail 'hold failed'
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" pr-policy delivery https://github.com/o/r/pull/8 merged close >/dev/null || fail 'policy failed'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" hold delivery --reason 'Merge this PR?' >/dev/null || fail 'hold failed'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" pr-policy delivery https://github.com/o/r/pull/8 merged close >/dev/null || fail 'policy failed'
   # Retaining a finished worker's deliverable must not invalidate its question.
   with_home "$home" "$ROOT/bin/fm-tasks-axi.sh" show delivery --full | sed -n 's/^  body: //p' | jq -r . > "$home/body.txt"
   printf '\nDeliverable of the finished work: https://github.com/o/r/pull/8\n' >> "$home/body.txt"
@@ -2420,13 +2420,13 @@ SH
   chmod +x "$home/fakebin/tasks-axi"
   printf 'merged\n' > "$home/forge/state"
   with_home "$home" env REAL_TASKS_AXI="$real" "$ROOT/bin/fm-contributions.sh" poll >/dev/null || fail 'interrupted poll failed'
-  with_home "$home" env REAL_TASKS_AXI="$real" "$ROOT/bin/fm-captain-hold.sh" open delivery || fail 'failed close lost the hold'
+  with_home "$home" env REAL_TASKS_AXI="$real" "$ROOT/bin/fm-wizard-hold.sh" open delivery || fail 'failed close lost the hold'
   body=$(with_home "$home" env REAL_TASKS_AXI="$real" "$ROOT/bin/fm-tasks-axi.sh" show delivery --full)
   printf '%s\n' "$body" | grep -F 'Reconciliation evidence:' >/dev/null || fail 'no durable evidence before the failed close'
   with_home "$home" env REAL_TASKS_AXI="$real" "$ROOT/bin/fm-contributions.sh" poll >/dev/null || fail 'retry poll failed'
-  if with_home "$home" env REAL_TASKS_AXI="$real" "$ROOT/bin/fm-captain-hold.sh" open delivery; then fail 'retry did not settle the hold'; fi
+  if with_home "$home" env REAL_TASKS_AXI="$real" "$ROOT/bin/fm-wizard-hold.sh" open delivery; then fail 'retry did not settle the hold'; fi
   body=$(with_home "$home" env REAL_TASKS_AXI="$real" "$ROOT/bin/fm-tasks-axi.sh" show delivery --full)
-  [ "$(printf '%s\n' "$body" | grep -o 'Resolution recorded by fm-captain-hold.' | wc -l | tr -d ' ')" = 1 ] || fail 'retry duplicated the resolution'
+  [ "$(printf '%s\n' "$body" | grep -o 'Resolution recorded by fm-wizard-hold.' | wc -l | tr -d ' ')" = 1 ] || fail 'retry duplicated the resolution'
   pass 'retained delivery keeps its PR policy and interrupted settlement replays once'
 }
 
@@ -2435,20 +2435,20 @@ test_forge_hold_settlement_rejects_uncertain_evidence() {
   home=$(new_home hold-uncertain)
   forge_home "$home"
   touch "$home/config/hold-pr-settle"
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" hold delivery --reason 'Merge this PR?' >/dev/null || fail 'hold failed'
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" pr-policy delivery https://github.com/o/r/pull/8 terminal close >/dev/null || fail 'policy failed'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" hold delivery --reason 'Merge this PR?' >/dev/null || fail 'hold failed'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" pr-policy delivery https://github.com/o/r/pull/8 terminal close >/dev/null || fail 'policy failed'
   mutate_record "$home" delivery '.records[0].observation.state="merged" | .records[0].error="forge unavailable"'
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" settle-pr delivery https://github.com/o/r/pull/8 || fail 'uncertain evidence command failed'
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" open delivery || fail 'errored evidence settled a hold'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" settle-pr delivery https://github.com/o/r/pull/8 || fail 'uncertain evidence command failed'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" open delivery || fail 'errored evidence settled a hold'
   mutate_record "$home" delivery '.records[0].error=null'
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" settle-pr delivery https://github.com/o/r/pull/9 || fail 'different URL command failed'
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" open delivery || fail 'another PR settled the hold'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" settle-pr delivery https://github.com/o/r/pull/9 || fail 'different URL command failed'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" open delivery || fail 'another PR settled the hold'
   with_home "$home" "$ROOT/bin/fm-tasks-axi.sh" update delivery --title 'A different question' >/dev/null || fail 'title update failed'
-  if with_home "$home" "$ROOT/bin/fm-captain-hold.sh" settle-pr delivery https://github.com/o/r/pull/8 2>/dev/null; then
+  if with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" settle-pr delivery https://github.com/o/r/pull/8 2>/dev/null; then
     fail 'a policy for a changed question was dropped without a failure'
   fi
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" open delivery || fail 'a stale policy settled the hold'
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" settle-pr delivery https://github.com/o/r/pull/8 || fail 'a dropped policy was retried'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" open delivery || fail 'a stale policy settled the hold'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" settle-pr delivery https://github.com/o/r/pull/8 || fail 'a dropped policy was retried'
   pass 'errored evidence, a different PR, and a changed question cannot settle a hold'
 }
 
@@ -2457,16 +2457,16 @@ test_forge_release_waits_for_an_attended_session() {
   home=$(new_home hold-away-release)
   forge_home "$home"
   touch "$home/config/hold-pr-settle"
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" hold delivery --reason 'Merge this PR?' >/dev/null || fail 'hold failed'
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" pr-policy delivery https://github.com/o/r/pull/8 merged release >/dev/null || fail 'policy failed'
-  with_home "$home" "$ROOT/bin/fm-afk-contract.sh" enter --words 'watch the fleet' >/dev/null || fail 'could not enter away posture'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" hold delivery --reason 'Merge this PR?' >/dev/null || fail 'hold failed'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" pr-policy delivery https://github.com/o/r/pull/8 merged release >/dev/null || fail 'policy failed'
+  with_home "$home" "$ROOT/bin/fm-afk-contract.sh" enter --words 'watch the tower' >/dev/null || fail 'could not enter away posture'
   printf 'merged\n' > "$home/forge/state"
   out=$(with_home "$home" "$ROOT/bin/fm-contributions.sh" poll) || fail 'away poll failed'
   [ -z "$out" ] || fail "a deferred release produced poll output: $out"
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" open delivery || fail 'a merged PR released a captain hold while the home was away'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" open delivery || fail 'a merged PR released a wizard hold while the home was away'
   with_home "$home" "$ROOT/bin/fm-afk-contract.sh" archive >/dev/null || fail 'could not archive the away record'
   with_home "$home" "$ROOT/bin/fm-contributions.sh" poll >/dev/null || fail 'attended poll failed'
-  if with_home "$home" "$ROOT/bin/fm-captain-hold.sh" open delivery; then fail 'the hold stayed after the captain returned'; fi
+  if with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" open delivery; then fail 'the hold stayed after the wizard returned'; fi
   pass 'a declared release waits while the home is away and applies on the next attended poll'
 }
 
@@ -2490,8 +2490,8 @@ test_forge_release_waits_for_the_away_record_lock() {
   home=$(new_home hold-away-lock)
   forge_home "$home"
   touch "$home/config/hold-pr-settle"
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" hold delivery --reason 'Merge this PR?' >/dev/null || fail 'hold failed'
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" pr-policy delivery https://github.com/o/r/pull/8 merged release >/dev/null || fail 'policy failed'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" hold delivery --reason 'Merge this PR?' >/dev/null || fail 'hold failed'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" pr-policy delivery https://github.com/o/r/pull/8 merged release >/dev/null || fail 'policy failed'
   # An away entry in progress holds this lock before its record exists.
   hold_lock "$home" "$home/state/.afk-contract.lock"
   holder_pid=$HOLDER_PID
@@ -2505,9 +2505,9 @@ test_forge_release_waits_for_the_away_record_lock() {
   # The watcher cuts a check after 30 seconds; a merge may hold this lock longer.
   [ $((SECONDS - started)) -lt 20 ] || fail "a busy away-record lock held the poll for $((SECONDS - started))s"
   [ -z "$out" ] || fail "a release deferred by the lock produced poll output: $out"
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" open delivery || fail 'a merged PR released a captain hold while the away record was locked'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" open delivery || fail 'a merged PR released a wizard hold while the away record was locked'
   with_home "$home" "$ROOT/bin/fm-contributions.sh" poll >/dev/null || fail 'unlocked poll failed'
-  if with_home "$home" "$ROOT/bin/fm-captain-hold.sh" open delivery; then fail 'the hold stayed after the lock was released'; fi
+  if with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" open delivery; then fail 'the hold stayed after the lock was released'; fi
   pass 'a declared release waits while another process holds the away-record lock'
 }
 
@@ -2516,12 +2516,12 @@ test_forge_policy_survives_a_follow_up_pr_link() {
   home=$(new_home hold-follow-up-link)
   forge_home "$home"
   touch "$home/config/hold-pr-settle"
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" hold delivery --reason 'Merge this PR?' >/dev/null || fail 'hold failed'
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" pr-policy delivery https://github.com/o/r/pull/8 merged close >/dev/null || fail 'policy failed'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" hold delivery --reason 'Merge this PR?' >/dev/null || fail 'hold failed'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" pr-policy delivery https://github.com/o/r/pull/8 merged close >/dev/null || fail 'policy failed'
   with_home "$home" "$ROOT/bin/fm-tasks-axi.sh" update delivery --pr https://github.com/o/r/pull/10 >/dev/null || fail 'follow-up link failed'
   printf 'merged\n' > "$home/forge/state"
   with_home "$home" "$ROOT/bin/fm-contributions.sh" poll >/dev/null || fail 'poll failed'
-  if with_home "$home" "$ROOT/bin/fm-captain-hold.sh" open delivery; then fail 'linking a follow-up PR left the merged PR hold open'; fi
+  if with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" open delivery; then fail 'linking a follow-up PR left the merged PR hold open'; fi
   pass 'linking a follow-up PR keeps the declared policy valid'
 }
 
@@ -2529,7 +2529,7 @@ closed_event_tasks() { # home
   with_home "$1" "$ROOT/bin/fm-contributions.sh" pending | jq -c '[.[] | select(.type == "closed") | .task] | sort'
 }
 
-test_closed_pr_is_reported_only_to_open_captain_holds() {
+test_closed_pr_is_reported_only_to_open_wizard_holds() {
   local home out
   home=$(new_home hold-closed-scope)
   forge_home "$home"
@@ -2541,8 +2541,8 @@ test_closed_pr_is_reported_only_to_open_captain_holds() {
   out=$(with_home "$home" "$ROOT/bin/fm-contributions.sh" poll) || fail 'first enabled poll failed'
   [ -z "$out" ] || fail "enabling the flag reported a historical closed PR: $out"
   [ ! -s "$home/state/.wake-queue" ] || fail 'enabling the flag queued a wake for a task without a hold'
-  [ "$(closed_event_tasks "$home")" = '[]' ] || fail 'a task without a captain hold got a closed event'
-  pass 'a closed PR of a task without a captain hold raises no event'
+  [ "$(closed_event_tasks "$home")" = '[]' ] || fail 'a task without a wizard hold got a closed event'
+  pass 'a closed PR of a task without a wizard hold raises no event'
 }
 
 test_late_linked_hold_gets_its_own_closed_event_once() {
@@ -2551,12 +2551,12 @@ test_late_linked_hold_gets_its_own_closed_event_once() {
   forge_home "$home"
   rm "$home/state/delivery.meta"
   touch "$home/config/hold-pr-settle"
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" hold delivery --reason 'Rework or drop?' >/dev/null || fail 'hold failed'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" hold delivery --reason 'Rework or drop?' >/dev/null || fail 'hold failed'
   printf 'closed\n' > "$home/forge/state"
   with_home "$home" "$ROOT/bin/fm-contributions.sh" poll >/dev/null || fail 'closing poll failed'
   [ "$(closed_event_tasks "$home")" = '["delivery"]' ] || fail 'the first held owner was not told about the closure'
   with_home "$home" "$ROOT/bin/fm-tasks-axi.sh" add late 'Second question on the PR' --pr https://github.com/o/r/pull/8 >/dev/null || fail 'late add failed'
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" hold late --reason 'Reopen it?' >/dev/null || fail 'late hold failed'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" hold late --reason 'Reopen it?' >/dev/null || fail 'late hold failed'
   with_home "$home" "$ROOT/bin/fm-contributions.sh" poll >/dev/null || fail 'late-owner poll failed'
   [ "$(closed_event_tasks "$home")" = '["delivery","late"]' ] || fail 'a hold linked after the closure inherited the report of the first owner'
   out=$(with_home "$home" "$ROOT/bin/fm-contributions.sh" poll) || fail 'repeat poll failed'
@@ -2570,15 +2570,15 @@ test_forge_settlement_defers_while_the_task_is_busy() {
   home=$(new_home hold-busy-task)
   forge_home "$home"
   touch "$home/config/hold-pr-settle"
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" hold delivery --reason 'Merge this PR?' >/dev/null || fail 'hold failed'
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" pr-policy delivery https://github.com/o/r/pull/8 merged close >/dev/null || fail 'policy failed'
-  # A captain answer in progress holds the task control lock.
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" hold delivery --reason 'Merge this PR?' >/dev/null || fail 'hold failed'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" pr-policy delivery https://github.com/o/r/pull/8 merged close >/dev/null || fail 'policy failed'
+  # A wizard answer in progress holds the task control lock.
   hold_lock "$home" "$home/state/.control-delivery.lock"
   printf 'merged\n' > "$home/forge/state"
   started=$SECONDS
   rc=0
   out=$(with_home "$home" "$ROOT/bin/fm-contributions.sh" poll) || rc=$?
-  [ "$rc" -ne 0 ] || [ -n "$out" ] || { out=$(with_home "$home" "$ROOT/bin/fm-captain-hold.sh" settle-pr delivery https://github.com/o/r/pull/8 2>&1) || rc=$?; }
+  [ "$rc" -ne 0 ] || [ -n "$out" ] || { out=$(with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" settle-pr delivery https://github.com/o/r/pull/8 2>&1) || rc=$?; }
   touch "$home/release"
   wait "$HOLDER_PID" || fail 'the lock holder failed'
   [ "$rc" -eq 0 ] || fail "a busy task failed the settlement: $out"
@@ -2586,9 +2586,9 @@ test_forge_settlement_defers_while_the_task_is_busy() {
   [ $((SECONDS - started)) -lt 20 ] || fail "a busy task control lock held the settlement for $((SECONDS - started))s"
   [ -z "$out" ] || fail "a settlement deferred by a busy task produced output: $out"
   [ -f "$home/data/delivery/hold-pr-policy.json" ] || fail 'a busy task lost its declared policy'
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" open delivery || fail 'a busy task was settled under its lock holder'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" open delivery || fail 'a busy task was settled under its lock holder'
   with_home "$home" "$ROOT/bin/fm-contributions.sh" poll >/dev/null || fail 'unlocked poll failed'
-  if with_home "$home" "$ROOT/bin/fm-captain-hold.sh" open delivery; then fail 'the hold stayed after the task was free'; fi
+  if with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" open delivery; then fail 'the hold stayed after the task was free'; fi
   pass 'a declared settlement defers quietly while another command holds the task'
 }
 
@@ -2598,8 +2598,8 @@ test_settled_task_gets_no_closed_event_for_its_other_pr() {
   forge_home "$home"
   rm "$home/state/delivery.meta"
   touch "$home/config/hold-pr-settle"
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" hold delivery --reason 'Decide this PR' >/dev/null || fail 'hold failed'
-  with_home "$home" "$ROOT/bin/fm-captain-hold.sh" pr-policy delivery https://github.com/o/r/pull/8 terminal close >/dev/null || fail 'policy failed'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" hold delivery --reason 'Decide this PR' >/dev/null || fail 'hold failed'
+  with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" pr-policy delivery https://github.com/o/r/pull/8 terminal close >/dev/null || fail 'policy failed'
   with_home "$home" "$ROOT/bin/fm-tasks-axi.sh" update delivery --pr https://github.com/o/r/pull/9 >/dev/null || fail 'second link failed'
   # Retain both closures first, so the enabled poll settles them in URL order.
   rm "$home/config/hold-pr-settle"
@@ -2607,7 +2607,7 @@ test_settled_task_gets_no_closed_event_for_its_other_pr() {
   with_home "$home" "$ROOT/bin/fm-contributions.sh" poll >/dev/null || fail 'closing poll failed'
   touch "$home/config/hold-pr-settle"
   out=$(with_home "$home" "$ROOT/bin/fm-contributions.sh" poll) || fail 'settling poll failed'
-  if with_home "$home" "$ROOT/bin/fm-captain-hold.sh" open delivery; then fail 'the first closed PR did not settle the hold'; fi
+  if with_home "$home" "$ROOT/bin/fm-wizard-hold.sh" open delivery; then fail 'the first closed PR did not settle the hold'; fi
   [ -z "$out" ] || fail "the second closed PR woke a task settled in the same poll: $out"
   [ ! -s "$home/state/.wake-queue" ] || fail 'the second closed PR queued a wake for a settled task'
   [ "$(closed_event_tasks "$home")" = '[]' ] || fail 'a task settled in the same poll got a closed event'
@@ -2618,7 +2618,7 @@ failures=0
 for test_name in test_oldest_observations_use_the_whole_rotation test_scheduler_attempts_preserve_owner_observations test_rejected_sole_owner_never_uses_a_read_slot test_scheduler_accepts_owner_created_mid_poll test_scheduler_state_refuses_symlinks; do
   ( "$test_name" ) || failures=$((failures + 1))
 done
-for test_name in test_issue_reply_opt_in_baseline test_enrolled_issue_replies test_linked_issue_keeps_maintainer_filter test_forge_settlement_defers_while_the_task_is_busy test_settled_task_gets_no_closed_event_for_its_other_pr test_forge_release_waits_for_an_attended_session test_forge_release_waits_for_the_away_record_lock test_forge_policy_survives_a_follow_up_pr_link test_closed_pr_is_reported_only_to_open_captain_holds test_late_linked_hold_gets_its_own_closed_event_once test_forge_hold_settlement_retry test_forge_hold_settlement_rejects_uncertain_evidence test_forge_settles_only_declared_holds test_forge_hold_policy_guards test_actor_coverage test_stale_verdict test_unchecked_is_not_silence test_newest_check_has_no_verdict test_comment_wake test_signal_key_without_shasum test_review_wake test_inline_wake test_review_bot_inline_wake test_review_bot_watching_is_opt_in test_review_bot_allowlist_is_configurable test_ready_issue_wake test_fresh_issue_requires_maintainer test_missing_lane_remains_missing test_partial_freshness_keeps_measured_rows test_malformed_record_cannot_prove_silence test_issue_timeline_and_exact_ack test_verdict_retains_judged_head test_verdict_actor_values_are_discoverable test_observed_replacement_refreshes_verdict test_unobserved_head_leaves_verdict_unknown test_away_yolo_is_fleet_work test_away_yolo_cross_home_is_fleet_work test_retired_and_unsupported_coverage test_unsupported_forge_is_not_fleet_work test_held_unsupported_forge_is_not_captain_work test_unsupported_poll_is_silent_and_clears_legacy_errors test_legacy_cleanup_preserves_supported_failure test_shared_contribution_signal_wakes_once test_watcher_keeps_diagnostics_separate_from_contribution_wakes test_expired_child_unsupported_forge_stays_unmeasured test_watcher_surfaces_new_contribution_once test_home_summary_coverage test_unreadable_pending_is_not_empty test_record_task_identity_matches_dirname_basename test_read_only_views_create_no_state test_budget_refusal_between_calls test_budget_bounded_call_timeout test_genuine_failure_near_deadline_is_unavailable test_http_500_once_retries_without_waking test_http_500_twice_records_the_failed_read test_http_404_is_not_retried test_real_gh_errors_drive_retry_and_summary test_next_url_does_not_inherit_a_forge_diagnostic test_shared_url_observed_once test_terminal_contribution_settles test_late_owner_inherits_terminal_observation test_interrupted_multi_owner_poll_settles_every_owner test_done_task_open_pr_still_observed test_many_settled_records_keep_the_poll_inside_the_check_bound test_many_settled_records_beside_a_malformed_one_keep_the_poll_inside_the_check_bound test_record_without_trailing_newline_does_not_join_its_neighbour test_records_beyond_one_read_batch_are_all_read test_reservation_defers_later_url_when_fifteen_seconds_do_not_remain test_three_second_pr_reads_complete_fresh_in_one_cycle test_slow_read_deadline_kill_is_budget_refusal test_unmeasured_url_does_not_starve_the_tail test_budget_is_cut_down_to_the_watcher_check_bound test_arm_plumbs_a_configured_budget_into_the_check_shim test_unavailable_forge_records_error_and_wakes_once_per_episode test_late_owner_keeps_failure_episode_suppressed test_retire_ends_observation_of_a_gone_contribution test_late_owner_of_a_retired_final_contribution_is_not_retired test_retire_is_idempotent_and_refuses_unknown_pairs test_unanswered_thread_is_raised_again_under_hold test_resolved_thread_is_answered test_reply_rules test_reply_age_is_configurable_and_validated test_closed_pull_request_drops_its_threads test_unanswered_reraise_is_off_unless_configured test_arm_plumbs_the_reply_age_into_the_check_shim test_many_reviews_stay_readable; do
+for test_name in test_issue_reply_opt_in_baseline test_enrolled_issue_replies test_linked_issue_keeps_maintainer_filter test_forge_settlement_defers_while_the_task_is_busy test_settled_task_gets_no_closed_event_for_its_other_pr test_forge_release_waits_for_an_attended_session test_forge_release_waits_for_the_away_record_lock test_forge_policy_survives_a_follow_up_pr_link test_closed_pr_is_reported_only_to_open_wizard_holds test_late_linked_hold_gets_its_own_closed_event_once test_forge_hold_settlement_retry test_forge_hold_settlement_rejects_uncertain_evidence test_forge_settles_only_declared_holds test_forge_hold_policy_guards test_actor_coverage test_stale_verdict test_unchecked_is_not_silence test_newest_check_has_no_verdict test_comment_wake test_signal_key_without_shasum test_review_wake test_inline_wake test_review_bot_inline_wake test_review_bot_watching_is_opt_in test_review_bot_allowlist_is_configurable test_ready_issue_wake test_fresh_issue_requires_maintainer test_missing_lane_remains_missing test_partial_freshness_keeps_measured_rows test_malformed_record_cannot_prove_silence test_issue_timeline_and_exact_ack test_verdict_retains_judged_head test_verdict_actor_values_are_discoverable test_observed_replacement_refreshes_verdict test_unobserved_head_leaves_verdict_unknown test_away_yolo_is_tower_work test_away_yolo_cross_home_is_tower_work test_retired_and_unsupported_coverage test_unsupported_forge_is_not_tower_work test_held_unsupported_forge_is_not_wizard_work test_unsupported_poll_is_silent_and_clears_legacy_errors test_legacy_cleanup_preserves_supported_failure test_shared_contribution_signal_wakes_once test_watcher_keeps_diagnostics_separate_from_contribution_wakes test_expired_child_unsupported_forge_stays_unmeasured test_watcher_surfaces_new_contribution_once test_home_summary_coverage test_unreadable_pending_is_not_empty test_record_task_identity_matches_dirname_basename test_read_only_views_create_no_state test_budget_refusal_between_calls test_budget_bounded_call_timeout test_genuine_failure_near_deadline_is_unavailable test_http_500_once_retries_without_waking test_http_500_twice_records_the_failed_read test_http_404_is_not_retried test_real_gh_errors_drive_retry_and_summary test_next_url_does_not_inherit_a_forge_diagnostic test_shared_url_observed_once test_terminal_contribution_settles test_late_owner_inherits_terminal_observation test_interrupted_multi_owner_poll_settles_every_owner test_done_task_open_pr_still_observed test_many_settled_records_keep_the_poll_inside_the_check_bound test_many_settled_records_beside_a_malformed_one_keep_the_poll_inside_the_check_bound test_record_without_trailing_newline_does_not_join_its_neighbour test_records_beyond_one_read_batch_are_all_read test_reservation_defers_later_url_when_fifteen_seconds_do_not_remain test_three_second_pr_reads_complete_fresh_in_one_cycle test_slow_read_deadline_kill_is_budget_refusal test_unmeasured_url_does_not_starve_the_tail test_budget_is_cut_down_to_the_watcher_check_bound test_arm_plumbs_a_configured_budget_into_the_check_shim test_unavailable_forge_records_error_and_wakes_once_per_episode test_late_owner_keeps_failure_episode_suppressed test_retire_ends_observation_of_a_gone_contribution test_late_owner_of_a_retired_final_contribution_is_not_retired test_retire_is_idempotent_and_refuses_unknown_pairs test_unanswered_thread_is_raised_again_under_hold test_resolved_thread_is_answered test_reply_rules test_reply_age_is_configurable_and_validated test_closed_pull_request_drops_its_threads test_unanswered_reraise_is_off_unless_configured test_arm_plumbs_the_reply_age_into_the_check_shim test_many_reviews_stay_readable; do
   ( "$test_name" ) || failures=$((failures + 1))
 done
 [ "$failures" -eq 0 ] || fail "$failures contribution regressions"

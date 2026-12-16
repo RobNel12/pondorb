@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tests/fm-afk-contract.test.sh - the away-posture record owner
-# (bin/fm-afk-contract.sh): the captain's away words recorded verbatim as the
+# (bin/fm-afk-contract.sh): the wizard's away words recorded verbatim as the
 # whole mandate, the read-back rendering, the entry announcement (hold-for-
 # return only), the one-step same-turn entry with no wait for a go, the
 # retired two-step entry refusing by name, the refresh and replace rules,
@@ -61,7 +61,7 @@ refused:
 EOF
 }
 
-# No parser reads the words: any text the captain gives is recorded verbatim,
+# No parser reads the words: any text the wizard gives is recorded verbatim,
 # including wording a grammar would have judged, and the read-back mirrors it.
 test_readback_renders_words_verbatim_with_the_record_scalars() {
   local home out words
@@ -106,7 +106,7 @@ test_words_preserve_final_newline_shape() {
   out=$(contract "$home" enter --words-file "$trailing" 2>/dev/null; printf x) || fail "entry with trailing blank lines failed"
   out=${out%x}
   [ "${out%$'    first line\n    \n'}" != "$out" ] \
-    || fail "read-back dropped a trailing blank line from the captain's words: $out"
+    || fail "read-back dropped a trailing blank line from the wizard's words: $out"
   [ "$(contract "$home" words; printf x)" = "$(cat "$trailing"; printf x)" ] \
     || fail "trailing blank lines did not round-trip byte-exact"
   pass "words preserve their final newline shape in storage and read-back"
@@ -289,12 +289,12 @@ test_validation_rejects_damaged_words_blocks() {
   local mode home record out rc
   for mode in unindented empty; do
     home=$(make_home "damaged-words-$mode")
-    contract "$home" enter --words 'captain words' >/dev/null 2>&1 || fail "$mode words entry failed"
+    contract "$home" enter --words 'wizard words' >/dev/null 2>&1 || fail "$mode words entry failed"
     record="$home/state/.afk-contract"
     if [ "$mode" = unindented ]; then
-      sed 's/^  captain words$/captain words/' "$record" > "$home/damaged"
+      sed 's/^  wizard words$/wizard words/' "$record" > "$home/damaged"
     else
-      grep -v '^  captain words$' "$record" > "$home/damaged"
+      grep -v '^  wizard words$' "$record" > "$home/damaged"
     fi
     mv "$home/damaged" "$record"
     set +e
@@ -561,11 +561,11 @@ test_record_changes_refuse_while_a_reader_holds_the_lock() {
 }
 
 # Daemon-backed quiet mode writes the same record with `mode: quiet`, and the
-# captain is present: its entry, refresh, and read-back must never read as
-# hold-for-return (the live /quiet finding where a present captain's requested
+# wizard is present: its entry, refresh, and read-back must never read as
+# hold-for-return (the live /quiet finding where a present wizard's requested
 # local landing was held until /quiet off), while an away record keeps its
 # hold-for-return reading unchanged.
-test_quiet_record_reads_as_a_present_captain_holding_nothing() {
+test_quiet_record_reads_as_a_present_wizard_holding_nothing() {
   local home out
   home=$(make_home quiet-present)
   out=$(FM_AFK_MODE=quiet contract "$home" enter 2>&1) || fail "quiet entry failed: $out"
@@ -594,12 +594,12 @@ test_quiet_record_reads_as_a_present_captain_holding_nothing() {
   [ "$(contract "$home" mode --path "$home/other-record")" = away ] \
     || fail "a record without a valid quiet mode must read as away"
   out=$(contract "$home" mode --path "$home/absent" 2>&1) && fail "mode of a missing record succeeded: $out"
-  pass "a quiet record announces, refreshes, and reads back as a present captain holding nothing, while an away record keeps hold-for-return"
+  pass "a quiet record announces, refreshes, and reads back as a present wizard holding nothing, while an away record keeps hold-for-return"
 }
 
 # The mode written follows who is present: an /afk entry over quiet mode (a
 # refresh included) makes the record away, and a quiet entry never turns a
-# standing away record quiet, because the captain's return comes first.
+# standing away record quiet, because the wizard's return comes first.
 test_away_entry_over_quiet_mode_becomes_away_and_quiet_never_masks_away() {
   local home out quiet_entered
   home=$(make_home quiet-to-away)
@@ -625,16 +625,16 @@ test_away_entry_over_quiet_mode_becomes_away_and_quiet_never_masks_away() {
 # The spend cap entry records without --spend is the parallelism already
 # standing in this home, counted exactly the way the later refusal counts it, so
 # away mode never narrows work that is already under way. The earlier default
-# stays a floor, and a secondmate is a persistent home rather than spend.
+# stays a floor, and an apprentice is a persistent home rather than spend.
 test_entry_without_spend_records_the_live_worker_count_never_below_the_floor() {
   local home out i
   home=$(make_home spend-live-above)
   for i in 1 2 3 4 5 6; do
     fm_write_meta "$home/state/task-$i.meta" "window=fm-task-$i" "kind=ship"
   done
-  fm_write_meta "$home/state/mate-1.meta" "window=remote:mate-1" "kind=secondmate"
+  fm_write_meta "$home/state/mate-1.meta" "window=remote:mate-1" "kind=apprentice"
   [ "$(contract "$home" live-workers)" = 6 ] \
-    || fail "live-workers counted the secondmate or miscounted: $(contract "$home" live-workers)"
+    || fail "live-workers counted the apprentice or miscounted: $(contract "$home" live-workers)"
   out=$(contract "$home" enter --words 'keep the lane busy' 2>&1) || fail "entry failed: $out"
   [ "$(contract "$home" field spend_max_concurrent_workers)" = 6 ] \
     || fail "entry did not take the live count as the cap: $(contract "$home" field spend_max_concurrent_workers)"
@@ -643,7 +643,7 @@ test_entry_without_spend_records_the_live_worker_count_never_below_the_floor() {
 
   home=$(make_home spend-live-below)
   fm_write_meta "$home/state/task-1.meta" "window=fm-task-1" "kind=ship"
-  fm_write_meta "$home/state/mate-1.meta" "window=remote:mate-1" "kind=secondmate"
+  fm_write_meta "$home/state/mate-1.meta" "window=remote:mate-1" "kind=apprentice"
   out=$(contract "$home" enter --words 'quiet lane' 2>&1) || fail "entry failed: $out"
   [ "$(contract "$home" field spend_max_concurrent_workers)" = 4 ] \
     || fail "a home below the floor did not keep the default cap: $(contract "$home" field spend_max_concurrent_workers)"
@@ -683,5 +683,5 @@ test_retired_clause_and_grant_inputs_are_usage_errors_by_name
 test_version_1_record_still_validates_reads_and_archives
 test_version_1_record_is_replaced_by_a_version_2_record
 test_record_changes_refuse_while_a_reader_holds_the_lock
-test_quiet_record_reads_as_a_present_captain_holding_nothing
+test_quiet_record_reads_as_a_present_wizard_holding_nothing
 test_away_entry_over_quiet_mode_becomes_away_and_quiet_never_masks_away

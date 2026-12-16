@@ -30,10 +30,10 @@ cat > "$TMP_ROOT/source/bin/fm-spawn.sh" <<'SH'
 # The lab's explicit socket, never TMUX_TMPDIR alone, which falls back to the
 # user's default server when its directory is missing.
 lab_tmux() { tmux -S "${TMUX_TMPDIR:?}/tmux-$(id -u)/default" "$@"; }
-lab_tmux new-window -d -t firstmate: -n "fm-$1" -c "$FM_HOME/../mate" 'exec sleep 45' || exit 1
-pid=$(lab_tmux display-message -p -t "firstmate:=fm-$1" '#{pane_pid}')
+lab_tmux new-window -d -t pondorb: -n "fm-$1" -c "$FM_HOME/../mate" 'exec sleep 45' || exit 1
+pid=$(lab_tmux display-message -p -t "pondorb:=fm-$1" '#{pane_pid}')
 printf '%s\n' "$pid" > "$FM_HOME/../mate/state/.lock"
-printf 'window=firstmate:fm-%s\n' "$1" > "$FM_HOME/state/$1.meta"
+printf 'window=pondorb:fm-%s\n' "$1" > "$FM_HOME/state/$1.meta"
 SH
 cat > "$TMP_ROOT/fakebin/claude" <<'SH'
 #!/usr/bin/env bash

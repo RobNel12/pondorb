@@ -2,7 +2,7 @@
 # fm-lease-lib.sh - the per-task supervision lease contract (one owner).
 #
 # WHY. A supervision branch (docs/pi-supervision-branch.md) is a second LLM
-# actor beside MAIN (the captain's chat) in one firstmate home - on Pi, a
+# actor beside MAIN (the wizard's chat) in one pondorb home - on Pi, a
 # persistent conversation inside the same pi process; beside another primary,
 # a headless engine session run by the supervision host
 # (docs/supervision-host.md) - and nothing in this contract assumes the two
@@ -18,7 +18,7 @@
 #   - Lease file: $STATE/.lease-<task>, one line "<actor>\t<pid>\t<epoch>".
 #     Written atomically (temp + ln for claim, temp + mv for a same-actor
 #     refresh), with inspection and mutation serialized by the home-local
-#     lease-command lock; leases never coordinate across firstmate homes.
+#     lease-command lock; leases never coordinate across pondorb homes.
 #   - Actors: exactly "main" and "branch". The current actor is
 #     $FM_SUPERVISION_ACTOR when set, else "main". The branch's shell gets
 #     FM_SUPERVISION_ACTOR=branch injected deterministically by the process
@@ -44,7 +44,7 @@
 #     after every engine turn), which also recovers a lease held by the live
 #     session but an abandoned branch conversation.
 #
-# THREAT MODEL (deliberate, captain-decided): these guards are
+# THREAT MODEL (deliberate, wizard-decided): these guards are
 # CONFUSED-AGENT-GRADE, the same grade bin/fm-gate-refuse-lib.sh documents
 # for the gate refusal. They stop non-deliberate misuse - the injected actor
 # identity, the loud refusals, and the session-bound staleness make every
@@ -68,27 +68,27 @@
 #     home that never runs a branch is unchanged byte for byte.
 #   - Role partition (fm_lease_forbid_branch): actions MAIN alone owns -
 #     merging a PR, landing local-only work, spawning workers, answering a
-#     decision, retiring a secondmate - refuse the branch actor outright,
+#     decision, retiring an apprentice - refuse the branch actor outright,
 #     lease or no lease, while the home is attended. While a confirmed,
 #     readable, live away record exists (bin/fm-afk-contract.sh validate and
-#     mode, never quiet mode's record, whose captain is present; docs/pi-
+#     mode, never quiet mode's record, whose wizard is present; docs/pi-
 #     supervision-branch.md "Postures"), main is parked and its STANDING authority
 #     relocates to the branch for exactly the actions whose guarded script
 #     opts in with --away-relocated: a PR merge, a fresh spawn of queued work,
 #     and a decision answer. Each guarded script keeps its own mechanical gate;
 #     bin/fm-branch-prompt.sh "Postures" owns how the branch judges the
-#     captain's away words before invoking one. The
+#     wizard's away words before invoking one. The
 #     relocation grants nothing beyond what main could do attended: it only
 #     changes which actor may reach the guarded script's own gate. An action
 #     that has no record-side gate of its own - landing local-only work or
-#     retiring a secondmate - is never relocated and keeps refusing the branch
+#     retiring an apprentice - is never relocated and keeps refusing the branch
 #     in both postures. An archived, absent, unconfirmed, or unreadable record
 #     is absence: the
 #     attended refusal, byte for byte. The record is validated immediately
 #     before the guarded script's first persistent side effect and the lock is
 #     not held across the operation, so a return's archive is never blocked by
 #     a long spawn; a spawn or answer that completes seconds after archive is
-#     standing-authority work the captain had queued anyway (accepted,
+#     standing-authority work the wizard had queued anyway (accepted,
 #     confused-agent-grade, like the merge residuals fm-pr-merge.sh documents).
 #   - "backlog" is a reserved claimable resource name used by the branch
 #     prompt around its own data/backlog.md writes. This is deliberately

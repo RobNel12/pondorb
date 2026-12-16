@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # tests/fm-spawn-compact-adviser-disable-remote.test.sh - the compact-adviser
-# kill switch must reach a second mate that Firstmate launches on another host.
+# kill switch must reach an apprentice that Pondorb launches on another host.
 #
-# A remote second mate never reaches the local spawn path covered by
+# A remote apprentice never reaches the local spawn path covered by
 # tests/fm-spawn-compact-adviser-disable.test.sh: bin/fm-spawn.sh routes it
-# through spawn_remote_secondmate, which hands the launch across the transport
+# through spawn_remote_apprentice, which hands the launch across the transport
 # to the remote host's own fm-spawn. These assertions drive that real chain -
 # parent fm-spawn -> fm-on -> the real remote entrypoint ->
-# fm-remote-secondmate-control -> the remote host's fm-spawn - against a fake
+# fm-remote-apprentice-control -> the remote host's fm-spawn - against a fake
 # herdr CLI, so what the remote pane received is observable, and then execute
 # that received command with a probe harness to read back the environment the
 # remote agent would have started with.
@@ -46,8 +46,8 @@ CONTRARY=0
   tar --exclude=.git --exclude=.no-mistakes --exclude=data --exclude=state --exclude=config -cf - .
 ) | (cd "$REMOTE_ROOT" && tar -xf -)
 
-# The remote host's own non-second-mate tooling only has to stay resolvable;
-# the second mate itself always launches on Herdr, whose fixture logs every
+# The remote host's own non-apprentice tooling only has to stay resolvable;
+# the apprentice itself always launches on Herdr, whose fixture logs every
 # invocation verbatim.
 cat > "$REMOTE_ROOT/bin/tmux" <<'SH'
 #!/usr/bin/env bash
@@ -77,7 +77,7 @@ cd "$FM_FAKE_REMOTE_CWD" || exit 93
 # would inspect the RUNNER's own account; tests/fm-remote-doctor.test.sh owns
 # the doctor's behavior against controlled account fixtures.
 if printf '%s' "$4" | base64 --decode 2>/dev/null | tr '\0' '\n' | head -1 | grep -q '^fm-remote-doctor.sh$'; then
-  printf 'ok: remote second-mate readiness confirmed on this host\n'
+  printf 'ok: remote apprentice readiness confirmed on this host\n'
   exit 0
 fi
 exec "$FM_FAKE_REMOTE_ENTRYPOINT" "$@"
@@ -92,9 +92,9 @@ printf '%s\n' "${COMPACT_ADVISER_DISABLE-unset}"
 SH
 chmod +x "$PROBEBIN/codex"
 
-printf 'codex\n' > "$PARENT/config/secondmate-harness"
+printf 'codex\n' > "$PARENT/config/apprentice-harness"
 printf 'tmux\n' > "$PARENT/config/backend"
-printf 'codex\n' > "$PARENT/config/crew-harness"
+printf 'codex\n' > "$PARENT/config/coven-harness"
 printf '## In flight\n\n## Queued\n\n## Done\n' > "$PARENT/data/backlog.md"
 printf '%s\n' "$$" > "$PARENT/state/.lock"
 
@@ -131,9 +131,9 @@ remote_pane_exports() {
   remote_pane_payload run | grep '^export '
 }
 
-# Provision and register the remote route from the captain-facing primary.
-FM_SECONDMATE_CHARTER='Own iOS delivery on the build Mac.' \
-  FM_SECONDMATE_SCOPE='iOS implementation and Xcode validation' \
+# Provision and register the remote route from the wizard-facing primary.
+FM_APPRENTICE_CHARTER='Own iOS delivery on the build Mac.' \
+  FM_APPRENTICE_SCOPE='iOS implementation and Xcode validation' \
   remote_env "$ROOT/bin/fm-remote-home-seed.sh" ios remote-mac "$REMOTE_ROOT" "$REMOTE_HOME" --no-projects >/dev/null \
   || fail "remote seed did not provision the route under test"
 
@@ -141,8 +141,8 @@ run_remote_launch() {  # <label>
   local label=$1
   reset_remote_herdr_fixture "$HERDR_STATE"
   : > "$HERDR_LOG"
-  remote_env "$ROOT/bin/fm-spawn.sh" ios --secondmate >/dev/null 2>&1 \
-    || fail "$label: the remote second-mate launch failed"
+  remote_env "$ROOT/bin/fm-spawn.sh" ios --apprentice >/dev/null 2>&1 \
+    || fail "$label: the remote apprentice launch failed"
 }
 
 # Replay what the remote pane received, in the order it received it, under a
@@ -165,12 +165,12 @@ remote_pane_exports | grep -qx 'export COMPACT_ADVISER_DISABLE=1' \
 SEEN=$(replay_remote_launch preamble) \
   || fail "the command the remote pane received failed to run"
 assert_equals 1 "$SEEN" \
-  "a second mate launched on a remote host must start with the compact adviser disabled"
+  "an apprentice launched on a remote host must start with the compact adviser disabled"
 SEEN=$(replay_remote_launch bare) \
   || fail "the remote launch command failed to run on its own"
 assert_equals 1 "$SEEN" \
   "the remote launch command must set the compact-adviser switch on its own, overriding a contrary remote pane value"
-pass "a remote-routed second mate starts with the compact adviser disabled, from the pane export and from the launch command alike"
+pass "a remote-routed apprentice starts with the compact adviser disabled, from the pane export and from the launch command alike"
 
 # --- the same holds through the cleared allowlisted environment -------------
 # The allowlist is inherited local material, so the parent's opt-in is what puts
@@ -182,11 +182,11 @@ assert_present "$REMOTE_HOME/config/launch-env-allowlist" \
   "the remote launch did not inherit the launch-environment opt-in"
 LAUNCH=$(remote_launch_command)
 assert_contains "$LAUNCH" '/usr/bin/env -i' \
-  "an inherited allowlist should launch the remote second mate under a cleared environment"
+  "an inherited allowlist should launch the remote apprentice under a cleared environment"
 SEEN=$(replay_remote_launch bare) \
   || fail "the cleared-environment remote launch failed to run"
 assert_equals 1 "$SEEN" \
-  "a remote second mate launched under the cleared allowlisted environment must still start with the compact adviser disabled"
+  "a remote apprentice launched under the cleared allowlisted environment must still start with the compact adviser disabled"
 pass "the remote route keeps the compact-adviser switch through the cleared allowlisted environment"
 
 echo "ALL TESTS PASSED"

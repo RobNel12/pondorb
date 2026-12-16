@@ -23,7 +23,7 @@ TMP_ROOT=$(fm_test_tmproot fm-backend-rex-tests)
 DEAD_PID=99999999
 
 # The fake rex CLI and its driver helpers moved to the shared fixture so the
-# remote second-mate suites can install the same server model on a fake remote
+# remote apprentice suites can install the same server model on a fake remote
 # host.
 # shellcheck source=tests/rex-fake-fixture.sh
 . "$(dirname "${BASH_SOURCE[0]}")/rex-fake-fixture.sh"
@@ -92,7 +92,7 @@ test_rex_spawn_refuses_unproven_remote_endpoint() {
     'fm_backend_rex_local_server_ensure' 2>&1) && fail "a non-locality-proving Rex endpoint must be refused"
   assert_contains "$out" "tcp://rex-linux.example:8723" "the refusal must name the endpoint"
   assert_contains "$out" "Rex workers need a Rex server on this machine" "the refusal must explain the same-machine requirement"
-  assert_contains "$out" "remote second mates" "the refusal must point to remote second mates"
+  assert_contains "$out" "remote apprentices" "the refusal must point to remote apprentices"
   assert_no_grep 'rex (new|window new)' "$dir/fake/log" "the locality refusal must happen before any tab or session is created"
   rex_env "$dir" 'fm_backend_rex_local_server_ensure' || fail "a local Unix-socket server must pass the locality check"
   pass "Rex spawn refuses an endpoint whose server locality is unproven before creating sessions or tabs"
@@ -155,7 +155,7 @@ test_create_task_per_home_session_create_then_adopt() {
 test_launcher_session_resolution() {
   local dir cap capsid capbid other othersid out err rc
   dir=$(new_case launcher-resolve)
-  cap=$(fake_rex "$dir" new captain --window main --cwd /tmp --json)
+  cap=$(fake_rex "$dir" new wizard --window main --cwd /tmp --json)
   capsid=$(printf '%s' "$cap" | jq -r .session_id)
   capbid=$(printf '%s' "$cap" | jq -r '.initial_windows[0].block_ids[0]')
   other=$(fake_rex "$dir" new other --window other-main --cwd /tmp --json)
@@ -177,7 +177,7 @@ test_launcher_session_resolution() {
   assert_no_regex "^rex --autostart=false ls " "$dir/fake/log" "a refused REX_SESSION must not fall through to the walk"
   assert_no_grep "-s $capbid session.view" "$dir/fake/log" "a refused REX_SESSION must not fall through to the block-target call"
   assert_grep "unset TERM_PROGRAM" "$err" "the refusal must say what to do next"
-  resolve "REX_SESSION=captain" "REX_BLOCK=$capbid"
+  resolve "REX_SESSION=wizard" "REX_BLOCK=$capbid"
   assert_equals "1 " "$rc $out" "a REX_SESSION that is not a session id must refuse"
   rm -f "$dir/fake/block-target-ok"
 
@@ -224,7 +224,7 @@ test_launcher_session_resolution() {
 test_create_task_uses_confirmed_launcher_session() {
   local dir cap capsid capbid out sid
   dir=$(new_case launcher)
-  cap=$(fake_rex "$dir" new captain --window main --cwd /tmp --json)
+  cap=$(fake_rex "$dir" new wizard --window main --cwd /tmp --json)
   capsid=$(printf '%s' "$cap" | jq -r .session_id)
   capbid=$(printf '%s' "$cap" | jq -r '.initial_windows[0].block_ids[0]')
   out=$(rex_env "$dir" TERM_PROGRAM=rex "REX_BLOCK=$capbid" \
@@ -232,7 +232,7 @@ test_create_task_uses_confirmed_launcher_session() {
   read -r sid _ _ <<<"$out"
   assert_equals "$capsid" "$sid" "a Rex-hosted launcher must place the tab in its own session"
   assert_equals 1 "$(state_json "$dir" '.sessions | length')" "no per-home session may be created"
-  assert_equals main "$(state_json "$dir" '.sessions[0].windows[0].label')" "the captain's tab must be untouched"
+  assert_equals main "$(state_json "$dir" '.sessions[0].windows[0].label')" "the wizard's tab must be untouched"
   assert_grep "--focus=false" "$dir/fake/log" "the tab must not steal focus"
 
   rex_env "$dir" TERM_PROGRAM=rex "REX_BLOCK=block:00000000-0000-7000-8000-0000000000ff" \
@@ -251,41 +251,41 @@ test_create_task_uses_confirmed_launcher_session() {
   out=$(rex_env "$dir" TERM_PROGRAM=rex "REX_BLOCK=$capbid" \
     'fm_backend_rex_create_task fm-delta /tmp other-home') || fail "other-home create_task failed"
   read -r sid _ _ <<<"$out"
-  assert_not_equals "$capsid" "$sid" "a secondmate home must use its own per-home session"
+  assert_not_equals "$capsid" "$sid" "an apprentice home must use its own per-home session"
   assert_equals 2 "$(state_json "$dir" "[.sessions[] | select(.session_id == \"$capsid\") | .windows[]] | length")" \
-    "the captain's session must hold only its own tab and the launcher-home task tab"
+    "the wizard's session must hold only its own tab and the launcher-home task tab"
   pass "fm_backend_rex_create_task: confirmed launcher session gets the tab focus-safe; unconfirmed claims refuse; nested tmux and other-home use the per-home session"
 }
 
-test_create_secondmate_orders_new_session_after_launcher() {
+test_create_apprentice_orders_new_session_after_launcher() {
   local dir out
-  dir=$(new_case secondmate-order)
+  dir=$(new_case apprentice-order)
   fake_rex "$dir" new launcher --window launcher-main --cwd /tmp --json >/dev/null
   fake_rex "$dir" new unrelated --window unrelated-main --cwd /tmp --json >/dev/null
   rex_env "$dir" TERM_PROGRAM=rex REX_BLOCK=block:00000003-0000-7000-8000-000000000003 \
-    'fm_backend_rex_create_task fm-mate /tmp other-home' >/dev/null || fail "secondmate create_task failed"
+    'fm_backend_rex_create_task fm-mate /tmp other-home' >/dev/null || fail "apprentice create_task failed"
   out=$(state_json "$dir" '[.sessions[].windows[0].label] | join(" ")')
-  assert_equals "launcher-main fm-mate unrelated-main" "$out" "the new secondmate session must follow the launcher"
-  pass "Rex orders a new secondmate session after its resolved launcher session"
+  assert_equals "launcher-main fm-mate unrelated-main" "$out" "the new apprentice session must follow the launcher"
+  pass "Rex orders a new apprentice session after its resolved launcher session"
 }
 
-test_create_secondmate_warns_when_launcher_unresolved() {
+test_create_apprentice_warns_when_launcher_unresolved() {
   local dir out err rc=0
-  dir=$(new_case secondmate-unresolved)
+  dir=$(new_case apprentice-unresolved)
   fake_rex "$dir" new launcher --window launcher-main --cwd /tmp --json >/dev/null
   out=$(rex_env "$dir" TERM_PROGRAM=rex REX_BLOCK=block:00000000-0000-7000-8000-0000000000ff \
     'fm_backend_rex_create_task fm-mate /tmp other-home' 2>"$dir/err") || rc=$?
   err=$(cat "$dir/err")
-  expect_code 0 "$rc" "an unresolved launcher must not block the secondmate session: $err"
-  [ -n "$out" ] || fail "the secondmate tab triple must still be printed"
+  expect_code 0 "$rc" "an unresolved launcher must not block the apprentice session: $err"
+  [ -n "$out" ] || fail "the apprentice tab triple must still be printed"
   assert_equals "launcher-main fm-mate" "$(state_json "$dir" '[.sessions[].windows[0].label] | join(" ")')" \
-    "the secondmate session must still be created"
-  assert_contains "$err" "could not place Rex secondmate session" "an unresolved launcher must report the skipped placement"
+    "the apprentice session must still be created"
+  assert_contains "$err" "could not place Rex apprentice session" "an unresolved launcher must report the skipped placement"
   case "$err" in
     *"could not resolve Rex block"*) fail "the launcher refusal text must stay suppressed on the other-home path: $err" ;;
   esac
   assert_no_grep 'session move' "$dir/fake/log" "no move may be attempted without a resolved launcher"
-  pass "Rex warns, without the launcher refusal, when a new secondmate session cannot be placed after an unresolved launcher"
+  pass "Rex warns, without the launcher refusal, when a new apprentice session cannot be placed after an unresolved launcher"
 }
 
 # shellcheck disable=SC2016
@@ -759,7 +759,7 @@ test_kill_closes_and_retires_per_home_session() {
 test_kill_never_retires_a_foreign_session() {
   local dir cap capsid capbid out sid bid
   dir=$(new_case kill-foreign)
-  cap=$(fake_rex "$dir" new captain --window main --cwd /tmp --json)
+  cap=$(fake_rex "$dir" new wizard --window main --cwd /tmp --json)
   capsid=$(printf '%s' "$cap" | jq -r .session_id)
   capbid=$(printf '%s' "$cap" | jq -r '.initial_windows[0].block_ids[0]')
   out=$(rex_env "$dir" TERM_PROGRAM=rex "REX_BLOCK=$capbid" 'fm_backend_rex_create_task fm-alpha /tmp')
@@ -773,7 +773,7 @@ test_kill_never_retires_a_foreign_session() {
 test_retire_from_a_rex_terminal() {
   local dir cap capsid capbid home out sid bid err
   dir=$(new_case retire-launcher)
-  cap=$(fake_rex "$dir" new captain --window main --cwd /tmp --json)
+  cap=$(fake_rex "$dir" new wizard --window main --cwd /tmp --json)
   capsid=$(printf '%s' "$cap" | jq -r .session_id)
   capbid=$(printf '%s' "$cap" | jq -r '.initial_windows[0].block_ids[0]')
   home=$(home_label "$dir")
@@ -820,7 +820,7 @@ rex_teardown_meta() {  # <state-dir> <id> <kind> <home> <session-id> <window-id>
     echo "endpoint_task_id=$id"
     echo "worktree=$home"
     echo "project=$home"
-    [ "$kind" != secondmate ] || { echo "home=$home"; echo "mode=secondmate"; echo "projects=alpha"; }
+    [ "$kind" != apprentice ] || { echo "home=$home"; echo "mode=apprentice"; echo "projects=alpha"; }
     echo "harness=echo"
     echo "yolo=off"
     echo "kind=$kind"
@@ -832,32 +832,32 @@ rex_teardown_meta() {  # <state-dir> <id> <kind> <home> <session-id> <window-id>
   } >"$state/$id.meta"
 }
 
-test_teardown_retires_the_secondmate_session() {
-  local dir mate out sid wid bid crew_sid crew_wid crew_bid rc
-  dir=$(new_case teardown-secondmate)
+test_teardown_retires_the_apprentice_session() {
+  local dir mate out sid wid bid coven_sid coven_wid coven_bid rc
+  dir=$(new_case teardown-apprentice)
   mate="$dir/mate"
   mkdir -p "$mate/state" "$mate/data" "$mate/config" "$dir/home/data" "$dir/home/config"
-  printf 'sm' >"$mate/.fm-secondmate-home"
+  printf 'sm' >"$mate/.fm-apprentice-home"
   out=$(rex_env "$dir" "FM_HOME=$mate" "FM_ROOT=$mate" "STATE=$mate/state" \
-    'fm_backend_rex_create_task fm-sm /tmp other-home') || fail "secondmate create_task failed"
+    'fm_backend_rex_create_task fm-sm /tmp other-home') || fail "apprentice create_task failed"
   read -r sid wid bid <<<"$out"
   out=$(rex_env "$dir" "FM_HOME=$mate" "FM_ROOT=$mate" "STATE=$mate/state" \
-    'fm_backend_rex_create_task fm-crew /tmp') || fail "crew create_task failed"
-  read -r crew_sid crew_wid crew_bid <<<"$out"
-  assert_equals "$sid" "$crew_sid" "the secondmate's crew must share its per-home session"
-  rex_teardown_meta "$dir/home/state" sm secondmate "$mate" "$sid" "$wid" "$bid"
-  rex_teardown_meta "$mate/state" crew ship "$dir/nonexistent-crew" "$crew_sid" "$crew_wid" "$crew_bid"
+    'fm_backend_rex_create_task fm-coven /tmp') || fail "coven create_task failed"
+  read -r coven_sid coven_wid coven_bid <<<"$out"
+  assert_equals "$sid" "$coven_sid" "the apprentice's coven must share its per-home session"
+  rex_teardown_meta "$dir/home/state" sm apprentice "$mate" "$sid" "$wid" "$bid"
+  rex_teardown_meta "$mate/state" coven ship "$dir/nonexistent-coven" "$coven_sid" "$coven_wid" "$coven_bid"
   fake_rex "$dir" new other --window keep --cwd /tmp --json >/dev/null
 
   out=$(env -u TERM_PROGRAM -u REX_SESSION -u REX_BLOCK -u REX_SERVER \
     FM_REX_FAKE_DIR="$dir/fake" REX_BIN_DIR="$dir/bin" FM_HOME="$dir/home" FM_ROOT_OVERRIDE="$ROOT" \
     FM_REX_FAKE_DEAD_PID="$DEAD_PID" FM_BACKEND_REX_BUNDLE_BIN="$dir/no-bundle/rex" \
     "$ROOT/bin/fm-teardown.sh" sm --force 2>&1); rc=$?
-  expect_code 0 "$rc" "teardown of a rex secondmate must succeed: $out"
+  expect_code 0 "$rc" "teardown of a rex apprentice must succeed: $out"
   assert_equals 0 "$(state_json "$dir" "[.sessions[] | select(.session_id == \"$sid\")] | length")" \
-    "retiring the secondmate must retire its emptied per-home session"
+    "retiring the apprentice must retire its emptied per-home session"
   assert_equals 1 "$(state_json "$dir" '.sessions | length')" "an unrelated session must survive the retirement"
-  pass "fm-teardown rex: retiring a secondmate closes its crew and its own tab and retires its per-home session"
+  pass "fm-teardown rex: retiring an apprentice closes its coven and its own tab and retires its per-home session"
 }
 
 test_absence_recheck() {
@@ -1025,7 +1025,7 @@ test_mark_progress_tint_and_alert_sequences() {
   local want
   mark_case mark-seq
   mark_env "fm_backend_rex_mark '$MARK_T' blocked question 'Needs your decision'" || fail "mark failed"
-  want=$(printf '\033]7501;state=blocked:kind=question:app=firstmate:id=fm:msg=%s\033\134' "$(printf 'Needs your decision' | base64)")
+  want=$(printf '\033]7501;state=blocked:kind=question:app=pondorb:id=fm:msg=%s\033\134' "$(printf 'Needs your decision' | base64)")
   assert_equals "$want" "$(cat "$MARK_TTY")" "a mark must be exactly one OSC 7501 id=fm record"
   : >"$MARK_TTY"
   mark_env "fm_backend_rex_mark '$MARK_T' blocked question 'Pick a db' '' fm-t1 fm-t1" || fail "notifying mark failed"
@@ -1033,10 +1033,10 @@ test_mark_progress_tint_and_alert_sequences() {
   grep -qF "title=$(printf 'fm-t1' | base64)" "$MARK_TTY" || fail "a titled mark must carry its title"
   : >"$MARK_TTY"
   mark_env "fm_backend_rex_mark '$MARK_T' clear" || fail "clear failed"
-  assert_equals $'\033]7501;state=clear:app=firstmate:id=fm\033\\' "$(cat "$MARK_TTY")" "clear must remove only Firstmate's record"
+  assert_equals $'\033]7501;state=clear:app=pondorb:id=fm\033\\' "$(cat "$MARK_TTY")" "clear must remove only Pondorb's record"
   : >"$MARK_TTY"
   mark_env "fm_backend_rex_progress '$MARK_T' 44 \$'Validating: review\\t4/9' '' fm-t1" || fail "progress failed"
-  want=$(printf '\033]7501;state=working:app=firstmate:id=fm/validate:progress=44:title=%s:msg=%s\033\134' \
+  want=$(printf '\033]7501;state=working:app=pondorb:id=fm/validate:progress=44:title=%s:msg=%s\033\134' \
     "$(printf 'fm-t1' | base64)" "$(printf 'Validating: review 4/9' | base64)")
   assert_equals "$want" "$(cat "$MARK_TTY")" "progress must be one working id=fm/validate record with its percentage"
   : >"$MARK_TTY"
@@ -1048,49 +1048,49 @@ test_mark_progress_tint_and_alert_sequences() {
   : >"$MARK_TTY"
   mark_env "fm_backend_rex_tint '$MARK_T' '?'" && fail "a query or any value other than #rrggbb must be refused"
   [ ! -s "$MARK_TTY" ] || fail "a refused tint must write nothing"
-  mark_env "fm_backend_rex_alert '$MARK_T' 'firstmate: WEDGED' 'see marker'" || fail "alert failed"
-  grep -qF 'state=blocked:kind=permission:app=firstmate:id=fm-wedge' "$MARK_TTY" || fail "the wedge alert must be a blocked id=fm-wedge record"
-  grep -qF $'\033]777;notify;firstmate: WEDGED;see marker\a' "$MARK_TTY" || fail "the wedge alert must carry one notification"
-  pass "rex: a mark, progress record, tint, and wedge alert are each one small terminal write of Firstmate's own app=firstmate record"
+  mark_env "fm_backend_rex_alert '$MARK_T' 'pondorb: WEDGED' 'see marker'" || fail "alert failed"
+  grep -qF 'state=blocked:kind=permission:app=pondorb:id=fm-wedge' "$MARK_TTY" || fail "the wedge alert must be a blocked id=fm-wedge record"
+  grep -qF $'\033]777;notify;pondorb: WEDGED;see marker\a' "$MARK_TTY" || fail "the wedge alert must carry one notification"
+  pass "rex: a mark, progress record, tint, and wedge alert are each one small terminal write of Pondorb's own app=pondorb record"
 }
 
-test_mark_read_reports_only_firstmate_records() {
+test_mark_read_reports_only_pondorb_records() {
   mark_case mark-read
-  mark_status '[{"state":"working","app":"claude-code"},{"id":"fm","state":"blocked","kind":"question","app":"firstmate","msg":"Needs it"}]'
-  assert_equals $'blocked\tquestion\tNeeds it\t\t' "$(mark_env "fm_backend_rex_mark_read '$MARK_T'")" "mark_read must report only Firstmate's record"
+  mark_status '[{"state":"working","app":"claude-code"},{"id":"fm","state":"blocked","kind":"question","app":"pondorb","msg":"Needs it"}]'
+  assert_equals $'blocked\tquestion\tNeeds it\t\t' "$(mark_env "fm_backend_rex_mark_read '$MARK_T'")" "mark_read must report only Pondorb's record"
   mark_status '[{"state":"working","app":"claude-code"}]'
-  assert_equals $'clear\t\t\t\t' "$(mark_env "fm_backend_rex_mark_read '$MARK_T'")" "no Firstmate record reads as clear"
+  assert_equals $'clear\t\t\t\t' "$(mark_env "fm_backend_rex_mark_read '$MARK_T'")" "no Pondorb record reads as clear"
   rm -f "$MARK_DIR/fake/status/${MARK_BID#block:}.json"
   printf 'not json' >"$MARK_DIR/fake/status/${MARK_BID#block:}.json"
   mark_env "fm_backend_rex_mark_read '$MARK_T'" >/dev/null && fail "an unreadable pane must fail, never read as clear"
-  pass "rex: mark_read reports only Firstmate's record and fails on an unreadable pane"
+  pass "rex: mark_read reports only Pondorb's record and fails on an unreadable pane"
 }
 
 # Rex attributes a record written to the pane's terminal to its foreground
-# process, so without this rule a Firstmate mark would read as the harness's
+# process, so without this rule a Pondorb mark would read as the harness's
 # own blocked state and wake the supervisor.
-test_firstmate_records_never_count_as_worker_state() {
+test_pondorb_records_never_count_as_worker_state() {
   local res
   push_case push-own-records
-  printf '{"records":[{"id":"fm","state":"blocked","kind":"question","app":"firstmate","owner":{"pid":4242}}]}\n' \
+  printf '{"records":[{"id":"fm","state":"blocked","kind":"question","app":"pondorb","owner":{"pid":4242}}]}\n' \
     >"$PUSH_DIR/fake/status/${PUSH_BID#block:}.json"
-  assert_equals unknown "$(rex_env "$PUSH_DIR" "fm_backend_busy_state rex '$PUSH_T'")" "a Firstmate record must not decide busy state"
+  assert_equals unknown "$(rex_env "$PUSH_DIR" "fm_backend_busy_state rex '$PUSH_T'")" "a Pondorb record must not decide busy state"
   res=$(push_wait 1)
-  assert_equals "1|" "$res" "the level reconcile must ignore a Firstmate record"
-  printf '{"records":[{"state":"working","app":"firstmate-grok","title":"fm-t1","owner":{"pid":4242}}]}\n' \
+  assert_equals "1|" "$res" "the level reconcile must ignore a Pondorb record"
+  printf '{"records":[{"state":"working","app":"pondorb-grok","title":"fm-t1","owner":{"pid":4242}}]}\n' \
     >"$PUSH_DIR/fake/status/${PUSH_BID#block:}.json"
   assert_equals unknown "$(rex_env "$PUSH_DIR" "fm_backend_busy_state rex '$PUSH_T'")" "the status bridge's own root record must not decide busy state"
   rm -f "$PUSH_DIR/fake/status/${PUSH_BID#block:}.json"
-  rex_event "$PUSH_BID" blocked question firstmate 4242 "Needs your decision" >"$PUSH_DIR/fake/events"
+  rex_event "$PUSH_BID" blocked question pondorb 4242 "Needs your decision" >"$PUSH_DIR/fake/events"
   res=$(push_wait 1)
-  assert_equals "1|" "$res" "a streamed Firstmate record must never escalate"
-  rex_event "$PUSH_BID" blocked question firstmate-grok 4242 "Needs your decision" >"$PUSH_DIR/fake/events"
+  assert_equals "1|" "$res" "a streamed Pondorb record must never escalate"
+  rex_event "$PUSH_BID" blocked question pondorb-grok 4242 "Needs your decision" >"$PUSH_DIR/fake/events"
   res=$(push_wait 1)
   assert_equals "1|" "$res" "a streamed status-bridge record must never escalate"
   rex_event "$PUSH_BID" blocked question claude-code 4242 "Continue?" >"$PUSH_DIR/fake/events"
   res=$(push_wait 1)
   [ "${res%%|*}" = 0 ] || fail "the harness's own blocked edge must still escalate, got $res"
-  pass "rex: Firstmate's own program-status records never count as the worker's busy state or blocked edge"
+  pass "rex: Pondorb's own program-status records never count as the worker's busy state or blocked edge"
 }
 
 test_marks_are_off_by_default() {
@@ -1118,7 +1118,7 @@ test_marks_producer_converges_and_notifies_once() {
   grep -qF "id=fm:title=$(printf 'fm-t1' | base64):msg=" "$MARK_TTY" || fail "sync must write the mark titled with the tab label"
   grep -qF '777;notify;fm-t1;Needs your decision: pick a database' "$MARK_TTY" || fail "a new mark must notify once"
   : >"$MARK_TTY"
-  mark_status '[{"id":"fm","state":"blocked","kind":"question","app":"firstmate","title":"fm-t1","msg":"Needs your decision: pick a database"}]'
+  mark_status '[{"id":"fm","state":"blocked","kind":"question","app":"pondorb","title":"fm-t1","msg":"Needs your decision: pick a database"}]'
   marks_run sync || fail "sync failed"
   [ ! -s "$MARK_TTY" ] || fail "an unchanged live mark must not be rewritten"
   mark_status '[]'
@@ -1127,9 +1127,9 @@ test_marks_producer_converges_and_notifies_once() {
   grep -qF '777;notify' "$MARK_TTY" && fail "a repair must not notify again"
   : >"$MARK_TTY"
   mark_task_status "working [at=1700000100]: back on it"
-  mark_status '[{"id":"fm","state":"blocked","kind":"question","app":"firstmate","msg":"Needs your decision: pick a database"}]'
+  mark_status '[{"id":"fm","state":"blocked","kind":"question","app":"pondorb","msg":"Needs your decision: pick a database"}]'
   marks_run sync || fail "sync failed"
-  grep -qF 'state=clear:app=firstmate:id=fm' "$MARK_TTY" || fail "a working task must clear its mark"
+  grep -qF 'state=clear:app=pondorb:id=fm' "$MARK_TTY" || fail "a working task must clear its mark"
   [ ! -e "$MARK_DIR/home/state/.rex-mark-t1" ] || fail "a cleared mark must drop its cache"
   mark_task_status "blocked [at=1700000200]: needs a GitHub login"
   assert_equals auth "$(marks_run plan t1 | cut -f3)" "a credential blocker must be kind auth"
@@ -1145,7 +1145,7 @@ test_marks_producer_converges_and_notifies_once() {
   printf 'off\n' >"$MARK_DIR/home/config/rex-status-marks"
   : >"$MARK_TTY"
   marks_run sync || fail "off sync failed"
-  grep -qF 'state=clear:app=firstmate:id=fm' "$MARK_TTY" || fail "turning marks off must clear the shown mark"
+  grep -qF 'state=clear:app=pondorb:id=fm' "$MARK_TTY" || fail "turning marks off must clear the shown mark"
   [ ! -e "$MARK_DIR/home/state/.rex-mark-t1" ] || fail "off must drop the cache"
   printf 'loud\n' >"$MARK_DIR/home/config/rex-status-marks"
   : >"$MARK_TTY"
@@ -1167,7 +1167,7 @@ test_marks_clear_removes_records_and_caches() {
   assert_contains "$(cat "$MARK_TTY")" $'\033]11;#2b2614' "a waiting task must get the subtle waiting tint"
   : >"$MARK_TTY"
   marks_run clear t1 || fail "clear failed"
-  grep -qF 'state=clear:app=firstmate:id=fm' "$MARK_TTY" || fail "clear must remove the mark"
+  grep -qF 'state=clear:app=pondorb:id=fm' "$MARK_TTY" || fail "clear must remove the mark"
   grep -qF $'\033]111\033\\' "$MARK_TTY" || fail "clear must reset the tint"
   compgen -G "$MARK_DIR/home/state/.rex-*-t1" >/dev/null && fail "clear must drop every cache"
   pass "rex: clearing a task removes its mark, tint, and caches"
@@ -1191,8 +1191,8 @@ test_parse_target_restores_prefixes
 test_create_task_per_home_session_create_then_adopt
 test_launcher_session_resolution
 test_create_task_uses_confirmed_launcher_session
-test_create_secondmate_orders_new_session_after_launcher
-test_create_secondmate_warns_when_launcher_unresolved
+test_create_apprentice_orders_new_session_after_launcher
+test_create_apprentice_warns_when_launcher_unresolved
 test_discover_rex_supervisor
 test_create_task_refusals
 test_reclaim_replaces_a_husk_and_refuses_a_live_one
@@ -1208,7 +1208,7 @@ test_kill_closes_and_retires_per_home_session
 test_kill_never_retires_a_foreign_session
 test_retire_from_a_rex_terminal
 test_kill_refuses_without_proof
-test_teardown_retires_the_secondmate_session
+test_teardown_retires_the_apprentice_session
 test_absence_recheck
 test_control_absence_verdict_reads_rex_meta
 test_control_exit_after_a_server_stop
@@ -1220,8 +1220,8 @@ test_push_level_reconcile_and_dedupe
 test_push_gone_edge_ends_the_wait
 test_push_reader_failures_fall_back
 test_mark_progress_tint_and_alert_sequences
-test_mark_read_reports_only_firstmate_records
-test_firstmate_records_never_count_as_worker_state
+test_mark_read_reports_only_pondorb_records
+test_pondorb_records_never_count_as_worker_state
 test_marks_are_off_by_default
 test_marks_producer_converges_and_notifies_once
 test_marks_clear_removes_records_and_caches

@@ -185,7 +185,7 @@ agent_json() {  # <pane> <state> [alive]
 displayed_agent_json() {  # <pane> <state> <line-break>
   local entry
   entry=$(agent_json "$1" "$2")
-  printf '%s,"title":"Fix the build","last_message":"Captain, the build is green.%sNext: rerun the suite.","running":{"line":"go test ./..."},"last":{"line":"ok 0.2s"}}' \
+  printf '%s,"title":"Fix the build","last_message":"Wizard, the build is green.%sNext: rerun the suite.","running":{"line":"go test ./..."},"last":{"line":"ok 0.2s"}}' \
     "${entry%?}" "$3"
 }
 
@@ -205,7 +205,7 @@ state_agents() {
 capture_ok() { printf '%s' "$3" > "$1/responses/$2.out"; }
 
 screen_empty=$'  ╭────────────────────────╮\n  │ ❯                      │\n  ╰──────── Composer ──────╯\n\n  Enter:send'
-screen_pending=$'  ╭────────────────────────╮\n  │ ❯ hello captain        │\n  ╰──────── Composer ──────╯\n\n  Enter:send'
+screen_pending=$'  ╭────────────────────────╮\n  │ ❯ hello wizard        │\n  ╰──────── Composer ──────╯\n\n  Enter:send'
 
 # tern_expected_*: bash-only reimplementations of the home tag and scoped tab
 # title, used to build fixtures for the home-scoped names the adapter creates
@@ -223,8 +223,8 @@ tern_expected_root_hash() {  # <root>
 }
 
 tern_expected_home_label() {  # [home] [root]
-  local home=${1:-$ROOT} root=${2:-$ROOT} marker id prefix=firstmate
-  marker="$home/.fm-secondmate-home"
+  local home=${1:-$ROOT} root=${2:-$ROOT} marker id prefix=pondorb
+  marker="$home/.fm-apprentice-home"
   if [ -f "$marker" ]; then
     id=$(tr -d '[:space:]' < "$marker" 2>/dev/null)
     [ -z "$id" ] || prefix="2ndmate-$id"
@@ -316,7 +316,7 @@ test_container_ensure_default_name_is_home_scoped() {
   out=$( run_tern "$dir" 'fm_backend_tern_container_ensure' )
   [ "$out" = "$SID2" ] || fail "container_ensure should resolve the home-tag-named session, got '$out'"
   assert_contains "$(cat "$dir/log")" "tern${US}new${US}session${US}fm-$(tern_expected_home_label)" \
-    "container_ensure's default session name must be fm-<home tag> (so two firstmate homes never share a session)"
+    "container_ensure's default session name must be fm-<home tag> (so two pondorb homes never share a session)"
   pass "fm_backend_tern_container_ensure: without an override the session is named fm-<home tag>"
 }
 
@@ -482,7 +482,7 @@ test_target_ready_checks_expected_label() {
   dir=$(new_case ready-label-foreign-home)
   ls_with_block "$dir" 1 40 true "$(tern_expected_title fm-label "$ROOT" "$TMP_ROOT")"
   run_tern "$dir" 'fm_backend_tern_target_ready "$1" fm-label' "$TARGET" \
-    && fail "target_ready should reject a same-label tab scoped to a different firstmate home"
+    && fail "target_ready should reject a same-label tab scoped to a different pondorb home"
   pass "fm_backend_tern_target_ready: the expected label must equal this home's scoped tab title"
 }
 
@@ -571,7 +571,7 @@ test_send_literal_types_without_enter() {
   pass "fm_backend_tern_send_literal: 'tern send <block> text TEXT' with no Enter, even for option-shaped text"
 }
 
-test_send_key_normalizes_firstmate_vocabulary() {
+test_send_key_normalizes_pondorb_vocabulary() {
   local dir pair key want
   for pair in 'Enter:enter' 'Escape:escape' 'Esc:escape' 'C-c:ctrl+c' 'C-u:ctrl+u'; do
     key=${pair%%:*}; want=${pair#*:}
@@ -1165,12 +1165,12 @@ test_send_text_submit_confirms_idle_to_working_transition() {
   ls_with_block "$dir" 3
   ls_with_block "$dir" 5
   ctl_pair "$dir" 7 working         # 7-8: poll sees the idle -> working transition
-  out=$( run_submit "$dir" "hello captain" 3 )
+  out=$( run_submit "$dir" "hello wizard" 3 )
   [ "$out" = empty ] || fail "an idle -> working transition after Enter should confirm the submit, got '$out'"
-  assert_equals "1" "$(grep -c "${US}text${US}hello captain" "$dir/log")" "the text must be typed exactly once"
+  assert_equals "1" "$(grep -c "${US}text${US}hello wizard" "$dir/log")" "the text must be typed exactly once"
   assert_equals "1" "$(grep -c "${US}keys${US}enter" "$dir/log")" "one Enter is enough when the native state confirms it"
   assert_not_contains "$(cat "$dir/log")" "${US}capture${US}" "a native confirmation must not need a screen read"
-  assert_call_order "$dir/log" "${US}text${US}hello captain" "${US}keys${US}enter" "the text must be typed before Enter"
+  assert_call_order "$dir/log" "${US}text${US}hello wizard" "${US}keys${US}enter" "the text must be typed before Enter"
   pass "fm_backend_tern_send_text_submit: a native idle -> working transition confirms delivery without reading the screen"
 }
 
@@ -1181,7 +1181,7 @@ test_send_text_submit_counts_waiting_input_as_landed() {
   ls_with_block "$dir" 3
   ls_with_block "$dir" 5
   ctl_pair "$dir" 7 waiting_input
-  out=$( run_submit "$dir" "hello captain" 3 )
+  out=$( run_submit "$dir" "hello wizard" 3 )
   [ "$out" = empty ] || fail "a turn that reached a human prompt (waiting_input) after Enter has been delivered, got '$out'"
   pass "fm_backend_tern_send_text_submit: waiting_input after Enter counts as a landed submit"
 }
@@ -1200,9 +1200,9 @@ test_send_text_submit_idle_agent_falls_through_to_composer_and_retries_enter_onl
   ls_with_block "$dir" 15
   capture_ok "$dir" 16 "$screen_pending"
   ctl_pair "$dir" 17 idle           # final queued-Enter check: idle -> the text is really still pending
-  out=$( run_submit "$dir" "hello captain" 2 )
+  out=$( run_submit "$dir" "hello wizard" 2 )
   [ "$out" = pending ] || fail "an idle agent whose composer still holds the text must report pending, got '$out'"
-  assert_equals "1" "$(grep -c "${US}text${US}hello captain" "$dir/log")" "retries must never retype the text"
+  assert_equals "1" "$(grep -c "${US}text${US}hello wizard" "$dir/log")" "retries must never retype the text"
   assert_equals "2" "$(grep -c "${US}keys${US}enter" "$dir/log")" "retries press Enter only, once per attempt"
   pass "fm_backend_tern_send_text_submit: an inconclusive native read falls back to the composer; retries press Enter only and never retype"
 }
@@ -1216,7 +1216,7 @@ test_send_text_submit_busy_agent_queued_enter_is_delivered() {
   ls_with_block "$dir" 7            # composer read: the text is queued in the composer
   capture_ok "$dir" 8 "$screen_pending"
   ctl_pair "$dir" 9 working         # still working: the Enter was queued by the busy agent
-  out=$( run_submit "$dir" "hello captain" 1 )
+  out=$( run_submit "$dir" "hello wizard" 1 )
   [ "$out" = empty ] || fail "a pending composer under a working agent is a queued (delivered) Enter, got '$out'"
   assert_equals "1" "$(grep -c "${US}keys${US}enter" "$dir/log")" "a queued Enter must not be pressed again"
   pass "fm_backend_tern_send_text_submit: a busy agent's queued Enter counts as delivered (shared queued-Enter policy)"
@@ -1230,7 +1230,7 @@ test_send_text_submit_without_native_state_uses_the_composer_loop() {
   ls_with_block "$dir" 4            # 4-5: Enter
   ls_with_block "$dir" 6            # 6-7: composer read
   capture_ok "$dir" 7 "$screen_empty"
-  out=$( run_submit "$dir" "hello captain" 3 )
+  out=$( run_submit "$dir" "hello wizard" 3 )
   [ "$out" = empty ] || fail "with no native state, an empty composer after Enter confirms the submit, got '$out'"
   assert_equals "1" "$(grep -c "${US}keys${US}enter" "$dir/log")" "a plain message needs a single Enter"
   assert_equals "1" "$(grep -c "${US}ctl${US}" "$dir/log")" "after the baseline failed there must be no further ctl calls"
@@ -1269,9 +1269,9 @@ test_send_text_submit_without_native_state_reports_a_swallowed_enter() {
   ls_with_block "$dir" 8
   ls_with_block "$dir" 10
   capture_ok "$dir" 11 "$screen_pending"
-  out=$( run_submit "$dir" "hello captain" 2 )
+  out=$( run_submit "$dir" "hello wizard" 2 )
   [ "$out" = pending ] || fail "retries exhausted with the text still in the composer must report pending, got '$out'"
-  assert_equals "1" "$(grep -c "${US}text${US}hello captain" "$dir/log")" "a swallowed Enter must never cause a retype"
+  assert_equals "1" "$(grep -c "${US}text${US}hello wizard" "$dir/log")" "a swallowed Enter must never cause a retype"
   assert_equals "2" "$(grep -c "${US}keys${US}enter" "$dir/log")" "two Enter attempts for retries=2"
   pass "fm_backend_tern_send_text_submit: a swallowed Enter reports pending after the Enter-only retries"
 }
@@ -1285,9 +1285,9 @@ test_send_text_submit_retries_a_failed_enter_without_retyping() {
   printf '1\n' > "$dir/responses/6.exit"   # ... send keys fails
   ls_with_block "$dir" 7            # Enter 2
   ctl_pair "$dir" 9 working
-  out=$( run_submit "$dir" "hello captain" 2 )
+  out=$( run_submit "$dir" "hello wizard" 2 )
   [ "$out" = empty ] || fail "a failed first Enter followed by a good one should confirm, got '$out'"
-  assert_equals "1" "$(grep -c "${US}text${US}hello captain" "$dir/log")" "a failed Enter must be retried as an Enter, never by retyping"
+  assert_equals "1" "$(grep -c "${US}text${US}hello wizard" "$dir/log")" "a failed Enter must be retried as an Enter, never by retyping"
   assert_equals "2" "$(grep -c "${US}keys${US}enter" "$dir/log")" "the Enter is attempted twice"
 
   dir=$(new_case submit-enter-always-fails)
@@ -1295,7 +1295,7 @@ test_send_text_submit_retries_a_failed_enter_without_retyping() {
   ls_with_block "$dir" 3
   ls_with_block "$dir" 5
   printf '1\n' > "$dir/responses/6.exit"
-  out=$( run_submit "$dir" "hello captain" 1 )
+  out=$( run_submit "$dir" "hello wizard" 1 )
   [ "$out" = send-failed ] || fail "an Enter that never went out must report send-failed (not a confirmed or pending submit), got '$out'"
   pass "fm_backend_tern_send_text_submit: a failing Enter is retried as Enter only, and reported send-failed when it never lands"
 }
@@ -1324,9 +1324,9 @@ test_dispatch_send_text_submit_routes_tern() {
   ls_with_block "$dir" 7
   ctl_pair "$dir" 9 working
   out=$( FM_BACKEND_TERN_SUBMIT_POLLS=1 FM_BACKEND_TERN_SUBMIT_MIN_SLEEP=0 PATH="$dir/fakebin:$PATH" FM_TERN_LOG="$dir/log" FM_TERN_RESPONSES="$dir/responses" \
-    bash -c '. "$0/bin/fm-backend.sh"; fm_backend_send_text_submit tern "$1" "hello captain" 3 0.01 0.01' "$ROOT" "$TARGET" )
+    bash -c '. "$0/bin/fm-backend.sh"; fm_backend_send_text_submit tern "$1" "hello wizard" 3 0.01 0.01' "$ROOT" "$TARGET" )
   [ "$out" = empty ] || fail "fm_backend_send_text_submit should route tern to its submit confirmation, got '$out'"
-  assert_equals "1" "$(grep -c "${US}text${US}hello captain" "$dir/log")" "the dispatcher must hand the text to the adapter exactly once"
+  assert_equals "1" "$(grep -c "${US}text${US}hello wizard" "$dir/log")" "the dispatcher must hand the text to the adapter exactly once"
   pass "fm_backend_send_text_submit: routes tern to the native-confirming submit"
 }
 
@@ -1392,16 +1392,16 @@ CASES
   pass "fm_backend_validate_task_endpoint: tern records without an exact binding, with mismatched/non-numeric/overlong/duplicate ids or selector windows are refused"
 }
 
-test_secondmate_spawn_refuses_tern_backend() {
+test_apprentice_spawn_refuses_tern_backend() {
   local dir state data config projects out status
-  dir="$TMP_ROOT/secondmate-refuse"; state="$dir/state"; data="$dir/data"; config="$dir/config"; projects="$dir/projects"
+  dir="$TMP_ROOT/apprentice-refuse"; state="$dir/state"; data="$dir/data"; config="$dir/config"; projects="$dir/projects"
   mkdir -p "$state" "$data" "$config" "$projects"
   out=$( FM_STATE_OVERRIDE="$state" FM_DATA_OVERRIDE="$data" FM_CONFIG_OVERRIDE="$config" FM_PROJECTS_OVERRIDE="$projects" \
-    "$ROOT/bin/fm-spawn.sh" sm-tern-test --secondmate --backend tern 2>&1 )
+    "$ROOT/bin/fm-spawn.sh" sm-tern-test --apprentice --backend tern 2>&1 )
   status=$?
-  [ "$status" -ne 0 ] || fail "fm-spawn.sh should refuse a --secondmate spawn with --backend tern"
-  assert_contains "$out" "does not support --secondmate" "fm-spawn.sh did not report the tern secondmate refusal"
-  pass "fm-spawn.sh: refuses backend=tern for --secondmate spawns (no per-home lifecycle design is verified)"
+  [ "$status" -ne 0 ] || fail "fm-spawn.sh should refuse a --apprentice spawn with --backend tern"
+  assert_contains "$out" "does not support --apprentice" "fm-spawn.sh did not report the tern apprentice refusal"
+  pass "fm-spawn.sh: refuses backend=tern for --apprentice spawns (no per-home lifecycle design is verified)"
 }
 
 test_safety_guard_accepts_only_the_listed_fm_test_session() {
@@ -1714,7 +1714,7 @@ test_capture_fails_when_capture_fails_or_target_absent
 test_visible_capture_is_viewport_only
 test_capture_reads_text_from_a_surface_json_object
 test_send_literal_types_without_enter
-test_send_key_normalizes_firstmate_vocabulary
+test_send_key_normalizes_pondorb_vocabulary
 test_send_key_rejects_label_mismatch
 test_send_text_line_is_one_atomic_run
 test_current_path_reads_foreground_cwd_passively
@@ -1756,7 +1756,7 @@ test_send_text_submit_send_failed_when_target_absent
 test_dispatch_send_text_submit_routes_tern
 test_endpoint_validation_accepts_a_complete_tern_record
 test_endpoint_validation_refuses_unsafe_tern_records
-test_secondmate_spawn_refuses_tern_backend
+test_apprentice_spawn_refuses_tern_backend
 test_spawn_tern_records_endpoint_metadata
 test_spawn_tern_launch_keeps_tern_environment_under_allowlist
 test_safety_guard_accepts_only_the_listed_fm_test_session

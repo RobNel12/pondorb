@@ -1,4 +1,4 @@
-// Firstmate's home-persistent Pi transcript presentation toggle.
+// Pondorb's home-persistent Pi transcript presentation toggle.
 //
 // Verified against Pi 0.81.1, 0.82.0, and 0.84.4, which expose built-in ToolDefinitions, per-slot
 // renderers, renderShell: "self", session_start replacement reasons, agent_start and
@@ -68,8 +68,8 @@ import {
 import {
   calmPresentationHides,
   calmPresentationIsActive,
-  FIRSTMATE_CALM_PRESENTATION_EVENT,
-  registerFirstmateSyntheticPresentation,
+  PONDORB_CALM_PRESENTATION_EVENT,
+  registerPondorbSyntheticPresentation,
   setCalmPresentation,
   setCalmStockExportRendering,
 } from "./lib/fm-calm-visibility.ts";
@@ -126,7 +126,7 @@ function installCalmPresentationAdapter(name: string, install: () => void): void
     install();
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    console.error(`Firstmate Calm: ${name} presentation adapter unavailable, skipping. ${reason}`);
+    console.error(`Pondorb Calm: ${name} presentation adapter unavailable, skipping. ${reason}`);
   }
 }
 
@@ -202,7 +202,7 @@ export default function (pi: ExtensionAPI) {
 
   // Single owner of Calm's working-row presentation choice, installing whichever
   // variant config/calm-ship selected under the one working-row slot shared with
-  // standalone Pi Calm: the dispose signal prevents turning Firstmate Calm off from
+  // standalone Pi Calm: the dispose signal prevents turning Pondorb Calm off from
   // clearing a widget that the other extension installed. The widget is only created
   // or removed on a real transition, so repeated starts cannot duplicate its timer.
   const applyWorkingPresentation = (
@@ -267,13 +267,13 @@ export default function (pi: ExtensionAPI) {
   };
 
   const publishPresentationState = (): void => {
-    pi.events.emit(FIRSTMATE_CALM_PRESENTATION_EVENT, {
+    pi.events.emit(PONDORB_CALM_PRESENTATION_EVENT, {
       active: calmPresentationIsActive(),
       stockExportRendering: exportRendering,
     });
   };
 
-  registerFirstmateSyntheticPresentation(pi);
+  registerPondorbSyntheticPresentation(pi);
 
   // Every on-screen tool row Calm currently presents, keyed by the row-local state Pi
   // hands its render slots, so Calm can repaint exactly those rows without touching
@@ -311,7 +311,7 @@ export default function (pi: ExtensionAPI) {
     const standardShells = new WeakMap<object, StandardShellState>();
 
     if (!originalRenderCall || !originalRenderResult) {
-      throw new Error(`Firstmate calm mode requires both render slots for Pi built-in tool ${original.name}`);
+      throw new Error(`Pondorb calm mode requires both render slots for Pi built-in tool ${original.name}`);
     }
 
     const shellStateFor = (
@@ -429,7 +429,7 @@ export default function (pi: ExtensionAPI) {
       registered = pi.getAllTools();
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      console.error(`Firstmate Calm: built-in ownership check unavailable, claiming every built-in unconditionally. ${reason}`);
+      console.error(`Pondorb Calm: built-in ownership check unavailable, claiming every built-in unconditionally. ${reason}`);
       return [];
     }
     return wrappedBuiltIns.filter((tool) => {
@@ -454,11 +454,11 @@ export default function (pi: ExtensionAPI) {
     const names = contested.map((tool) => `"${tool.name}"`).join(", ");
     const plural = contested.length > 1;
     ui.notify(
-      `Firstmate Calm: the ${names} built-in tool${plural ? "s are" : " is"} already provided by another extension, so Calm may not fully function for ${plural ? "them" : "it"} this session.`,
+      `Pondorb Calm: the ${names} built-in tool${plural ? "s are" : " is"} already provided by another extension, so Calm may not fully function for ${plural ? "them" : "it"} this session.`,
       "warning",
     );
     for (const tool of contested) {
-      console.error(`Firstmate Calm: skipped claiming built-in "${tool.name}" because another extension already owns it.`);
+      console.error(`Pondorb Calm: skipped claiming built-in "${tool.name}" because another extension already owns it.`);
     }
   }
 
@@ -475,14 +475,14 @@ export default function (pi: ExtensionAPI) {
       registered = pi.getAllTools();
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      console.error(`Firstmate Calm: built-in ownership check unavailable. ${reason}`);
+      console.error(`Pondorb Calm: built-in ownership check unavailable. ${reason}`);
       return;
     }
     for (const tool of wrappedBuiltIns) {
       const owner = registered.find((info) => info.name === tool.name)?.sourceInfo;
       if (owner && owner.source !== "builtin" && realpathOrSelf(owner.path) !== extensionRealFile) {
         console.error(
-          `Firstmate Calm: another extension (${owner.path}) also claimed the built-in "${tool.name}" tool and won; Calm's presentation for it is unavailable this session.`,
+          `Pondorb Calm: another extension (${owner.path}) also claimed the built-in "${tool.name}" tool and won; Calm's presentation for it is unavailable this session.`,
         );
       }
     }
@@ -508,7 +508,7 @@ export default function (pi: ExtensionAPI) {
     workingShown = false;
     applyWorkingPresentation(ctx.ui, true);
     ctx.ui.setHiddenThinkingLabel(calmPresentationIsActive() ? "" : undefined);
-    ctx.ui.setStatus("firstmate-calm", undefined);
+    ctx.ui.setStatus("pondorb-calm", undefined);
     removeTerminalInputHandler?.();
     removeTerminalInputHandler = ctx.ui.onTerminalInput((data) => {
       if (!getKeybindings().matches(data, "tui.input.submit")) return undefined;
@@ -533,13 +533,13 @@ export default function (pi: ExtensionAPI) {
         // prints "Session exported to: <path>" immediately before this runs, and
         // since Pi 0.83.0 setToolsExpanded() emits its own status line; consecutive
         // status lines coalesce, so a tools-expanded round-trip here silently
-        // overwrote the confirmation and left the captain no record of where their
+        // overwrote the confirmation and left the wizard no record of where their
         // export landed. Invalidating the rows individually repaints the same
         // content with no status line of its own, and setStatus adds the redraw the
         // rows that consult Calm live in render(), such as operational user rows,
         // need without appending anything to the transcript.
         repaintCalmToolRows();
-        ctx.ui.setStatus("firstmate-calm", undefined);
+        ctx.ui.setStatus("pondorb-calm", undefined);
       }, 0);
       return undefined;
     });
@@ -568,7 +568,7 @@ export default function (pi: ExtensionAPI) {
   });
 
   pi.registerCommand("calm", {
-    description: "Toggle Firstmate's supported conversation-only transcript presentation.",
+    description: "Toggle Pondorb's supported conversation-only transcript presentation.",
     handler: async (_args, ctx) => {
       const active = !calmPresentationIsActive();
       persistCalmPreference(active);
@@ -579,7 +579,7 @@ export default function (pi: ExtensionAPI) {
       // Pi re-runs every assistant row's layout from this call even when the label is
       // unchanged, which is what makes a toggle apply to rows already on screen.
       ctx.ui.setHiddenThinkingLabel(active ? "" : undefined);
-      ctx.ui.setStatus("firstmate-calm", undefined);
+      ctx.ui.setStatus("pondorb-calm", undefined);
       refreshCalmPendingOperationalRows();
 
       const expanded = ctx.ui.getToolsExpanded();

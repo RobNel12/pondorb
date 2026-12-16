@@ -87,15 +87,15 @@ fm_backend_tmux_own_session() {
 }
 
 # fm_backend_tmux_container_ensure: reuse the current tmux session when
-# firstmate itself runs inside tmux, else ensure a dedicated detached
-# "firstmate" session exists. Mirrors fm-spawn.sh's container-ensure block;
+# pondorb itself runs inside tmux, else ensure a dedicated detached
+# "pondorb" session exists. Mirrors fm-spawn.sh's container-ensure block;
 # prints the resolved session name.
 fm_backend_tmux_container_ensure() {
   if [ -n "${TMUX:-}" ]; then
     fm_backend_tmux_own_session
   else
-    tmux has-session -t firstmate 2>/dev/null || tmux new-session -d -s firstmate
-    printf 'firstmate'
+    tmux has-session -t pondorb 2>/dev/null || tmux new-session -d -s pondorb
+    printf 'pondorb'
   fi
 }
 
@@ -105,12 +105,12 @@ fm_backend_tmux_container_ensure() {
 # (session:window, matching how fm-spawn.sh composed its own $T). Prints the
 # created window's stable window id on stdout for the caller to target.
 #
-# Robustness (fm-spawn tmux window handling under a non-default captain config):
+# Robustness (fm-spawn tmux window handling under a non-default wizard config):
 #   - Capture a STABLE window id with -P -F '#{window_id}', and let tmux append
 #     at the next free index by targeting the session with a trailing colon
 #     ("$ses:"), so a non-default base-index (e.g. base-index 1) cannot collide.
 #   - PIN the window name by disabling automatic-rename and allow-rename on the
-#     new window: the captain's tmux may rename the window away from fm-<id> once
+#     new window: the wizard's tmux may rename the window away from fm-<id> once
 #     treehouse cd's into the worktree, which would break name-based targeting.
 # The returned window id lets callers target the window even if its name is ever
 # lost, so worktree discovery cannot fall back to the active client's window.

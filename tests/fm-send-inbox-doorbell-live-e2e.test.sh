@@ -10,7 +10,7 @@
 # state/<task>.inbox, and receives no brief at all: it must resolve the inbox
 # from the doorbell plus its own environment. A stub can only confirm the
 # assumption already written into the stub, so per
-# .agents/skills/firstmate-coding-guidelines this is proven against every
+# .agents/skills/pondorb-coding-guidelines this is proven against every
 # INSTALLED verified harness: each is launched idle in an isolated tmux server,
 # steered through the REAL fm-send (durable record + doorbell), and must both
 # ACT on the instruction (create a named file) and ACKNOWLEDGE it (the mv into
@@ -95,9 +95,9 @@ launch_cmd() {  # <name>
   esac
 }
 
-# codex's crewmate launch in bin/fm-spawn.sh carries --disable hooks because the
+# codex's homunculus launch in bin/fm-spawn.sh carries --disable hooks because the
 # hook-trust modal ("N hooks are new or changed") opens on "Review hooks" and
-# firstmate's key plane has no arrow navigation to move off it. Without the flag
+# pondorb's key plane has no arrow navigation to move off it. Without the flag
 # this guard parks on that dialog for the whole timeout and reports the doorbell
 # unhonored, which is a dialog verdict rather than a doorbell one, so pin the
 # switch here instead of letting the codex check go quietly unprovable again.
@@ -158,7 +158,7 @@ check_harness_doorbell() {  # <name>
   [ "$ready_rc" -eq 0 ] || note "$name ($version): idle composer never classified empty; proceeding as production does (advisory check skips only on pending)"
   printf 'window=%s:%s\nkind=ship\nharness=%s\n' "$SESSION" "$win" "$name" > "$home/state/$task.meta"
   if ! FM_HOME="$home" FM_ROOT_OVERRIDE="$home" "$ROOT/bin/fm-send.sh" "$task" \
-    "Firstmate live check: run exactly this shell command now: touch $acted - then follow the mv instruction you were given for this message. Reply with one short line." \
+    "Pondorb live check: run exactly this shell command now: touch $acted - then follow the mv instruction you were given for this message. Reply with one short line." \
     >/dev/null 2>&1; then
     FAILED=1
     printf 'not ok - %s (%s): fm-send refused the live steer\n' "$name" "$version" >&2

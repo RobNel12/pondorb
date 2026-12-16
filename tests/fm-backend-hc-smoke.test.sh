@@ -4,7 +4,7 @@
 # Every other hc suite fakes the CLI; this one drives the REAL hc binary, but
 # only inside a lab session provisioned by bin/fm-hc-lab.sh: a unique
 # fm-hclab-* HC_SESSION, scratch XDG roots, a pinned FM_HC_SOCKET, a
-# real-fleet tripwire, and a teardown that sweeps the session's serve/hold
+# real-tower tripwire, and a teardown that sweeps the session's serve/hold
 # daemons by their HC_SESSION env marker. tests/hc-test-safety.sh owns the
 # only sanctioned teardown path and teardown failures propagate through the
 # EXIT trap.
@@ -44,7 +44,7 @@ TMP_ROOT=$(fm_test_tmproot fm-backend-hc-smoke)
 
 HC_TEST_SES=$("$ROOT/bin/fm-hc-lab.sh" name smoke)
 
-# The teardown's own result propagates: a fleet-tripwire failure or surviving
+# The teardown's own result propagates: a tower-tripwire failure or surviving
 # session processes keep this run nonzero even on an otherwise-clean pass.
 # Armed before provision so a half-provisioned session is still swept when
 # the lab helper left a tripwire behind.

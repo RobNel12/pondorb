@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tests/rex-fake-fixture.sh - the stateful rex CLI fixture shared by the Rex
-# adapter unit suite and the remote second-mate suites.
+# adapter unit suite and the remote apprentice suites.
 #
 # write_rex_fake_cli <bin-path> <d-line> emits the fake body below; callers
 # pick whether the fake's state directory comes from the FM_REX_FAKE_DIR

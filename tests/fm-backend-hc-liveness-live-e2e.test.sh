@@ -13,9 +13,9 @@
 # Each harness is launched bare, with no prompt, so this consumes no model
 # tokens. Every terminal lives in a lab core session provisioned by
 # bin/fm-hc-lab.sh: a unique fm-hclab-* HC_SESSION, scratch XDG roots, a
-# pinned FM_HC_SOCKET, a real-fleet tripwire, and a teardown that sweeps the
+# pinned FM_HC_SOCKET, a real-tower tripwire, and a teardown that sweeps the
 # session's serve/hold daemons (and their harness children) by their
-# HC_SESSION env marker, so the captain's own core is never touched.
+# HC_SESSION env marker, so the wizard's own core is never touched.
 # tests/hc-test-safety.sh owns the only sanctioned teardown path.
 # tests/fm-backend-hc.test.sh pins the classifier logic with a fake hc.
 set -u
@@ -46,7 +46,7 @@ TMP_ROOT=$(fm_test_tmproot fm-backend-hc-liveness)
 
 HC_TEST_SES=$("$ROOT/bin/fm-hc-lab.sh" name liveness)
 
-# The teardown's own result propagates: a fleet-tripwire failure or surviving
+# The teardown's own result propagates: a tower-tripwire failure or surviving
 # session processes keep this run nonzero even on an otherwise-clean pass.
 cleanup_lab() {
   local rc=$?
@@ -103,7 +103,7 @@ for harness in claude codex opencode pi grok kimi; do
   version=$("$bin_path" --version 2>/dev/null | head -1 | tr -d '\r') || version=
   [ -n "$version" ] || version=unknown
   address=$(fm_backend_hc_cli "$HC_SESSION" run --bg --json --no-parent --outlive-parent --no-notify \
-    --cwd "$HC_LAB_DIR/wt" --label "firstmate.task=fm-$harness" --label "firstmate.home=$(fm_backend_hometag)" \
+    --cwd "$HC_LAB_DIR/wt" --label "pondorb.task=fm-$harness" --label "pondorb.home=$(fm_backend_hometag)" \
     "$bin_path" | jq -r '.address // empty')
   fm_backend_hc_address_valid "$address" || fail "$harness ($version): hc did not start a terminal"
   target="$HC_SESSION:$address"

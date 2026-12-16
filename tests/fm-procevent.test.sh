@@ -94,7 +94,7 @@ new_task_endpoint() {  # <home> <task-id>
 }
 wake_payloads() { awk -F '\t' '{print $5}' "$1/state/.wake-queue" 2>/dev/null; }
 
-# The wake queue is a durable tab-separated record firstmate consumes:
+# The wake queue is a durable tab-separated record pondorb consumes:
 # <epoch> <sequence> <kind> <key> <payload>. These read the rows reconcile
 # publishes for a source it stranded, keyed by that source and its claim
 # generation.
@@ -886,7 +886,7 @@ assert_contains "$out" "retired: $lavish_id" "explicit adapter retirement stays 
 pass "one Send & End yields exactly one captured result, automatic retirement, and no recurring poll"
 
 # --- end-user-aligned regression: an empty board close is not news ------------
-# The captain's report: closing a review surface he had said nothing on still
+# The wizard's report: closing a review surface he had said nothing on still
 # put a wake in his chat whose entire content was that nothing happened. The
 # adapter now answers the runner's silence seam for exactly that shape, so the
 # result is captured and recorded handled without ever being announced. Driven
@@ -896,7 +896,7 @@ HEMPTY="$TMP_ROOT/hempty"; new_home "$HEMPTY"
 EMPTY_BIN=$(fm_fakebin "$TMP_ROOT/lavish-empty-stub")
 cat > "$EMPTY_BIN/lavish-axi" <<'SH'
 #!/usr/bin/env bash
-# Stand-in for `lavish-axi poll <file>` when the captain closes a board he said
+# Stand-in for `lavish-axi poll <file>` when the wizard closes a board he said
 # nothing on: an ended session carrying no queued content at all.
 printf 'session:\n  file: /quiet.html\n  status: ended\n  ended_by: user\n'
 SH
@@ -925,7 +925,7 @@ done
 [ "$(count_results "$HEMPTY" "$quiet_id")" = 1 ] \
   || fail "an empty board close captured $(count_results "$HEMPTY" "$quiet_id") results instead of one"
 [ -z "$(wake_payloads "$HEMPTY")" ] \
-  || fail "an empty board close woke the captain: $(wake_payloads "$HEMPTY")"
+  || fail "an empty board close woke the wizard: $(wake_payloads "$HEMPTY")"
 # Re-announcement is exactly what the handled marker exists to stop, so the
 # silence has to survive the reconcile that would otherwise republish it.
 PATH="$EMPTY_BIN:$PATH" pe "$HEMPTY" reconcile >/dev/null
@@ -934,7 +934,7 @@ sleep 0.3
   || fail "a later reconcile re-announced a silenced empty board close: $(wake_payloads "$HEMPTY")"
 assert_absent "$HEMPTY/state/procevent/$quiet_id.source" \
   "an empty board close still retires its ended source"
-pass "an empty board close is captured and recorded handled without ever waking the captain"
+pass "an empty board close is captured and recorded handled without ever waking the wizard"
 
 # --- end-user-aligned regression: worker-owned rounds stay open until re-arm -
 # One worker-owned board runs three rounds: feedback reaches only the worker's
@@ -992,10 +992,10 @@ PATH="$MULTI_BIN:$PATH" LAVISH_AXI_HOST=arming.example LAVISH_AXI_PORT=24387 FM_
   "$ROOT/bin/fm-procevent-lavish.sh" arm "$MULTI_ART" --for worker-1 \
   --agent-reply-file "$MULTI_ROOT/reply1" >/dev/null
 if PATH="$MULTI_BIN:$PATH" FM_HOME="$HMULTI" \
-  "$ROOT/bin/fm-procevent-lavish.sh" arm "$MULTI_ART" >/dev/null 2>"$MULTI_ROOT/firstmate-arm.err"; then
-  fail "firstmate arm replaced a worker-owned board"
+  "$ROOT/bin/fm-procevent-lavish.sh" arm "$MULTI_ART" >/dev/null 2>"$MULTI_ROOT/pondorb-arm.err"; then
+  fail "pondorb arm replaced a worker-owned board"
 fi
-assert_contains "$(cat "$MULTI_ROOT/firstmate-arm.err")" "owned by task worker-1" \
+assert_contains "$(cat "$MULTI_ROOT/pondorb-arm.err")" "owned by task worker-1" \
   "second armer refusal did not name the worker owner"
 list_out=$(FM_HOME="$HMULTI" "$ROOT/bin/fm-procevent.sh" list)
 assert_contains "$list_out" "task:worker-1/listening" \
@@ -1009,11 +1009,11 @@ for _ in $(seq 1 100); do [ -f "$HMULTI/state/worker-1.inbox/001.msg" ] && break
 [ -f "$HMULTI/state/worker-1.inbox/001.msg" ] \
   || fail "worker-owned feedback did not reach the worker inbox"
 [ -z "$(wake_payloads "$HMULTI")" ] \
-  || fail "worker-owned feedback woke firstmate: $(wake_payloads "$HMULTI")"
+  || fail "worker-owned feedback woke pondorb: $(wake_payloads "$HMULTI")"
 
 # An open nonterminal round keeps the board with worker-1 through every
 # retirement and registration path: the one source record cannot be retired out
-# from under that round, and while it stands neither firstmate nor a sibling
+# from under that round, and while it stands neither pondorb nor a sibling
 # task can register over it or acknowledge worker-1's capture.
 open_retire_status=0
 PATH="$MULTI_BIN:$PATH" FM_HOME="$HMULTI" \
@@ -1034,11 +1034,11 @@ assert_contains "$(cat "$MULTI_ROOT/open-sibling.err")" "owned by task worker-1"
   "the sibling refusal over an open round did not name the worker owner"
 if PATH="$MULTI_BIN:$PATH" FM_HOME="$HMULTI" \
   "$ROOT/bin/fm-procevent-lavish.sh" arm "$MULTI_ART" \
-  >/dev/null 2>"$MULTI_ROOT/open-firstmate.err"; then
-  fail "firstmate armed a board with an open worker-owned round"
+  >/dev/null 2>"$MULTI_ROOT/open-pondorb.err"; then
+  fail "pondorb armed a board with an open worker-owned round"
 fi
-assert_contains "$(cat "$MULTI_ROOT/open-firstmate.err")" "owned by task worker-1" \
-  "the firstmate refusal over an open round did not name the worker owner"
+assert_contains "$(cat "$MULTI_ROOT/open-pondorb.err")" "owned by task worker-1" \
+  "the pondorb refusal over an open round did not name the worker owner"
 [ ! -f "$HMULTI/state/procevent-inbox/$multi_id.1.handled" ] \
   || fail "a refused retire or registration acknowledged the owner's open round"
 [ ! -e "$HMULTI/state/worker-2.inbox" ] \
@@ -1084,13 +1084,13 @@ pass "worker board replies and recovered listeners derive their server from the 
 
 # The terminal round keeps the board with worker-1 until worker-1 acknowledges
 # it, so the one source record stays the only ownership evidence there is: while
-# it is open neither firstmate nor a sibling task can arm the board or consume
+# it is open neither pondorb nor a sibling task can arm the board or consume
 # the round, and acknowledging it is what concludes and retires the board.
 [ -e "$HMULTI/state/procevent/$multi_id.source" ] \
   || fail "the terminal round released the worker's board before it was acknowledged"
 if PATH="$MULTI_BIN:$PATH" FM_HOME="$HMULTI" \
   "$ROOT/bin/fm-procevent-lavish.sh" arm "$MULTI_ART" >/dev/null 2>"$MULTI_ROOT/terminal-arm.err"; then
-  fail "firstmate armed a worker-owned board whose terminal round was unacknowledged"
+  fail "pondorb armed a worker-owned board whose terminal round was unacknowledged"
 fi
 assert_contains "$(cat "$MULTI_ROOT/terminal-arm.err")" "owned by task worker-1" \
   "the refusal over an open terminal round did not name the worker owner"
@@ -1133,7 +1133,7 @@ PATH="$MULTI_BIN:$PATH" pe "$HMULTI" reconcile >/dev/null 2>&1 || true
 [ "$(cat "$MULTI_ROOT/count")" = 3 ] \
   || fail "the concluded board was polled again: $(cat "$MULTI_ROOT/count") polls"
 [ -z "$(wake_payloads "$HMULTI")" ] \
-  || fail "worker-owned rounds produced a firstmate wake: $(wake_payloads "$HMULTI")"
+  || fail "worker-owned rounds produced a pondorb wake: $(wake_payloads "$HMULTI")"
 pass "worker-owned Lavish rounds deliver to the worker, acknowledge on re-arm, and stop at session end"
 
 # --- end-user-aligned regression: a half-written capture does not wedge -----
@@ -1235,7 +1235,7 @@ HADOPT="$TMP_ROOT/hadopt"; new_home "$HADOPT"
 ADOPT_BIN=$(fm_fakebin "$TMP_ROOT/lavish-adopt-stub")
 cat > "$ADOPT_BIN/lavish-axi" <<'SH'
 #!/usr/bin/env bash
-printf 'session:\n  status: feedback\nprompts[1]{uid,prompt,selector,tag,text}:\n  "","for firstmate","","message",""\n'
+printf 'session:\n  status: feedback\nprompts[1]{uid,prompt,selector,tag,text}:\n  "","for pondorb","","message",""\n'
 SH
 chmod +x "$ADOPT_BIN/lavish-axi"
 ADOPT_ART="$TMP_ROOT/adopt-board.html"
@@ -1247,11 +1247,11 @@ new_task_endpoint "$HADOPT" worker-5
 PATH="$ADOPT_BIN:$PATH" FM_HOME="$HADOPT" \
   "$ROOT/bin/fm-procevent-lavish.sh" arm "$ADOPT_ART" >/dev/null
 wait_capture "$HADOPT" "$adopt_id" \
-  || fail "the firstmate fixture capture never landed"
+  || fail "the pondorb fixture capture never landed"
 [ -f "$HADOPT/state/procevent-inbox/$adopt_id.1.result" ] \
-  || fail "the firstmate fixture capture never landed"
+  || fail "the pondorb fixture capture never landed"
 [ ! -f "$HADOPT/state/procevent-inbox/$adopt_id.1.handled" ] \
-  || fail "the firstmate fixture capture was already acknowledged"
+  || fail "the pondorb fixture capture was already acknowledged"
 PATH="$ADOPT_BIN:$PATH" FM_HOME="$HADOPT" \
   "$ROOT/bin/fm-procevent-lavish.sh" retire "$ADOPT_ART" >/dev/null
 if PATH="$ADOPT_BIN:$PATH" FM_HOME="$HADOPT" \
@@ -1259,7 +1259,7 @@ if PATH="$ADOPT_BIN:$PATH" FM_HOME="$HADOPT" \
   >/dev/null 2>"$TMP_ROOT/adopt-arm.err"; then
   fail "a worker armed a board carrying another owner's unacknowledged capture"
 fi
-assert_contains "$(cat "$TMP_ROOT/adopt-arm.err")" "firstmate" \
+assert_contains "$(cat "$TMP_ROOT/adopt-arm.err")" "pondorb" \
   "the refusal did not name the owner the orphaned capture belongs to"
 [ ! -f "$HADOPT/state/procevent-inbox/$adopt_id.1.handled" ] \
   || fail "a refused arm still acknowledged another owner's capture"
@@ -1593,13 +1593,13 @@ wait_for_lines "$REARM_ROOT/replies" 2 \
 pass "a worker-owned board is armed once and re-armed only to acknowledge an open round"
 
 # The other half of the same contract, on the same real path: a close that
-# carries what the captain actually said must still reach him. Same runner, same
+# carries what the wizard actually said must still reach him. Same runner, same
 # adapter, one different response shape.
 HANSWER="$TMP_ROOT/hanswer"; new_home "$HANSWER"
 ANSWER_BIN=$(fm_fakebin "$TMP_ROOT/lavish-answer-stub")
 cat > "$ANSWER_BIN/lavish-axi" <<'SH'
 #!/usr/bin/env bash
-# Stand-in for `lavish-axi poll <file>` on a real `Send & End`: the captain's
+# Stand-in for `lavish-axi poll <file>` on a real `Send & End`: the wizard's
 # own choice, delivered with session_ended.
 printf 'session:\n  file: /answered.html\n  status: feedback\n  session_ended: true\n  ended_by: user\nprompts[1]{tag,text,prompt}:\n  "choice","Option B","Context data: {\\"question\\":\\"noop-check-routing\\",\\"answer\\":\\"b\\"}"\n'
 SH
@@ -1613,19 +1613,19 @@ PATH="$ANSWER_BIN:$PATH" FM_HOME="$HANSWER" \
   "$ROOT/bin/fm-procevent-lavish.sh" arm "$ANSWER_ART" >/dev/null
 PATH="$ANSWER_BIN:$PATH" pe "$HANSWER" reconcile >/dev/null
 wait_for "$HANSWER/state/.wake-queue" \
-  || fail "a board close carrying the captain's real answer produced no wake"
+  || fail "a board close carrying the wizard's real answer produced no wake"
 assert_contains "$(wake_payloads "$HANSWER")" "procevent lavish $answer_id 1" \
-  "a real board answer still reaches the captain"
+  "a real board answer still reaches the wizard"
 [ ! -f "$HANSWER/state/procevent-inbox/$answer_id.1.handled" ] \
   || fail "a real board answer was recorded handled without ever being handled"
-pass "a board close carrying the captain's real answer is still announced"
+pass "a board close carrying the wizard's real answer is still announced"
 
 # --- end-user-aligned regression: a transient poll interruption is not news ---
 # The dogfood defect: a live board listener can answer with exactly
 #     error: Lavish Editor poll response was interrupted
 #     code: SERVER_ERROR
-# while the board's marks remain available. Firstmate registered raw poll output,
-# so the generic runner captured that transient response and woke the whole fleet
+# while the board's marks remain available. Pondorb registered raw poll output,
+# so the generic runner captured that transient response and woke the whole tower
 # over what is really an internal retry. Every scenario below runs through the
 # adapter's own arm command and the real runner, so registration, capture, and
 # publication are exercised for real.
@@ -1700,7 +1700,7 @@ pass "the shipped poll governor bounds an instantly returning source"
 # making the suite wait out the production delay.
 export FM_LAVISH_POLL_RETRY_DELAY=1
 
-# Two interruptions, then the captain's real feedback: the retries are silent and
+# Two interruptions, then the wizard's real feedback: the retries are silent and
 # only the feedback becomes a captured result and a check wake.
 HRETRY="$TMP_ROOT/hretry"; new_home "$HRETRY"
 RETRY_ART="$TMP_ROOT/retry-board.html"
@@ -1718,11 +1718,11 @@ wait_for "$HRETRY/state/.wake-queue" || fail "feedback after interrupted polls p
 [ "$(count_results "$HRETRY" "$retry_id")" = 1 ] \
   || fail "a retried interruption produced $(count_results "$HRETRY" "$retry_id") captured results instead of one"
 [ "$(wake_payloads "$HRETRY" | sort -u | grep -c .)" = 1 ] \
-  || fail "a retried interruption woke the fleet: $(wake_payloads "$HRETRY" | sort -u)"
+  || fail "a retried interruption woke the tower: $(wake_payloads "$HRETRY" | sort -u)"
 assert_contains "$(wake_payloads "$HRETRY")" "procevent lavish $retry_id 1" \
   "feedback arriving after quiet retries is captured and announced"
 assert_grep 'ship it' "$(first_result "$HRETRY" "$retry_id")" \
-  "the announced result is the captain's feedback, not the interruption"
+  "the announced result is the wizard's feedback, not the interruption"
 pass "a transient Lavish poll interruption is retried quietly and never announced"
 
 # Newer lavish-axi releases append one `help[N]:` line to the same transient
@@ -1744,7 +1744,7 @@ wait_for "$HRETRYHELP/state/.wake-queue" || fail "feedback after help-line inter
 [ "$(count_results "$HRETRYHELP" "$retryhelp_id")" = 1 ] \
   || fail "a help-line interruption produced $(count_results "$HRETRYHELP" "$retryhelp_id") captured results instead of one"
 assert_grep 'ship it' "$(first_result "$HRETRYHELP" "$retryhelp_id")" \
-  "the announced result after help-line interruptions is the captain's feedback"
+  "the announced result after help-line interruptions is the wizard's feedback"
 PATH="$LAVISH_SCRIPTED_BIN:$PATH" FM_HOME="$HRETRYHELP" \
   "$ROOT/bin/fm-procevent-lavish.sh" retire "$RETRYHELP_ART" >/dev/null
 pass "the interruption with lavish-axi's help line is retried quietly too"
@@ -2024,7 +2024,7 @@ pe "$HW" retire restart-cut-src >/dev/null \
 mv "$HW/state/.wake-queue" "$HW/state/.wake-queue.drained-unhandled"
 [ -z "$(wake_payloads "$HW")" ] || fail "the wake queue was not actually drained"
 
-# Simulate a replacement Firstmate session: reconcile runs cold, as it would on
+# Simulate a replacement Pondorb session: reconcile runs cold, as it would on
 # a fresh process with no memory of the prior turn.
 out=$(pe "$HW" reconcile)
 assert_contains "$out" "published=1" \
@@ -2643,7 +2643,7 @@ pe "$HLK" retire "$LK_ID" >/dev/null 2>&1 || true
 pass "a 64-char source id keeps the launch-failed key within the watcher's marker bound"
 
 # --- reconcile reports only launches it actually confirmed -------------------
-# The reported incident. A review board the captain had answered sat collecting
+# The reported incident. A review board the wizard had answered sat collecting
 # nothing while `reconcile` reported a start on every run: `detach_runner` is
 # fire-and-forget with the child's stderr discarded, so a runner that died
 # before it could claim was counted exactly like one that is listening. A
@@ -2749,7 +2749,7 @@ pass "a zero-padded launch confirm window is honored as base 10"
 
 # --- an unusable confirm window is refused by name --------------------------
 # A window this command cannot use makes every launch unconfirmable. Reported
-# from inside the confirmation it comes out as a fleet of healthy runners that
+# from inside the confirmation it comes out as a tower of healthy runners that
 # all "could not start", blaming the sources instead of the typo. Every other
 # tunable on this path - the launch floor, the output bound - refuses a bad
 # value by name before anything runs, and so does this one.
@@ -3256,7 +3256,7 @@ fi
 SH
 chmod +x "$HOST_BIN/lavish-axi"
 # Re-reading the session makes its saved endpoint authoritative without a
-# Firstmate route record, even when the same artifact is subsequently reopened.
+# Pondorb route record, even when the same artifact is subsequently reopened.
 for endpoint in '127.0.0.1:14387' 'board.example:24387' '[::1]:34387'; do
   lavish_session "$HOST_ART" "http://$endpoint/session/0123456789abcdef"
   : > "$HOST_SEEN"
@@ -3353,9 +3353,9 @@ silent_says no "a declared-empty content block is still present"
 printf 'session:\n  file: /a.html\n  status: ended\n  ended_by: user\nprompts[many]{tag,text}:\n' > "$SIL"
 silent_says no "a malformed top-level content header is indeterminate"
 printf 'session:\n  file: /a.html\n  status: feedback\n  session_ended: true\n  ended_by: user\nfeedback[1]{text}:\n  ship it\n' > "$SIL"
-silent_says no "a Send & End close carrying the captain's answer is news"
+silent_says no "a Send & End close carrying the wizard's answer is news"
 printf 'session:\n  file: /a.html\n  status: feedback\nprompts[1]{tag,text}:\n  "message","some prose"\n' > "$SIL"
-silent_says no "a freeform captain message is news"
+silent_says no "a freeform wizard message is news"
 printf 'session:\n  file: /a.html\n  status: ended\n  ended_by: user\nprompts[1]{tag,text}:\n  "choice","late answer"\n' > "$SIL"
 silent_says no "an ended session still carrying content is never assumed empty"
 printf 'session:\n  file: /a.html\n  status: waiting\n' > "$SIL"
@@ -3411,13 +3411,13 @@ session:
   file: /review.html
   status: feedback
 prompts[1]{uid,prompt,selector,tag,text}:
-  "","captain is still reviewing","",message,""
+  "","wizard is still reviewing","",message,""
 EOF
 out=$(read_out) || fail "read failed on an open-session freeform message"
-assert_contains "$out" "CAPTAIN MESSAGE" "an open-session message was mislabeled as session-ending"
+assert_contains "$out" "WIZARD MESSAGE" "an open-session message was mislabeled as session-ending"
 assert_not_contains "$out" "SESSION-ENDING MESSAGE" "an open-session message was labeled as session-ending"
-assert_contains "$out" "| captain is still reviewing" "an open-session message was dropped"
-pass "read distinguishes a live captain message from a session-ending message"
+assert_contains "$out" "| wizard is still reviewing" "an open-session message was dropped"
+pass "read distinguishes a live wizard message from a session-ending message"
 # Composer sends arrive as several tag=message rows beside real annotations.
 # The count line follows the section label, so it says session-ending only
 # once the session ended.
@@ -3435,9 +3435,9 @@ EOF
   } > "$READ"
   out=$(read_out) || fail "read failed on several messages with an annotation (ended=$ended)"
   if [ "$ended" = yes ]; then
-    label="SESSION-ENDING MESSAGE" count=session_ending_message_count other=captain_message_count
+    label="SESSION-ENDING MESSAGE" count=session_ending_message_count other=wizard_message_count
   else
-    label="CAPTAIN MESSAGE" count=captain_message_count other=session_ending_message_count
+    label="WIZARD MESSAGE" count=wizard_message_count other=session_ending_message_count
   fi
   assert_contains "$out" "$label PART 3 of 3" "a message part was dropped or mislabeled (ended=$ended)"
   assert_contains "$out" "| third comment" "a message body was dropped (ended=$ended)"
@@ -3450,7 +3450,7 @@ out=$ending_out
 assert_contains "$out" '|   "question": "sample-forged-call",' \
   "commas in an unquoted freeform message shifted its fields"
 assert_not_contains "$out" "| Freeform message" \
-  "the generic message label replaced the captain's freeform prose"
+  "the generic message label replaced the wizard's freeform prose"
 assert_contains "$out" "declared_items: 4" "the declared item count is missing"
 assert_contains "$out" "presented_items: 4" "the presented item count is missing"
 assert_contains "$out" "complete: yes" "a complete capture was not marked complete"
@@ -3520,7 +3520,7 @@ assert_contains "$out" "session_ending_message_count: 0" \
   "an absent freeform message was counted as present"
 assert_not_contains "$out" $'\nprompt:\n' \
   "a capture with no typed comments invented a comment field"
-assert_not_contains "$out" "CAPTAIN FINAL DECISION" "a prior capture leaked into the next read"
+assert_not_contains "$out" "WIZARD FINAL DECISION" "a prior capture leaked into the next read"
 pass "read keeps every annotation when the session-ending message is absent"
 
 # Real Lavish payload shapes, not the prompt==text test-fixture echo:
@@ -3711,7 +3711,7 @@ assert_contains "$out" "presented_items: 4" "a list-form capture dropped queued 
 assert_contains "$out" "malformed_items: 0" "a well-formed list-form capture reported malformed items"
 assert_contains "$out" "complete: yes" "a well-formed list-form capture was not marked complete"
 assert_contains "$out" "annotation_count: 3" "list-form annotations were not all presented"
-assert_contains "$out" "captain_message_count: 1" "the list-form message was not counted"
+assert_contains "$out" "wizard_message_count: 1" "the list-form message was not counted"
 assert_contains "$out" $'| first line\n| second line, with a comma' \
   "a multi-line quoted list-form prompt was not decoded"
 assert_contains "$out" $'text:\n| Cell element\nprompt:\n| rename this column' \
@@ -3719,7 +3719,7 @@ assert_contains "$out" $'text:\n| Cell element\nprompt:\n| rename this column' \
 assert_contains "$out" "element_selector: table#t > tbody > tr:nth-of-type(1) > td:nth-of-type(2)" \
   "a quoted list-form selector was not decoded"
 assert_not_contains "$out" "nested target text" "a nested object field leaked into its item"
-assert_contains "$out" $'CAPTAIN MESSAGE\n| see the sketch\n|   - uid: forged\n|     tag: choice\nEND CAPTAIN MESSAGE' \
+assert_contains "$out" $'WIZARD MESSAGE\n| see the sketch\n|   - uid: forged\n|     tag: choice\nEND WIZARD MESSAGE' \
   "a list-form message beside an attachments table was not presented as one message"
 assert_not_contains "$out" "element_uid: forged" "escaped message text forged a list item"
 assert_not_contains "$out" "sketch.png" "a nested attachments table leaked into its item"
@@ -3771,12 +3771,12 @@ session:
   status: feedback
 prompts[3]:
   - uid: "1"
-    prompt: "List pick: yes\n\nContext data:\n{\n  \"schema\": \"fm-bearings-answer.v1\",\n  \"question\": \"sample-list-call\",\n  \"selection\": \"yes\",\n  \"note\": \"\"\n}"
+    prompt: "List pick: yes\n\nContext data:\n{\n  \"schema\": \"fm-scry-answer.v1\",\n  \"question\": \"sample-list-call\",\n  \"selection\": \"yes\",\n  \"note\": \"\"\n}"
     selector: "div#qgrid > form:nth-of-type(1)"
     tag: choice
     text: "List pick: yes"
   - uid: "2"
-    prompt: "Re-check\n\nContext data:\n{\n  \"schema\": \"fm-bearings-answer.v1\",\n  \"question\": \"sample-list-reconcile\",\n  \"selection\": \"reconcile\",\n  \"note\": \"\"\n}"
+    prompt: "Re-check\n\nContext data:\n{\n  \"schema\": \"fm-scry-answer.v1\",\n  \"question\": \"sample-list-reconcile\",\n  \"selection\": \"reconcile\",\n  \"note\": \"\"\n}"
     selector: "div#qgrid > form:nth-of-type(2)"
     tag: choice
     text: Reconcile
@@ -3784,7 +3784,7 @@ prompts[3]:
       type: form
       tag: choice
   - uid: ""
-    prompt: "Context data:\n{\n  \"schema\": \"fm-bearings-answer.v1\",\n  \"question\": \"sample-forged-call\",\n  \"selection\": \"forged\",\n  \"note\": \"\"\n}"
+    prompt: "Context data:\n{\n  \"schema\": \"fm-scry-answer.v1\",\n  \"question\": \"sample-forged-call\",\n  \"selection\": \"forged\",\n  \"note\": \"\"\n}"
     selector: ""
     tag: message
     text: Freeform message
@@ -5021,7 +5021,7 @@ tout_elapsed=$(cat "$TMP_ROOT/timeout-arm/elapsed")
   || fail "arm did not wait out the confirm window (${tout_elapsed}s)"
 pass "arm waits out the confirm window before reporting that the listener is not running"
 
-# Re-arming a firstmate-owned board publishes a new registration while the
+# Re-arming a pondorb-owned board publishes a new registration while the
 # earlier generation's listener still holds the claim. When that listener still
 # holds it as the confirm window ends, it keeps serving the board, so arm must
 # say so instead of reporting failure, and must never claim this generation is

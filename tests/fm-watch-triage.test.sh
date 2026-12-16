@@ -2,11 +2,11 @@
 # tests/fm-watch-triage.test.sh - the always-on wake triage built into
 # bin/fm-watch.sh and the shared classifier (bin/fm-classify-lib.sh). The watcher
 # now absorbs the benign majority of wakes in bash and exits ONLY on an actionable
-# wake, so firstmate's LLM re-arms once per actionable event instead of once per
+# wake, so pondorb's LLM re-arms once per actionable event instead of once per
 # wake. These tests cover the classifier predicates as pure functions, then drive
 # a real fm-watch.sh subprocess to assert the behavioral contract:
 # provably-working no-verb wakes absorbed (no exit, no queue entry, suppressor
-# advanced, beacon fresh), stopped-crew no-verb wakes surfaced (queue + exit),
+# advanced, beacon fresh), stopped-coven no-verb wakes surfaced (queue + exit),
 # provably-working stale panes absorbed-then-escalated past the threshold,
 # terminal-looking stale status lines overridden by an active run, the heartbeat
 # backstop fail-safe, and afk coherence (no double-triage while the away-mode
@@ -35,8 +35,8 @@ test_status_span_actionable_classifier() {
   printf 'working: step 1\nworking: step 2\n' > "$state/a.status"
   status_span_has_actionable "$state/a.status" 0 && fail "benign working: span classified actionable"
   printf 'working: x\nneeds-decision: pick A or B\n' > "$state/b.status"
-  status_span_has_actionable "$state/b.status" 0 || fail "captain-relevant span classified benign"
-  # A failure and a merge result are captain-relevant and must always wake.
+  status_span_has_actionable "$state/b.status" 0 || fail "wizard-relevant span classified benign"
+  # A failure and a merge result are wizard-relevant and must always wake.
   printf 'failed: build broke on main\n' > "$state/d.status"
   status_span_has_actionable "$state/d.status" 0 || fail "a failed: line was not actionable"
   printf 'merged\n' > "$state/e.status"
@@ -54,7 +54,7 @@ test_status_span_actionable_classifier() {
   status_span_has_actionable "$state/b.status" "" || fail "an empty offset did not read the whole log"
   status_span_has_actionable "$state/b.status" "not-a-number" || fail "a malformed offset did not read the whole log"
   status_span_has_actionable "$state/b.status" 99999 || fail "an offset past the log did not read the whole log"
-  pass "status_span_has_actionable: benign absorbed, captain events surfaced, classified events not re-fired"
+  pass "status_span_has_actionable: benign absorbed, wizard events surfaced, classified events not re-fired"
 }
 
 # The reported bug, at the classifier: an actionable event followed by a ROUTINE
@@ -70,8 +70,8 @@ test_status_span_survives_a_later_routine_append() {
   event=$(status_span_first_actionable "$state/mask.status" 0)
   [ "$event" = "needs-decision: pick A or B" ] \
     || fail "the span reported '$event' instead of the decision it found"
-  # The captain-reported shape: a finished release/install reported as done and
-  # then followed by routine cleanup chatter must still reach the captain.
+  # The wizard-reported shape: a finished release/install reported as done and
+  # then followed by routine cleanup chatter must still reach the wizard.
   printf 'working: publishing\ndone: release 1.4.0 published and installed\nworking: cleaning the build dir\nnote: cache pruned\n' \
     > "$state/release.status"
   status_span_has_actionable "$state/release.status" 0 \
@@ -172,7 +172,7 @@ test_stale_is_terminal_classifier() {
   stale_is_terminal "sess:fm-nonterm" "$state" && fail "non-terminal stale classified terminal"
   printf 'paused: waiting on upstream PR #123 to land\nOnce it is merged I will rebase and continue.\n' > "$state/prose-pause.status"
   stale_is_terminal "sess:fm-prose-pause" "$state" && fail "prose mentioning a legacy token escalated a multi-line pause as terminal"
-  status_is_paused_or_captain_held "$(last_status_line "$state/prose-pause.status")" \
+  status_is_paused_or_wizard_held "$(last_status_line "$state/prose-pause.status")" \
     || fail "prose mentioning a legacy token hid a multi-line pause from the wait cadence"
   stale_is_terminal "sess:fm-missing" "$state" && fail "stale with no status classified terminal"
   pass "stale_is_terminal: terminal status surfaces, non-terminal and no-status are benign"
@@ -188,37 +188,37 @@ test_classifier_primitives() {
     || fail "continuation prose hid the last declared status verb"
   printf 'merged\n\n' > "$state/x.status"
   [ "$(last_status_line "$state/x.status")" = merged ] || fail "legacy free-text status was lost"
-  status_is_captain_relevant "done: b" || fail "done: not recognized as captain-relevant"
-  status_is_captain_relevant "needs-decision [key=q1]: b" || fail "keyed needs-decision not recognized as captain-relevant"
-  status_is_captain_relevant "working: b" && fail "working: wrongly recognized as captain-relevant"
+  status_is_wizard_relevant "done: b" || fail "done: not recognized as wizard-relevant"
+  status_is_wizard_relevant "needs-decision [key=q1]: b" || fail "keyed needs-decision not recognized as wizard-relevant"
+  status_is_wizard_relevant "working: b" && fail "working: wrongly recognized as wizard-relevant"
   # Incident regression: free-text "merged" inside a nonterminal working: line must
-  # not become captain-relevant (AFK false-terminal path).
-  status_is_captain_relevant \
+  # not become wizard-relevant (AFK false-terminal path).
+  status_is_wizard_relevant \
     "working: stage 2 setup complete on PR #74 exact source branch rebased onto merged #76; task dates preserved" \
-    && fail "working: ... merged #N wrongly recognized as captain-relevant"
-  status_is_captain_relevant "working: rebased onto predecessor #76" \
-    && fail "working: predecessor prose wrongly recognized as captain-relevant"
-  status_is_captain_relevant "working: PR ready checks green merged ready in branch" \
-    && fail "working: free-text tokens wrongly recognized as captain-relevant"
-  status_is_captain_relevant "done: PR https://x/pull/76 checks green" \
-    || fail "genuine done: checks green not captain-relevant"
+    && fail "working: ... merged #N wrongly recognized as wizard-relevant"
+  status_is_wizard_relevant "working: rebased onto predecessor #76" \
+    && fail "working: predecessor prose wrongly recognized as wizard-relevant"
+  status_is_wizard_relevant "working: PR ready checks green merged ready in branch" \
+    && fail "working: free-text tokens wrongly recognized as wizard-relevant"
+  status_is_wizard_relevant "done: PR https://x/pull/76 checks green" \
+    || fail "genuine done: checks green not wizard-relevant"
   status_is_terminal_verb "done: PR https://x/pull/76 checks green" \
     || fail "done: not a terminal verb"
   status_is_terminal_verb "working: rebased onto merged #76" \
     && fail "working: wrongly classed as terminal verb"
-  status_is_captain_relevant "merged" || fail "legacy bare merged free-text not captain-relevant"
-  status_is_captain_relevant "PR ready https://x/pull/2" \
-    || fail "legacy bare PR ready free-text not captain-relevant"
+  status_is_wizard_relevant "merged" || fail "legacy bare merged free-text not wizard-relevant"
+  status_is_wizard_relevant "PR ready https://x/pull/2" \
+    || fail "legacy bare PR ready free-text not wizard-relevant"
   [ "$(window_to_task "sess:fm-fix-login-k3")" = "fix-login-k3" ] || fail "window_to_task did not strip session+fm- prefix"
   fm_write_meta "$state/herdr-task.meta" "window=default:w1:p2" "backend=herdr"
   [ "$(window_to_task "default:w1:p2" "$state")" = "herdr-task" ] || fail "window_to_task did not resolve opaque backend target through metadata"
-  FM_CAPTAIN_RE='custom-verb:' status_is_captain_relevant "custom-verb: x" || fail "FM_CAPTAIN_RE override not honored"
-  FM_CAPTAIN_RE='custom-verb:' status_is_captain_relevant "done: x" && fail "FM_CAPTAIN_RE override did not replace the default verb set"
-  FM_CAPTAIN_RE='merged|custom-verb:' status_is_captain_relevant "working: rebased onto merged #76" \
-    && fail "FM_CAPTAIN_RE override bypassed working: suppression"
-  FM_CAPTAIN_RE='checks green|custom-verb:' status_is_captain_relevant "paused: checks green pending approval" \
-    && fail "FM_CAPTAIN_RE override bypassed paused: suppression"
-  FM_CAPTAIN_RE='custom-verb:' status_is_captain_relevant "custom-verb: x" \
+  FM_WIZARD_RE='custom-verb:' status_is_wizard_relevant "custom-verb: x" || fail "FM_WIZARD_RE override not honored"
+  FM_WIZARD_RE='custom-verb:' status_is_wizard_relevant "done: x" && fail "FM_WIZARD_RE override did not replace the default verb set"
+  FM_WIZARD_RE='merged|custom-verb:' status_is_wizard_relevant "working: rebased onto merged #76" \
+    && fail "FM_WIZARD_RE override bypassed working: suppression"
+  FM_WIZARD_RE='checks green|custom-verb:' status_is_wizard_relevant "paused: checks green pending approval" \
+    && fail "FM_WIZARD_RE override bypassed paused: suppression"
+  FM_WIZARD_RE='custom-verb:' status_is_wizard_relevant "custom-verb: x" \
     || fail "nonterminal suppression weakened custom bare-line behavior"
   printf 'needs-decision: should docs mention [key=prose]?\nneeds-decision [key=q1]: real choice\nresolved: docs still mention [key=q1]\nneeds-decision [key=bad key]: malformed\n' > "$state/keys.status"
   open=$(status_open_decisions "$state/keys.status")
@@ -250,7 +250,7 @@ EOF
   printf 'working: legacy start\ndone: legacy completion\n' > "$state/legacy-activity.status"
   [ -z "$(status_open_activities "$state/legacy-activity.status")" ] \
     || fail "a legacy terminal event did not supersede the default working phase"
-  pass "classifier primitives: keyed decisions and activity phases, captain relevance, window-to-task, and overrides"
+  pass "classifier primitives: keyed decisions and activity phases, wizard relevance, window-to-task, and overrides"
 }
 
 # An unknown status prefix, and a known verb whose correlation token did not
@@ -349,7 +349,7 @@ test_unrecognized_status_prefix_is_visible() {
   printf 'note: for the record\n' > "$state/note.status"
   status_span_has_actionable "$state/note.status" 0 \
     && fail "note: became a supervisor event"
-  status_is_captain_relevant 'merged' || fail "legacy merged free-text stopped being captain-relevant"
+  status_is_wizard_relevant 'merged' || fail "legacy merged free-text stopped being wizard-relevant"
 
   (
     export FM_CLASSIFY_PAUSED_VERB=holding
@@ -364,38 +364,38 @@ test_unrecognized_status_prefix_is_visible() {
   pass "unrecognized status prefixes are visible and recognized prefixes are unchanged"
 }
 
-# crew_is_provably_working: the absorb-only-when-provably-working predicate. It is
-# benign (absorb) ONLY when fm-crew-state.sh reports the crew as working from an
+# coven_is_provably_working: the absorb-only-when-provably-working predicate. It is
+# benign (absorb) ONLY when fm-coven-state.sh reports the coven as working from an
 # actively-running pipeline step (source run-step) or a busy pane (source pane);
 # everything else - a stale working: status-log line, a finished/parked/failed run,
-# an unknown/torn-down crew, or an empty id - is NOT provable, so it surfaces. The
-# fake fm-crew-state.sh (FM_CREW_STATE_BIN) returns a canned verdict per case.
-test_crew_is_provably_working_classifier() {
+# an unknown/torn-down coven, or an empty id - is NOT provable, so it surfaces. The
+# fake fm-coven-state.sh (FM_COVEN_STATE_BIN) returns a canned verdict per case.
+test_coven_is_provably_working_classifier() {
   local dir fakebin
   dir=$(make_case provably-working); fakebin="$dir/fakebin"
   # Point the predicate at this case's hermetic fake and drive its verdict per case.
   # export marks the var for the fake subprocess; it is unset again at the end so it
   # cannot leak into a later test (every behavioral test sets its own verdict anyway).
-  export FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh"
-  export FM_FAKE_CREW_STATE
-  FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
-  crew_is_provably_working a || fail "active run-step not treated as provably working"
-  FM_FAKE_CREW_STATE='state: working · source: pane · harness busy'
-  crew_is_provably_working a || fail "busy pane not treated as provably working"
-  FM_FAKE_CREW_STATE='state: working · source: status-log · working: compiling'
-  ! crew_is_provably_working a || fail "stale status-log working: treated as provably working"
-  FM_FAKE_CREW_STATE='state: done · source: run-step · checks green'
-  ! crew_is_provably_working a || fail "finished run treated as provably working"
-  FM_FAKE_CREW_STATE='state: parked · source: run-step · parked at review'
-  ! crew_is_provably_working a || fail "parked run treated as provably working"
-  FM_FAKE_CREW_STATE='state: failed · source: run-step · run failed'
-  ! crew_is_provably_working a || fail "failed run treated as provably working"
-  FM_FAKE_CREW_STATE='state: unknown · source: none · worktree gone'
-  ! crew_is_provably_working a || fail "unknown crew treated as provably working"
-  FM_FAKE_CREW_STATE='state: working · source: run-step · x'
-  ! crew_is_provably_working "" || fail "empty id treated as provably working"
-  unset FM_FAKE_CREW_STATE
-  pass "crew_is_provably_working: only working+run-step/pane is provable; idle/finished/parked/failed/unknown surface"
+  export FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh"
+  export FM_FAKE_COVEN_STATE
+  FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
+  coven_is_provably_working a || fail "active run-step not treated as provably working"
+  FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy'
+  coven_is_provably_working a || fail "busy pane not treated as provably working"
+  FM_FAKE_COVEN_STATE='state: working · source: status-log · working: compiling'
+  ! coven_is_provably_working a || fail "stale status-log working: treated as provably working"
+  FM_FAKE_COVEN_STATE='state: done · source: run-step · checks green'
+  ! coven_is_provably_working a || fail "finished run treated as provably working"
+  FM_FAKE_COVEN_STATE='state: parked · source: run-step · parked at review'
+  ! coven_is_provably_working a || fail "parked run treated as provably working"
+  FM_FAKE_COVEN_STATE='state: failed · source: run-step · run failed'
+  ! coven_is_provably_working a || fail "failed run treated as provably working"
+  FM_FAKE_COVEN_STATE='state: unknown · source: none · worktree gone'
+  ! coven_is_provably_working a || fail "unknown coven treated as provably working"
+  FM_FAKE_COVEN_STATE='state: working · source: run-step · x'
+  ! coven_is_provably_working "" || fail "empty id treated as provably working"
+  unset FM_FAKE_COVEN_STATE
+  pass "coven_is_provably_working: only working+run-step/pane is provable; idle/finished/parked/failed/unknown surface"
 }
 
 # status_is_paused: the shared pause verb test both consumers read (so neither
@@ -409,60 +409,60 @@ test_status_is_paused_classifier() {
   status_is_paused 'working: paused the animation loop' && fail "a working line mentioning paused false-matched"
   status_is_paused 'done: shipped' && fail "done classified as paused"
   status_is_paused '' && fail "empty line classified as paused"
-  # A pause is deliberately NOT captain-relevant: it is a stop-nagging signal, not
+  # A pause is deliberately NOT wizard-relevant: it is a stop-nagging signal, not
   # work to keep surfacing.
-  status_is_captain_relevant 'paused: holding for the upstream release' && fail "paused is captain-relevant (should not be)"
-  status_is_paused_or_captain_held 'paused: holding for the upstream release' \
+  status_is_wizard_relevant 'paused: holding for the upstream release' && fail "paused is wizard-relevant (should not be)"
+  status_is_paused_or_wizard_held 'paused: holding for the upstream release' \
     || fail "declared pause not recognized by the bounded-idle classifier"
-  status_is_paused_or_captain_held 'captain-held [key=route]: tracked by task-decision-route' \
-    || fail "captain-held transfer not recognized by the bounded-idle classifier"
-  status_is_paused_or_captain_held 'resolved [key=route]: captain answered' \
-    && fail "resolved decision remained classed as captain-held"
+  status_is_paused_or_wizard_held 'wizard-held [key=route]: tracked by task-decision-route' \
+    || fail "wizard-held transfer not recognized by the bounded-idle classifier"
+  status_is_paused_or_wizard_held 'resolved [key=route]: wizard answered' \
+    && fail "resolved decision remained classed as wizard-held"
   # The two declarations share one cadence but block on different humans, so the
   # combined predicate cannot be the only discriminator: a recheck has to know which
   # verb it is naming.
-  status_is_captain_held 'captain-held [key=route]: tracked by task-decision-route' \
-    || fail "captain-held verb not recognized"
-  status_is_captain_held 'paused: holding for the upstream release' \
-    && fail "a declared pause matched the captain-held verb"
-  status_is_captain_held 'working: the captain-held backlog item is next' \
-    && fail "a working line mentioning captain-held false-matched"
-  status_is_captain_held '' && fail "empty line classified as captain-held"
-  pass "status_is_paused: only the leading paused verb matches, paused is not captain-relevant, and the two declared-wait verbs stay separable"
+  status_is_wizard_held 'wizard-held [key=route]: tracked by task-decision-route' \
+    || fail "wizard-held verb not recognized"
+  status_is_wizard_held 'paused: holding for the upstream release' \
+    && fail "a declared pause matched the wizard-held verb"
+  status_is_wizard_held 'working: the wizard-held backlog item is next' \
+    && fail "a working line mentioning wizard-held false-matched"
+  status_is_wizard_held '' && fail "empty line classified as wizard-held"
+  pass "status_is_paused: only the leading paused verb matches, paused is not wizard-relevant, and the two declared-wait verbs stay separable"
 }
 
-# crew_absorb_class: the single fm-crew-state.sh read that returns BOTH absorb
+# coven_absorb_class: the single fm-coven-state.sh read that returns BOTH absorb
 # reasons - working (active run/busy pane), paused (declared external wait), or none
 # (surface it) - so the watcher's stale path gets both for one bounded call.
-# crew_is_paused delegates to it exactly as crew_is_provably_working does.
-test_crew_absorb_class_classifier() {
+# coven_is_paused delegates to it exactly as coven_is_provably_working does.
+test_coven_absorb_class_classifier() {
   local dir fakebin
   dir=$(make_case absorb-class); fakebin="$dir/fakebin"
-  export FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh"
-  export FM_FAKE_CREW_STATE
-  FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
-  [ "$(crew_absorb_class a)" = working ] || fail "active run-step not classed working"
-  FM_FAKE_CREW_STATE='state: working · source: pane · harness busy'
-  [ "$(crew_absorb_class a)" = working ] || fail "busy pane not classed working"
-  FM_FAKE_CREW_STATE='state: paused · source: status-log · awaiting upstream'
-  [ "$(crew_absorb_class a)" = paused ] || fail "declared pause not classed paused"
-  crew_is_paused a || fail "crew_is_paused did not recognize a paused verdict"
-  ! crew_is_provably_working a || fail "a paused crew was treated as provably working"
-  FM_FAKE_CREW_STATE='state: working · source: status-log · working: compiling'
-  [ "$(crew_absorb_class a)" = none ] || fail "stale working: status-log classed absorbable"
-  FM_FAKE_CREW_STATE='state: unknown · source: none · worktree gone'
-  [ "$(crew_absorb_class a)" = none ] || fail "unknown crew classed absorbable"
-  ! crew_is_paused a || fail "unknown crew classed paused"
-  [ "$(crew_absorb_class "")" = none ] || fail "empty id not classed none"
-  unset FM_FAKE_CREW_STATE
-  pass "crew_absorb_class: working/paused/none from one read; crew_is_paused and crew_is_provably_working agree"
+  export FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh"
+  export FM_FAKE_COVEN_STATE
+  FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
+  [ "$(coven_absorb_class a)" = working ] || fail "active run-step not classed working"
+  FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy'
+  [ "$(coven_absorb_class a)" = working ] || fail "busy pane not classed working"
+  FM_FAKE_COVEN_STATE='state: paused · source: status-log · awaiting upstream'
+  [ "$(coven_absorb_class a)" = paused ] || fail "declared pause not classed paused"
+  coven_is_paused a || fail "coven_is_paused did not recognize a paused verdict"
+  ! coven_is_provably_working a || fail "a paused coven was treated as provably working"
+  FM_FAKE_COVEN_STATE='state: working · source: status-log · working: compiling'
+  [ "$(coven_absorb_class a)" = none ] || fail "stale working: status-log classed absorbable"
+  FM_FAKE_COVEN_STATE='state: unknown · source: none · worktree gone'
+  [ "$(coven_absorb_class a)" = none ] || fail "unknown coven classed absorbable"
+  ! coven_is_paused a || fail "unknown coven classed paused"
+  [ "$(coven_absorb_class "")" = none ] || fail "empty id not classed none"
+  unset FM_FAKE_COVEN_STATE
+  pass "coven_absorb_class: working/paused/none from one read; coven_is_paused and coven_is_provably_working agree"
 }
 
-# The wedge detector's third liveness input: writes inside the crew's own recorded
+# The wedge detector's third liveness input: writes inside the coven's own recorded
 # worktree. Every negative outcome must report "no evidence" so the caller keeps
 # its existing escalation schedule, and a supervisor-side git read (which touches
 # .git, never tracked files) must not be able to fake a positive.
-test_crew_worktree_written_since_classifier() {
+test_coven_worktree_written_since_classifier() {
   local dir state anchor wt home statedir_wt
   dir=$(make_case classify-worktree-writes); state="$dir/state"
   anchor="$state/anchor"; wt="$dir/wt"; home="$dir/mate-home"; statedir_wt="$dir/wt-with-state"
@@ -474,52 +474,52 @@ test_crew_worktree_written_since_classifier() {
 
   # No recorded worktree at all: absence of evidence, never a positive.
   printf 'window=test:fm-a\nkind=ship\n' > "$state/a.meta"
-  ! crew_worktree_written_since a "$state" "$anchor" \
+  ! coven_worktree_written_since a "$state" "$anchor" \
     || fail "a task with no recorded worktree reported write evidence"
   # Recorded but gone (torn down): still no evidence.
   printf 'window=test:fm-b\nkind=ship\nworktree=%s\n' "$dir/missing" > "$state/b.meta"
-  ! crew_worktree_written_since b "$state" "$anchor" \
+  ! coven_worktree_written_since b "$state" "$anchor" \
     || fail "a torn-down worktree reported write evidence"
   # Present, but nothing written since the anchor.
   printf 'window=test:fm-c\nkind=ship\nworktree=%s\n' "$wt" > "$state/c.meta"
-  ! crew_worktree_written_since c "$state" "$anchor" \
+  ! coven_worktree_written_since c "$state" "$anchor" \
     || fail "a quiet worktree reported write evidence"
   # A missing anchor cannot be compared against: no evidence.
-  ! crew_worktree_written_since c "$state" "$state/absent-anchor" \
+  ! coven_worktree_written_since c "$state" "$state/absent-anchor" \
     || fail "a missing anchor reported write evidence"
-  # Only .git churn (what firstmate's own read-only git commands touch): pruned.
+  # Only .git churn (what pondorb's own read-only git commands touch): pruned.
   printf 'pack\n' > "$wt/.git/objects/fresh"
   printf 'ref\n' > "$wt/.git/index"
-  ! crew_worktree_written_since c "$state" "$anchor" \
+  ! coven_worktree_written_since c "$state" "$anchor" \
     || fail ".git churn alone reported write evidence (a supervisor read could fake liveness)"
   # A real file written after the anchor: positive evidence.
   printf 'new\n' > "$wt/src/new.c"
-  crew_worktree_written_since c "$state" "$anchor" \
+  coven_worktree_written_since c "$state" "$anchor" \
     || fail "a file written after the anchor was not reported as write evidence"
   # An empty id is never evidence.
-  ! crew_worktree_written_since "" "$state" "$anchor" || fail "an empty id reported write evidence"
+  ! coven_worktree_written_since "" "$state" "$anchor" || fail "an empty id reported write evidence"
 
-  # A secondmate records a provisioned firstmate home, not a code tree, and such a
+  # An apprentice records a provisioned pondorb home, not a code tree, and such a
   # home supervises itself: its own watcher beacon, pane hashes, and heartbeats keep
   # its state/ churning whether or not the mate produced anything.
   mkdir -p "$home/state"
-  printf 'sm-classify-1\n' > "$home/.fm-secondmate-home"
+  printf 'sm-classify-1\n' > "$home/.fm-apprentice-home"
   printf 'beat\n' > "$home/state/.last-watcher-beat"
-  printf 'window=remote:sm\nkind=secondmate\nworktree=%s\n' "$home" > "$state/sm.meta"
-  ! crew_worktree_written_since sm "$state" "$anchor" \
-    || fail "a secondmate's own home supervision churn reported crew write evidence"
-  # The home marker alone is enough, even when the record does not say secondmate.
+  printf 'window=remote:sm\nkind=apprentice\nworktree=%s\n' "$home" > "$state/sm.meta"
+  ! coven_worktree_written_since sm "$state" "$anchor" \
+    || fail "an apprentice's own home supervision churn reported coven write evidence"
+  # The home marker alone is enough, even when the record does not say apprentice.
   printf 'window=test:fm-sm2\nkind=ship\nworktree=%s\n' "$home" > "$state/sm2.meta"
-  ! crew_worktree_written_since sm2 "$state" "$anchor" \
-    || fail "a marked firstmate home reported crew write evidence"
+  ! coven_worktree_written_since sm2 "$state" "$anchor" \
+    || fail "a marked pondorb home reported coven write evidence"
   # But an ordinary worktree that merely holds a directory named state is real
   # work: only the home is excluded, never a source directory of that name.
   mkdir -p "$statedir_wt/state"
   printf 'machine\n' > "$statedir_wt/state/machine.go"
   printf 'window=test:fm-d\nkind=ship\nworktree=%s\n' "$statedir_wt" > "$state/d.meta"
-  crew_worktree_written_since d "$state" "$anchor" \
+  coven_worktree_written_since d "$state" "$anchor" \
     || fail "a source directory named state was hidden from the write probe"
-  pass "crew_worktree_written_since: real writes are evidence; no worktree, no anchor, quiet trees, .git churn and a mate's own home are not"
+  pass "coven_worktree_written_since: real writes are evidence; no worktree, no anchor, quiet trees, .git churn and a mate's own home are not"
 }
 
 # FM_WORKTREE_WRITE_PRUNE is a skip list, so clearing it skips nothing and is the
@@ -538,20 +538,20 @@ test_empty_write_prune_widens_the_probe() {
   saved=$FM_WORKTREE_WRITE_PRUNE
   FM_WORKTREE_WRITE_PRUNE=''
   # A quiet tree is still no evidence, so the caller's schedule is untouched.
-  ! crew_worktree_written_since e "$state" "$anchor" \
+  ! coven_worktree_written_since e "$state" "$anchor" \
     || fail "an empty prune list reported write evidence for a quiet worktree"
   printf 'new\n' > "$wt/src/new.c"
-  crew_worktree_written_since e "$state" "$anchor" \
+  coven_worktree_written_since e "$state" "$anchor" \
     || fail "an empty prune list disabled the probe instead of widening it"
   # Widened means nothing is skipped, including what the default list prunes.
   set_mtime "$(( $(date +%s) - 900 ))" "$wt/src/new.c"
   printf 'pack\n' > "$wt/.git/index"
-  crew_worktree_written_since e "$state" "$anchor" \
+  coven_worktree_written_since e "$state" "$anchor" \
     || fail "an empty prune list still skipped a directory the default list prunes"
   # Restoring the default prunes .git again, so a supervisor's own read-only git
   # command still cannot fake liveness.
   FM_WORKTREE_WRITE_PRUNE=$saved
-  ! crew_worktree_written_since e "$state" "$anchor" \
+  ! coven_worktree_written_since e "$state" "$anchor" \
     || fail "the default prune list stopped keeping .git out of the probe"
   pass "an empty FM_WORKTREE_WRITE_PRUNE widens the probe to the whole depth-bounded tree instead of disabling it"
 }
@@ -573,11 +573,11 @@ test_empty_write_prune_from_the_environment_widens_the_probe() {
   # The one thing written since the anchor sits exactly where the DEFAULT list prunes.
   printf 'pack\n' > "$wt/.git/objects/fresh"
   env -u FM_WORKTREE_WRITE_PRUNE \
-    bash -c '. "$1"; crew_worktree_written_since wenv "$2" "$3"' _ \
+    bash -c '. "$1"; coven_worktree_written_since wenv "$2" "$3"' _ \
     "$ROOT/bin/fm-classify-lib.sh" "$state" "$anchor" \
     && fail "the default skip list let .git churn count as write evidence"
   FM_WORKTREE_WRITE_PRUNE='' \
-    bash -c '. "$1"; crew_worktree_written_since wenv "$2" "$3"' _ \
+    bash -c '. "$1"; coven_worktree_written_since wenv "$2" "$3"' _ \
     "$ROOT/bin/fm-classify-lib.sh" "$state" "$anchor" \
     || fail "an empty FM_WORKTREE_WRITE_PRUNE in the environment fell back to the default skip list instead of widening the probe"
   pass "an empty FM_WORKTREE_WRITE_PRUNE exported into the environment prunes nothing, widening the probe"
@@ -613,12 +613,12 @@ printf '%s\n' "$1/hit"
 SH
   chmod +x "$fastbin/find" "$slowbin/find"
   PATH="$fastbin:$PATH" \
-    bash -c '. "$1"; crew_worktree_written_since slow "$2" "$3"' _ \
+    bash -c '. "$1"; coven_worktree_written_since slow "$2" "$3"' _ \
     "$ROOT/bin/fm-classify-lib.sh" "$state" "$anchor" \
     || fail "a walk that reported a hit inside its bound was not read as write evidence"
   started=$(date +%s)
   PATH="$slowbin:$PATH" FM_WORKTREE_WRITE_TIMEOUT=1 \
-    bash -c '. "$1"; crew_worktree_written_since slow "$2" "$3"' _ \
+    bash -c '. "$1"; coven_worktree_written_since slow "$2" "$3"' _ \
     "$ROOT/bin/fm-classify-lib.sh" "$state" "$anchor" \
     && fail "a walk that outlived its bound was reported as write evidence"
   elapsed=$(( $(date +%s) - started ))
@@ -627,30 +627,30 @@ SH
   pass "the worktree write probe is wall-clock bounded, and hitting the bound reads as no write evidence"
 }
 
-# signal_crew_provably_working: a no-verb "signal:" wake is benign ONLY when EVERY
-# task it references is provably working; if any crew has stopped, or no task can be
+# signal_coven_provably_working: a no-verb "signal:" wake is benign ONLY when EVERY
+# task it references is provably working; if any coven has stopped, or no task can be
 # resolved, it surfaces. Files map to ids by stripping .status / .turn-ended.
-test_signal_crew_provably_working_classifier() {
+test_signal_coven_provably_working_classifier() {
   local dir fakebin state
   dir=$(make_case signal-provably-working); fakebin="$dir/fakebin"; state="$dir/state"
-  export FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh"
-  export FM_FAKE_CREW_STATE_a='state: working · source: run-step · running'
-  export FM_FAKE_CREW_STATE_b='state: done · source: run-step · run passed'
-  signal_crew_provably_working "$state/a.status" "$state/a.turn-ended" \
-    || fail "a single provably-working crew (status+turn-end) was not benign"
-  ! signal_crew_provably_working "$state/a.status" "$state/b.turn-ended" \
-    || fail "a coalesced batch including a stopped crew was treated as benign"
-  ! signal_crew_provably_working "$state/b.turn-ended" \
-    || fail "a stopped crew's bare turn-end was treated as benign"
-  ! signal_crew_provably_working "$state/a.meta" \
+  export FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh"
+  export FM_FAKE_COVEN_STATE_a='state: working · source: run-step · running'
+  export FM_FAKE_COVEN_STATE_b='state: done · source: run-step · run passed'
+  signal_coven_provably_working "$state/a.status" "$state/a.turn-ended" \
+    || fail "a single provably-working coven (status+turn-end) was not benign"
+  ! signal_coven_provably_working "$state/a.status" "$state/b.turn-ended" \
+    || fail "a coalesced batch including a stopped coven was treated as benign"
+  ! signal_coven_provably_working "$state/b.turn-ended" \
+    || fail "a stopped coven's bare turn-end was treated as benign"
+  ! signal_coven_provably_working "$state/a.meta" \
     || fail "a non-signal file resolved to a benign verdict"
-  ! signal_crew_provably_working \
+  ! signal_coven_provably_working \
     || fail "an empty signal file list was treated as benign"
-  unset FM_FAKE_CREW_STATE_a FM_FAKE_CREW_STATE_b
-  pass "signal_crew_provably_working: benign only when every referenced crew is provably working"
+  unset FM_FAKE_COVEN_STATE_a FM_FAKE_COVEN_STATE_b
+  pass "signal_coven_provably_working: benign only when every referenced coven is provably working"
 }
 
-abort_absorb_case() {  # <name> <run-status> <run-error> <busy-state> <busy-ts> <flag:on|off> [crew-state-line] [harness] [busy-source]
+abort_absorb_case() {  # <name> <run-status> <run-error> <busy-state> <busy-ts> <flag:on|off> [coven-state-line] [harness] [busy-source]
   local dir state wt harness=${8:-claude} source=${9:-claude-hook}
   dir=$(make_case "$1"); state="$dir/state"; wt="$dir/wt"
   mkdir -p "$wt" "$dir/nm" "$dir/config"
@@ -666,112 +666,112 @@ db.commit()
   printf 'v1 gen=gen1 seq=1 state=%s source=%s event=prompt ts=%s\n' "$4" "$source" "$5" > "$state/abort.busy-state"
   [ "$6" = on ] && : > "$dir/config/turnend-abort-absorb"
   export NM_HOME="$dir/nm" STATE="$state" CONFIG="$dir/config"
-  export FM_CREW_STATE_BIN="$dir/fakebin/fm-crew-state.sh"
-  export FM_FAKE_CREW_STATE_abort="${7:-state: failed · source: run-step · run failed · run: 01ABORT}"
+  export FM_COVEN_STATE_BIN="$dir/fakebin/fm-coven-state.sh"
+  export FM_FAKE_COVEN_STATE_abort="${7:-state: failed · source: run-step · run failed · run: 01ABORT}"
 }
 
 abort_absorb_cleanup() {
-  unset NM_HOME STATE CONFIG FM_FAKE_CREW_STATE_abort
+  unset NM_HOME STATE CONFIG FM_FAKE_COVEN_STATE_abort
 }
 
 test_aborted_run_superseded_by_busy_verdict() {
   abort_absorb_case abort-off cancelled 'cancelled: aborted by user' busy 2000 off
-  ! signal_crew_provably_working "$STATE/abort.turn-ended" \
+  ! signal_coven_provably_working "$STATE/abort.turn-ended" \
     || fail "flag off: an aborted run's turn-end was absorbed"
   abort_absorb_case abort-on cancelled 'cancelled: aborted by user' busy 2000 on
-  signal_crew_provably_working "$STATE/abort.turn-ended" \
+  signal_coven_provably_working "$STATE/abort.turn-ended" \
     || fail "flag on: aborted run with a newer busy verdict was not absorbed"
   abort_absorb_case abort-gate-abort failed 'step review: aborted by user' busy 2000 on
-  signal_crew_provably_working "$STATE/abort.turn-ended" \
+  signal_coven_provably_working "$STATE/abort.turn-ended" \
     || fail "flag on: a run failed by a gate abort without a reason was not absorbed"
   abort_absorb_case abort-gate-abort-reason failed 'step test: aborted by user: wrong approach' busy 2000 on
-  signal_crew_provably_working "$STATE/abort.turn-ended" \
+  signal_coven_provably_working "$STATE/abort.turn-ended" \
     || fail "flag on: a run failed by a gate abort with a reason was not absorbed"
   abort_absorb_case abort-failed-cancel-text failed 'cancelled: aborted by user' busy 2000 on
-  ! signal_crew_provably_working "$STATE/abort.turn-ended" \
+  ! signal_coven_provably_working "$STATE/abort.turn-ended" \
     || fail "flag on: a failed run carrying the cancel error text was absorbed"
   abort_absorb_case abort-failed-substring failed 'step review failed: aborted by user' busy 2000 on
-  ! signal_crew_provably_working "$STATE/abort.turn-ended" \
+  ! signal_coven_provably_working "$STATE/abort.turn-ended" \
     || fail "flag on: an abort phrase that is not the whole error was absorbed"
   abort_absorb_case abort-superseded cancelled 'cancelled: superseded by new push' busy 2000 on
-  ! signal_crew_provably_working "$STATE/abort.turn-ended" \
+  ! signal_coven_provably_working "$STATE/abort.turn-ended" \
     || fail "flag on: a run cancelled by a new push was absorbed"
   abort_absorb_case abort-older cancelled 'cancelled: aborted by user' busy 900 on
-  ! signal_crew_provably_working "$STATE/abort.turn-ended" \
+  ! signal_coven_provably_working "$STATE/abort.turn-ended" \
     || fail "flag on: a busy verdict older than the abort was absorbed"
   abort_absorb_case abort-equal cancelled 'cancelled: aborted by user' busy 1000 on
-  ! signal_crew_provably_working "$STATE/abort.turn-ended" \
+  ! signal_coven_provably_working "$STATE/abort.turn-ended" \
     || fail "flag on: a busy verdict at the abort instant was absorbed"
   abort_absorb_case abort-idle cancelled 'cancelled: aborted by user' idle 2000 on
-  ! signal_crew_provably_working "$STATE/abort.turn-ended" \
+  ! signal_coven_provably_working "$STATE/abort.turn-ended" \
     || fail "flag on: an idle verdict was absorbed"
   abort_absorb_case abort-unknown cancelled 'cancelled: aborted by user' unknown 2000 on
-  ! signal_crew_provably_working "$STATE/abort.turn-ended" \
+  ! signal_coven_provably_working "$STATE/abort.turn-ended" \
     || fail "flag on: an unknown verdict was absorbed"
   abort_absorb_case abort-genuine failed 'step review failed' busy 2000 on
-  ! signal_crew_provably_working "$STATE/abort.turn-ended" \
+  ! signal_coven_provably_working "$STATE/abort.turn-ended" \
     || fail "flag on: a genuinely failed run was absorbed"
   abort_absorb_case abort-stale-gen cancelled 'cancelled: aborted by user' busy 2000 on
   printf 'other\n' > "$STATE/abort.busy-gen"
-  ! signal_crew_provably_working "$STATE/abort.turn-ended" \
+  ! signal_coven_provably_working "$STATE/abort.turn-ended" \
     || fail "flag on: a busy record from another incarnation was absorbed"
   abort_absorb_case abort-no-run-id cancelled 'cancelled: aborted by user' busy 2000 on \
     'state: failed · source: run-step · run failed'
-  ! signal_crew_provably_working "$STATE/abort.turn-ended" \
+  ! signal_coven_provably_working "$STATE/abort.turn-ended" \
     || fail "flag on: a verdict naming no run was absorbed"
   abort_absorb_case abort-respawn-seed cancelled 'cancelled: aborted by user' busy 2000 on '' grok fm-spawn
-  ! signal_crew_provably_working "$STATE/abort.turn-ended" \
+  ! signal_coven_provably_working "$STATE/abort.turn-ended" \
     || fail "flag on: a respawn-seeded fm-spawn busy record the classifier does not trust was absorbed"
   abort_absorb_case abort-respawn-seed-trusted cancelled 'cancelled: aborted by user' busy 2000 on '' claude fm-spawn
-  signal_crew_provably_working "$STATE/abort.turn-ended" \
+  signal_coven_provably_working "$STATE/abort.turn-ended" \
     || fail "flag on: a trusted fm-spawn busy verdict newer than the abort was not absorbed"
   abort_absorb_cleanup
   pass "an aborted run is superseded by a newer busy verdict only under the opt-in flag"
 }
 
-test_secondmate_status_routine_absorbed_routed_surfaced_classifier() {
+test_apprentice_status_routine_absorbed_routed_surfaced_classifier() {
   local dir fakebin state line
-  dir=$(make_case secondmate-signal-classify); fakebin="$dir/fakebin"; state="$dir/state"
-  export FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh"
-  export FM_FAKE_CREW_STATE_sm='state: working · source: run-step · running'
-  printf 'kind=secondmate\n' > "$state/sm.meta"
-  # Unmarked routine progress from a PROVABLY working mate absorbs like any crew.
+  dir=$(make_case apprentice-signal-classify); fakebin="$dir/fakebin"; state="$dir/state"
+  export FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh"
+  export FM_FAKE_COVEN_STATE_sm='state: working · source: run-step · running'
+  printf 'kind=apprentice\n' > "$state/sm.meta"
+  # Unmarked routine progress from a PROVABLY working mate absorbs like any coven.
   printf 'working: step 2 of 5\npaused [at=1]: waiting on CI\n' > "$state/sm.status"
-  signal_crew_provably_working "$state/sm.status" \
-    || fail "a working secondmate's routine working/paused progress was not absorbed"
-  signal_crew_provably_working "$state/sm.turn-ended" \
-    || fail "a working secondmate's bare turn-end lost its ordinary absorb"
+  signal_coven_provably_working "$state/sm.status" \
+    || fail "a working apprentice's routine working/paused progress was not absorbed"
+  signal_coven_provably_working "$state/sm.turn-ended" \
+    || fail "a working apprentice's bare turn-end lost its ordinary absorb"
   # A terminal outcome surfaces even from a healthy mate: an unmarked resolved:
   # line self-closing a decision must still wake the primary.
   printf 'working: routine\nresolved: took A\n' > "$state/sm.status"
-  ! signal_crew_provably_working "$state/sm.status" \
-    || fail "a healthy secondmate's unmarked resolved: line was absorbed as routine progress"
+  ! signal_coven_provably_working "$state/sm.status" \
+    || fail "a healthy apprentice's unmarked resolved: line was absorbed as routine progress"
   # Parent-directed content surfaces regardless of busy evidence: decisions,
   # blockers, terminal outcomes, notes, correlation-marked lines (both forms the
-  # fleet writes), and any verb the classifier does not know.
+  # tower writes), and any verb the classifier does not know.
   for line in 'needs-decision [key=k2]: pick one' 'blocked [key=k3]: need access' \
       'done [at=1]: shipped' 'failed [at=1]: broke' 'note: routed reply for the parent' \
       'resolved corr=0123456789abcdef [key=k4]: answered' \
       'working [corr=0123456789abcdef]: mirrored remote line' \
       'shrug: an unknown verb'; do
     printf 'working: routine\n%s\nworking: routine again\n' "$line" > "$state/sm.status"
-    ! signal_crew_provably_working "$state/sm.status" \
-      || fail "a busy secondmate's '$line' was absorbed as routine progress"
+    ! signal_coven_provably_working "$state/sm.status" \
+      || fail "a busy apprentice's '$line' was absorbed as routine progress"
   done
   # Routine progress from a mate that is NOT provably working still surfaces.
-  export FM_FAKE_CREW_STATE_sm='state: unknown · source: none · idle worker'
+  export FM_FAKE_COVEN_STATE_sm='state: unknown · source: none · idle worker'
   printf 'working: step 3 of 5\n' > "$state/sm.status"
-  ! signal_crew_provably_working "$state/sm.status" \
-    || fail "an unproven secondmate's routine progress was absorbed"
-  # An ordinary crewmate keeps the plain provably-working rule: the marker and
+  ! signal_coven_provably_working "$state/sm.status" \
+    || fail "an unproven apprentice's routine progress was absorbed"
+  # An ordinary homunculus keeps the plain provably-working rule: the marker and
   # verb read is keyed on recorded kind, not on task naming or content guessing.
-  export FM_FAKE_CREW_STATE_crew='state: working · source: run-step · running'
-  printf 'kind=ship\n' > "$state/crew.meta"
-  printf 'working: progress\n' > "$state/crew.status"
-  signal_crew_provably_working "$state/crew.status" \
-    || fail "the secondmate rule leaked onto an ordinary crewmate status"
-  unset FM_FAKE_CREW_STATE_sm FM_FAKE_CREW_STATE_crew
-  pass "a secondmate's unmarked routine progress absorbs when provably working; routed, terminal, note, marked, and unknown lines surface"
+  export FM_FAKE_COVEN_STATE_coven='state: working · source: run-step · running'
+  printf 'kind=ship\n' > "$state/coven.meta"
+  printf 'working: progress\n' > "$state/coven.status"
+  signal_coven_provably_working "$state/coven.status" \
+    || fail "the apprentice rule leaked onto an ordinary homunculus status"
+  unset FM_FAKE_COVEN_STATE_sm FM_FAKE_COVEN_STATE_coven
+  pass "an apprentice's unmarked routine progress absorbs when provably working; routed, terminal, note, marked, and unknown lines surface"
 }
 
 test_signal_paths_checkpoint_between_workers() {
@@ -791,8 +791,8 @@ test_signal_paths_checkpoint_between_workers() {
     # shellcheck disable=SC2329 # Runtime override called by the sourced watcher.
     watcher_checkpoint() { printf 'x\n' >> "$count_file"; }
     # shellcheck disable=SC2329 # Runtime override called by the sourced watcher.
-    crew_is_provably_working() { return 0; }
-    signal_crew_provably_working "$state/a.status" "$state/b.status" \
+    coven_is_provably_working() { return 0; }
+    signal_coven_provably_working "$state/a.status" "$state/b.status" \
       || fail "the signal classifier rejected provably working workers"
     : > "$state/a.turn-ended"; : > "$state/b.turn-ended"
     printf '%s' '00000000000000000000000000000000' > "$state/.hash-$(window_key sb:fm-a)"
@@ -802,7 +802,7 @@ test_signal_paths_checkpoint_between_workers() {
     # shellcheck disable=SC2329 # Runtime override called by the sourced watcher.
     wedge_episode_end() { return 0; }
     # shellcheck disable=SC2329 # Runtime override called by the sourced watcher.
-    crew_is_provably_working() { return 1; }
+    coven_is_provably_working() { return 1; }
     signal_turnend_panes_churned "$state/a.turn-ended" "$state/b.turn-ended" \
       || fail "the churn classifier rejected churning workers"
   ) || fail "signal checkpoint regression setup failed"
@@ -811,28 +811,28 @@ test_signal_paths_checkpoint_between_workers() {
   pass "signal paths checkpoint between workers"
 }
 
-# --- benign wakes are absorbed ONLY when the crew is provably working ---------
+# --- benign wakes are absorbed ONLY when the coven is provably working ---------
 
 test_provably_working_signal_absorbed() {
   local dir state fakebin out status_file pid
   dir=$(make_case provably-working-signal); state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"
   status_file="$state/task.status"
   printf 'working: compiling step 2\n' > "$status_file"
-  # The crew's pipeline is in an actively-running step: positive evidence it is
+  # The coven's pipeline is in an actively-running step: positive evidence it is
   # still working, so a no-verb working: signal is absorbed (the original low-churn
   # case during a long validation).
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
   if ! wait_poll_cycle "$state" "$pid"; then
-    reap "$pid"; fail "watcher exited for a working: signal whose crew is provably working (should absorb): $(cat "$out")"
+    reap "$pid"; fail "watcher exited for a working: signal whose coven is provably working (should absorb): $(cat "$out")"
   fi
   [ ! -s "$out" ] || fail "provably-working signal printed a wake reason: $(cat "$out")"
   [ ! -s "$state/.wake-queue" ] || fail "provably-working signal enqueued a durable wake record"
   [ -s "$state/.seen-task_status" ] || fail "provably-working signal did not advance its .seen-* suppressor"
   [ -e "$state/.last-watcher-beat" ] || fail "watcher beacon was not touched while absorbing"
   reap "$pid"
-  pass "a no-verb signal whose crew is provably working is absorbed (no exit, no queue, suppressor advanced, beacon present)"
+  pass "a no-verb signal whose coven is provably working is absorbed (no exit, no queue, suppressor advanced, beacon present)"
 }
 
 test_turn_ended_provably_working_absorbed() {
@@ -841,21 +841,21 @@ test_turn_ended_provably_working_absorbed() {
   : > "$state/task.turn-ended"
   # A busy pane is the second form of positive evidence (covers a queued
   # continuation right after the turn-end).
-  export FM_FAKE_CREW_STATE='state: working · source: pane · harness busy'
+  export FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
   if ! wait_poll_cycle "$state" "$pid"; then
-    reap "$pid"; fail "watcher exited for a turn-end whose crew is provably working (should absorb): $(cat "$out")"
+    reap "$pid"; fail "watcher exited for a turn-end whose coven is provably working (should absorb): $(cat "$out")"
   fi
   [ ! -s "$out" ] || fail "provably-working turn-end printed a wake reason: $(cat "$out")"
   [ ! -s "$state/.wake-queue" ] || fail "provably-working turn-end enqueued a durable wake record"
   reap "$pid"
-  pass "a bare turn-end whose crew is provably working (busy pane) is absorbed"
+  pass "a bare turn-end whose coven is provably working (busy pane) is absorbed"
 }
 
-# --- a no-verb signal whose crew is NOT provably working SURFACES -------------
-# This is the swallowed-finish fix: a crew that finished (or stopped and waits)
-# reports its final turn-end with no captain-relevant status and no running
+# --- a no-verb signal whose coven is NOT provably working SURFACES -------------
+# This is the swallowed-finish fix: a coven that finished (or stopped and waits)
+# reports its final turn-end with no wizard-relevant status and no running
 # pipeline, so the wake must surface instead of being absorbed.
 
 test_turn_ended_not_working_surfaced() {
@@ -863,23 +863,23 @@ test_turn_ended_not_working_surfaced() {
   dir=$(make_case turn-ended-stopped); state="$dir/state"; fakebin="$dir/fakebin"
   out="$dir/watch.out"; drain_out="$dir/drain.out"
   : > "$state/task.turn-ended"
-  # No running pipeline, no busy pane: the crew has stopped (e.g. it finished via
+  # No running pipeline, no busy pane: the coven has stopped (e.g. it finished via
   # an interactive menu and wrote no done: status). Default unknown verdict.
-  export FM_FAKE_CREW_STATE='state: unknown · source: none · no current-state source available'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: none · no current-state source available'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
-  wait_for_exit "$pid" 100 || fail "watcher did not surface a turn-end whose crew is not provably working"
+  wait_for_exit "$pid" 100 || fail "watcher did not surface a turn-end whose coven is not provably working"
   grep -F "signal: $state/task.turn-ended" "$out" >/dev/null || fail "watcher did not print the surfaced turn-end signal"
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$drain_out" 2>/dev/null || fail "drain after the surfaced turn-end failed"
   grep "$(printf '\tsignal\t')" "$drain_out" | grep -F "$state/task.turn-ended" >/dev/null || fail "surfaced turn-end was not queued"
-  pass "a bare turn-end whose crew is not provably working is surfaced (the swallowed-finish fix)"
+  pass "a bare turn-end whose coven is not provably working is surfaced (the swallowed-finish fix)"
 }
 
 # --- bare turn-end, unverifiable harness: pane churn is the third proof --------
 # A harness whose semantic busy state has no verified source (codex) can never
 # report working, so the two proofs above are unreachable for it and EVERY worker
-# turn boundary woke firstmate. Pane content that changed since the previous poll
-# is harness-independent positive evidence the crew is still executing - the same
+# turn boundary woke pondorb. Pane content that changed since the previous poll
+# is harness-independent positive evidence the coven is still executing - the same
 # liveness input the stale backbone already trusts - so a bare turn-end from a
 # churning pane is benign. The pane going quiet afterwards is still caught by that
 # backbone, which is why this widens the proof rather than bounding the wake rate.
@@ -921,17 +921,17 @@ test_turn_ended_churning_pane_absorbed() {
   printf 'apply_patch: writing bin/thing.sh' > "$capture_file"
   key=$(watch_window_key "$window")
   # The previous poll recorded DIFFERENT pane content, so this poll's capture is
-  # churn: the crew rendered output between the two polls.
+  # churn: the coven rendered output between the two polls.
   printf '%s' "$(hash_text 'reading the brief')" > "$state/.hash-$key"
   printf '0\n' > "$state/.count-$key"
   # The codex verdict verbatim: a verified dispatch adapter with no verified
-  # semantic busy source, so crew_is_provably_working can never be satisfied.
-  export FM_FAKE_CREW_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  # semantic busy source, so coven_is_provably_working can never be satisfied.
+  export FM_FAKE_COVEN_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   # A slow poll leaves the first cycle's absorb assertion many ticks clear of the
   # stale backbone, which this static fixture pane would otherwise reach.
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_CONFIG_OVERRIDE="$(churn_config "$dir")" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_absorbed "$state" "$pid" "absorbed benign signal:" \
@@ -941,7 +941,7 @@ test_turn_ended_churning_pane_absorbed() {
   [ -s "$state/.churn-since-$key" ] \
     || { reap "$pid"; fail "an absorbed churning-pane turn-end did not open a bounded deferral window"; }
   reap "$pid"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a bare turn-end from a pane that churned since the previous poll is absorbed"
 }
 
@@ -960,10 +960,10 @@ test_turn_ended_churn_resets_prior_stale_classification() {
   printf '1\n' > "$state/.count-$key"
   printf '%s' "$old_hash" > "$state/.stale-$key"
   date +%s > "$state/.stale-since-$key"
-  export FM_FAKE_CREW_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_CONFIG_OVERRIDE="$(churn_config "$dir")" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=999 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=999 \
     FM_POLL=1 FM_SIGNAL_GRACE=1 FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_absorbed "$state" "$pid" "absorbed benign signal:" \
@@ -987,7 +987,7 @@ test_turn_ended_churn_resets_prior_stale_classification() {
     || fail "the returned stale render did not surface through ordinary staleness"
   grep -F "possible wedge" "$out" >/dev/null \
     && fail "the returned stale render inherited the earlier quiet interval's wedge classification"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "pane churn starts a fresh stale-classification interval before a stopped render returns"
 }
 
@@ -1002,11 +1002,11 @@ test_turn_ended_churn_resets_wedge_state_before_stale_poll() {
   key=$(watch_window_key "$window")
   printf '%s' "$(hash_text 'idle output from the prior interval')" > "$state/.hash-$key"
   printf '2\n' > "$state/.wedge-escalations-$key"
-  export FM_FAKE_CREW_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_FAKE_TMUX_CAPTURE_COUNT_FILE="$capture_count" FM_FAKE_TMUX_CAPTURE_FAIL_AFTER=1 \
     FM_CONFIG_OVERRIDE="$(churn_config "$dir")" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_absorbed "$state" "$pid" "absorbed benign signal:" \
@@ -1016,7 +1016,7 @@ test_turn_ended_churn_resets_wedge_state_before_stale_poll() {
   [ ! -s "$state/.wake-queue" ] \
     || { reap "$pid"; fail "the absorbed churn fixture queued an unexpected wake"; }
   reap "$pid"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "pane churn resets prior wedge escalation state before the stale-path poll"
 }
 
@@ -1042,10 +1042,10 @@ test_turn_ended_churn_existing_marker_absorbed() {
   # this absorb finds every churned key marked and creates no marker.
   marker_since=$(date +%s)
   printf '%s\n' "$marker_since" > "$state/.churn-since-$key"
-  export FM_FAKE_CREW_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_CONFIG_OVERRIDE="$(churn_config "$dir")" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_absorbed "$state" "$pid" "absorbed benign signal:" \
@@ -1055,7 +1055,7 @@ test_turn_ended_churn_existing_marker_absorbed() {
   [ "$(cat "$state/.churn-since-$key" 2>/dev/null || true)" = "$marker_since" ] \
     || { reap "$pid"; fail "an already-marked churn re-opened or lost the existing deferral window"; }
   reap "$pid"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a churning turn-end inside an already-open deferral window is absorbed without re-marking"
 }
 
@@ -1075,10 +1075,10 @@ test_turn_ended_still_pane_surfaced() {
   # The previous poll recorded THIS pane content: nothing rendered since.
   printf '%s' "$(hash_text 'apply_patch: writing bin/thing.sh')" > "$state/.hash-$key"
   printf '0\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_CONFIG_OVERRIDE="$(churn_config "$dir")" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_exit "$pid" 100 || fail "watcher did not surface a bare turn-end from an unchanged pane"
@@ -1087,7 +1087,7 @@ test_turn_ended_still_pane_surfaced() {
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$drain_out" 2>/dev/null || fail "drain after the still-pane turn-end failed"
   grep "$(printf '\tsignal\t')" "$drain_out" | grep -F "$state/codexstopped.turn-ended" >/dev/null \
     || fail "surfaced still-pane turn-end was not queued"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a bare turn-end from a pane unchanged since the previous poll still surfaces"
 }
 
@@ -1102,10 +1102,10 @@ test_turn_ended_malformed_prior_hash_surfaced() {
   key=$(watch_window_key "$window")
   printf 'x' > "$state/.hash-$key"
   printf '0\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_CONFIG_OVERRIDE="$(churn_config "$dir")" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_exit "$pid" 100 || fail "watcher absorbed a turn-end backed by a malformed prior hash"
@@ -1115,7 +1115,7 @@ test_turn_ended_malformed_prior_hash_surfaced() {
     || fail "drain after the malformed-hash turn-end failed"
   grep "$(printf '\tsignal\t')" "$drain_out" | grep -F "$state/codexmalformed.turn-ended" >/dev/null \
     || fail "malformed-hash turn-end was not queued"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a bare turn-end backed by a malformed prior hash surfaces"
 }
 
@@ -1143,7 +1143,7 @@ unknown_alive_stale_case() {  # <evidence: status|worktree|none>
   key=$(watch_window_key "$window")
   printf '%s' "$(hash_text 'unreadable long Codex turn')" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   export FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" FM_FAKE_TMUX_CURRENT_COMMAND=codex
   export FM_PAUSE_RESURFACE_SECS=999
 
@@ -1171,7 +1171,7 @@ unknown_alive_stale_case() {  # <evidence: status|worktree|none>
     wait_for_exit "$pid" 100 || fail "[none] an unknown-but-alive pane without progress evidence went quiet"
     grep -Fx "stale: $window" "$out" >/dev/null \
       || fail "[none] an unknown-but-alive pane without progress evidence did not re-surface: $(cat "$out")"
-    unset FM_FAKE_CREW_STATE FM_FAKE_TMUX_WINDOW FM_FAKE_TMUX_CURRENT_COMMAND FM_FAKE_TMUX_CAPTURE FM_PAUSE_RESURFACE_SECS
+    unset FM_FAKE_COVEN_STATE FM_FAKE_TMUX_WINDOW FM_FAKE_TMUX_CURRENT_COMMAND FM_FAKE_TMUX_CAPTURE FM_PAUSE_RESURFACE_SECS
     return 0
   fi
   wait_poll_cycle "$state" "$pid" || { reap "$pid"; fail "[$evidence] a bounded unknown-but-alive successor exited"; }
@@ -1193,7 +1193,7 @@ unknown_alive_stale_case() {  # <evidence: status|worktree|none>
   pid=$!
   wait_for_exit "$pid" 100 || fail "[$evidence] an expired unknown-but-alive bound did not re-surface"
   grep -Fx "stale: $window" "$out" >/dev/null || fail "[$evidence] the expired unknown-but-alive bound changed wake wording: $(cat "$out")"
-  unset FM_FAKE_CREW_STATE FM_FAKE_TMUX_WINDOW FM_FAKE_TMUX_CAPTURE FM_FAKE_TMUX_CURRENT_COMMAND FM_PAUSE_RESURFACE_SECS
+  unset FM_FAKE_COVEN_STATE FM_FAKE_TMUX_WINDOW FM_FAKE_TMUX_CAPTURE FM_FAKE_TMUX_CURRENT_COMMAND FM_PAUSE_RESURFACE_SECS
 }
 
 test_unknown_alive_stale_is_bounded_after_its_first_alarm() {
@@ -1218,10 +1218,10 @@ test_turn_ended_trailing_newline_prior_hash_surfaced() {
   key=$(watch_window_key "$window")
   printf '%s\n' "$(hash_text 'the previous render')" > "$state/.hash-$key"
   printf '0\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_CONFIG_OVERRIDE="$(churn_config "$dir")" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_exit "$pid" 100 || fail "watcher absorbed a turn-end backed by a newline-terminated prior hash"
@@ -1233,37 +1233,37 @@ test_turn_ended_trailing_newline_prior_hash_surfaced() {
     || fail "newline-hash turn-end was not queued"
   [ ! -e "$state/.churn-since-$key" ] \
     || fail "a newline-terminated prior hash opened a deferral window"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a bare turn-end backed by a newline-terminated prior hash surfaces"
 }
 
-test_secondmate_turn_ended_churning_pane_surfaced() {
+test_apprentice_turn_ended_churning_pane_surfaced() {
   local dir state fakebin out drain_out capture_file window key pid
-  dir=$(make_case secondmate-turn-ended-churning); state="$dir/state"; fakebin="$dir/fakebin"
+  dir=$(make_case apprentice-turn-ended-churning); state="$dir/state"; fakebin="$dir/fakebin"
   out="$dir/watch.out"; drain_out="$dir/drain.out"; capture_file="$dir/pane.txt"
   window="test:fm-mate-churning"
   : > "$state/mate.turn-ended"
-  printf 'window=%s\nkind=secondmate\nharness=pi\n' "$window" > "$state/mate.meta"
+  printf 'window=%s\nkind=apprentice\nharness=pi\n' "$window" > "$state/mate.meta"
   printf 'working on the next routed item' > "$capture_file"
   key=$(watch_window_key "$window")
   printf '%s' "$(hash_text 'waiting for work')" > "$state/.hash-$key"
   printf '0\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: unknown · source: pane · harness state unavailable'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: pane · harness state unavailable'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_CONFIG_OVERRIDE="$(churn_config "$dir")" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
-    FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_SECONDMATE_LIVENESS_SECS=99999999 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+    FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 FM_APPRENTICE_LIVENESS_SECS=99999999 \
     "$WATCH" > "$out" &
   pid=$!
-  wait_for_exit "$pid" 100 || fail "watcher did not surface a churning secondmate turn-end"
+  wait_for_exit "$pid" 100 || fail "watcher did not surface a churning apprentice turn-end"
   grep -F "signal: $state/mate.turn-ended" "$out" >/dev/null \
-    || fail "watcher did not print the surfaced churning secondmate turn-end"
+    || fail "watcher did not print the surfaced churning apprentice turn-end"
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$drain_out" 2>/dev/null \
-    || fail "drain after the churning secondmate turn-end failed"
+    || fail "drain after the churning apprentice turn-end failed"
   grep "$(printf '\tsignal\t')" "$drain_out" | grep -F "$state/mate.turn-ended" >/dev/null \
-    || fail "churning secondmate turn-end was not queued"
-  unset FM_FAKE_CREW_STATE
-  pass "a churning secondmate turn-end surfaces without a stale resurface path"
+    || fail "churning apprentice turn-end was not queued"
+  unset FM_FAKE_COVEN_STATE
+  pass "a churning apprentice turn-end surfaces without a stale resurface path"
 }
 
 test_turn_ended_colliding_window_key_surfaced() {
@@ -1278,10 +1278,10 @@ test_turn_ended_colliding_window_key_surfaced() {
   key=test_fm-a_b  # The ambiguous legacy key, deliberately not current evidence.
   printf '%s' "$(hash_text 'the other window pane')" > "$state/.hash-$key"
   printf '0\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_CONFIG_OVERRIDE="$(churn_config "$dir")" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_exit "$pid" 100 || fail "watcher did not surface a turn-end with an ambiguous pane marker"
@@ -1291,7 +1291,7 @@ test_turn_ended_colliding_window_key_surfaced() {
     || fail "drain after the ambiguous-marker turn-end failed"
   grep "$(printf '\tsignal\t')" "$drain_out" | grep -F "$state/a.b.turn-ended" >/dev/null \
     || fail "ambiguous-marker turn-end was not queued"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a turn-end with only an ambiguous legacy pane marker surfaces"
 }
 
@@ -1307,10 +1307,10 @@ test_turn_ended_duplicate_endpoint_records_surfaced() {
   key=$(watch_window_key "$window")
   printf '%s' "$(hash_text 'the previous render')" > "$state/.hash-$key"
   printf '0\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_CONFIG_OVERRIDE="$(churn_config "$dir")" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_exit "$pid" 100 || fail "watcher absorbed a turn-end shared by two endpoint records"
@@ -1322,7 +1322,7 @@ test_turn_ended_duplicate_endpoint_records_surfaced() {
     || fail "duplicate-endpoint turn-end was not queued"
   [ ! -e "$state/.churn-since-$key" ] \
     || fail "duplicate endpoint records opened a deferral window"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "two metadata records sharing one endpoint make churn evidence ambiguous"
 }
 
@@ -1342,12 +1342,12 @@ test_turn_ended_mixed_positive_evidence_batch_absorbed() {
   printf '%s' "$(hash_text 'second task previous render')" > "$state/.hash-$second_key"
   printf '0\n' > "$state/.count-$first_key"
   printf '0\n' > "$state/.count-$second_key"
-  export FM_FAKE_CREW_STATE_first='state: working · source: run-step · running'
-  export FM_FAKE_CREW_STATE_second='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  export FM_FAKE_COVEN_STATE_first='state: working · source: run-step · running'
+  export FM_FAKE_COVEN_STATE_second='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOWS="$(printf 'fm-first\nfm-second')" \
     FM_FAKE_TMUX_CAPTURE="$capture_file" FM_FAKE_TMUX_FORBIDDEN_TARGET="$first_window" \
     FM_CONFIG_OVERRIDE="$(churn_config "$dir")" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_absorbed "$state" "$pid" "absorbed benign signal:" \
@@ -1359,7 +1359,7 @@ test_turn_ended_mixed_positive_evidence_batch_absorbed() {
   [ -s "$state/.churn-since-$second_key" ] \
     || fail "the churn-proven task did not open its bounded deferral window"
   reap "$pid"
-  unset FM_FAKE_CREW_STATE_first FM_FAKE_CREW_STATE_second
+  unset FM_FAKE_COVEN_STATE_first FM_FAKE_COVEN_STATE_second
   pass "a batch may satisfy positive evidence independently per task"
 }
 
@@ -1379,11 +1379,11 @@ test_turn_ended_mixed_positive_evidence_batch_default_off() {
   printf '%s' "$(hash_text 'second task previous render')" > "$state/.hash-$second_key"
   printf '0\n' > "$state/.count-$first_key"
   printf '0\n' > "$state/.count-$second_key"
-  export FM_FAKE_CREW_STATE_firstoff='state: working · source: run-step · running'
-  export FM_FAKE_CREW_STATE_secondoff='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  export FM_FAKE_COVEN_STATE_firstoff='state: working · source: run-step · running'
+  export FM_FAKE_COVEN_STATE_secondoff='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOWS="$(printf 'fm-firstoff\nfm-secondoff')" \
     FM_FAKE_TMUX_CAPTURE="$capture_file" FM_CONFIG_OVERRIDE="$(churn_config "$dir" off)" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_exit "$pid" 300 || fail "watcher absorbed a mixed-evidence batch without the opt-in flag"
@@ -1399,7 +1399,7 @@ test_turn_ended_mixed_positive_evidence_batch_default_off() {
     || fail "the second default-off turn-end was not queued"
   [ ! -e "$state/.churn-since-$first_key" ] && [ ! -e "$state/.churn-since-$second_key" ] \
     || fail "the default-off mixed-evidence batch opened a deferral window"
-  unset FM_FAKE_CREW_STATE_firstoff FM_FAKE_CREW_STATE_secondoff
+  unset FM_FAKE_COVEN_STATE_firstoff FM_FAKE_COVEN_STATE_secondoff
   pass "per-task evidence composition stays off until the home opts in"
 }
 
@@ -1416,11 +1416,11 @@ test_status_and_turn_end_batch_never_uses_churn_evidence() {
   second_key=$(watch_window_key "$second_window")
   printf '%s' "$(hash_text 'second task previous render')" > "$state/.hash-$second_key"
   printf '0\n' > "$state/.count-$second_key"
-  export FM_FAKE_CREW_STATE_firststatus='state: working · source: run-step · running'
-  export FM_FAKE_CREW_STATE_secondturn='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  export FM_FAKE_COVEN_STATE_firststatus='state: working · source: run-step · running'
+  export FM_FAKE_COVEN_STATE_secondturn='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOWS="$(printf 'fm-firststatus\nfm-secondturn')" \
     FM_FAKE_TMUX_CAPTURE="$capture_file" FM_CONFIG_OVERRIDE="$(churn_config "$dir")" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_exit "$pid" 100 || fail "watcher absorbed a status-and-turn-end batch on churn evidence"
@@ -1436,7 +1436,7 @@ test_status_and_turn_end_batch_never_uses_churn_evidence() {
     || fail "the turn-end from the surfaced mixed batch was not queued"
   [ ! -e "$state/.churn-since-$second_key" ] \
     || fail "a status-bearing batch opened a pane-churn deadline"
-  unset FM_FAKE_CREW_STATE_firststatus FM_FAKE_CREW_STATE_secondturn
+  unset FM_FAKE_COVEN_STATE_firststatus FM_FAKE_COVEN_STATE_secondturn
   pass "a status-bearing batch never falls through to pane-churn evidence"
 }
 
@@ -1455,10 +1455,10 @@ test_turn_ended_churn_absorb_off_by_default() {
   key=$(watch_window_key "$window")
   printf '%s' "$(hash_text 'reading the brief')" > "$state/.hash-$key"
   printf '0\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_CONFIG_OVERRIDE="$(churn_config "$dir" off)" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_exit "$pid" 100 || fail "watcher absorbed a churning turn-end without the opt-in flag"
@@ -1470,7 +1470,7 @@ test_turn_ended_churn_absorb_off_by_default() {
     || fail "default-off churning turn-end was not queued"
   [ ! -e "$state/.churn-since-$key" ] \
     || fail "the default-off path opened a bounded deferral window"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "pane-churn turn-end absorb is off until a home opts in"
 }
 
@@ -1493,10 +1493,10 @@ test_turn_ended_churn_absorb_bounded() {
   printf '0\n' > "$state/.count-$key"
   # This endpoint has already been riding churn evidence longer than the bound.
   printf '%s' "$(( $(date +%s) - 600 ))" > "$state/.churn-since-$key"
-  export FM_FAKE_CREW_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_CONFIG_OVERRIDE="$(churn_config "$dir")" FM_TURNEND_CHURN_ABSORB_SECS=60 \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_exit "$pid" 100 \
@@ -1509,7 +1509,7 @@ test_turn_ended_churn_absorb_bounded() {
     || fail "the turn-end surfaced by the exhausted absorb bound was not queued"
   [ ! -e "$state/.churn-since-$key" ] \
     || fail "an exhausted deferral window was not restarted after surfacing"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a perpetually churning pane surfaces once its bounded deferral window is spent"
 }
 
@@ -1525,10 +1525,10 @@ test_turn_ended_churn_timer_write_failure_surfaced() {
   printf '%s' "$(hash_text 'the previous render')" > "$state/.hash-$key"
   printf '0\n' > "$state/.count-$key"
   mkdir "$state/.churn-since-$key"
-  export FM_FAKE_CREW_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_CONFIG_OVERRIDE="$(churn_config "$dir")" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" 2>/dev/null &
   pid=$!
   wait_for_exit "$pid" 100 || fail "watcher absorbed a churning turn-end without recording its deadline"
@@ -1538,7 +1538,7 @@ test_turn_ended_churn_timer_write_failure_surfaced() {
     || fail "drain after the failed churn deadline write failed"
   grep "$(printf '\tsignal\t')" "$drain_out" | grep -F "$state/codextimer.turn-ended" >/dev/null \
     || fail "turn-end with an unrecordable churn deadline was not queued"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "an unrecordable pane-churn deadline surfaces the turn-end"
 }
 
@@ -1553,10 +1553,10 @@ test_turn_ended_invalid_churn_bound_surfaced() {
   key=$(watch_window_key "$window")
   printf '%s' "$(hash_text 'the previous render')" > "$state/.hash-$key"
   printf '0\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_CONFIG_OVERRIDE="$(churn_config "$dir")" FM_TURNEND_CHURN_ABSORB_SECS=bogus \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" 2>/dev/null &
   pid=$!
   wait_for_exit "$pid" 100 || fail "watcher did not surface a turn-end with an invalid churn bound"
@@ -1568,7 +1568,7 @@ test_turn_ended_invalid_churn_bound_surfaced() {
     || fail "turn-end with an invalid churn bound was not queued"
   [ ! -e "$state/.churn-since-$key" ] \
     || fail "an invalid churn bound opened a deferral window"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "an invalid pane-churn bound surfaces the turn-end"
 }
 
@@ -1583,10 +1583,10 @@ test_turn_ended_oversized_churn_bound_surfaced() {
   key=$(watch_window_key "$window")
   printf '%s' "$(hash_text 'the previous render')" > "$state/.hash-$key"
   printf '0\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
     FM_CONFIG_OVERRIDE="$(churn_config "$dir")" FM_TURNEND_CHURN_ABSORB_SECS=999999999999999999999999999999999999 \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" 2>/dev/null &
   pid=$!
   wait_for_exit "$pid" 100 || fail "watcher did not surface a turn-end with an oversized churn bound"
@@ -1598,7 +1598,7 @@ test_turn_ended_oversized_churn_bound_surfaced() {
     || fail "turn-end with an oversized churn bound was not queued"
   [ ! -e "$state/.churn-since-$key" ] \
     || fail "an oversized churn bound opened a deferral window"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "an oversized pane-churn bound surfaces the turn-end"
 }
 
@@ -1624,10 +1624,10 @@ test_turn_ended_invalid_churn_deadline_surfaced() {
       overflow)     value=999999999999999999999999999999999999 ;;
     esac
     printf '%s' "$value" > "$marker"
-    export FM_FAKE_CREW_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+    export FM_FAKE_COVEN_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
     PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
       FM_CONFIG_OVERRIDE="$(churn_config "$dir")" \
-      FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+      FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
       FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" 2>/dev/null &
     pid=$!
     wait_for_exit "$pid" 100 || fail "watcher did not surface a turn-end with a $variant churn deadline"
@@ -1640,7 +1640,7 @@ test_turn_ended_invalid_churn_deadline_surfaced() {
     [ "$(cat "$marker")" = "$value" ] \
       || fail "the $variant churn deadline was rewritten"
   done
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "invalid existing pane-churn deadlines surface without mutation"
 }
 
@@ -1661,10 +1661,10 @@ test_turn_ended_surfaced_batch_opens_no_partial_deadline() {
   printf '0\n' > "$state/.count-$first_key"
   printf '0\n' > "$state/.count-$second_key"
   printf 'bogus' > "$state/.churn-since-$second_key"
-  export FM_FAKE_CREW_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: pane · harness state unavailable (unknown codex-unverified)'
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOWS="$(printf 'fm-codexfirst\nfm-codexsecond')" \
     FM_FAKE_TMUX_CAPTURE="$capture_file" FM_CONFIG_OVERRIDE="$(churn_config "$dir")" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_POLL=3 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" 2>/dev/null &
   pid=$!
   wait_for_exit "$pid" 100 || fail "watcher absorbed a batch containing an invalid churn deadline"
@@ -1682,7 +1682,7 @@ test_turn_ended_surfaced_batch_opens_no_partial_deadline() {
     || fail "a surfaced batch opened a partial churn deadline"
   [ "$(cat "$state/.churn-since-$second_key")" = bogus ] \
     || fail "the invalid churn deadline in a surfaced batch was rewritten"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a surfaced batch opens no partial pane-churn deadline"
 }
 
@@ -1692,86 +1692,86 @@ test_working_note_not_working_surfaced() {
   out="$dir/watch.out"; drain_out="$dir/drain.out"
   status_file="$state/task.status"
   printf 'working: compiling step 2\n' > "$status_file"
-  # A non-no-mistakes crew (no run) whose pane went idle: fm-crew-state falls back
+  # A non-no-mistakes coven (no run) whose pane went idle: fm-coven-state falls back
   # to the stale working: status-log line. That is NOT positive evidence, so the
   # wake must surface - these users must never be left hanging.
-  export FM_FAKE_CREW_STATE='state: working · source: status-log · working: compiling step 2'
+  export FM_FAKE_COVEN_STATE='state: working · source: status-log · working: compiling step 2'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
-  wait_for_exit "$pid" 100 || fail "watcher did not surface a working: note whose crew has no running pipeline and an idle pane"
+  wait_for_exit "$pid" 100 || fail "watcher did not surface a working: note whose coven has no running pipeline and an idle pane"
   grep -F "signal: $status_file" "$out" >/dev/null || fail "watcher did not print the surfaced working: signal"
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$drain_out" 2>/dev/null || fail "drain after the surfaced working: note failed"
   grep "$(printf '\tsignal\t')" "$drain_out" | grep -F "$status_file" >/dev/null || fail "surfaced working: note was not queued"
   [ -s "$state/.seen-task_status" ] || fail "surfaced working: note did not advance its .seen-* suppressor"
-  pass "a no-verb working: note whose crew is idle with no running pipeline is surfaced"
+  pass "a no-verb working: note whose coven is idle with no running pipeline is surfaced"
 }
 
-test_secondmate_status_note_surfaced_despite_busy_agent() {
+test_apprentice_status_note_surfaced_despite_busy_agent() {
   local dir state fakebin out drain_out pid
-  dir=$(make_case secondmate-note-surfaced); state="$dir/state"; fakebin="$dir/fakebin"
+  dir=$(make_case apprentice-note-surfaced); state="$dir/state"; fakebin="$dir/fakebin"
   out="$dir/watch.out"; drain_out="$dir/drain.out"
-  printf 'kind=secondmate\n' > "$state/mate.meta"
+  printf 'kind=apprentice\n' > "$state/mate.meta"
   printf 'note: routed reply landed in the parent stream\n' > "$state/mate.status"
-  # Busy evidence that absorbs routine progress must not absorb a secondmate's
+  # Busy evidence that absorbs routine progress must not absorb an apprentice's
   # parent-directed note: its status stream is the routed-reply channel.
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · running'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · running'
   FM_CONFIG_OVERRIDE="$(churn_config "$dir")" watch_bg "$state" "$fakebin" "$out"
   pid=$!
-  wait_for_exit "$pid" 100 || fail "watcher absorbed a busy secondmate's routed status note"
+  wait_for_exit "$pid" 100 || fail "watcher absorbed a busy apprentice's routed status note"
   grep -F "signal: $state/mate.status" "$out" >/dev/null \
-    || fail "watcher did not print the surfaced secondmate note"
+    || fail "watcher did not print the surfaced apprentice note"
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$drain_out" 2>/dev/null || fail "drain after the surfaced note failed"
   grep "$(printf '\tsignal\t')" "$drain_out" | grep -F "$state/mate.status" >/dev/null \
-    || fail "surfaced secondmate note was not queued"
-  pass "a secondmate's status note surfaces even while its own agent is busy"
+    || fail "surfaced apprentice note was not queued"
+  pass "an apprentice's status note surfaces even while its own agent is busy"
 }
 
-test_secondmate_routine_progress_absorbed_then_note_surfaced() {
+test_apprentice_routine_progress_absorbed_then_note_surfaced() {
   local dir state fakebin out pid
-  dir=$(make_case secondmate-routine-absorbed); state="$dir/state"; fakebin="$dir/fakebin"
+  dir=$(make_case apprentice-routine-absorbed); state="$dir/state"; fakebin="$dir/fakebin"
   out="$dir/watch.out"
-  printf 'kind=secondmate\n' > "$state/mate.meta"
+  printf 'kind=apprentice\n' > "$state/mate.meta"
   printf 'working: step 2 of 5\n' > "$state/mate.status"
   # A provably working mate's unmarked routine progress is absorbed exactly like
-  # an ordinary crewmate's (no exit, no durable wake, suppressor advanced)...
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · running'
+  # an ordinary homunculus's (no exit, no durable wake, suppressor advanced)...
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · running'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
   if ! wait_poll_cycle "$state" "$pid"; then
-    reap "$pid"; fail "watcher surfaced a busy secondmate's routine working: progress: $(cat "$out")"
+    reap "$pid"; fail "watcher surfaced a busy apprentice's routine working: progress: $(cat "$out")"
   fi
-  [ ! -s "$out" ] || { reap "$pid"; fail "routine secondmate progress printed a wake reason: $(cat "$out")"; }
-  [ ! -s "$state/.wake-queue" ] || { reap "$pid"; fail "routine secondmate progress enqueued a durable wake"; }
-  [ -s "$state/.seen-mate_status" ] || { reap "$pid"; fail "absorbed secondmate progress did not advance its .seen-* suppressor"; }
+  [ ! -s "$out" ] || { reap "$pid"; fail "routine apprentice progress printed a wake reason: $(cat "$out")"; }
+  [ ! -s "$state/.wake-queue" ] || { reap "$pid"; fail "routine apprentice progress enqueued a durable wake"; }
+  [ -s "$state/.seen-mate_status" ] || { reap "$pid"; fail "absorbed apprentice progress did not advance its .seen-* suppressor"; }
   # ...while a note: from the SAME still-busy mate surfaces on the next append.
   printf 'note: routed reply for the parent\n' >> "$state/mate.status"
-  wait_for_exit "$pid" 100 || fail "watcher absorbed a busy secondmate's note after absorbing its routine progress"
+  wait_for_exit "$pid" 100 || fail "watcher absorbed a busy apprentice's note after absorbing its routine progress"
   grep -F "signal: $state/mate.status" "$out" >/dev/null \
-    || fail "watcher did not print the surfaced secondmate note"
+    || fail "watcher did not print the surfaced apprentice note"
   grep -F "$state/mate.status" "$state/.wake-queue" >/dev/null \
-    || fail "surfaced secondmate note was not durably queued"
-  pass "a busy secondmate's routine working: is absorbed while its later note: still surfaces"
+    || fail "surfaced apprentice note was not durably queued"
+  pass "a busy apprentice's routine working: is absorbed while its later note: still surfaces"
 }
 
-test_secondmate_buried_block_wakes_despite_busy_agent() {
+test_apprentice_buried_block_wakes_despite_busy_agent() {
   local dir state fakebin out suffix pid
   for suffix in '' 'note: unrelated progress' 'resolved [key=other]: unrelated answer'; do
-    dir=$(make_case "secondmate-buried-block-${#suffix}"); state="$dir/state"; fakebin="$dir/fakebin"
+    dir=$(make_case "apprentice-buried-block-${#suffix}"); state="$dir/state"; fakebin="$dir/fakebin"
     out="$dir/watch.out"
-    printf 'kind=secondmate\n' > "$state/mate.meta"
+    printf 'kind=apprentice\n' > "$state/mate.meta"
     printf 'blocked [key=access]: need release access\n%s\n' "$suffix" > "$state/mate.status"
-    [ "$(status_line_verb "$(status_current_line "$state/mate.status" secondmate)")" = blocked ] \
+    [ "$(status_line_verb "$(status_current_line "$state/mate.status" apprentice)")" = blocked ] \
       || fail "unrelated '$suffix' hid an open blocker from current-state resolution"
-    export FM_FAKE_CREW_STATE='state: working · source: pane · harness busy'
+    export FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy'
     watch_bg "$state" "$fakebin" "$out"
     pid=$!
-    wait_for_exit "$pid" 100 || fail "busy secondmate's blocker did not wake after '$suffix'"
+    wait_for_exit "$pid" 100 || fail "busy apprentice's blocker did not wake after '$suffix'"
     grep -F "signal: $state/mate.status" "$out" >/dev/null \
-      || fail "busy secondmate's blocker was not surfaced"
+      || fail "busy apprentice's blocker was not surfaced"
     grep -F "$state/mate.status" "$state/.wake-queue" >/dev/null \
-      || fail "busy secondmate's blocker was not durably queued"
+      || fail "busy apprentice's blocker was not durably queued"
   done
-  pass "a secondmate blocker wakes despite busy evidence and later unrelated appends"
+  pass "an apprentice blocker wakes despite busy evidence and later unrelated appends"
 }
 
 test_self_announced_close_does_not_rewake_but_next_note_does() {
@@ -1788,7 +1788,7 @@ test_self_announced_close_does_not_rewake_but_next_note_does() {
     fm_wake_status_append_self_announced "$2" "$3" "resolved [key=k1]: answered: closed by this home"
   ' _ "$ROOT/bin/fm-wake-lib.sh" "$state" "$status_file" || rc=$?
   [ "$rc" -eq 0 ] || fail "the bookkeeping close was not self-announced (rc=$rc)"
-  export FM_FAKE_CREW_STATE='state: unknown · source: none · idle worker'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: none · idle worker'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
   if ! wait_poll_cycle "$state" "$pid"; then
@@ -1824,7 +1824,7 @@ test_self_announced_close_after_open_decisions_fold_does_not_rewake() {
     fm_wake_status_append_self_announced "$2" "$3" "resolved [key=k1]: answered: closed after fold"
   ' _ "$ROOT/bin/fm-wake-lib.sh" "$state" "$status_file" || rc=$?
   [ "$rc" -eq 0 ] || fail "the bookkeeping close after OPEN DECISIONS fold was not self-announced (rc=$rc)"
-  export FM_FAKE_CREW_STATE='state: unknown · source: none · idle worker'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: none · idle worker'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
   if ! wait_poll_cycle "$state" "$pid"; then
@@ -1851,7 +1851,7 @@ test_folded_worker_decision_without_home_append_still_wakes() {
   printf 'needs-decision [key=k3]: pick a region\n' >> "$status_file"
   FM_STATE_OVERRIDE="$state" "$DRAIN" >/dev/null 2>"$dir/fold.err" \
     || fail "the OPEN DECISIONS fold drain failed"
-  export FM_FAKE_CREW_STATE='state: unknown · source: none · idle worker'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: none · idle worker'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
   wait_for_exit "$pid" 100 || fail "a folded worker decision with no home append was swallowed"
@@ -1885,7 +1885,7 @@ test_separate_self_announced_answers_after_fold_wake_once() {
     ' _ "$ROOT/bin/fm-wake-lib.sh" "$state" "$status_file" "$answer" || rc=$?
     [ "$rc" -eq 1 ] || fail "an answer over unclassified worker decisions did not fail toward waking (rc=$rc)"
   done
-  export FM_FAKE_CREW_STATE='state: unknown · source: none · idle worker'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: none · idle worker'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
   wait_for_exit "$pid" 100 || fail "the unclassified worker decisions were swallowed"
@@ -1916,7 +1916,7 @@ test_self_announced_close_after_fold_still_surfaces_folded_worker_failure() {
   # While no watcher runs, the worker reports a failure and moves on. The
   # session-start fold reads through both lines but lists only the open
   # decision, so the supervisor's close must not hide the failure.
-  printf 'failed: crew c3 hit an unrecoverable migration error\nworking: retrying c3 in a fresh worktree\n' \
+  printf 'failed: coven c3 hit an unrecoverable migration error\nworking: retrying c3 in a fresh worktree\n' \
     >> "$status_file"
   FM_STATE_OVERRIDE="$state" bash -c '
     . "$1"
@@ -1929,7 +1929,7 @@ test_self_announced_close_after_fold_still_surfaces_folded_worker_failure() {
     fm_wake_status_append_self_announced "$2" "$3" "resolved [key=budget]: answered: approved"
   ' _ "$ROOT/bin/fm-wake-lib.sh" "$state" "$status_file" || rc=$?
   [ "$rc" -eq 1 ] || fail "a close over a folded worker failure was self-announced (rc=$rc)"
-  export FM_FAKE_CREW_STATE='state: unknown · source: none · idle worker'
+  export FM_FAKE_COVEN_STATE='state: unknown · source: none · idle worker'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
   wait_for_exit "$pid" 100 || fail "the folded worker failure was swallowed by the supervisor's close"
@@ -1938,9 +1938,9 @@ test_self_announced_close_after_fold_still_surfaces_folded_worker_failure() {
   pass "a close after OPEN DECISIONS fold still surfaces a worker failure inside the folded span"
 }
 
-test_self_announced_close_after_fold_still_surfaces_folded_secondmate_lines() {
+test_self_announced_close_after_fold_still_surfaces_folded_apprentice_lines() {
   local dir state fakebin out status_file pid rc lagging n=0
-  # A secondmate's note carries no captain verb, and a decision the mate
+  # An apprentice's note carries no wizard verb, and a decision the mate
   # raised and closed itself is never listed as open; the fold shows neither,
   # yet both are parent-directed content and must still wake.
   for lagging in 'note: vendor quote arrived, holding it for the parent' \
@@ -1948,7 +1948,7 @@ test_self_announced_close_after_fold_still_surfaces_folded_secondmate_lines() {
     n=$((n + 1))
     dir=$(make_case "self-close-folded-mate-$n"); state="$dir/state"; fakebin="$dir/fakebin"; out="$dir/watch.out"
     status_file="$state/mate.status"
-    printf 'kind=secondmate\n' > "$state/mate.meta"
+    printf 'kind=apprentice\n' > "$state/mate.meta"
     printf 'needs-decision [key=budget]: approve spend?\n' > "$status_file"
     prime_status_seen "$state" "$status_file" || fail "could not prime the announced baseline"
     printf '%s\n' "$lagging" >> "$status_file"
@@ -1962,15 +1962,15 @@ test_self_announced_close_after_fold_still_surfaces_folded_secondmate_lines() {
       . "$1"
       fm_wake_status_append_self_announced "$2" "$3" "resolved [key=budget]: answered: approved"
     ' _ "$ROOT/bin/fm-wake-lib.sh" "$state" "$status_file" || rc=$?
-    [ "$rc" -eq 1 ] || fail "a close over folded secondmate lines was self-announced (rc=$rc): $lagging"
-    export FM_FAKE_CREW_STATE='state: working · source: pane · harness busy'
+    [ "$rc" -eq 1 ] || fail "a close over folded apprentice lines was self-announced (rc=$rc): $lagging"
+    export FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy'
     watch_bg "$state" "$fakebin" "$out"
     pid=$!
-    wait_for_exit "$pid" 100 || fail "the supervisor's close swallowed folded secondmate lines: $lagging"
+    wait_for_exit "$pid" 100 || fail "the supervisor's close swallowed folded apprentice lines: $lagging"
     grep -F "signal: $status_file" "$out" >/dev/null \
-      || fail "folded secondmate lines did not surface as a signal: $(cat "$out")"
+      || fail "folded apprentice lines did not surface as a signal: $(cat "$out")"
   done
-  pass "a close after OPEN DECISIONS fold still surfaces unlisted secondmate lines inside the folded span"
+  pass "a close after OPEN DECISIONS fold still surfaces unlisted apprentice lines inside the folded span"
 }
 
 # --- actionable wakes are surfaced (queue + exit) ---------------------------
@@ -1988,7 +1988,7 @@ test_actionable_signal_surfaced() {
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$drain_out" 2>/dev/null || fail "drain after the actionable signal failed"
   grep "$(printf '\tsignal\t')" "$drain_out" | grep -F "$status_file" >/dev/null || fail "actionable signal was not queued"
   [ -s "$state/.hb-surfaced-task" ] || fail "actionable signal did not record the surfaced marker"
-  pass "captain-relevant signal is surfaced (queue + exit) and marked surfaced"
+  pass "wizard-relevant signal is surfaced (queue + exit) and marked surfaced"
 }
 
 # A needs-decision status append surfaced through this actionable signal path
@@ -2031,24 +2031,24 @@ test_needs_decision_reconciliation_required_still_marked() {
   pass "a reconciliation-required needs-decision row's queued payload is still marked needs-decision:"
 }
 
-# A captain-held declaration is itself actionable. Positive evidence that the
-# crew is still working must not absorb the signal before its main-only marker
+# A wizard-held declaration is itself actionable. Positive evidence that the
+# coven is still working must not absorb the signal before its main-only marker
 # can be delivered.
-test_captain_held_signal_payload_marked_for_branch_exclusion() {
+test_wizard_held_signal_payload_marked_for_branch_exclusion() {
   local dir state fakebin out status_file pid
-  dir=$(make_case captain-held-signal-payload); state="$dir/state"; fakebin="$dir/fakebin"
+  dir=$(make_case wizard-held-signal-payload); state="$dir/state"; fakebin="$dir/fakebin"
   out="$dir/watch.out"
   status_file="$state/task.status"
-  printf 'captain-held [key=route]: awaiting the captain\n' > "$status_file"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · still wrapping up'
+  printf 'wizard-held [key=route]: awaiting the wizard\n' > "$status_file"
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · still wrapping up'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
-  wait_for_exit "$pid" 100 || fail "watcher absorbed a captain-held signal while the crew was still working"
+  wait_for_exit "$pid" 100 || fail "watcher absorbed a wizard-held signal while the coven was still working"
   grep -F "signal: $status_file" "$out" >/dev/null \
-    || fail "a captain-held signal changed its wake reason: $(cat "$out")"
+    || fail "a wizard-held signal changed its wake reason: $(cat "$out")"
   grep -F "$(printf 'signal\ttask.status\tneeds-decision:')" "$state/.wake-queue" >/dev/null \
-    || fail "a captain-held signal was not payload-marked for branch exclusion: $(cat "$state/.wake-queue")"
-  pass "a captain-held signal stays actionable while the crew is still working"
+    || fail "a wizard-held signal was not payload-marked for branch exclusion: $(cat "$state/.wake-queue")"
+  pass "a wizard-held signal stays actionable while the coven is still working"
 }
 
 test_pending_reply_escalation_signal_payload_marked_for_branch_exclusion() {
@@ -2064,7 +2064,7 @@ test_pending_reply_escalation_signal_payload_marked_for_branch_exclusion() {
   wait_for_exit "$pid" 100 || fail "watcher did not exit for a pending-reply escalation"
   grep -F "$(printf 'signal\ttask.status\tneeds-decision:')" "$state/.wake-queue" >/dev/null \
     || fail "a pending-reply escalation was not payload-marked for branch exclusion: $(cat "$state/.wake-queue")"
-  pass "a pending-reply second-mate escalation is marked for main-only routing"
+  pass "a pending-reply apprentice escalation is marked for main-only routing"
 }
 
 test_ordinary_blocked_signal_payload_remains_branch_eligible() {
@@ -2079,12 +2079,12 @@ test_ordinary_blocked_signal_payload_remains_branch_eligible() {
   grep -F "$(printf 'signal\ttask.status\tsignal:')" "$state/.wake-queue" >/dev/null \
     || fail "an ordinary blocked event lost branch-eligible routing: $(cat "$state/.wake-queue")"
   if grep -F "$(printf 'signal\ttask.status\tneeds-decision:')" "$state/.wake-queue" >/dev/null; then
-    fail "an ordinary blocked event was marked as a second-mate escalation"
+    fail "an ordinary blocked event was marked as an apprentice escalation"
   fi
   pass "an ordinary blocked event remains branch-eligible"
 }
 
-# A routine (non-needs-decision) captain-relevant event must keep its ordinary
+# A routine (non-needs-decision) wizard-relevant event must keep its ordinary
 # payload: only a genuine needs-decision gets the exclusion marker.
 test_routine_signal_payload_not_marked_needs_decision() {
   local dir state fakebin out status_file pid
@@ -2102,13 +2102,13 @@ test_routine_signal_payload_not_marked_needs_decision() {
   pass "a routine event containing a needs-decision phrase keeps its ordinary payload, unmarked"
 }
 
-# The reported bug, end to end through a real watcher: a crew reports something
-# the captain must act on and then keeps appending routine progress, which is
+# The reported bug, end to end through a real watcher: a coven reports something
+# the wizard must act on and then keeps appending routine progress, which is
 # ordinary while the watcher lingers its signal grace window to coalesce a status
 # write with the same turn's turn-end. Classifying only the last line reads the
-# batch as routine, and because the crew IS provably working the no-verb fallback
+# batch as routine, and because the coven IS provably working the no-verb fallback
 # absorbs it too - the .seen-* suppressor then advances and nothing ever re-reads
-# the event, so the work stalls with the captain never told.
+# the event, so the work stalls with the wizard never told.
 test_actionable_signal_survives_a_later_routine_append() {
   local dir state fakebin out drain_out status_file sig pid
   dir=$(make_case actionable-masked); state="$dir/state"; fakebin="$dir/fakebin"
@@ -2119,9 +2119,9 @@ test_actionable_signal_survives_a_later_routine_append() {
   printf 'working: setup\n' > "$status_file"
   sig=$(seen_sig "$status_file"); printf '%s' "$sig" > "$state/.seen-task_status"
   printf 'needs-decision: pick A or B\nworking: still tidying the branch\n' >> "$status_file"
-  # Positive evidence the crew is still working, so the no-verb fallback cannot
+  # Positive evidence the coven is still working, so the no-verb fallback cannot
   # rescue the wake: only reading the event itself can surface it.
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
   wait_for_exit "$pid" 100 \
@@ -2130,11 +2130,11 @@ test_actionable_signal_survives_a_later_routine_append() {
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$drain_out" 2>/dev/null || fail "drain after the masked signal failed"
   grep "$(printf '\tsignal\t')" "$drain_out" | grep -F "$status_file" >/dev/null \
     || fail "the masked actionable signal was not queued"
-  unset FM_FAKE_CREW_STATE
-  pass "a captain event hidden behind a later routine append is still surfaced (queue + exit)"
+  unset FM_FAKE_COVEN_STATE
+  pass "a wizard event hidden behind a later routine append is still surfaced (queue + exit)"
 }
 
-# A status log only grows: a remote second mate's mirrored parent channel passes a
+# A status log only grows: a remote apprentice's mirrored parent channel passes a
 # megabyte and thousands of keyed decisions. Deciding whether a newly appended
 # keyed decision is still open must cost the new span, not the log's lifetime.
 # Re-folding the whole log on every such signal made one poll take minutes on a
@@ -2177,7 +2177,7 @@ SH
   pass "a keyed decision signal reads only the newly appended span, not the whole log"
 }
 
-# The captain-reported completion shape of the same masking, end to end.
+# The wizard-reported completion shape of the same masking, end to end.
 test_release_completion_survives_a_later_routine_append() {
   local dir state fakebin out drain_out status_file sig pid
   dir=$(make_case release-masked); state="$dir/state"; fakebin="$dir/fakebin"
@@ -2186,7 +2186,7 @@ test_release_completion_survives_a_later_routine_append() {
   printf 'working: publishing\n' > "$status_file"
   sig=$(seen_sig "$status_file"); printf '%s' "$sig" > "$state/.seen-task_status"
   printf 'done: release 1.4.0 published and installed\nworking: cleaning the build dir\n' >> "$status_file"
-  export FM_FAKE_CREW_STATE='state: working · source: pane · harness busy'
+  export FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
   wait_for_exit "$pid" 100 \
@@ -2194,7 +2194,7 @@ test_release_completion_survives_a_later_routine_append() {
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$drain_out" 2>/dev/null || fail "drain after the masked completion failed"
   grep "$(printf '\tsignal\t')" "$drain_out" | grep -F "$status_file" >/dev/null \
     || fail "the masked completion was not queued"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a finished release reported before routine cleanup chatter is still surfaced"
 }
 
@@ -2209,7 +2209,7 @@ test_routine_appends_after_a_classified_event_stay_absorbed() {
   printf 'working: setup\nneeds-decision: pick A or B\n' > "$status_file"
   sig=$(seen_sig "$status_file"); printf '%s' "$sig" > "$state/.seen-task_status"
   printf 'working: still tidying the branch\n' >> "$status_file"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   watch_bg "$state" "$fakebin" "$out"
   pid=$!
   if ! wait_poll_cycle "$state" "$pid"; then
@@ -2217,7 +2217,7 @@ test_routine_appends_after_a_classified_event_stay_absorbed() {
   fi
   [ ! -s "$state/.wake-queue" ] || fail "a routine append after a classified decision enqueued a wake"
   reap "$pid"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a routine append after an already-classified event is absorbed (no re-wake)"
 }
 
@@ -2349,7 +2349,7 @@ test_terminal_stale_surfaced() {
 # redraw - a busy poll, then a settle - without appending a status line; with
 # [steer] set to `unseen`, that turn starts and settles between two polls, so no
 # poll ever sees it busy.
-finished_parked_redraw_alarms() {  # <case> <status-line> <crew-state> <redraw-capture-file> <harness> [steer]
+finished_parked_redraw_alarms() {  # <case> <status-line> <coven-state> <redraw-capture-file> <harness> [steer]
   local name=$1 status_line=$2 verdict=$3 redraw=$4 harness=$5 steer=${6-} dir state fakebin out capture_file window key pid rc gen source
   dir=$(make_case "$name"); state="$dir/state"; fakebin="$dir/fakebin"
   out="$dir/watch.out"; capture_file="$dir/pane.txt"
@@ -2377,7 +2377,7 @@ finished_parked_redraw_alarms() {  # <case> <status-line> <crew-state> <redraw-c
   printf '%s' "$(hash_text "$(cat "$capture_file")")" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
   watch_bg "$state" "$fakebin" "$out" env FM_CONFIG_OVERRIDE="$dir/config" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_FAKE_CREW_STATE="$verdict"
+    FM_FAKE_COVEN_STATE="$verdict"
   pid=$!
   wait_for_exit "$pid" 100 || { reap "$pid"; fail "$name: the first sight of a terminal record did not alarm"; }
   grep -F "stale: $window" "$out" >/dev/null || fail "$name: the first sight did not print a stale wake: $(cat "$out")"
@@ -2399,7 +2399,7 @@ finished_parked_redraw_alarms() {  # <case> <status-line> <crew-state> <redraw-c
     fi
     : > "$out"
     watch_bg "$state" "$fakebin" "$out" env FM_CONFIG_OVERRIDE="$dir/config" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-      FM_FAKE_CREW_STATE="$verdict"
+      FM_FAKE_COVEN_STATE="$verdict"
     pid=$!
     wait_poll_cycle "$state" "$pid" || fail "$name: the busy poll of the steered turn exited: $(cat "$out")"
     if [ -n "$source" ]; then
@@ -2423,7 +2423,7 @@ finished_parked_redraw_alarms() {  # <case> <status-line> <crew-state> <redraw-c
   printf '1\n' > "$state/.count-$key"
   : > "$out"
   watch_bg "$state" "$fakebin" "$out" env FM_CONFIG_OVERRIDE="$dir/config" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_FAKE_CREW_STATE="$verdict"
+    FM_FAKE_COVEN_STATE="$verdict"
   pid=$!
   if wait_poll_cycle "$state" "$pid"; then
     reap "$pid"
@@ -2447,7 +2447,7 @@ test_finished_parked_redraw_absorbed() {
       fail "a finished-and-parked $harness lane alarmed again on a redraw of the same ready report"
     fi
     state=$FINISHED_PARKED_CASE_STATE
-    [ "$(grep -c -F "absorbed stale (finished and parked: crew state done from status-log, busy-state idle " \
+    [ "$(grep -c -F "absorbed stale (finished and parked: coven state done from status-log, busy-state idle " \
       "$state/.watch-triage.log")" = 1 ] \
       || fail "the absorbed $harness redraw left no single finished-and-parked log line: $(cat "$state/.watch-triage.log" 2>/dev/null)"
     grep -F "no open decision or blocker, no visible background work, first sight of this record already surfaced): test:fm-parked" \
@@ -2572,14 +2572,14 @@ test_finished_parked_refusals_name_their_signal() {
 }
 
 # --- stale pane, STALE terminal status overridden by an active run: absorbed ---
-# Regression for the 2026-07 herdr false-surface incidents: a crew's own status
-# log gets no new entry once firstmate hands it to a no-mistakes validation
+# Regression for the 2026-07 herdr false-surface incidents: a coven's own status
+# log gets no new entry once pondorb hands it to a no-mistakes validation
 # (AGENTS.md's sparse status-reporting contract), so the log keeps showing its
 # pre-validation "done:" line as the LAST line for the run's entire (possibly
 # many-minutes) duration. stale_is_terminal alone has no run-step awareness and
 # would treat that leftover as still-current every time the pane goes quiet,
-# immediately surfacing a crew that is actively validating. crew_is_provably_working
-# must get a chance to override a captain-relevant-but-stale status line, exactly
+# immediately surfacing a coven that is actively validating. coven_is_provably_working
+# must get a chance to override a wizard-relevant-but-stale status line, exactly
 # as it already does for a plain non-terminal one.
 test_stale_terminal_status_overridden_by_active_run() {
   local dir state fakebin out drain_out capture_file window key pane_hash sig pid
@@ -2588,7 +2588,7 @@ test_stale_terminal_status_overridden_by_active_run() {
   window="test:fm-validating"
   printf 'no-mistakes axi run: validating...' > "$capture_file"
   printf 'window=%s\nkind=ship\n' "$window" > "$state/validating.meta"
-  # The crew reported done BEFORE firstmate triggered no-mistakes validation;
+  # The coven reported done BEFORE pondorb triggered no-mistakes validation;
   # this line never gets superseded by a newer status-log entry while the
   # pipeline itself runs.
   printf 'done: implementation complete, ready to validate\n' > "$state/validating.status"
@@ -2597,12 +2597,12 @@ test_stale_terminal_status_overridden_by_active_run() {
   pane_hash=$(hash_text "no-mistakes axi run: validating...")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
 
   # Phase A: a high escalation threshold means the first sighting is absorbed,
-  # not surfaced, despite the captain-relevant "done:" status-log line.
+  # not surfaced, despite the wizard-relevant "done:" status-log line.
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   if ! wait_poll_cycle "$state" "$pid"; then
@@ -2621,18 +2621,18 @@ test_stale_terminal_status_overridden_by_active_run() {
   echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_exit "$pid" 100 || fail "watcher did not escalate an overridden stale terminal status past the threshold"
   grep -F "stale: $window" "$out" >/dev/null || fail "escalation did not print a stale wake"
   grep -F "possible wedge" "$out" >/dev/null || fail "escalation did not flag a possible wedge"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a stale terminal-looking status is overridden and absorbed while a run is actively working, then wedge-escalated"
 }
 
-# --- non-terminal stale, crew provably working: absorbed, then wedge-escalated ---
-# A provably-working crew (an actively-running pipeline) legitimately sits on a
+# --- non-terminal stale, coven provably working: absorbed, then wedge-escalated ---
+# A provably-working coven (an actively-running pipeline) legitimately sits on a
 # static pane (e.g. waiting on CI), so a non-terminal stale is absorbed and only
 # the wedge timer eventually escalates it - the low-churn behavior preserved.
 
@@ -2651,12 +2651,12 @@ test_nonterminal_stale_provably_working_absorbed_then_escalated() {
   pane_hash=$(hash_text "idle building output")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  # The crew's pipeline is actively running: a static pane is normal (waiting on CI).
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · ci running'
+  # The coven's pipeline is actively running: a static pane is normal (waiting on CI).
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · ci running'
 
   # Phase A: a high escalation threshold means the first sighting is absorbed.
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   if ! wait_poll_cycle "$state" "$pid"; then
@@ -2670,11 +2670,11 @@ test_nonterminal_stale_provably_working_absorbed_then_escalated() {
   ack_stopped_cycle "$state" || fail "could not acknowledge the intentional phase-A watcher stop"
 
   # Phase B: backdate the idle timer past the threshold; the next run escalates.
-  # (The subsequent-sight timer path does not re-read the crew state.)
+  # (The subsequent-sight timer path does not re-read the coven state.)
   echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
   : > "$out"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   wait_for_exit "$pid" 100 || fail "watcher did not escalate a provably-working non-terminal stale past the threshold"
@@ -2688,17 +2688,17 @@ test_nonterminal_stale_provably_working_absorbed_then_escalated() {
 
 
 # --- a record whose agent is GONE reports once, instead of alarming forever ---
-# Observed on a live fleet: two finished lanes reached 226 and 203 CONSECUTIVE
+# Observed on a live tower: two finished lanes reached 226 and 203 CONSECUTIVE
 # wedge escalations, one alarm roughly every FM_STALE_ESCALATE_SECS, indefinitely -
 # from lanes with no agent running at all. `bin/fm-control.sh <id> exit` answered
-# `already-stopped` and `bin/fm-crew-state.sh` read `failed - run failed`. Closing
+# `already-stopped` and `bin/fm-coven-state.sh` read `failed - run failed`. Closing
 # the pane did not stop it either: with the pane gone (`herdr pane read` ->
 # `pane_not_found`) the count still climbed, because the poll is driven by the
 # durable record's `window=` line, not by the pane. The escalate path clears its
 # own idle timer and re-arms with nothing bounding the count, and a dead agent's
 # pane never churns to reset it, so the ladder had no ceiling. The cost is not the
 # repetition: it is that ~400 notifications a day from two finished lanes drown
-# the alarms that matter, and the captain stopped reading them.
+# the alarms that matter, and the wizard stopped reading them.
 #
 # fm_backend_agent_state already separated an agent that is THINKING from one that
 # is gone; the escalation path simply never asked it. Both directions are pinned
@@ -3188,14 +3188,14 @@ test_wedge_escalation_marks_demand_deep_inspection_after_threshold() {
   pane_hash=$(hash_text "idle building output")
   printf '%s' "$pane_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  # The crew's pipeline is actively running: a static pane is normal (waiting on CI).
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  # The coven's pipeline is actively running: a static pane is normal (waiting on CI).
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
 
   # Priming round: first sighting of this stale hash classifies and absorbs it
   # (establishing .stale-$key and starting the wedge timer) without going
   # through wedge_timer_check at all - mirrors the existing wedge tests' Phase A.
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=999 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   if ! wait_poll_cycle "$state" "$pid"; then
@@ -3208,11 +3208,11 @@ test_wedge_escalation_marks_demand_deep_inspection_after_threshold() {
   while [ "$n" -le 3 ]; do
     # Backdate the wedge timer past the threshold before each round, mirroring
     # the existing wedge-escalation tests' Phase B (the subsequent-sight timer
-    # path does not re-read the crew state).
+    # path does not re-read the coven state).
     echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
     : > "$out"
     PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-      FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
+      FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
       FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
     pid=$!
     wait_for_exit "$pid" 100 || fail "watcher did not escalate on consecutive wedge round $n: $(cat "$out")"
@@ -3226,7 +3226,7 @@ test_wedge_escalation_marks_demand_deep_inspection_after_threshold() {
     n=$((n + 1))
   done
   [ "$(cat "$state/.wedge-escalations-$key" 2>/dev/null || echo 0)" = 3 ] || fail "escalation counter did not persist across consecutive rounds"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "consecutive wedge escalations on the same pane accumulate and demand deep inspection at the threshold"
 }
 
@@ -3245,13 +3245,13 @@ test_wedge_escalation_resets_when_pane_becomes_active() {
   printf '1\n' > "$state/.count-$key"
   # Pre-seed one escalation as if a prior wedge round already fired.
   printf '1\n' > "$state/.wedge-escalations-$key"
-  export FM_FAKE_CREW_STATE='state: working · source: run-step · validating (running)'
+  export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
 
-  # The pane content changes (the crew is active again): the hash no longer
+  # The pane content changes (the coven is active again): the hash no longer
   # matches, so the watcher resets escalation bookkeeping instead of escalating.
-  printf 'new output, crew active again' > "$capture_file"
+  printf 'new output, coven active again' > "$capture_file"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_STALE_ESCALATE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" FM_STALE_ESCALATE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
   pid=$!
   if ! wait_poll_cycle "$state" "$pid"; then
@@ -3259,7 +3259,7 @@ test_wedge_escalation_resets_when_pane_becomes_active() {
   fi
   [ ! -e "$state/.wedge-escalations-$key" ] || fail "a changed pane hash did not reset the wedge-escalation counter"
   reap "$pid"
-  unset FM_FAKE_CREW_STATE
+  unset FM_FAKE_COVEN_STATE
   pass "a pane becoming active again resets the consecutive wedge-escalation counter"
 }
 
@@ -3678,7 +3678,7 @@ gate_wake_round() {  # <dir> <verdict> -> woke|quiet
   local state="$dir/state" out="$dir/watch.out"
   ack_stopped_cycle "$state" >/dev/null 2>&1 || true
   : > "$out"
-  FM_FAKE_CREW_STATE="$verdict" FM_CONFIG_OVERRIDE="$dir/config" \
+  FM_FAKE_COVEN_STATE="$verdict" FM_CONFIG_OVERRIDE="$dir/config" \
     watch_bg "$state" "$dir/fakebin" "$out"
   pid=$!
   if wait_poll_cycle "$state" "$pid"; then
@@ -3701,7 +3701,7 @@ test_parked_gate_budget_defers_ships_to_next_cycle() {
   local dir
   dir=$(gate_wake_case gate-wake-budget 'paused: waiting' armed)
   fm_write_meta "$dir/state/z-later.meta" 'kind=ship'
-  cat > "$dir/fakebin/slow-crew-state" <<'EOF'
+  cat > "$dir/fakebin/slow-coven-state" <<'EOF'
 #!/usr/bin/env bash
 if [ "$1" = gate-task ]; then
   sleep 30
@@ -3709,9 +3709,9 @@ if [ "$1" = gate-task ]; then
 fi
 printf '%s\n' 'state: parked · source: run-step · parked at ci: 1 finding(s) · ask-user: authority decision · ask-user findings checksum: abc123 · run: 01LATER'
 EOF
-  chmod +x "$dir/fakebin/slow-crew-state"
+  chmod +x "$dir/fakebin/slow-coven-state"
   FM_STATE_OVERRIDE="$dir/state" FM_CONFIG_OVERRIDE="$dir/config" \
-    FM_CREW_STATE_BIN="$dir/fakebin/slow-crew-state" bash -c '
+    FM_COVEN_STATE_BIN="$dir/fakebin/slow-coven-state" bash -c '
       . "$1"
       wake() { :; }
       PARKED_GATE_NEXT=0
@@ -3733,7 +3733,7 @@ test_parked_gate_first_read_is_not_retried_after_a_clock_tick() {
   local dir
   dir=$(gate_wake_case gate-wake-tick 'paused: waiting' armed)
   fm_write_meta "$dir/state/z-later.meta" 'kind=ship'
-  cat > "$dir/fakebin/slow-crew-state" <<'EOF'
+  cat > "$dir/fakebin/slow-coven-state" <<'EOF'
 #!/usr/bin/env bash
 if [ "$1" = gate-task ]; then
   sleep 30
@@ -3741,9 +3741,9 @@ if [ "$1" = gate-task ]; then
 fi
 printf '%s\n' 'state: parked · source: run-step · parked at ci: 1 finding(s) · ask-user: authority decision · ask-user findings checksum: abc123 · run: 01LATER'
 EOF
-  chmod +x "$dir/fakebin/slow-crew-state"
+  chmod +x "$dir/fakebin/slow-coven-state"
   FM_STATE_OVERRIDE="$dir/state" FM_CONFIG_OVERRIDE="$dir/config" \
-    FM_CREW_STATE_BIN="$dir/fakebin/slow-crew-state" bash -c '
+    FM_COVEN_STATE_BIN="$dir/fakebin/slow-coven-state" bash -c '
       . "$1"
       wake() { :; }
       eval "real_$(declare -f fm_meta_get)"
@@ -3769,14 +3769,14 @@ test_parked_gate_partial_budget_is_fair_across_cycles_and_restarts() {
   local dir
   dir=$(gate_wake_case gate-wake-partial-cycle 'paused: waiting' armed)
     fm_write_meta "$dir/state/z-later.meta" 'kind=ship'
-    cat > "$dir/fakebin/slow-crew-state" <<'EOF'
+    cat > "$dir/fakebin/slow-coven-state" <<'EOF'
 #!/usr/bin/env bash
 sleep 3
 printf 'state: parked · source: run-step · parked at ci: 1 finding(s) · ask-user: authority decision · ask-user findings checksum: abc123 · run: %s\n' "$1"
 EOF
-    chmod +x "$dir/fakebin/slow-crew-state"
+    chmod +x "$dir/fakebin/slow-coven-state"
     FM_STATE_OVERRIDE="$dir/state" FM_CONFIG_OVERRIDE="$dir/config" FM_POLL=15 \
-      FM_CREW_STATE_BIN="$dir/fakebin/slow-crew-state" bash -c '
+      FM_COVEN_STATE_BIN="$dir/fakebin/slow-coven-state" bash -c '
         . "$1"
         wake() { :; }
         PARKED_GATE_NEXT=0
@@ -3792,14 +3792,14 @@ EOF
 
   dir=$(gate_wake_case gate-wake-random-restarts 'paused: waiting' armed)
   fm_write_meta "$dir/state/z-later.meta" 'kind=ship'
-  cat > "$dir/fakebin/leading-crew-state" <<'EOF'
+  cat > "$dir/fakebin/leading-coven-state" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$1" >> "$FM_GATE_LEAD_LOG"
 printf 'state: parked · source: run-step · parked at ci: 1 finding(s) · ask-user: authority decision · ask-user findings checksum: abc123 · run: %s\n' "$1"
 EOF
-  chmod +x "$dir/fakebin/leading-crew-state"
+  chmod +x "$dir/fakebin/leading-coven-state"
   FM_STATE_OVERRIDE="$dir/state" FM_CONFIG_OVERRIDE="$dir/config" FM_POLL=15 \
-    FM_GATE_LEAD_LOG="$dir/leaders" FM_CREW_STATE_BIN="$dir/fakebin/leading-crew-state" \
+    FM_GATE_LEAD_LOG="$dir/leaders" FM_COVEN_STATE_BIN="$dir/fakebin/leading-coven-state" \
     bash -c '
       for ((attempt=0; attempt<64; attempt++)); do
         bash -c '\''
@@ -3937,25 +3937,25 @@ working [at=2]: still parked' armed)
   pass "a parked gate with a decision record for its run stays quiet, while another run's record does not"
 }
 
-test_parked_gate_wake_skips_running_crewmate_owed_and_scout() {
+test_parked_gate_wake_skips_running_homunculus_owed_and_scout() {
   local dir r
   dir=$(gate_wake_case gate-wake-running 'paused [at=1]: waiting on CI' armed)
   r=$(gate_wake_round "$dir" 'state: working · source: run-step · ci running · run: 01RUNA')
   [ "$r" = quiet ] || fail "a running step woke as a parked gate: $(cat "$dir/watch.out")"
   r=$(gate_wake_round "$dir" 'state: parked · source: run-step · parked at review: 1 finding(s) · run: 01RUNA')
-  [ "$r" = quiet ] || fail "a gate owed the crewmate itself woke as a human-owed gate: $(cat "$dir/watch.out")"
+  [ "$r" = quiet ] || fail "a gate owed the homunculus itself woke as a human-owed gate: $(cat "$dir/watch.out")"
   r=$(gate_wake_round "$dir" 'state: parked · source: run-step · parked at review: 1 finding(s) · ask-user: authority decision · run: 01RUNA')
   [ "$r" = quiet ] || fail "a human-owed gate with no findings checksum woke: $(cat "$dir/watch.out")"
   dir=$(gate_wake_case gate-wake-scout 'working [at=1]: investigating' armed scout)
   r=$(gate_wake_round "$dir" "$(gate_verdict 01RUNA ci aaa111)")
   [ "$r" = quiet ] || fail "a scout woke as a parked ship gate: $(cat "$dir/watch.out")"
-  pass "a running step, a crewmate-owed gate, an unkeyable verdict and a scout do not wake"
+  pass "a running step, a homunculus-owed gate, an unkeyable verdict and a scout do not wake"
 }
 
 
 test_colliding_endpoints_keep_independent_stale_history() (
   unset FM_HOME FM_STATE_OVERRIDE FM_DATA_OVERRIDE FM_CONFIG_OVERRIDE
-  unset FM_WATCH_HANDLING_SUCCESSOR FM_WATCH_DELIVERED_REASON FM_FAKE_CREW_STATE
+  unset FM_WATCH_HANDLING_SUCCESSOR FM_WATCH_DELIVERED_REASON FM_FAKE_COVEN_STATE
   unset FM_FAKE_TMUX_WINDOWS FM_FAKE_TMUX_WINDOW FM_FAKE_TMUX_CAPTURE
   local dir state fakebin out pid round endpoint key first_key second_key marker
   dir=$(make_case independent-window-keys); state="$dir/state"; fakebin="$dir/fakebin"
@@ -4031,7 +4031,7 @@ SH
 
 test_long_endpoint_keeps_stale_history() (
   unset FM_HOME FM_STATE_OVERRIDE FM_DATA_OVERRIDE FM_CONFIG_OVERRIDE
-  unset FM_WATCH_HANDLING_SUCCESSOR FM_WATCH_DELIVERED_REASON FM_FAKE_CREW_STATE
+  unset FM_WATCH_HANDLING_SUCCESSOR FM_WATCH_DELIVERED_REASON FM_FAKE_COVEN_STATE
   unset FM_FAKE_TMUX_WINDOWS FM_FAKE_TMUX_WINDOW FM_FAKE_TMUX_CAPTURE
   local dir state fakebin out session task window key capture_file pid marker
   local LC_ALL=C
@@ -4122,17 +4122,17 @@ fm_test_run \
   test_stale_is_terminal_classifier \
   test_classifier_primitives \
   test_unrecognized_status_prefix_is_visible \
-  test_crew_is_provably_working_classifier \
+  test_coven_is_provably_working_classifier \
   test_status_is_paused_classifier \
-  test_crew_absorb_class_classifier \
-  test_crew_worktree_written_since_classifier \
+  test_coven_absorb_class_classifier \
+  test_coven_worktree_written_since_classifier \
   test_empty_write_prune_widens_the_probe \
   test_empty_write_prune_from_the_environment_widens_the_probe \
   test_worktree_write_probe_is_wall_clock_bounded \
-  test_signal_crew_provably_working_classifier \
+  test_signal_coven_provably_working_classifier \
   test_signal_paths_checkpoint_between_workers \
   test_aborted_run_superseded_by_busy_verdict \
-  test_secondmate_status_routine_absorbed_routed_surfaced_classifier \
+  test_apprentice_status_routine_absorbed_routed_surfaced_classifier \
   test_provably_working_signal_absorbed \
   test_turn_ended_provably_working_absorbed \
   test_turn_ended_not_working_surfaced \
@@ -4145,7 +4145,7 @@ fm_test_run \
   test_unknown_alive_stale_is_bounded_after_its_first_alarm \
   test_unknown_alive_stale_without_progress_keeps_surfacing \
   test_turn_ended_trailing_newline_prior_hash_surfaced \
-  test_secondmate_turn_ended_churning_pane_surfaced \
+  test_apprentice_turn_ended_churning_pane_surfaced \
   test_turn_ended_colliding_window_key_surfaced \
   test_turn_ended_duplicate_endpoint_records_surfaced \
   test_turn_ended_mixed_positive_evidence_batch_absorbed \
@@ -4159,19 +4159,19 @@ fm_test_run \
   test_turn_ended_invalid_churn_deadline_surfaced \
   test_turn_ended_surfaced_batch_opens_no_partial_deadline \
   test_working_note_not_working_surfaced \
-  test_secondmate_status_note_surfaced_despite_busy_agent \
-  test_secondmate_routine_progress_absorbed_then_note_surfaced \
-  test_secondmate_buried_block_wakes_despite_busy_agent \
+  test_apprentice_status_note_surfaced_despite_busy_agent \
+  test_apprentice_routine_progress_absorbed_then_note_surfaced \
+  test_apprentice_buried_block_wakes_despite_busy_agent \
   test_self_announced_close_does_not_rewake_but_next_note_does \
   test_self_announced_close_after_open_decisions_fold_does_not_rewake \
   test_folded_worker_decision_without_home_append_still_wakes \
   test_separate_self_announced_answers_after_fold_wake_once \
   test_self_announced_close_after_fold_still_surfaces_folded_worker_failure \
-  test_self_announced_close_after_fold_still_surfaces_folded_secondmate_lines \
+  test_self_announced_close_after_fold_still_surfaces_folded_apprentice_lines \
   test_actionable_signal_surfaced \
   test_needs_decision_signal_payload_marked_for_branch_exclusion \
   test_needs_decision_reconciliation_required_still_marked \
-  test_captain_held_signal_payload_marked_for_branch_exclusion \
+  test_wizard_held_signal_payload_marked_for_branch_exclusion \
   test_pending_reply_escalation_signal_payload_marked_for_branch_exclusion \
   test_ordinary_blocked_signal_payload_remains_branch_eligible \
   test_routine_signal_payload_not_marked_needs_decision \
@@ -4208,5 +4208,5 @@ fm_test_run \
   test_parked_gate_wake_without_a_status_log_still_wakes \
   test_parked_gate_wake_skips_an_existing_symlinked_status \
   test_parked_human_gate_with_a_decision_record_does_not_wake \
-  test_parked_gate_wake_skips_running_crewmate_owed_and_scout
+  test_parked_gate_wake_skips_running_homunculus_owed_and_scout
 

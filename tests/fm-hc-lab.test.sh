@@ -33,7 +33,7 @@ SH
 cat > "$TMP_ROOT/fakebin/cat" <<'SH'
 #!/usr/bin/env bash
 case "${FAIL_READ:-}:$*" in
-  roots:*/fleet-roots.txt|baseline:*/fleet-state.txt) exit 1 ;;
+  roots:*/tower-roots.txt|baseline:*/tower-state.txt) exit 1 ;;
 esac
 exec "$REAL_CAT" "$@"
 SH
@@ -83,7 +83,7 @@ for failure in find metadata roots baseline; do
   refuse 'refusing unverified teardown' env FAIL_READ=$failure bash "$LAB" teardown fm-hclab-good
   [ -d "$FM_HC_LAB_DIR/fm-hclab-good" ] || fail 'failed verification removed evidence'
 done
-refuse 'could not record the fleet-state tripwire' env FAIL_READ=find bash "$LAB" provision fm-hclab-incomplete
+refuse 'could not record the tower-state tripwire' env FAIL_READ=find bash "$LAB" provision fm-hclab-incomplete
 [ ! -e "$FM_HC_LAB_DIR/fm-hclab-incomplete" ] || fail 'incomplete provision retained'
 bash "$LAB" teardown fm-hclab-good
 [ ! -e "$FM_HC_LAB_DIR/fm-hclab-good" ] || fail 'successful teardown retained session'
@@ -142,7 +142,7 @@ PY
   rm -f "$TMP_ROOT/held"
 }
 trips() { # <session>
-  refuse 'FLEET-STATE TRIPWIRE FAILED' bash "$LAB" teardown "$1"
+  refuse 'TOWER-STATE TRIPWIRE FAILED' bash "$LAB" teardown "$1"
   [ -d "$FM_HC_LAB_DIR/$1" ] || fail "tripped teardown removed evidence for $1"
 }
 rewrite_terminals() { # <session-dir>

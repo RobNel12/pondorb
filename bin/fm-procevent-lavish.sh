@@ -23,7 +23,7 @@
 #            own labeled field, printed first and distinct from per-element
 #            annotations; it is labeled SESSION-ENDING MESSAGE, and counted as
 #            session_ending_message_count, only when the session ended, and is
-#            otherwise CAPTAIN MESSAGE and captain_message_count. Declared and
+#            otherwise WIZARD MESSAGE and wizard_message_count. Declared and
 #            presented item counts,
 #            plus a completeness verdict, follow before all annotations so a
 #            partial read is obvious. Each annotation retains its element uid,
@@ -31,7 +31,7 @@
 #            is printed as its own field even when a selector is also present
 #            and even when that comment matches the element text, so typed
 #            words are never dropped. Choice Context data is not a comment.
-#            Captain-supplied body lines are visibly prefixed so they cannot
+#            Wizard-supplied body lines are visibly prefixed so they cannot
 #            forge structural labels. Empty message and annotation sections
 #            are reported explicitly.
 #            Both table-form and list-form captures are supported; nested
@@ -67,7 +67,7 @@
 #
 # AN EMPTY BOARD CLOSE IS NOT NEWS, and that is what `silent` exists to say.
 # Closing a review surface that carried nothing is the single most common Lavish
-# result: the captain reads a board, says nothing, and closes it. Announcing that
+# result: the wizard reads a board, says nothing, and closes it. Announcing that
 # put a wake in front of the handler whose entire content was that nothing
 # happened. `silent` therefore holds two narrow, positively-determined shapes -
 # a session this adapter classifies `ended` that carries no queued content block
@@ -75,7 +75,7 @@
 # remains open - and every other result stays announced.
 #
 # Deliberately narrow, in both directions. A `Send & End` close carrying the
-# captain's actual answer arrives as `status: feedback` with `session_ended`, so
+# wizard's actual answer arrives as `status: feedback` with `session_ended`, so
 # it classifies `feedback`, never `ended`, and is announced exactly as before; so
 # is any `ended` result that still carries a `prompts` or `feedback` block, which
 # the published poll is not expected to produce but which must never be dropped
@@ -101,14 +101,14 @@
 # An unreadable or missing session stops before the staged reply is consumed.
 #
 # `answers` is this adapter's half of the generic keyed-answer contract in
-# bin/fm-procevent.sh. It reports what the captain actually chose, as
+# bin/fm-procevent.sh. It reports what the wizard actually chose, as
 # `<task-id>\t<answer>\t<label>` lines, and stops there. It maps nothing to a
-# task, records no decision, and closes nothing: a captain answer is not special
+# task, records no decision, and closes nothing: a wizard answer is not special
 # to Lavish, so every rule about what a keyed answer DOES belongs to the one
-# intake in bin/fm-captain-hold.sh, which the runner feeds. A Lavish review is
+# intake in bin/fm-wizard-hold.sh, which the runner feeds. A Lavish review is
 # just an ephemeral discussion format that happens to carry answers.
 #
-# Only rows tagged `choice` are read. A freeform captain message is prose that may
+# Only rows tagged `choice` are read. A freeform wizard message is prose that may
 # contain anything, and must never be able to forge a decision key.
 # `answers` and `reconciles` use the same parser as `read` for either emission
 # form. Malformed content or a declared/parsed count mismatch prints a diagnostic
@@ -134,7 +134,7 @@
 # recovery suggestions to it, which is the same interruption.
 #
 # That is an internal retry, not news, so registering the raw poll made the
-# generic runner capture it and wake the whole fleet. `poll` therefore re-runs
+# generic runner capture it and wake the whole tower. `poll` therefore re-runs
 # the published poll up to POLL_RETRY_LIMIT times for that exact response, with
 # attempt starts at least POLL_RETRY_DELAY_DEFAULT seconds apart. The match is exact and
 # deliberately narrow: real feedback, ended and missing sessions, any other
@@ -146,7 +146,7 @@
 #
 # LOSS LIMITATION, stated plainly. The published poll destructively clears
 # feedback before returning it. A result lost after that clearing and before the
-# runner reads the process output is unrecoverable, and no Firstmate wrapper can
+# runner reads the process output is unrecoverable, and no Pondorb wrapper can
 # close that source-side handoff window. Never describe this path as
 # at-least-once, no-loss, or lossless. The only durability this proves is the
 # runner's own: output that reached the runner is stored before it is announced.
@@ -582,7 +582,7 @@ use strict; use warnings;
 #           type: table-cell
 #
 # Only a column-zero header opens a block, and the block is the indented lines
-# that follow it. Every captain-supplied value is a single encoded line, so an
+# that follow it. Every wizard-supplied value is a single encoded line, so an
 # item or field boundary is only ever an indentation the encoder wrote: in list
 # form an item starts at the first item's hyphen indent, its own fields sit one
 # indent deeper, and anything deeper still is skipped only beneath a field that
@@ -739,7 +739,7 @@ PERL
 # Whether a completed result carries any queued content block at all. The
 # published response frames content as a top-level `prompts[N]{...}:` or
 # `feedback[N]{...}:` table header, or a `prompts[N]:` list header, whose items
-# are INDENTED, so this anchors on column zero: an indented payload line is captain-supplied text and must never be able
+# are INDENTED, so this anchors on column zero: an indented payload line is wizard-supplied text and must never be able
 # to forge - or, here, to hide behind - a content header. Any recognized block
 # is content regardless of its declared count, while a malformed top-level
 # prompts or feedback header makes the result indeterminate.
@@ -768,7 +768,7 @@ result_has_queued_content() {  # <result-file>
 # Whether a captured result is a routine no-op the runner should record without
 # announcing, for the generic runner's silence seam. Lavish's notion of "nothing
 # was said" lives here and nowhere else: an ended session carrying no queued
-# content block is a board the captain closed without saying anything, and the
+# content block is a board the wizard closed without saying anything, and the
 # handler learns nothing from being told. Anything else - a real answer, a
 # missing or waiting session, an unreadable result - is announced.
 cmd_silent() {
@@ -786,12 +786,12 @@ cmd_silent() {
 }
 
 # Print `key<TAB>answer<TAB>label[<TAB>mode]` for each non-reconcile structured choice the
-# captain submitted in a captured result; the optional mode column relays the
+# wizard submitted in a captured result; the optional mode column relays the
 # card's declared close mode (`done` or `release`) to the keyed-answer intake.
 # Items come from the shared result parser above, in either emission form, and
 # only items whose `tag` field is `choice` are read.
 # The header owns the partial-output and failure contract.
-# A freeform `message` row is captain prose and is deliberately never a
+# A freeform `message` row is wizard prose and is deliberately never a
 # source of decision keys. A row that does not carry both a slug-shaped `question`
 # and the versioned `selection` and `note` fields inside its `Context data:` block
 # is skipped. A time-limited rollout branch accepts the old question/answer
@@ -821,7 +821,7 @@ cmd_choice_rows() {
       next unless ref($data) eq "HASH";
       my ($key, $selected, $note, $answer, $legacy);
       if (defined($data->{schema}) && !ref($data->{schema})
-          && $data->{schema} eq "fm-bearings-answer.v1") {
+          && $data->{schema} eq "fm-scry-answer.v1") {
         $key = $data->{question};
         $selected = $data->{selection};
         $note = $data->{note};
@@ -891,7 +891,7 @@ cmd_answers() { cmd_choice_rows answers "$@"; }
 cmd_reconciles() { cmd_choice_rows reconciles "$@"; }
 
 # Present one already-captured result for a handler. Body lines are prefixed
-# so a captain-supplied string cannot forge a section label. A freeform message
+# so a wizard-supplied string cannot forge a section label. A freeform message
 # is printed before the count line and before any annotation, because that is
 # the field a truncated grep of the raw capture historically dropped.
 # A non-choice annotation that carries a freeform `prompt` prints that comment
@@ -934,7 +934,7 @@ cmd_read() {
     }
     my $ended = $session_ended =~ /^(?:true|True|TRUE)$/;
     if (@messages) {
-      my $message_label = $ended ? "SESSION-ENDING MESSAGE" : "CAPTAIN MESSAGE";
+      my $message_label = $ended ? "SESSION-ENDING MESSAGE" : "WIZARD MESSAGE";
       print "$message_label\n";
       for my $i (0 .. $#messages) {
         print "$message_label PART ", ($i + 1), " of ", scalar(@messages), "\n" if @messages > 1;
@@ -955,7 +955,7 @@ cmd_read() {
     print "lifecycle: $lifecycle\n";
     print "session_ended: ", (length $session_ended ? $session_ended : "(unset)"), "\n";
     print "annotation_count: ", scalar(@annotations), "\n";
-    my $message_count_key = $ended ? "session_ending_message_count" : "captain_message_count";
+    my $message_count_key = $ended ? "session_ending_message_count" : "wizard_message_count";
     print "$message_count_key: ", scalar(@messages), "\n";
     print "\n";
     if (@annotations) {

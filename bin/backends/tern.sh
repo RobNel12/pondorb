@@ -15,7 +15,7 @@
 # every descendant process of a block, so bin/fm-backend.sh's fm_backend_detect
 # never reads them (docs/tern-backend.md "Selection is explicit").
 #
-# Container shape: ONE Tern session per firstmate home, named
+# Container shape: ONE Tern session per pondorb home, named
 # fm-<hometag> (bin/fm-backend-hometag-lib.sh; FM_TERN_SESSION overrides the
 # NAME for test isolation, mirroring FM_ZELLIJ_SESSION/HERDR_SESSION), and ONE
 # keep-open tab per task whose tab is renamed to the home-scoped title
@@ -100,8 +100,8 @@
 # branch, fm-supervise-daemon.sh's pane_is_busy, fm-task-inbox-lib.sh's ring),
 # so blocked is classified not-busy, as herdr's idle is: a blocked agent is
 # waiting on the human, not grinding. The one reader of the idle word,
-# fm_pending_reply_backend_observation, serves secondmates only and sends any
-# other word through its rendered-tail fallback; tern has no secondmates.
+# fm_pending_reply_backend_observation, serves apprentices only and sends any
+# other word through its rendered-tail fallback; tern has no apprentices.
 # native_state returns Tern's own words (working|idle|waiting_input|unknown),
 # and submit confirmation counts working and waiting_input alike as a landed
 # turn. `tern events` kinds were not shown to cover agent transitions, so there
@@ -116,7 +116,7 @@
 #
 # Requires: tern (CLI), jq (JSON parsing). Bootstrap detects these through
 # fm_backend_required_tools only when tern is the resolved backend; this
-# adapter also gates them again before spawning. Secondmate spawns are not
+# adapter also gates them again before spawning. Apprentice spawns are not
 # supported by this adapter.
 
 # FM_HOME fallback: every real caller already sets FM_HOME as a global before
@@ -406,7 +406,7 @@ fm_backend_tern_parse_target() {  # <target>
 
 # fm_backend_tern_target_ready: parse the target and verify it against a fresh
 # inventory (fm_backend_tern_endpoint_state). Read-only: it never creates a
-# session or touches a block. When the caller knows the owning firstmate task
+# session or touches a block. When the caller knows the owning pondorb task
 # label the tab must carry that task's scoped title, so a recycled or foreign
 # id is refused. Sets FM_BACKEND_TERN_ROWS (the block's viewport rows, or
 # empty) for the caller.
@@ -450,7 +450,7 @@ fm_backend_tern_send_literal() {  # <target> <text> [expected-label]
   fm_backend_tern_cli send "$FM_BACKEND_TERN_SESSION_ID/$FM_BACKEND_TERN_BLOCK_ID" text "$2" >/dev/null 2>&1
 }
 
-# fm_backend_tern_normalize_key: map firstmate's key vocabulary (Enter, Escape,
+# fm_backend_tern_normalize_key: map pondorb's key vocabulary (Enter, Escape,
 # C-c, C-u) onto tern's `send keys` chord names. The names are the brief's and
 # the ones Tern's own send_input tool documents (ctrl+c, enter, escape); they
 # were not exercised against a live block. Anything else passes through.

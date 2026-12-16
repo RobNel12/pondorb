@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Credentialed Polytoken worker guard. Opt in with FM_POLYTOKEN_SIGNALS_LIVE=1.
-# Drives the real Firstmate verbs end to end in a private tmux server: the
+# Drives the real Pondorb verbs end to end in a private tmux server: the
 # launch is bin/fm-spawn.sh's generated polytoken command (so a broken launch
 # template fails here), the steer is bin/fm-send.sh, the interrupt, relaunch,
 # and exit are bin/fm-control.sh, and liveness is the tmux backend's own
@@ -71,9 +71,9 @@ LICENSE_ACCEPT="${XDG_DATA_HOME:-$HOME/.local/share}/polytoken/license-acceptanc
 # keyed by revision. This lab isolates HOME, so the operator's existing record
 # is staged as a copy - never extended, and never answered by pressing the
 # dialog - because a lab without it would park on exactly the blocker the
-# fleet treats as blocked.
+# tower treats as blocked.
 [ -f "$LICENSE_ACCEPT" ] \
-  || fail "no operator license acceptance at $LICENSE_ACCEPT; the fleet itself would be blocked on the first-start dialog, and the guard refuses to accept anything on the operator's behalf"
+  || fail "no operator license acceptance at $LICENSE_ACCEPT; the tower itself would be blocked on the first-start dialog, and the guard refuses to accept anything on the operator's behalf"
 
 LAB=$(mktemp -d "${TMPDIR:-/tmp}/fm-polytoken-signals.XXXXXX") || fail "could not create the isolated polytoken lab"
 LAB=$(cd "$LAB" && pwd -P)
@@ -111,7 +111,7 @@ printf '#!/bin/sh\n[ "${1:-}" = get ] || exit 0\ncd "%s" && exec /bin/bash --nop
 chmod +x "$LAB/bin/tmux" "$LAB/bin/treehouse"
 export PATH="$LAB/bin:$PATH" FM_HOME="$H" HOME="$U" XDG_CONFIG_HOME="$U/.config" XDG_DATA_HOME="$U/.local/share" XDG_STATE_HOME="$U/.local/state" XDG_CACHE_HOME="$U/.cache"
 unset TMUX FM_ROOT_OVERRIDE FM_STATE_OVERRIDE FM_DATA_OVERRIDE FM_CONFIG_OVERRIDE FM_PROJECTS_OVERRIDE
-tmux -f /dev/null new-session -d -s firstmate -n lab -x 160 -y 50 "/bin/bash --noprofile --norc" \
+tmux -f /dev/null new-session -d -s pondorb -n lab -x 160 -y 50 "/bin/bash --noprofile --norc" \
   || fail "could not start the isolated tmux server"
 tmux set-option -g default-command "/bin/bash --noprofile --norc" >/dev/null \
   || fail "could not pin the lab shell"
@@ -148,7 +148,7 @@ capture() { tmux capture-pane -p -t "$TARGET" -S -200 2>/dev/null || true; }
 [ "$(fm_backend_agent_state tmux "$TARGET")" = alive ] \
   || fail "the tmux backend does not classify the spawned polytoken worker alive"
 screen=$(capture)
-case "$screen" in *firstmate-worker*) ;; *) fail "the spawned pane never showed the generated worker facet" ;; esac
+case "$screen" in *pondorb-worker*) ;; *) fail "the spawned pane never showed the generated worker facet" ;; esac
 case "$screen" in *"perms: bypass"*) ;; *) fail "the spawned pane never rendered the enforced bypass posture" ;; esac
 # Session listing model is the boot default on some binaries. The retained
 # selection event and daemon state prove the effective pin before inference.
@@ -224,7 +224,7 @@ wait_record "idle polytoken-hook " "the relaunched worker's turn never closed th
 pass "$VERSION: fm-control exit stops the real worker and the backend reads it dead"
 
 printf '# Polytoken guard report\nNo unresolved decisions.\n' > "$H/data/$ID/report.md"
-"$ROOT/bin/fm-captain-hold.sh" complete "$ID" --none >/dev/null || fail "could not complete the lab report inventory"
+"$ROOT/bin/fm-wizard-hold.sh" complete "$ID" --none >/dev/null || fail "could not complete the lab report inventory"
 "$ROOT/bin/fm-teardown.sh" "$ID" > "$LAB/teardown.log" 2>&1 \
   || fail "fm-teardown failed: $(cat "$LAB/teardown.log")"
 [ ! -e "$META" ] || fail "teardown retained the lab task metadata"

@@ -19,7 +19,7 @@
 # Cursor process identity is NOT expressible as a command-name pattern and is
 # deliberately not added to the tables below: Cursor's installed names are
 # cursor-agent and the far-too-generic legacy alias `agent`, and it runs as a
-# bundled node script. bin/fm-cursor-lib.sh is the fleet's single owner of that
+# bundled node script. bin/fm-cursor-lib.sh is the tower's single owner of that
 # decision, so this file delegates to it rather than widening the name match.
 _FM_SESSION_LOCK_LIB_DIR=${BASH_SOURCE[0]%/*}
 [ "$_FM_SESSION_LOCK_LIB_DIR" != "${BASH_SOURCE[0]}" ] || _FM_SESSION_LOCK_LIB_DIR=.
@@ -48,7 +48,7 @@ FM_HARNESS_RE='claude|codex|opencode|grok|kimi|^pi$|^pi-signed$|^omp$|^agy$|^ant
 # They run the same `omp` executable as a session, so the name match above would
 # claim them, but none of them is a session. The daemon broker in particular
 # hosts the bash tool's `name`d services and is shared by every omp process in
-# the same project directory - every firstmate primary, since they all start in
+# the same project directory - every pondorb primary, since they all start in
 # this checkout. Its parent is whichever omp launched it (or pid 1 once that
 # process exits), so neither the broker nor anything above it identifies the
 # session that asked for the command. Verified on omp 18.8.0 through 18.8.4: a
@@ -66,7 +66,7 @@ fm_omp_daemon_worker() {  # <args>
 
 # The same harnesses as exact executable names. Keep in sync with
 # FM_HARNESS_RE. Used only for the stricter path evidence below, where the
-# loose regex would also match ordinary firstmate paths such as
+# loose regex would also match ordinary pondorb paths such as
 # bin/fm-claude-stop-autoarm.sh.
 FM_HARNESS_NAMES=(claude codex opencode grok kimi pi-signed pi omp agy)
 
@@ -175,7 +175,7 @@ fm_harness_process_matches() {  # <comm> <args> [argv0]
   # Cursor: its own owner decides, from Cursor's name or versioned install tree
   # in the command path or argv[0]. Without this a Cursor primary can never
   # locate its own harness in the ancestry, so every session start refuses the
-  # fleet lock as read-only and the park can never arm.
+  # tower lock as read-only and the park can never arm.
   fm_cursor_process_matches "$comm" "$args" "$argv0" && return 0
   fm_omp_process_matches "$comm" "$args" && return 0
   fm_agy_process_matches "$comm" "${real_argv0:-$argv0}" && return 0

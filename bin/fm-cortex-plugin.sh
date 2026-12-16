@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Write a private Cortex Code worker plugin carrying firstmate's lifecycle hooks.
+# Write a private Cortex Code worker plugin carrying pondorb's lifecycle hooks.
 # Usage: fm-cortex-plugin.sh <state-dir> <task-id> <busy-gen>
 # Output: <state-dir>/<task-id>.cortex-plugin/, mode 700, replaced as a whole:
 #   .cortex-plugin/plugin.json  the manifest Cortex requires before it loads a plugin dir
@@ -19,7 +19,7 @@
 # Cortex is not in Herdr's detection manifest (herdrdev/herdr discussion 783),
 # so on Herdr (HERDR_ENV=1 and a pane id in the hook environment) each hook
 # also reports the pane to Herdr as a `cortex` agent from source
-# firstmate:cortex: idle on SessionStart and Stop, working on a prompt, released on exit.
+# pondorb:cortex: idle on SessionStart and Stop, working on a prompt, released on exit.
 # Without it Herdr answers agent_not_found, the liveness probe reads a live
 # worker as dead, and the steering doorbell is skipped as to a dead endpoint.
 # Outside Herdr the reporting clause is a no-op.
@@ -43,7 +43,7 @@ suffix="--gen $(quote "$GEN") --source cortex-hook"
 report() {  # <working|idle|release>
   local verb=report-agent tail="--state $1"
   if [ "$1" = release ]; then verb=release-agent; tail=; fi
-  printf '%s' "if [ \"\${HERDR_ENV:-}\" = 1 ] && [ -n \"\${HERDR_PANE_ID:-}\" ]; then \"\${HERDR_BIN_PATH:-herdr}\" pane $verb \"\$HERDR_PANE_ID\" --source firstmate:cortex --agent cortex $tail >/dev/null 2>&1; fi; true"
+  printf '%s' "if [ \"\${HERDR_ENV:-}\" = 1 ] && [ -n \"\${HERDR_PANE_ID:-}\" ]; then \"\${HERDR_BIN_PATH:-herdr}\" pane $verb \"\$HERDR_PANE_ID\" --source pondorb:cortex --agent cortex $tail >/dev/null 2>&1; fi; true"
 }
 start="$(report idle)"
 submit="$prefix busy $suffix --event user-prompt-submit >/dev/null 2>&1 || true; $(report working)"
@@ -55,7 +55,7 @@ temp=$(mktemp -d "$STATE/.$ID.cortex-plugin.XXXXXX")
 trap 'rm -rf "$temp"' EXIT
 mkdir -p "$temp/.cortex-plugin" "$temp/hooks"
 jq -n --arg id "$ID" \
-  '{name: "firstmate-worker", version: "1.0.0", description: ("firstmate lifecycle hooks for task " + $id)}' \
+  '{name: "pondorb-worker", version: "1.0.0", description: ("pondorb lifecycle hooks for task " + $id)}' \
   > "$temp/.cortex-plugin/plugin.json"
 jq -n --arg start "$start" --arg submit "$submit" --arg stop "$stop" --arg end "$end" '
   def hook($cmd): [{matcher: "*", hooks: [{type: "command", command: $cmd, timeout: 10}]}];

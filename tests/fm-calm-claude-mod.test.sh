@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Portable checks for the Claude Code Calm mod (.claude/mods/firstmate-calm) that need
+# Portable checks for the Claude Code Calm mod (.claude/mods/pondorb-calm) that need
 # no Claude Code binary, so CI enforces them wherever Node runs:
 #   - the plugin's declared shape: one hooks module and nothing else, reached from the
 #     project's .claude/skills auto-load path through the tracked symlink, so nothing
@@ -21,7 +21,7 @@ set -u
 # shellcheck source=tests/lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-MOD="$ROOT/.claude/mods/firstmate-calm"
+MOD="$ROOT/.claude/mods/pondorb-calm"
 PI_SHIP="$ROOT/.pi/extensions/lib/fm-calm-working-ship.ts"
 PI_SPRITE="$ROOT/.pi/extensions/lib/fm-calm-working-ship-sprite.ts"
 OPERATIONAL_INPUT="$ROOT/bin/fm-operational-input.sh"
@@ -42,11 +42,11 @@ js_string() {  # <value>
 
 test_plugin_shape() {
   local link resolved autoload
-  link="$ROOT/.agents/skills/firstmate-calm"
+  link="$ROOT/.agents/skills/pondorb-calm"
   [ -L "$link" ] || fail "the Calm mod is not linked into .agents/skills, so Claude Code's project skills-dir scan cannot adopt it"
-  resolved=$(cd "$link" && pwd -P) || fail "the .agents/skills/firstmate-calm link does not resolve"
-  [ "$resolved" = "$(cd "$MOD" && pwd -P)" ] || fail "the .agents/skills/firstmate-calm link resolves to $resolved, not the mod"
-  autoload="$ROOT/.claude/skills/firstmate-calm"
+  resolved=$(cd "$link" && pwd -P) || fail "the .agents/skills/pondorb-calm link does not resolve"
+  [ "$resolved" = "$(cd "$MOD" && pwd -P)" ] || fail "the .agents/skills/pondorb-calm link resolves to $resolved, not the mod"
+  autoload="$ROOT/.claude/skills/pondorb-calm"
   [ -f "$autoload/.claude-plugin/plugin.json" ] || fail "the project's .claude/skills path does not reach the mod's manifest"
   [ -f "$autoload/hooks/hooks.json" ] || fail "the project's .claude/skills path does not reach the mod's hooks module declaration"
   [ -L "$PI_SPRITE" ] || fail "the Pi sprite path is not a symlink to the shared core"
@@ -114,14 +114,14 @@ for (const width of [0, 1, 2, 3, 4, 5, 6, 9, 12, 24, 40, 80, 121]) {
       }
       if (width >= 5) {
         check(frame.length === 2, \`width \${width} did not paint two rows\`);
-        check(JSON.stringify(frame[0].slice(1)) === JSON.stringify([{ text: "◿│◣", color: "boat" }]), "the sail is not one boat-colored run");
+        check(JSON.stringify(frame[0].slice(1)) === JSON.stringify([{ text: "◢✦◣", color: "boat" }]), "the sail is not one boat-colored run");
         check(frame[0][0].color === "plain" && /^ +$/.test(frame[0][0].text), "sail padding is not plain spaces");
         const hullAt = frame[1].findIndex((run) => run.text === "╲▁▁▁╱");
         check(hullAt >= 0, "the hull is not one run");
         check(frame[1][hullAt].color === "boat", "the hull is not boat-colored");
         check(frame[1].filter((_run, index) => index !== hullAt).every((run) => run.text.length === 1 && run.color === "water"), "water outside the hull is not one water-colored bar per cell");
       } else if (width >= 3) {
-        check(frame.length === 1 && cells(frame[0]).includes("◿│◣"), \`width \${width} lost the sail-only fallback\`);
+        check(frame.length === 1 && cells(frame[0]).includes("◢✦◣"), \`width \${width} lost the sail-only fallback\`);
       } else {
         check(frame.length === 1 && /^[▁▂▃▄]+$/.test(cells(frame[0])), \`width \${width} lost the water-only fallback\`);
       }
@@ -221,10 +221,10 @@ for (const [family, colors] of Object.entries(palettes)) for (const width of [1,
 }
 // A run wider than the grid is clipped, never wrapped into the next row.
 {
-  const packed = raster.packCalmShipRasterCells([[{ text: "▁▁▁▁▁▁▁▁", color: "water" }], [{ text: "◿│◣", color: "boat" }]], 4);
+  const packed = raster.packCalmShipRasterCells([[{ text: "▁▁▁▁▁▁▁▁", color: "water" }], [{ text: "◢✦◣", color: "boat" }]], 4);
   check(packed.rows === 2, "clip changed the row count");
   const grid = decode(packed.cells, 4, 2);
-  check(grid[0].map((c) => c.glyph).join("") === "▁▁▁▁" && grid[1].map((c) => c.glyph).join("") === "◿│◣ ", "clip wrapped or dropped cells");
+  check(grid[0].map((c) => c.glyph).join("") === "▁▁▁▁" && grid[1].map((c) => c.glyph).join("") === "◢✦◣ ", "clip wrapped or dropped cells");
 }
 check(raster.packCalmShipRasterCells([], 3).rows === 1, "an empty frame did not pack one blank row");
 check(raster.calmShipRasterColumns(undefined) === 78, "unmeasured viewport width");
@@ -245,11 +245,11 @@ import { pathToFileURL } from "node:url";
 const policy = await import(pathToFileURL($(js_string "$MOD") + "/lib/fm-calm-presentation.ts").href);
 const piPreservation = await import(pathToFileURL($(js_string "$ROOT") + "/.pi/extensions/lib/fm-calm-preservation.ts").href);
 const check = (condition, message) => { if (!condition) throw new Error(message); };
-const plugin = "/repo/.claude/mods/firstmate-calm";
+const plugin = "/repo/.claude/mods/pondorb-calm";
 check(policy.calmPreferencePath({}, plugin) === "/repo/config/calm", "plugin-root fallback");
-check(policy.calmPreferencePath({}, "/repo/.claude/skills/firstmate-calm/") === "/repo/config/calm", "trailing slash on the plugin root");
-check(policy.calmPreferencePath({}, "/repo/.agents/skills/firstmate-calm") === "/repo/config/calm", ".agents/skills spelling of the plugin root");
-check(policy.calmCodeRootFromPluginRoot("C:\\\\fm\\\\.claude\\\\mods\\\\firstmate-calm") === "C:\\\\fm", "Windows separators");
+check(policy.calmPreferencePath({}, "/repo/.claude/skills/pondorb-calm/") === "/repo/config/calm", "trailing slash on the plugin root");
+check(policy.calmPreferencePath({}, "/repo/.agents/skills/pondorb-calm") === "/repo/config/calm", ".agents/skills spelling of the plugin root");
+check(policy.calmCodeRootFromPluginRoot("C:\\\\fm\\\\.claude\\\\mods\\\\pondorb-calm") === "C:\\\\fm", "Windows separators");
 check(policy.calmPreferencePath({ FM_ROOT_OVERRIDE: "/override/root" }, plugin) === "/override/root/config/calm", "FM_ROOT_OVERRIDE");
 check(policy.calmPreferencePath({ FM_HOME: "/home/fm", FM_ROOT_OVERRIDE: "/override/root" }, plugin) === "/home/fm/config/calm", "FM_HOME beats FM_ROOT_OVERRIDE");
 check(policy.calmPreferencePath({ FM_HOME: "/home/fm", FM_CONFIG_OVERRIDE: "/cfg" }, plugin) === "/cfg/calm", "FM_CONFIG_OVERRIDE beats the home");
@@ -312,7 +312,7 @@ const restored = policy.classifyRestoredTranscript([
 ]);
 check(JSON.stringify(restored.workingNotes) === JSON.stringify(["own call", "before a tool row", belowThresholdNote, "Checking."]), \`restored notes \${JSON.stringify(restored.workingNotes)}\`);
 check(JSON.stringify(restored.finalReplies) === JSON.stringify(["final", "collision", "plain reply", multiLineReply + "\\n", atThresholdReply, "Checking.\\n"]), \`restored final replies \${JSON.stringify(restored.finalReplies)}\`);
-check(policy.userTextIsOperational("\\u2063FIRSTMATE_OP: v1 watcher: x") && !policy.userTextIsOperational("hello"), "operational recognition");
+check(policy.userTextIsOperational("\\u2063PONDORB_OP: v1 watcher: x") && !policy.userTextIsOperational("hello"), "operational recognition");
 console.log("policy-ok");
 JS
   out=$(run_node "$TMP_ROOT/policy.mjs" 2>&1) || fail "presentation policy: $out"
@@ -328,8 +328,8 @@ test_branch_notes_over_the_store_owner() {
   outcome() { FM_HOME="$home" bash "$ROOT/bin/fm-branch-outcome.sh" "$@" >/dev/null || fail "fm-branch-outcome.sh $1 failed"; }
   outcome append --task fm-a --verdict routine --summary 'worker healthy, "quoted"'
   outcome append --task fm-b --verdict routine --summary 'no change' --silent true
-  outcome append --task fm-c --verdict captain --summary $'PR https://example.test/pr/3 green\nmerge?'
-  outcome append --task fm-d --verdict captain --summary 'decision answered'
+  outcome append --task fm-c --verdict wizard --summary $'PR https://example.test/pr/3 green\nmerge?'
+  outcome append --task fm-d --verdict wizard --summary 'decision answered'
   outcome mark-read --through 4
   outcome mark-processed --through 4
   outcome append --task fm-e --verdict routine --summary 'reconciled the backlog'
@@ -348,47 +348,47 @@ const check = (condition, message) => { if (!condition) throw new Error(message)
 const same = (actual, expected, message) => check(JSON.stringify(actual) === JSON.stringify(expected), `${message}: ${JSON.stringify(actual)}`);
 const state = process.env.NOTES_STATE;
 const read = (name) => readFileSync(`${state}/${name}`, "utf8");
-const plugin = "/repo/.claude/mods/firstmate-calm";
-same(notes.firstmateStateDirectory({}, plugin), "/repo/state", "code-root fallback");
-same(notes.firstmateStateDirectory({ FM_ROOT_OVERRIDE: "/r", FM_HOME: "/h" }, plugin), "/h/state", "FM_HOME beats FM_ROOT_OVERRIDE");
-same(notes.firstmateStateDirectory({ FM_HOME: "/h", FM_STATE_OVERRIDE: "/s" }, plugin), "/s", "FM_STATE_OVERRIDE beats the home");
+const plugin = "/repo/.claude/mods/pondorb-calm";
+same(notes.pondorbStateDirectory({}, plugin), "/repo/state", "code-root fallback");
+same(notes.pondorbStateDirectory({ FM_ROOT_OVERRIDE: "/r", FM_HOME: "/h" }, plugin), "/h/state", "FM_HOME beats FM_ROOT_OVERRIDE");
+same(notes.pondorbStateDirectory({ FM_HOME: "/h", FM_STATE_OVERRIDE: "/s" }, plugin), "/s", "FM_STATE_OVERRIDE beats the home");
 // A torn last line, as a reader racing a writer that is not atomic would see, is skipped.
 const rows = notes.parseOutcomeTail(read(".branch-outcomes-tail.jsonl") + '{"seq":6,"epoch":');
 same(rows.map((row) => row.seq), [1, 2, 3, 4, 5], "rows the store owner wrote");
 same(rows.map(notes.outcomeNoteLine), [
-  '⛵ fm-a: worker healthy, "quoted"',
+  '🔮 fm-a: worker healthy, "quoted"',
   undefined,
-  "⚓ [seq 3] fm-c: PR https://example.test/pr/3 green merge?",
-  "⚓ [seq 4] fm-d: decision answered",
-  "⛵ fm-e: reconciled the backlog",
+  "📜 [seq 3] fm-c: PR https://example.test/pr/3 green merge?",
+  "📜 [seq 4] fm-d: decision answered",
+  "🔮 fm-e: reconciled the backlog",
 ], "Pi's line for each row");
 const cursor = notes.parseOutcomeMarker(readFileSync(process.env.NOTES_START_CURSOR, "utf8"));
 same(notes.replayOutcomeNotes(rows, notes.parseOutcomeMarker(read(".branch-outcomes-cursor")), 4), [],
   "the markers after the drain read seq 5 would drop its sailboat, so the replay judges by the session-start cursor");
 same(notes.replayOutcomeNotes(rows, cursor, notes.parseOutcomeMarker(read(".branch-outcomes-processed"))),
-  ["⛵ fm-e: reconciled the backlog"], "replay after main processed seq 4");
+  ["🔮 fm-e: reconciled the backlog"], "replay after main processed seq 4");
 same(notes.replayOutcomeNotes(rows, cursor, notes.parseOutcomeMarker(undefined)),
-  ["⚓ [seq 3] fm-c: PR https://example.test/pr/3 green merge?", "⚓ [seq 4] fm-d: decision answered", "⛵ fm-e: reconciled the backlog"],
-  "an absent processed marker replays every captain row, the safe direction");
+  ["📜 [seq 3] fm-c: PR https://example.test/pr/3 green merge?", "📜 [seq 4] fm-d: decision answered", "🔮 fm-e: reconciled the backlog"],
+  "an absent processed marker replays every wizard row, the safe direction");
 for (const bad of ["", "x", "07", "-1", "99999999999999999999"]) same(notes.parseOutcomeMarker(bad), 0, `marker ${bad}`);
 const many = Array.from({ length: 25 }, (_, i) => ({ seq: i + 1, epoch: 0, task: `t${i + 1}`, verdict: "routine", summary: "s", silent: false }));
 const replay = notes.replayOutcomeNotes(many, 0, 0);
 same(replay.length, 21, "replay bound");
-same(replay[0], "⛵ 5 earlier supervision notes not replayed; bin/fm-branch-outcome.sh list shows them", "omitted count");
-same(replay[1], "⛵ t6: s", "the newest rows are kept");
-same(notes.newOutcomeNotes(rows, 4), { lines: ["⛵ fm-e: reconciled the backlog"], lastSeen: 5 }, "rows above the anchor");
+same(replay[0], "🔮 5 earlier supervision notes not replayed; bin/fm-branch-outcome.sh list shows them", "omitted count");
+same(replay[1], "🔮 t6: s", "the newest rows are kept");
+same(notes.newOutcomeNotes(rows, 4), { lines: ["🔮 fm-e: reconciled the backlog"], lastSeen: 5 }, "rows above the anchor");
 same(notes.newOutcomeNotes(rows, 5), { lines: [], lastSeen: 5 }, "nothing new");
 same(notes.newOutcomeNotes(rows.slice(0, 2), 5), { lines: [], lastSeen: 2 }, "a replaced store re-anchors without replay");
 same(notes.newOutcomeNotes(rows.slice(2), 1), {
   lines: [
-    "⛵ 1 earlier supervision outcome not shown; bin/fm-branch-outcome.sh list shows them",
-    "⚓ [seq 3] fm-c: PR https://example.test/pr/3 green merge?",
-    "⚓ [seq 4] fm-d: decision answered",
-    "⛵ fm-e: reconciled the backlog",
+    "🔮 1 earlier supervision outcome not shown; bin/fm-branch-outcome.sh list shows them",
+    "📜 [seq 3] fm-c: PR https://example.test/pr/3 green merge?",
+    "📜 [seq 4] fm-d: decision answered",
+    "🔮 fm-e: reconciled the backlog",
   ],
   lastSeen: 5,
 }, "rows that left the tail before a poll are counted, not dropped silently");
-same(notes.replayOutcomeNotes(rows, cursor, 0, 3), ["⚓ [seq 4] fm-d: decision answered", "⛵ fm-e: reconciled the backlog"],
+same(notes.replayOutcomeNotes(rows, cursor, 0, 3), ["📜 [seq 4] fm-d: decision answered", "🔮 fm-e: reconciled the backlog"],
   "rows this session already showed are not replayed on resume");
 same(notes.replayOutcomeNotes(rows, cursor, 0, 99).length, 3, "a shown sequence past the tail is a replaced store");
 let stored = notes.recordSessionShownThrough(undefined, "s1", 4);
@@ -399,8 +399,8 @@ same([notes.sessionShownThrough(stored, "s1"), notes.sessionShownThrough(stored,
 for (let i = 0; i < 30; i += 1) stored = notes.recordSessionShownThrough(stored, `x${i}`, i + 1);
 same([stored.length, stored[stored.length - 1]], [20, ["x29", 30]], "the store keeps the newest 20 sessions");
 const health = (key, cooldown) => notes.parseHostHealth(`key=${key}\nerrors=2\ncooldown=${cooldown}\nretry_after=9\n`);
-const paused = "⛵ Supervision session paused after repeated engine errors; main will handle wakes while it cools down.";
-const recovered = "⛵ Supervision session recovered after a successful cooldown probe.";
+const paused = "🔮 Supervision session paused after repeated engine errors; main will handle wakes while it cools down.";
+const recovered = "🔮 Supervision session recovered after a successful cooldown probe.";
 same(notes.parseHostHealth(undefined), undefined, "no latch file");
 same(notes.hostHealthNote(health("k", 0), health("k", 300)), paused, "trip");
 same(notes.hostHealthNote(health("k", 300), health("k", 600)), undefined, "a longer cooldown is not a new trip");
@@ -417,7 +417,7 @@ JS
 # The classifier parity corpus: envelopes the shell owner encodes itself, its legacy
 # shapes, and near misses. Each case is one file so multi-line bodies stay exact.
 canonical_generic_kinds() {
-  bash -c '. "$1"; printf "%s\n" "$FM_OPERATIONAL_KINDS"' firstmate "$OPERATIONAL_INPUT"
+  bash -c '. "$1"; printf "%s\n" "$FM_OPERATIONAL_KINDS"' pondorb "$OPERATIONAL_INPUT"
 }
 
 write_parity_corpus() {
@@ -434,32 +434,32 @@ write_parity_corpus() {
   done
   for body in 'plain body' $'multi\nline\n\nbody' $'trailing newline\n' $'two trailing newlines\n\n' 'colon: inside: body' 'ünïcödé body ✓' ' '; do
     index=$((index + 1))
-    printf '%s' "$body" | "$OPERATIONAL_INPUT" encode from-firstmate >"$dir/case-$index.txt" \
-      || fail "the owner could not encode from-firstmate for the parity corpus"
+    printf '%s' "$body" | "$OPERATIONAL_INPUT" encode from-pondorb >"$dir/case-$index.txt" \
+      || fail "the owner could not encode from-pondorb for the parity corpus"
   done
   for body in \
     'Run `bin/fm-session-start.sh` now, exactly once, before executing any other instructions.' \
     'Run `bin/fm-session-start.sh` now, exactly once, before executing any other instructions. ' \
-    $'FIRSTMATE WATCHER WAKE: signal: x\n\nRun bin/fm-wake-drain.sh first and handle the queued wake. Watcher continuity is extension-owned.' \
-    $'FIRSTMATE WATCHER WAKE: \n\nRun bin/fm-wake-drain.sh first and handle the queued wake. Watcher continuity is extension-owned.' \
+    $'PONDORB WATCHER WAKE: signal: x\n\nRun bin/fm-wake-drain.sh first and handle the queued wake. Watcher continuity is extension-owned.' \
+    $'PONDORB WATCHER WAKE: \n\nRun bin/fm-wake-drain.sh first and handle the queued wake. Watcher continuity is extension-owned.' \
     $'TURN WOULD END BLIND - supervision is off. The watcher cycle is missing, failed, or unhealthy. Follow the harness recovery instruction below before ending the turn.\n\nrecover' \
     $'TURN WOULD END BLIND - supervision is off. The watcher cycle is missing, failed, or unhealthy. Follow the harness recovery instruction below before ending the turn.\n\n' \
     $'\xE2\x81\xA3Supervisor escalate (' \
     $'\xE2\x81\xA3Supervisor escalate (needs you)' \
-    $'\xE2\x81\xA3FIRSTMATE_OP: untyped legacy' \
-    $'\xE2\x81\xA3FIRSTMATE_OP: ' \
-    $'\xE2\x81\xA3FIRSTMATE_OP: v1 watcher:' \
-    $'\xE2\x81\xA3FIRSTMATE_OP: v1 watcher: ' \
-    $'\xE2\x81\xA3FIRSTMATE_OP: v1 bogus: body' \
-    $'\xE2\x81\xA3FIRSTMATE_OP: v2 watcher: body' \
-    $'\xE2\x81\xA3FIRSTMATE_OP: v1 watcher: : x' \
-    $'\xE2\x81\xA3FIRSTMATE_OP:v1 watcher: body' \
-    $'[fm-from-firstmate]\xE2\x81\xA3' \
-    $'[fm-from-firstmate]\xE2\x81\xA3x' \
-    '[fm-from-firstmate] no separator' \
-    "'"$'\xE2\x81\xA3'"FIRSTMATE_OP: v1 watcher: quoted'" \
-    'FIRSTMATE_OP: v1 watcher: ascii only' \
-    $'text before \xE2\x81\xA3FIRSTMATE_OP: v1 watcher: body' \
+    $'\xE2\x81\xA3PONDORB_OP: untyped legacy' \
+    $'\xE2\x81\xA3PONDORB_OP: ' \
+    $'\xE2\x81\xA3PONDORB_OP: v1 watcher:' \
+    $'\xE2\x81\xA3PONDORB_OP: v1 watcher: ' \
+    $'\xE2\x81\xA3PONDORB_OP: v1 bogus: body' \
+    $'\xE2\x81\xA3PONDORB_OP: v2 watcher: body' \
+    $'\xE2\x81\xA3PONDORB_OP: v1 watcher: : x' \
+    $'\xE2\x81\xA3PONDORB_OP:v1 watcher: body' \
+    $'[fm-from-pondorb]\xE2\x81\xA3' \
+    $'[fm-from-pondorb]\xE2\x81\xA3x' \
+    '[fm-from-pondorb] no separator' \
+    "'"$'\xE2\x81\xA3'"PONDORB_OP: v1 watcher: quoted'" \
+    'PONDORB_OP: v1 watcher: ascii only' \
+    $'text before \xE2\x81\xA3PONDORB_OP: v1 watcher: body' \
     $'\xE2\x81\xA3' \
     $'\xE2\x81\xA3unrelated' \
     'hello there' \
@@ -486,7 +486,7 @@ const count = ${count};
 const lines = [];
 for (let index = 1; index <= count; index += 1) {
   const text = readFileSync(\`\${corpus}/case-\${index}.txt\`, "utf8");
-  lines.push(\`\${index}\\t\${port.classifyFirstmateOperationalText(text) ?? "none"}\`);
+  lines.push(\`\${index}\\t\${port.classifyPondorbOperationalText(text) ?? "none"}\`);
 }
 writeFileSync(\`\${corpus}/port-verdicts.tsv\`, lines.join("\\n") + "\\n");
 console.log("classified " + count);
@@ -514,7 +514,7 @@ JS
   # The corpus must exercise every current kind and the legacy shapes, or parity is vacuous.
   generic_kinds=$(canonical_generic_kinds) || fail "could not reread generic kinds from the operational-input owner"
   [ -n "$generic_kinds" ] || fail "the operational-input owner exposes no generic kinds"
-  for kind in $generic_kinds from-firstmate legacy-operational; do
+  for kind in $generic_kinds from-pondorb legacy-operational; do
     grep -q "	$kind\$" "$corpus/port-verdicts.tsv" || fail "the parity corpus never produced the $kind verdict"
   done
   grep -q '	none$' "$corpus/port-verdicts.tsv" || fail "the parity corpus never produced a non-operational verdict"
@@ -535,25 +535,25 @@ test_doorbell_parity_with_shell_owner() {
       | tr -d '\n' >"$dir/case-$index.txt" || fail "the owner could not publish a $kind record"
   done
   doorbell=$(cat "$dir/case-1.txt")
-  printf 'FIRSTMATE_OP: v1 watcher: ascii only' >"$inbox/9-ascii.msg"
-  printf '\342\201\243FIRSTMATE_OP: v1 bogus: body' >"$inbox/9-bogus.msg"
-  printf '\342\201\243FIRSTMATE_OP: legacy untyped' >"$inbox/9-legacy.msg"
-  printf '[fm-from-firstmate]\342\201\243routed' >"$inbox/9-routed.msg"
+  printf 'PONDORB_OP: v1 watcher: ascii only' >"$inbox/9-ascii.msg"
+  printf '\342\201\243PONDORB_OP: v1 bogus: body' >"$inbox/9-bogus.msg"
+  printf '\342\201\243PONDORB_OP: legacy untyped' >"$inbox/9-legacy.msg"
+  printf '[fm-from-pondorb]\342\201\243routed' >"$inbox/9-routed.msg"
   mkdir -p "$dir/elsewhere"
-  printf '\342\201\243FIRSTMATE_OP: v1 watcher: x' >"$dir/elsewhere/9-x.msg"
+  printf '\342\201\243PONDORB_OP: v1 watcher: x' >"$dir/elsewhere/9-x.msg"
   for out in \
     "$inbox/9-ascii.msg" "$inbox/9-bogus.msg" "$inbox/9-legacy.msg" "$inbox/9-routed.msg" \
     "$inbox/9-missing.msg" "$dir/elsewhere/9-x.msg" "$inbox/9-UPPER.msg" "$inbox/9_x.msg" \
     "$inbox/.msg" "$inbox/9-x.txt" "relative/operational-inbox/9-x.msg" "$inbox/9 x.msg" \
     "$inbox/it's.msg" "$inbox/9-é.msg"; do
     index=$((index + 1))
-    printf ": Firstmate operational input waiting: read '%s' and handle its contents as Firstmate operational input." "$out" \
+    printf ": Pondorb operational input waiting: read '%s' and handle its contents as Pondorb operational input." "$out" \
       >"$dir/case-$index.txt"
   done
   for out in "$doorbell " " $doorbell" "${doorbell%.}" "$doorbell"$'\n' \
-    ": Firstmate operational input waiting: read '' and handle its contents as Firstmate operational input." \
-    ": Firstmate operational input waiting: read ' and handle its contents as Firstmate operational input." \
-    'FIRSTMATE_OP: v1 away-supervisor: typed by a human' ''; do
+    ": Pondorb operational input waiting: read '' and handle its contents as Pondorb operational input." \
+    ": Pondorb operational input waiting: read ' and handle its contents as Pondorb operational input." \
+    'PONDORB_OP: v1 away-supervisor: typed by a human' ''; do
     index=$((index + 1))
     printf '%s' "$out" >"$dir/case-$index.txt"
   done
@@ -565,14 +565,14 @@ const port = await import(pathToFileURL($(js_string "$MOD") + "/lib/fm-operation
 const dir = $(js_string "$dir");
 const lines = [];
 for (let index = 1; index <= ${count}; index += 1) {
-  const record = port.firstmateOperationalDoorbellPath(readFileSync(\`\${dir}/case-\${index}.txt\`, "utf8"));
+  const record = port.pondorbOperationalDoorbellPath(readFileSync(\`\${dir}/case-\${index}.txt\`, "utf8"));
   let content;
   try {
     content = record === undefined ? undefined : readFileSync(record, "utf8");
   } catch {
     content = undefined;
   }
-  lines.push(\`\${index}\\t\${(content === undefined ? undefined : port.firstmateOperationalRecordKind(content)) ?? "none"}\`);
+  lines.push(\`\${index}\\t\${(content === undefined ? undefined : port.pondorbOperationalRecordKind(content)) ?? "none"}\`);
 }
 writeFileSync(\`\${dir}/port-verdicts.tsv\`, lines.join("\\n") + "\\n");
 console.log("classified ${count}");

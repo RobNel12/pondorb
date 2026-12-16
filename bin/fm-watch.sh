@@ -1,37 +1,37 @@
 #!/usr/bin/env bash
-# Firstmate watcher.
+# Pondorb watcher.
 # Classifies supervision wakes in bash. In normal mode it absorbs benign wakes
 # and keeps blocking; it queues and exits only for actionable wakes.
 # The no-verb signal and stale path is absorb-only-on-positive-evidence: a wake
-# is absorbed only when the crew shows it is still working through an actively
+# is absorbed only when the coven shows it is still working through an actively
 # running no-mistakes step or a backend busy signal. A home that opts in with
 # config/turnend-churn-absorb lets a bare turn-end also use bounded pane churn
-# since the previous poll. Every other no-verb wake surfaces, so a crew
+# since the previous poll. Every other no-verb wake surfaces, so a coven
 # that finishes (or stops and waits) is never silently swallowed. A declared wait,
-# either a paused: external wait or a verified captain-held transfer, is the
+# either a paused: external wait or a verified wizard-held transfer, is the
 # separate idle absorb case and re-surfaces only on its long bounded cadence,
 # although its initial no-verb status signal still surfaces in normal mode.
 # That cadence is hours long and condition-aware: a paused: line naming
 # `until <UTC ISO 8601>` is rechecked when that time passes, but a declared time
 # beyond FM_PAUSE_RESURFACE_SECS cannot extend the ordinary recheck cadence, and
 # while an away record (state/.afk-contract, never quiet mode's) exists an
-# item held for the captain is never rechecked at all, in either posture.
+# item held for the wizard is never rechecked at all, in either posture.
 # While state/.afk exists, the daemon owns triage and this watcher queues and exits
 # on every wake. Printed reason lines:
 #   signal: <file>...      status/turn-end signals, surfaced when a listed status
-#                          span has a captain-relevant event OR a no-verb signal lacks
+#                          span has a wizard-relevant event OR a no-verb signal lacks
 #                          positive execution evidence, unless afk is active
 #   stale: <window>        a provably-working stale is ALWAYS absorbed (with a wedge
 #                          timer) regardless of what the status log says - an active
-#                          run-step or busy pane outranks even a captain-relevant log
-#                          line, since the crew's own log gets no new entry once
-#                          firstmate hands it to a no-mistakes validation. A declared
-#                          external-wait pause or verified captain-held transfer is
+#                          run-step or busy pane outranks even a wizard-relevant log
+#                          line, since the coven's own log gets no new entry once
+#                          pondorb hands it to a no-mistakes validation. A declared
+#                          external-wait pause or verified wizard-held transfer is
 #                          absorbed instead with its own long re-surface cadence,
 #                          never as a wedge, and that recheck reason names which
 #                          human the wait is on. Only when neither absorb class
 #                          applies does the log's latest recognized status event decide:
-#                          terminal (captain-relevant) or non-terminal (no verb),
+#                          terminal (wizard-relevant) or non-terminal (no verb),
 #                          both surfaced at once, except that, in a home with
 #                          config/finished-parked-stale-bound (off by default), a
 #                          finished-and-parked lane (finished_parked_stale_bound)
@@ -63,8 +63,8 @@
 #                          reasons below keep their wording.
 #                          Unless afk is active. A pane about to escalate
 #                          that can account for its quiet - a `paused:` external
-#                          wait or a verified `captain-held` transfer its worker
-#                          declared, a backlog captain hold on its task, or,
+#                          wait or a verified `wizard-held` transfer its worker
+#                          declared, a backlog wizard hold on its task, or,
 #                          where config/wedge-defer-worker-wait arms it, its own
 #                          still-open newest `blocked:` or `needs-decision:`
 #                          line, or, where config/wedge-defer-parked-gate
@@ -79,7 +79,7 @@
 #                          re-surfaces once per PAUSE_RESURFACE_SECS, and a pane
 #                          that writes nothing keeps the unchanged schedule.
 #                          Where config/wedge-defer-validating arms it, a
-#                          pane whose crew's attributed no-mistakes run is
+#                          pane whose coven's attributed no-mistakes run is
 #                          running or fixing is not a wedge candidate: the
 #                          worker is idle behind its own drive call, so it is
 #                          deferred to the same long recheck cadence
@@ -105,10 +105,10 @@
 #                          exists); an opted-in Pi model stream silent past
 #                          FM_STREAM_SILENT_MAX_SECS crosses that bound early.
 #                          Past that bound, a declared external
-#                          wait or verified captain-held transfer uses the long
+#                          wait or verified wizard-held transfer uses the long
 #                          pause recheck cadence; under daemon-backed afk an
 #                          external wait is instead handed to the daemon as this
-#                          plain reason once per declaration, while captain-held
+#                          plain reason once per declaration, while wizard-held
 #                          work stays silent until return
 #                          (busy_turn_bound_check owns that split);
 #                          every other pane goes through the same wedge timer,
@@ -124,7 +124,7 @@
 #                          classification still reads running resets the timer
 #                          while its latest turn boundary is under
 #                          BUSY_TURN_MAX_SECS old (wedge_defer_t3code_running).
-#   stale: <window> (unread firstmate instruction: ...)
+#   stale: <window> (unread pondorb instruction: ...)
 #   stale: <window> (steering-inbox ladder bookkeeping unwritable: ...)
 #   stale: <window> (steering-inbox busy bookkeeping unwritable: ...)
 #                          steering-inbox recovery; bin/fm-task-inbox-lib.sh owns
@@ -134,11 +134,11 @@
 #                          opt-in config/open-decision-reminders record-age
 #                          backstop, independent of pane and branch state;
 #                          open_decision_reminder_tick owns its bounded repeats
-#   check: captain hold <task> recheck due <YYYY-MM-DD>
-#                          opt-in config/open-decision-reminders: a captain
+#   check: wizard hold <task> recheck due <YYYY-MM-DD>
+#                          opt-in config/open-decision-reminders: a wizard
 #                          hold's --until date has arrived; fires once per task
 #                          and date, kept across watcher restarts, and never for
-#                          an undated or Done hold (captain_hold_due_tick)
+#                          an undated or Done hold (wizard_hold_due_tick)
 #   check: process-event result captured: <keys>
 #                          a durably captured process-to-event result is queued
 #                          and has not been surfaced yet; reported once per
@@ -176,7 +176,7 @@
 #   check: rejected unauthenticated PR poll retirement receipts: <paths>
 #                          invalid pending retirements were preserved without
 #                          running a check or removing poll artifacts
-#   heartbeat              fleet-scan backstop found an unsurfaced captain-relevant
+#   heartbeat              tower-scan backstop found an unsurfaced wizard-relevant
 #                          status, unless afk is active
 #   check: ask-user gate parked: task=<id> run=<run> step=<step>
 #                          only where config/parked-gate-wake arms it: a live
@@ -190,10 +190,10 @@
 #   check: inactive-outcome bounded poll-loop reconciliation found a suspicious
 #                          inactive terminal outcome that still lacks its durable
 #                          upstream receipt
-#   check: secondmate wake-loop stalled: mate=<id> row=<seq> idle=<seconds>s
+#   check: apprentice wake-loop stalled: mate=<id> row=<seq> idle=<seconds>s
 #                          an actionable row in an endpoint-recorded local
-#                          secondmate home's durable wake queue did not advance
-#                          between observations for FM_SECONDMATE_WAKE_STALL_SECS
+#                          apprentice home's durable wake queue did not advance
+#                          between observations for FM_APPRENTICE_WAKE_STALL_SECS
 #                          while the mate was not in an active turn (a busy mate
 #                          is exempt only until the queue has been frozen for
 #                          BUSY_TURN_MAX_SECS); declared external-wait pause
@@ -207,23 +207,23 @@
 #                          inbox and a fresh child beacon are not idle proof;
 #                          the foreign queue itself stays read-only, and one
 #                          parent notification covers each no-progress episode
-#   check: secondmate <id> auto-relaunched after <cause> (<where>)
-#                          the liveness tick probed a registered secondmate's
+#   check: apprentice <id> auto-relaunched after <cause> (<where>)
+#                          the liveness tick probed a registered apprentice's
 #                          recorded endpoint, got the recovery-grade `dead` or
 #                          `missing` verdict, and relaunched it through the
-#                          same guarded fm-spawn.sh --secondmate path the
+#                          same guarded fm-spawn.sh --apprentice path the
 #                          session-start sweep uses; one wake per relaunch, and
-#                          state/.secondmate-relaunch-<id> keeps the durable
-#                          per-mate count (bin/fm-secondmate-liveness-lib.sh)
-#   check: secondmate <id> auto-relaunch failed after <cause>: <detail>
+#                          state/.apprentice-relaunch-<id> keeps the durable
+#                          per-mate count (bin/fm-apprentice-liveness-lib.sh)
+#   check: apprentice <id> auto-relaunch failed after <cause>: <detail>
 #                          the same verdict authorized recovery but the
 #                          relaunch itself failed; the attempt is ledgered and
 #                          counts toward the bound below
-#   check: secondmate <id> auto-relaunch paused after <n> attempts in <s>s; ...
+#   check: apprentice <id> auto-relaunch paused after <n> attempts in <s>s; ...
 #                          a mate that kept dying exceeded its bounded relaunch
 #                          budget and is parked until a probe reads it live
-#                          again (FM_SECONDMATE_LIVENESS_MAX_ATTEMPTS and
-#                          FM_SECONDMATE_LIVENESS_WINDOW_SECS)
+#                          again (FM_APPRENTICE_LIVENESS_MAX_ATTEMPTS and
+#                          FM_APPRENTICE_LIVENESS_WINDOW_SECS)
 # For normal supervision, resume the session-start primary-harness protocol
 # after each printed reason. Direct duplicate invocations of this script still
 # no-op through the watcher singleton lock. A live holder whose beacon is stale
@@ -293,7 +293,7 @@ WATCH_HOME_EXISTED=0
 # The watcher still owns immediate delivery of its actionable poll result and
 # poll retirement.
 # This library is a canonical lint root in its own right, and it reaches the
-# wake queue, PR identity, and secondmate parent libraries. Keep it an analysis
+# wake queue, PR identity, and apprentice parent libraries. Keep it an analysis
 # boundary here for the same reason as the transition and inbox owners above and
 # below: following its graph from this large runtime needlessly spends per-root
 # CI lint memory while adding no uncovered file.
@@ -307,9 +307,9 @@ WATCH_HOME_EXISTED=0
 . "$SCRIPT_DIR/fm-x-lib.sh"
 # shellcheck source=bin/fm-check-lib.sh
 . "$SCRIPT_DIR/fm-check-lib.sh"
-# Parent-owned secondmate missed-report guards: durable pending-reply
-# expectations created by fm-send on marked secondmate requests. The tick is
-# cheap when no records exist and never scrapes secondmate conversation.
+# Parent-owned apprentice missed-report guards: durable pending-reply
+# expectations created by fm-send on marked apprentice requests. The tick is
+# cheap when no records exist and never scrapes apprentice conversation.
 # shellcheck source=bin/fm-pending-reply-lib.sh
 . "$SCRIPT_DIR/fm-pending-reply-lib.sh"
 # shellcheck source=bin/fm-busy-lib.sh
@@ -329,13 +329,13 @@ WATCH_HOME_EXISTED=0
 # Opt-in sub-second watcher doorbell (config/watch-fast-wake).
 # shellcheck source=bin/fm-watch-doorbell.sh
 . "$SCRIPT_DIR/fm-watch-doorbell.sh"
-# Persistent-secondmate endpoint liveness: the shared probe/relaunch library is
+# Persistent-apprentice endpoint liveness: the shared probe/relaunch library is
 # the same one bin/fm-bootstrap.sh's session-start sweep drives, so ordinary
 # supervision recovers a positively dead or missing mate through the identical
 # guarded path. The watcher contributes only the cadence, the relaunch bound,
-# and wake emission (secondmate_liveness_tick below).
+# and wake emission (apprentice_liveness_tick below).
 # shellcheck source=/dev/null # Analyzed separately as a canonical lint root.
-. "$SCRIPT_DIR/fm-secondmate-liveness-lib.sh"
+. "$SCRIPT_DIR/fm-apprentice-liveness-lib.sh"
 
 WATCH_LOCK="$STATE/.watch.lock"
 WATCH_PATH="$SCRIPT_DIR/fm-watch.sh"
@@ -442,19 +442,19 @@ TURNEND_CHURN_ABSORB_SECS=${FM_TURNEND_CHURN_ABSORB_SECS:-900}  # longest a task
 # Busy state is decided by the semantic contract in bin/fm-busy-lib.sh, which
 # is the single owner of per-harness sources, source attribution, and the one
 # remaining rendered-text fallback (Grok only).
-# Always-on wake triage: most wakes during a long crew validation are benign (a
+# Always-on wake triage: most wakes during a long coven validation are benign (a
 # working: note or turn-end while a pipeline runs, a no-change heartbeat). Rather
-# than wake firstmate's LLM for each, this watcher classifies every wake in bash
+# than wake pondorb's LLM for each, this watcher classifies every wake in bash
 # and ABSORBS the benign majority - it advances the suppression marker, logs to a
 # debug log, and keeps blocking WITHOUT enqueuing or exiting. The no-verb signal
 # / stale path is absorb-only-on-positive-evidence. The shared proof is an actively
-# running no-mistakes step or a busy pane via crew_is_provably_working over
-# fm-crew-state.sh; where config/turnend-churn-absorb opts in, a bare turn-end alone
+# running no-mistakes step or a busy pane via coven_is_provably_working over
+# fm-coven-state.sh; where config/turnend-churn-absorb opts in, a bare turn-end alone
 # may also use bounded pane churn since the previous poll.
-# Every other crew that stopped its turn is SURFACED, so a finish reported
+# Every other coven that stopped its turn is SURFACED, so a finish reported
 # only through interactive pane menus (no done: status) is never swallowed. An
-# ACTIONABLE wake (a captain-relevant signal, a no-verb signal without either
-# eligible proof, any check, a stale pane whose crew is not provably working, a
+# ACTIONABLE wake (a wizard-relevant signal, a no-verb signal without either
+# eligible proof, any check, a stale pane whose coven is not provably working, a
 # provably-working stale past the threshold, or anything unknown) is written to
 # the durable queue and exits. That wakes the LLM through the background-task
 # completion. The same classifier
@@ -473,7 +473,7 @@ STALE_ESCALATE_SECS=${FM_STALE_ESCALATE_SECS:-240}  # idle secs before a provabl
 # provably-working non-busy stale - so it escalates via the existing stale
 # reason, escalation counter, and demand-deep-inspection marker for human
 # inspection only, never an automatic interrupt, signal, or restart - unless
-# the crew declared the wait itself, which takes the long pause cadence instead.
+# the coven declared the wait itself, which takes the long pause cadence instead.
 # Set generously above any legitimate interval without observable progress,
 # including silent long tool calls, builds, or test runs.
 BUSY_TURN_MAX_SECS=${FM_BUSY_TURN_MAX_SECS:-3600}
@@ -483,42 +483,42 @@ BUSY_TURN_MAX_SECS=${FM_BUSY_TURN_MAX_SECS:-3600}
 # The generation/request record contract is owned by fm-busy-lib.sh.
 STREAM_SILENT_MAX_SECS=$(fm_busy_stream_seconds "${FM_STREAM_SILENT_MAX_SECS:-}")
 BUSY_STREAM_SNAPSHOT=
-# A local secondmate's foreign queue is checked on every poll, but only after this
+# A local apprentice's foreign queue is checked on every poll, but only after this
 # bounded interval with no drain progress can it produce a parent notification.
 # A healthy mate drains its queue between turns, not inside one, so this default
 # sits above a real turn; it is only the backstop behind the active-turn gate in
-# secondmate_wake_stall_tick, never a substitute for it.
-SECONDMATE_WAKE_STALL_SECS=${FM_SECONDMATE_WAKE_STALL_SECS:-}
-case "$SECONDMATE_WAKE_STALL_SECS" in ''|*[!0-9]*|0) SECONDMATE_WAKE_STALL_SECS=180 ;; esac
-# Secondmate ENDPOINT liveness (distinct from the wake-loop stall observation
+# apprentice_wake_stall_tick, never a substitute for it.
+APPRENTICE_WAKE_STALL_SECS=${FM_APPRENTICE_WAKE_STALL_SECS:-}
+case "$APPRENTICE_WAKE_STALL_SECS" in ''|*[!0-9]*|0) APPRENTICE_WAKE_STALL_SECS=180 ;; esac
+# Apprentice ENDPOINT liveness (distinct from the wake-loop stall observation
 # above): on this cadence the watcher probes each registered mate's recorded
-# endpoint through fm-secondmate-liveness-lib.sh and relaunches only on the
+# endpoint through fm-apprentice-liveness-lib.sh and relaunches only on the
 # same recovery-grade `dead` or `missing` verdicts the session-start sweep
 # uses. The cadence survives watcher restarts via a state marker's mtime, so a
 # relaunch wake cannot restart the probe into a tight loop.
-SECONDMATE_LIVENESS_SECS=${FM_SECONDMATE_LIVENESS_SECS:-}
-case "$SECONDMATE_LIVENESS_SECS" in ''|*[!0-9]*|0) SECONDMATE_LIVENESS_SECS=60 ;; esac
+APPRENTICE_LIVENESS_SECS=${FM_APPRENTICE_LIVENESS_SECS:-}
+case "$APPRENTICE_LIVENESS_SECS" in ''|*[!0-9]*|0) APPRENTICE_LIVENESS_SECS=60 ;; esac
 # Per-relaunch wall-clock bound, so a wedged spawn cannot stall the poll.
-SECONDMATE_LIVENESS_TIMEOUT=${FM_SECONDMATE_LIVENESS_TIMEOUT:-}
-case "$SECONDMATE_LIVENESS_TIMEOUT" in ''|*[!0-9]*|0) SECONDMATE_LIVENESS_TIMEOUT=120 ;; esac
+APPRENTICE_LIVENESS_TIMEOUT=${FM_APPRENTICE_LIVENESS_TIMEOUT:-}
+case "$APPRENTICE_LIVENESS_TIMEOUT" in ''|*[!0-9]*|0) APPRENTICE_LIVENESS_TIMEOUT=120 ;; esac
 # Relaunch bound: at most this many automatic attempts per window per mate,
 # counted from the durable attempt ledger the shared library appends to. A mate
 # that keeps dying past the bound wakes once and is parked until a probe reads
 # it alive again, so a flapping endpoint cannot relaunch forever unseen.
-SECONDMATE_LIVENESS_MAX_ATTEMPTS=${FM_SECONDMATE_LIVENESS_MAX_ATTEMPTS:-}
-case "$SECONDMATE_LIVENESS_MAX_ATTEMPTS" in ''|*[!0-9]*|0) SECONDMATE_LIVENESS_MAX_ATTEMPTS=3 ;; esac
-SECONDMATE_LIVENESS_WINDOW_SECS=${FM_SECONDMATE_LIVENESS_WINDOW_SECS:-}
-case "$SECONDMATE_LIVENESS_WINDOW_SECS" in ''|*[!0-9]*|0) SECONDMATE_LIVENESS_WINDOW_SECS=3600 ;; esac
-# A crew that declared a pause is idling on a known external wait, so its stale
+APPRENTICE_LIVENESS_MAX_ATTEMPTS=${FM_APPRENTICE_LIVENESS_MAX_ATTEMPTS:-}
+case "$APPRENTICE_LIVENESS_MAX_ATTEMPTS" in ''|*[!0-9]*|0) APPRENTICE_LIVENESS_MAX_ATTEMPTS=3 ;; esac
+APPRENTICE_LIVENESS_WINDOW_SECS=${FM_APPRENTICE_LIVENESS_WINDOW_SECS:-}
+case "$APPRENTICE_LIVENESS_WINDOW_SECS" in ''|*[!0-9]*|0) APPRENTICE_LIVENESS_WINDOW_SECS=3600 ;; esac
+# A coven that declared a pause is idling on a known external wait, so its stale
 # pane is absorbed rather than wedge-escalated.
-# A captain-held or paused crew whose agent has confidently exited uses the same
+# A wizard-held or paused coven whose agent has confidently exited uses the same
 # bounded cadence, while a live or ambiguously read agent surfaces on first sight
-# and is then held to that same cadence; a secondmate earns the cadence on its
+# and is then held to that same cadence; an apprentice earns the cadence on its
 # declaration alone, because its endpoint liveness is deliberately never read
 # (pause_state_class owns that split).
 # These cases re-surface once for a recheck every PAUSE_RESURFACE_SECS - far
 # longer than the wedge threshold, but finite so a forgotten wait cannot rot
-# invisibly - except an item held for the captain while the away-posture record
+# invisibly - except an item held for the wizard while the away-posture record
 # exists, which is never rechecked (away_record_present below).
 PAUSE_RESURFACE_SECS=${FM_PAUSE_RESURFACE_SECS:-$FM_PAUSE_RESURFACE_SECS_DEFAULT}
 # A declared wait that names WHEN it clears (`paused: ... until <UTC ISO 8601>`,
@@ -544,21 +544,21 @@ _event_cap_fails=0
 # digest/injection layer would never see the wake.
 afk_present() { [ -e "$STATE/.afk" ]; }
 
-# away_record_present: 0 while an away record exists (the captain is away, in
-# either supervision shape); quiet mode's record is a present captain, so it
+# away_record_present: 0 while an away record exists (the wizard is away, in
+# either supervision shape); quiet mode's record is a present wizard, so it
 # reads 1 (fm_afk_contract_away_present). "The away-posture record exists"
-# below means this. While it exists an item held for the captain is never
+# below means this. While it exists an item held for the wizard is never
 # rechecked: there is nobody to answer it, the return brief lists it, and a
 # recheck would only churn (the 2026-09-07 away-window audit counted hourly
-# rechecks of captain-held items as pure noise). Declared external waits keep
+# rechecks of wizard-held items as pure noise). Declared external waits keep
 # their condition-aware cadence in both postures.
 away_record_present() { fm_afk_contract_away_present "$STATE"; }
 
-# captain_held_silenced <status-line>: 0 when the line declares a captain-held
+# wizard_held_silenced <status-line>: 0 when the line declares a wizard-held
 # transfer and an away record exists, so every stale path absorbs the pane
 # silently instead of rechecking it.
-captain_held_silenced() {  # <status-line>
-  status_is_captain_held "$1" && away_record_present
+wizard_held_silenced() {  # <status-line>
+  status_is_wizard_held "$1" && away_record_present
 }
 
 hash_pane() {
@@ -648,7 +648,7 @@ window_label() {
 
 inbox_steer_escalate_unavailable() {  # <window> <task> <record>
   local w=$1 task=$2 rec=$3 reason
-  reason="stale: $w (unread firstmate instruction: $rec is unhandled and the worker's agent has exited or its endpoint is missing, so the doorbell was not typed; recover the worker)"
+  reason="stale: $w (unread pondorb instruction: $rec is unhandled and the worker's agent has exited or its endpoint is missing, so the doorbell was not typed; recover the worker)"
   if [ ! -d "${rec%/*}" ] || [ ! -f "$rec" ]; then
     fm_task_inbox_due_action "$STATE" "$task" >/dev/null || true
     return 0
@@ -678,8 +678,8 @@ inbox_steer_busy() {  # <window> <backend> <task> <tail40>
 # bin/fm-task-inbox-lib.sh owns delivery, busy-deferral, retry, and escalation policy.
 # Endpoint and busy checks precede delivery so recovery never types into a busy,
 # dead, or missing worker; the ring helper protects pending composer text.
-# Normal retries keep the watcher blocking rather than waking firstmate.
-# Runs for secondmates too: their pane-staleness exemption is about quiet panes
+# Normal retries keep the watcher blocking rather than waking pondorb.
+# Runs for apprentices too: their pane-staleness exemption is about quiet panes
 # being healthy, while an unacknowledged instruction can still be a stuck steer.
 inbox_steer_check() {  # <window> <task>
   local w=$1 task=$2 action verb rec count tail40 reason='' ring_rc backend agent_state
@@ -723,9 +723,9 @@ inbox_steer_check() {  # <window> <task>
       if [ -f "$CONFIG/task-inbox-busy-bound" ]; then
         busy_age=$(( $(date +%s) - busy_since ))
         if [ "$busy_age" -lt "$BUSY_TURN_MAX_SECS" ]; then return 0; fi
-        reason="stale: $w (unread firstmate instruction: stuck-busy after ${busy_age}s and $count consecutive busy-deferred due doorbells; $rec stays unhandled and no doorbell was typed; inspect the worker)"
+        reason="stale: $w (unread pondorb instruction: stuck-busy after ${busy_age}s and $count consecutive busy-deferred due doorbells; $rec stays unhandled and no doorbell was typed; inspect the worker)"
       elif [ "$count" -ge "$(fm_task_inbox_busy_max)" ]; then
-        reason="stale: $w (unread firstmate instruction: stuck-busy after $count consecutive busy-deferred due doorbells; $rec stays unhandled and no doorbell was typed; inspect the worker)"
+        reason="stale: $w (unread pondorb instruction: stuck-busy after $count consecutive busy-deferred due doorbells; $rec stays unhandled and no doorbell was typed; inspect the worker)"
       else
         return 0
       fi
@@ -769,7 +769,7 @@ inbox_steer_check() {  # <window> <task>
       triage_log "steer-inbox retry ring: $task ${rec##*/} result=$ring_rc"
       ;;
     escalate)
-      reason=${reason:-"stale: $w (unread firstmate instruction: $rec still unhandled after $count doorbell delivery attempts with an idle pane; inspect the worker)"}
+      reason=${reason:-"stale: $w (unread pondorb instruction: $rec still unhandled after $count doorbell delivery attempts with an idle pane; inspect the worker)"}
       if [ ! -d "${rec%/*}" ] || [ ! -f "$rec" ]; then
         fm_task_inbox_due_action "$STATE" "$task" >/dev/null || true
         return 0
@@ -791,12 +791,12 @@ inbox_steer_check() {  # <window> <task>
 # OFF unless the home creates config/turnend-churn-absorb. The first two proofs
 # read a verdict the harness itself vouches for; this one infers execution from
 # rendered bytes, which is weaker, so widening the absorb is a home's choice to
-# make rather than a default every fleet inherits. With the flag absent this
+# make rather than a default every tower inherits. With the flag absent this
 # delegates to the unchanged all-tasks authoritative proof.
 #
 # It exists because the first two are unreachable for a harness whose semantic
-# busy state has no verified source: bin/fm-crew-state.sh can only answer unknown
-# for such an adapter, crew_is_provably_working is therefore never satisfiable,
+# busy state has no verified source: bin/fm-coven-state.sh can only answer unknown
+# for such an adapter, coven_is_provably_working is therefore never satisfiable,
 # and every worker turn boundary surfaced a wake with nothing to act on - the cost
 # scaling with the number of workers in flight. Pane churn needs no harness
 # cooperation, so it restores the absorb branch for those adapters without
@@ -816,14 +816,14 @@ inbox_steer_check() {  # <window> <task>
 # bound a worker that had genuinely stopped behind such a renderer would be
 # deferred here forever with no fallback path left to surface it. Churn and
 # staleness read the same pane, so neither can be the other's only backstop.
-# Within the bound, an ordinary crew that stops renders nothing more, its pane
+# Within the bound, an ordinary coven that stops renders nothing more, its pane
 # hash stops moving, and the staleness backbone surfaces it within a couple of
-# polls; any captain-relevant status verb still surfaces immediately through
+# polls; any wizard-relevant status verb still surfaces immediately through
 # signal_files_actionable. That is why this widens the proof instead of
 # bounding the wake rate, which would have suppressed genuinely stopped workers.
 #
 # Every negative outcome returns 1, so absence of evidence surfaces exactly as
-# before: any batch that references a secondmate, an unresolvable task, a task
+# before: any batch that references an apprentice, an unresolvable task, a task
 # with no uniquely attributable recorded endpoint, no previous hash to compare
 # against (nothing has been polled yet), a capture that fails or comes back empty,
 # an exhausted deferral bound, and of course an unchanged pane. Any .status file
@@ -837,7 +837,7 @@ inbox_steer_check() {  # <window> <task>
 # quiet interval; retaining either would make the new interval inherit the prior
 # one. The episode release goes through wedge_episode_end, so a cap that episode
 # fired goes with the rest of its bookkeeping. Reached only for a non-afk,
-# no-captain-verb signal, so it never runs on the ordinary per-wake path.
+# no-wizard-verb signal, so it never runs on the ordinary per-wake path.
 signal_turnend_panes_churned() {  # <file> ...
   [ -e "$CONFIG/turnend-churn-absorb" ] || return 1
   local f base task meta kind w key backend label terminal prev now since now_s absorb_secs marker age
@@ -909,14 +909,14 @@ signal_turnend_panes_churned() {  # <file> ...
     signal_indexes+=("$task_index")
   done
   for task_index in "${signal_indexes[@]}"; do
-    [ "${snapshot_kinds[$task_index]}" != secondmate ] || return 1
+    [ "${snapshot_kinds[$task_index]}" != apprentice ] || return 1
   done
   for ((i = 0; i < ${#signal_tasks[@]}; i++)); do
     if [ "$i" -gt 0 ] && command -v watcher_checkpoint >/dev/null 2>&1; then
       watcher_checkpoint || return 1
     fi
     task=${signal_tasks[$i]}
-    crew_is_provably_working "$task" && continue
+    coven_is_provably_working "$task" && continue
     task_index=${signal_indexes[$i]}
     churn_indexes+=("$task_index")
   done
@@ -1007,14 +1007,14 @@ recorded_windows() {
   done
 }
 
-# Print the oldest structurally valid ACTIONABLE row in a local secondmate's
+# Print the oldest structurally valid ACTIONABLE row in a local apprentice's
 # foreign queue. A stale recheck that explicitly identifies itself as a declared
 # external-wait pause is not evidence that the mate's wake loop is stuck: the
 # pause cadence already owns that bounded visibility, and blocked waits remain
 # actionable because they do not carry this declaration. This is a read-only
 # observation: the receiving home owns acknowledgement and this parent never
 # changes the row or the foreign queue.
-secondmate_oldest_queue_row() {  # <queue-path>
+apprentice_oldest_queue_row() {  # <queue-path>
   local queue=$1
   [ -f "$queue" ] && [ ! -L "$queue" ] || return 0
   awk -F '\t' '
@@ -1046,7 +1046,7 @@ secondmate_oldest_queue_row() {  # <queue-path>
 # launch). Any absence of proof (no window, a failed capture, an idle or unknown
 # verdict, a queue frozen past the bound) is NOT an active turn, so a frozen
 # queue still escalates.
-secondmate_in_active_turn() {  # <window> <idle>
+apprentice_in_active_turn() {  # <window> <idle>
   local w=$1 idle=$2 tail40
   [ -n "$w" ] || return 1
   [ "$idle" -lt "$BUSY_TURN_MAX_SECS" ] || return 1
@@ -1055,15 +1055,15 @@ secondmate_in_active_turn() {  # <window> <idle>
   window_is_busy "$w" "$tail40"
 }
 
-# Set SECONDMATE_BUSY_CLASS to the first token of the semantic busy
+# Set APPRENTICE_BUSY_CLASS to the first token of the semantic busy
 # classification for <window>: busy, idle, unknown, or dead. Capture failure and
 # a missing window are unknown, never idle. Empty inbox and a fresh watcher
 # beacon are not consulted. Call it directly, never in $(...), so its pane
 # capture runs in the watcher's own shell.
-SECONDMATE_BUSY_CLASS=
-secondmate_busy_class() {  # <window>
+APPRENTICE_BUSY_CLASS=
+apprentice_busy_class() {  # <window>
   local w=$1 task meta tail40 verdict
-  SECONDMATE_BUSY_CLASS=unknown
+  APPRENTICE_BUSY_CLASS=unknown
   task=$(window_to_task "$w" "$STATE")
   meta="$STATE/$task.meta"
   if [ -z "$w" ] || [ -z "$task" ] || [ ! -f "$meta" ]; then
@@ -1072,18 +1072,18 @@ secondmate_busy_class() {  # <window>
   watcher_capture "$(window_backend "$w")" "$w" 40 "$(window_label "$w")" || return 0
   tail40=$WATCHER_CAPTURE
   verdict=$(fm_busy_classify_meta "$meta" "$task" "$STATE" "$tail40")
-  SECONDMATE_BUSY_CLASS=${verdict%% *}
+  APPRENTICE_BUSY_CLASS=${verdict%% *}
 }
 
 # 0 iff a child ring is authorized: exact idle, a live agent, and a composer
 # that is not proven pending. Busy, unknown, dead, missing, and pending
 # composer all refuse, so a Kimi or Claude pane without an exact idle
 # verdict is never typed into.
-secondmate_idle_ring_safe() {  # <window>
+apprentice_idle_ring_safe() {  # <window>
   local w=$1 backend agent_state cstate
   [ -n "$w" ] || return 1
-  secondmate_busy_class "$w"
-  [ "$SECONDMATE_BUSY_CLASS" = idle ] || return 1
+  apprentice_busy_class "$w"
+  [ "$APPRENTICE_BUSY_CLASS" = idle ] || return 1
   backend=$(window_backend "$w")
   agent_state=$(fm_backend_agent_state "$backend" "$w" 2>/dev/null || true)
   [ "$agent_state" = alive ] || return 1
@@ -1093,13 +1093,13 @@ secondmate_idle_ring_safe() {  # <window>
 }
 
 # Write one fire-and-forget drain steer and ring the child's doorbell. The
-# steer carries the same from-firstmate fire-and-forget carrier fm-send uses
-# for a secondmate (marker, then delivery=<16-hex-id>, then the text), so the
-# mate reads it as a parent request that expects no reply, never as captain
+# steer carries the same from-pondorb fire-and-forget carrier fm-send uses
+# for an apprentice (marker, then delivery=<16-hex-id>, then the text), so the
+# mate reads it as a parent request that expects no reply, never as wizard
 # intervention. The worker's ordinary wake-handling turn drains its own home's
 # wake queue; this parent never rewrites that foreign queue. 0 iff the ring
 # call returned 0.
-secondmate_ring_to_drain() {  # <task> <window>
+apprentice_ring_to_drain() {  # <task> <window>
   local task=$1 w=$2 rec backend delivery_id
   backend=$(window_backend "$w")
   delivery_id=$(LC_ALL=C od -An -v -tx1 -N 8 /dev/urandom 2>/dev/null | tr -d ' \n') || return 1
@@ -1130,15 +1130,15 @@ secondmate_ring_to_drain() {  # <task> <window>
 # parent alarm. Empty inbox and a fresh child beacon are not idle proof.
 # Receipts close the append-before-marker crash window without changing the
 # foreign queue.
-secondmate_wake_stall_tick() {
-  local now=$(( $(date +%s) )) threshold=$SECONDMATE_WAKE_STALL_SECS
+apprentice_wake_stall_tick() {
+  local now=$(( $(date +%s) )) threshold=$APPRENTICE_WAKE_STALL_SECS
   local meta task kind remote_host home queue row epoch seq row_key marker progress_marker ring_marker progress observed_at observed_key
   local receipt receipt_dir notify_key queued idle reason episode_alerted already_rung w
-  # Endpoint metadata admits this queue-loop check; secondmate-liveness owns registered mates whose endpoint is missing or dead.
+  # Endpoint metadata admits this queue-loop check; apprentice-liveness owns registered mates whose endpoint is missing or dead.
   for meta in "$STATE"/*.meta; do
     [ -e "$meta" ] || continue
     kind=$(fm_meta_get "$meta" kind)
-    [ "$kind" = secondmate ] || continue
+    [ "$kind" = apprentice ] || continue
     watcher_checkpoint
     remote_host=$(fm_meta_get "$meta" remote_host)
     [ -z "$remote_host" ] || continue
@@ -1147,14 +1147,14 @@ secondmate_wake_stall_tick() {
     case "$task" in ''|*[!A-Za-z0-9._-]*) continue ;; esac
     home=$(fm_meta_get "$meta" home)
     [ -n "$home" ] || continue
-    [ -f "$home/.fm-secondmate-home" ] && [ ! -L "$home/.fm-secondmate-home" ] || continue
-    [ "$(cat "$home/.fm-secondmate-home" 2>/dev/null || true)" = "$task" ] || continue
+    [ -f "$home/.fm-apprentice-home" ] && [ ! -L "$home/.fm-apprentice-home" ] || continue
+    [ "$(cat "$home/.fm-apprentice-home" 2>/dev/null || true)" = "$task" ] || continue
     queue="$home/state/.wake-queue"
-    row=$(secondmate_oldest_queue_row "$queue")
-    marker="$STATE/.secondmate-wake-stall-$task"
-    progress_marker="$STATE/.secondmate-wake-progress-$task"
-    ring_marker="$STATE/.secondmate-wake-ring-$task"
-    receipt_dir="$STATE/.secondmate-wake-stall-receipts/$task"
+    row=$(apprentice_oldest_queue_row "$queue")
+    marker="$STATE/.apprentice-wake-stall-$task"
+    progress_marker="$STATE/.apprentice-wake-progress-$task"
+    ring_marker="$STATE/.apprentice-wake-ring-$task"
+    receipt_dir="$STATE/.apprentice-wake-stall-receipts/$task"
     if [ -z "$row" ]; then
       rm -f "$marker" "$progress_marker" "$ring_marker"
       if [ -e "$receipt_dir" ] || [ -L "$receipt_dir" ]; then
@@ -1186,7 +1186,7 @@ EOF
     case "$observed_key" in ''|*[!0-9-]*) observed_key= ;; esac
     if [ -z "$observed_at" ] || [ -z "$observed_key" ] \
       || [ "$now" -lt "$observed_at" ] || [ "$row_key" != "$observed_key" ]; then
-      fm_wake_secondmate_progress_marker_write "$task" "$now" "$row_key" || return 1
+      fm_wake_apprentice_progress_marker_write "$task" "$now" "$row_key" || return 1
       [ "$episode_alerted" -eq 0 ] || rm -f "$marker" || return 1
       rm -f "$ring_marker" || return 1
       continue
@@ -1195,40 +1195,40 @@ EOF
     idle=$((now - observed_at))
     [ "$idle" -ge "$threshold" ] || continue
     w=$(fm_backend_target_of_meta "$meta")
-    ! secondmate_in_active_turn "$w" "$idle" || continue
+    ! apprentice_in_active_turn "$w" "$idle" || continue
     already_rung=0
     if [ -e "$ring_marker" ] || [ -L "$ring_marker" ]; then
       [ -f "$ring_marker" ] && [ ! -L "$ring_marker" ] || return 1
       [ "$(cat "$ring_marker" 2>/dev/null || true)" = "$row_key" ] && already_rung=1
     fi
-    if [ "$already_rung" -eq 0 ] && secondmate_idle_ring_safe "$w"; then
-      if secondmate_ring_to_drain "$task" "$w"; then
-        fm_wake_secondmate_ring_marker_write "$task" "$row_key" || return 1
-        fm_wake_secondmate_progress_marker_write "$task" "$now" "$row_key" || return 1
+    if [ "$already_rung" -eq 0 ] && apprentice_idle_ring_safe "$w"; then
+      if apprentice_ring_to_drain "$task" "$w"; then
+        fm_wake_apprentice_ring_marker_write "$task" "$row_key" || return 1
+        fm_wake_apprentice_progress_marker_write "$task" "$now" "$row_key" || return 1
         continue
       fi
     fi
     receipt="$receipt_dir/$row_key"
     if [ "$(cat "$receipt" 2>/dev/null || true)" = "$row_key" ]; then
-      fm_wake_secondmate_stall_marker_write "$task" "$row_key" || return 1
+      fm_wake_apprentice_stall_marker_write "$task" "$row_key" || return 1
       continue
     fi
-    notify_key="secondmate-wake-loop-$task-$row_key"
-    reason="check: secondmate wake-loop stalled: mate=$task row=$seq idle=${idle}s"
+    notify_key="apprentice-wake-loop-$task-$row_key"
+    reason="check: apprentice wake-loop stalled: mate=$task row=$seq idle=${idle}s"
     queued=$(fm_wake_queued_keys check)
     if ! printf '%s\n' "$queued" | grep -Fx "$notify_key" >/dev/null 2>&1; then
       fm_wake_append check "$notify_key" "$reason" || return 1
     fi
-    fm_wake_secondmate_stall_receipt_write "$task" "$row_key" || return 1
-    fm_wake_secondmate_stall_marker_write "$task" "$row_key" || return 1
+    fm_wake_apprentice_stall_receipt_write "$task" "$row_key" || return 1
+    fm_wake_apprentice_stall_marker_write "$task" "$row_key" || return 1
     wake "$reason"
   done
   return 0
 }
 
-# The ordinary-supervision half of the secondmate liveness guarantee, paired
+# The ordinary-supervision half of the apprentice liveness guarantee, paired
 # with bin/fm-bootstrap.sh's session-start sweep over the shared library in
-# bin/fm-secondmate-liveness-lib.sh (which owns the state contract, the remote
+# bin/fm-apprentice-liveness-lib.sh (which owns the state contract, the remote
 # probe rules, the kill ordering, and the guarded relaunch). On a bounded
 # cadence each registered mate's recorded endpoint is probed once; only a
 # recovery-grade `dead` or `missing` verdict relaunches, every relaunch
@@ -1236,67 +1236,67 @@ EOF
 # other verdict lands only in the triage log. The tick finishes every mate's
 # bounded recovery before it wakes once on the first outcome; the drain
 # surfaces every queued row. A mate that keeps
-# dying is parked after SECONDMATE_LIVENESS_MAX_ATTEMPTS ledgered attempts
-# inside SECONDMATE_LIVENESS_WINDOW_SECS: the bound marker wakes once, further
+# dying is parked after APPRENTICE_LIVENESS_MAX_ATTEMPTS ledgered attempts
+# inside APPRENTICE_LIVENESS_WINDOW_SECS: the bound marker wakes once, further
 # probes stay silent, and a later live probe ledgers a `rearmed` row and clears
 # the marker so a manually recovered mate rejoins the guarantee with a full
 # budget. The per-mate liveness lock serializes this tick against a concurrent
 # session-start sweep, so neither side can kill or re-probe an endpoint the
 # other is mid-relaunch on.
-secondmate_liveness_tick() {
-  local tick_marker="$STATE/.secondmate-liveness-tick"
-  [ "$(age_of "$tick_marker")" -ge "$SECONDMATE_LIVENESS_SECS" ] || return 0
+apprentice_liveness_tick() {
+  local tick_marker="$STATE/.apprentice-liveness-tick"
+  [ "$(age_of "$tick_marker")" -ge "$APPRENTICE_LIVENESS_SECS" ] || return 0
   touch "$tick_marker" || return 1
   local now=$(( $(date +%s) )) meta id kind
   local bound_marker attempts notify_key reason queued err first_reason='' failed=0
   for meta in "$STATE"/*.meta; do
     [ -e "$meta" ] || continue
     kind=$(fm_meta_get "$meta" kind 2>/dev/null || true)
-    [ "$kind" = secondmate ] || continue
+    [ "$kind" = apprentice ] || continue
     watcher_checkpoint
     id=${meta##*/}
     id=${id%.meta}
     case "$id" in ''|*[!A-Za-z0-9._-]*) continue ;; esac
-    fm_secondmate_liveness_lock "$id" || continue
-    fm_secondmate_liveness_probe "$meta" "$id" poll
-    bound_marker="$STATE/.secondmate-relaunch-bound-$id"
+    fm_apprentice_liveness_lock "$id" || continue
+    fm_apprentice_liveness_probe "$meta" "$id" poll
+    bound_marker="$STATE/.apprentice-relaunch-bound-$id"
     reason='' notify_key='' err=''
     case "$FM_SM_LIVE_STATUS" in
       relaunchable)
         if [ -e "$bound_marker" ] || [ -L "$bound_marker" ]; then
           :
-        elif ! attempts=$(fm_secondmate_liveness_recent_attempts "$id" "$SECONDMATE_LIVENESS_WINDOW_SECS"); then
+        elif ! attempts=$(fm_apprentice_liveness_recent_attempts "$id" "$APPRENTICE_LIVENESS_WINDOW_SECS"); then
           err="relaunch ledger is unreadable; endpoint left $FM_SM_LIVE_STATE"
-        elif [ "$attempts" -ge "$SECONDMATE_LIVENESS_MAX_ATTEMPTS" ]; then
+        elif [ "$attempts" -ge "$APPRENTICE_LIVENESS_MAX_ATTEMPTS" ]; then
           if printf '%s\t%s\n' "$now" "$FM_SM_LIVE_STATE" > "$bound_marker"; then
-            reason="check: secondmate $id auto-relaunch paused after $SECONDMATE_LIVENESS_MAX_ATTEMPTS attempts in ${SECONDMATE_LIVENESS_WINDOW_SECS}s; endpoint still $FM_SM_LIVE_STATE - relaunch it manually or retire the route"
-            notify_key="secondmate-relaunch-bound-$id"
+            reason="check: apprentice $id auto-relaunch paused after $APPRENTICE_LIVENESS_MAX_ATTEMPTS attempts in ${APPRENTICE_LIVENESS_WINDOW_SECS}s; endpoint still $FM_SM_LIVE_STATE - relaunch it manually or retire the route"
+            notify_key="apprentice-relaunch-bound-$id"
           else
             err="relaunch park marker could not be written; endpoint left $FM_SM_LIVE_STATE"
           fi
-        elif fm_secondmate_liveness_relaunch "$meta" "$id" "$SECONDMATE_LIVENESS_TIMEOUT"; then
-          reason="check: secondmate $id auto-relaunched after $FM_SM_LIVE_CAUSE ($FM_SM_LIVE_WHERE)"
-          notify_key="secondmate-relaunch-$id-$now"
+        elif fm_apprentice_liveness_relaunch "$meta" "$id" "$APPRENTICE_LIVENESS_TIMEOUT"; then
+          reason="check: apprentice $id auto-relaunched after $FM_SM_LIVE_CAUSE ($FM_SM_LIVE_WHERE)"
+          notify_key="apprentice-relaunch-$id-$now"
         elif [ "$FM_SM_LIVE_STATUS" = skipped ]; then
           err=$FM_SM_LIVE_REASON
         else
-          reason="check: secondmate $id auto-relaunch failed after $FM_SM_LIVE_CAUSE: $(fm_sm_live_first_line "$FM_SM_LIVE_OUT")"
-          notify_key="secondmate-relaunch-failed-$id-$now"
+          reason="check: apprentice $id auto-relaunch failed after $FM_SM_LIVE_CAUSE: $(fm_sm_live_first_line "$FM_SM_LIVE_OUT")"
+          notify_key="apprentice-relaunch-failed-$id-$now"
         fi
         ;;
       alive)
         if [ -e "$bound_marker" ] || [ -L "$bound_marker" ]; then
-          if ! fm_secondmate_liveness_ledger_add "$id" rearmed; then
+          if ! fm_apprentice_liveness_ledger_add "$id" rearmed; then
             err="relaunch ledger is unwritable; auto-relaunch stays paused"
           elif ! rm -f "$bound_marker"; then
             err="relaunch park marker could not be cleared; auto-relaunch stays paused"
           else
-            triage_log "secondmate $id live again; auto-relaunch pause cleared"
+            triage_log "apprentice $id live again; auto-relaunch pause cleared"
           fi
         fi
         ;;
       skipped)
-        triage_log "secondmate $id liveness: $FM_SM_LIVE_REASON"
+        triage_log "apprentice $id liveness: $FM_SM_LIVE_REASON"
         ;;
     esac
     if [ -n "$reason" ]; then
@@ -1308,10 +1308,10 @@ secondmate_liveness_tick() {
         err="check wake row could not be queued: $reason"
       fi
     fi
-    fm_secondmate_liveness_unlock "$id"
+    fm_apprentice_liveness_unlock "$id"
     if [ -n "$err" ]; then
-      echo "watcher: secondmate $id liveness: $err" >&2
-      triage_log "secondmate $id liveness error: $err" || true
+      echo "watcher: apprentice $id liveness: $err" >&2
+      triage_log "apprentice $id liveness error: $err" || true
       failed=1
     fi
   done
@@ -1376,9 +1376,9 @@ _wedge_cap_int() {
 # PERMANENTLY-WEDGED wake is emitted and the window-scoped cap marker is written.
 # Disabled by default (0): the unconfigured path keeps the existing
 # escalates-every-STALE_ESCALATE_SECS behavior, so this never changes anything
-# unless the captain sets it. Past the bound the wake is published once and the
+# unless the wizard sets it. Past the bound the wake is published once and the
 # cap marker silences further wakes for this WINDOW until FM_CAP_HORIZON_SECS
-# elapses, the crew resumes (the marker is per-window wedge bookkeeping and is
+# elapses, the coven resumes (the marker is per-window wedge bookkeeping and is
 # cleared with the rest of it), or the operator manually removes it.
 FM_WEDGE_MAX_ESCALATIONS=${FM_WEDGE_MAX_ESCALATIONS:-0}
 _wedge_cap_int FM_WEDGE_MAX_ESCALATIONS "$FM_WEDGE_MAX_ESCALATIONS" 0 0
@@ -1396,7 +1396,7 @@ _wedge_cap_int FM_ROLLBACK_SENTINEL_TTL_SECS "$FM_ROLLBACK_SENTINEL_TTL_SECS" 36
 # _wedge_cap_markers_clear: drop every cap marker a fired cap wrote for one
 # window - the window-scoped cap marker, the terminal-row episode marker, and the
 # rollback-failure sentinel. Owned by wedge_episode_end below, the one call that
-# ends a wedge episode, so a crew that resumes and wedges again escalates from
+# ends a wedge episode, so a coven that resumes and wedges again escalates from
 # scratch rather than inheriting a window an earlier episode left silent. The
 # cap-fire route is the one caller that keeps these markers instead of calling it
 # here: they are the ceiling it has just published, so the episode it ends must
@@ -1627,7 +1627,7 @@ resurface_absorbed() {  # <window> <throttle-marker> <age> <reason> [scope] [min
 }
 
 # Defer ONE wedge escalation for a pane that went quiet while its own task
-# worktree is demonstrably still being written (crew_worktree_written_since in
+# worktree is demonstrably still being written (coven_worktree_written_since in
 # fm-classify-lib.sh). The pane and the run step both say nothing is happening;
 # the worktree says otherwise, and files appearing in it is the harder signal to
 # fake, so the escalation is deferred rather than fired. Deliberately a DEFERRAL,
@@ -1635,7 +1635,7 @@ resurface_absorbed() {  # <window> <throttle-marker> <age> <reason> [scope] [min
 # and a .writing-since-<key> marker ages the whole deferral chain so the pane
 # still re-surfaces once every PAUSE_RESURFACE_SECS through the shared
 # resurface_absorbed above - literally the same bounded cadence a declared pause
-# uses, throttled by its own .writing-resurfaced-<key> marker - and a crew whose
+# uses, throttled by its own .writing-resurfaced-<key> marker - and a coven whose
 # worktree churns without real progress cannot stay invisible. The escalation
 # counter is left alone: it is neither advanced (this is not an escalation) nor
 # reset (a later genuine escalation must still carry the demand-deep-inspection
@@ -1659,9 +1659,9 @@ wedge_defer_writing() {  # <window> <since-file> <triage-label> <idle-age>
 # reach wedge_defer_wait without deciding all of them.
 #   <kind>       what the evidence IS, as the recheck names it.
 #   <subject>    WHO the wait is on, in the recheck's own words.
-#   <whom>       `captain` when that subject is the captain, `supervisor` when
-#                it is firstmate itself, `external` otherwise; this is what
-#                applies the away-posture rule below, which only `captain` takes.
+#   <whom>       `wizard` when that subject is the wizard, `supervisor` when
+#                it is pondorb itself, `external` otherwise; this is what
+#                applies the away-posture rule below, which only `wizard` takes.
 #   <action>     the one thing that clears the lane.
 #   <age-record> the file whose mtime is when this wait started, or EMPTY when
 #                the wait has no written record. Empty is a real answer, not a
@@ -1681,17 +1681,17 @@ wait_record() {  # <kind> <subject> <whom> <action> <age-record>
 # The evidence that a quiet pane is a BOUNDED WAIT rather than a wedge suspect,
 # read at the one moment it decides anything: when an escalation is about to
 # fire. Two records answer it, and they are independent: the worker's own status
-# line - a declared `paused:` external wait, or a verified `captain-held`
-# transfer - and, when that line explains nothing, the crew's authoritative
-# current state. Between them sits the backlog record of the same captain hold
-# (task_captain_call_open), which a worker's line never shows once firstmate
-# hands the call to the captain; it is read only here, at the threshold. That
+# line - a declared `paused:` external wait, or a verified `wizard-held`
+# transfer - and, when that line explains nothing, the coven's authoritative
+# current state. Between them sits the backlog record of the same wizard hold
+# (task_wizard_call_open), which a worker's line never shows once pondorb
+# hands the call to the wizard; it is read only here, at the threshold. That
 # line predates the hold, so it is no record of when the hold began and the hold
 # publishes no wait age.
 #
 # The generated brief promises that declaring one buys the long recheck cadence
 # instead of a wedge, and the wedge timer is reachable while that declaration
-# stands: a crew that declares a wait and then has an active run or busy pane
+# stands: a coven that declares a wait and then has an active run or busy pane
 # attributed to it is handed to the timer as provably-working, and the timer then
 # escalates on elapsed idle time alone. The declaration is what the worker said
 # about its OWN silence, so it outranks a liveness verdict that only says
@@ -1702,56 +1702,56 @@ wait_record() {  # <kind> <subject> <whom> <action> <age-record>
 # the silence, and the pane is judged by the records below as if it had declared
 # nothing - the unchanged schedule unless one of them holds. The records are read in
 # this order rather than pooled because the routing already guarantees it is the
-# right one: a pane whose last line is `paused:` or `captain-held:` reaches this
-# timer only through pause_state_class answering `working`, so its crew state is
+# right one: a pane whose last line is `paused:` or `wizard-held:` reaches this
+# timer only through pause_state_class answering `working`, so its coven state is
 # a running step, never a parked gate.
 #
 # Where the home creates config/wedge-defer-worker-wait, the status line also
 # explains the quiet when its newest event is the worker's own still-open
 # `blocked:` or `needs-decision:` line (status_worker_wait_verb in
 # fm-classify-lib.sh owns which lines count and what ends them). That line
-# already woke firstmate, so the lane is owed firstmate's answer rather than a
+# already woke pondorb, so the lane is owed pondorb's answer rather than a
 # wedge alarm, and the recheck names the verb's own clearing action. Absent the
 # flag no read is spent and the lane keeps the unchanged ladder.
 #
 # The second record is OFF unless the home creates config/wedge-defer-parked-gate,
 # and that one guard is what makes an unconfigured home's behaviour identical to
 # having no second record at all: it is read before the fold, so no fold or
-# crew-state read is spent, no wait record exists to defer on, no recheck wording
+# coven-state read is spent, no wait record exists to defer on, no recheck wording
 # is reachable, and the lane keeps the unchanged escalation schedule, reason and
 # demand-deep-inspection wording. Unlike the status line, which is the worker's
 # own declaration about its own silence, this record is derived from a pipeline's
 # gate state, so which lanes lose the ladder for it is a home's choice to make
-# rather than a default every fleet inherits - the same reason
+# rather than a default every tower inherits - the same reason
 # config/turnend-churn-absorb gates its own widened absorb.
 #
-# The second record takes TWO signals, and needs both. The crew's authoritative
+# The second record takes TWO signals, and needs both. The coven's authoritative
 # current state must be a no-mistakes gate whose answer is owed by a HUMAN
-# (crew_gate_awaits_human_decision in fm-classify-lib.sh, minted from the
+# (coven_gate_awaits_human_decision in fm-classify-lib.sh, minted from the
 # findings table's `action` column by position), AND the task's own decision fold
 # must still hold an open `needs-decision` record whose key is `nm-<run>-<step>`
 # for the run that verdict reports. The gate's table alone says only that the
 # answer is owed by a human; the open decision bound to that run is the positive
-# evidence that firstmate was actually told about THIS gate and has not answered
+# evidence that pondorb was actually told about THIS gate and has not answered
 # yet, which is what makes the lane's quiet a wait rather than a suspected wedge.
 # An open decision under any other key - an unrelated question never closed - is
 # not that evidence, and neither is a verdict that names no run. The wait is owed
-# by firstmate, not the captain: ask-user findings are routed to firstmate, which
-# decides most of them itself, and one it escalates becomes a captain-held
+# by pondorb, not the wizard: ask-user findings are routed to pondorb, which
+# decides most of them itself, and one it escalates becomes a wizard-held
 # transfer that the first record above already catches. So the away-posture
 # silence does not apply to it: under away posture the supervision branch is the
 # actor allowed to answer it, and it is rechecked on the long cadence throughout.
 # The two signals come apart in both directions, and the ladder is kept in each:
-#   - the decision was ANSWERED and the crewmate has not yet relayed it with
+#   - the decision was ANSWERED and the homunculus has not yet relayed it with
 #     `axi respond`: the gate is still reported parked and still carries the
 #     ask-user row, but `fm-send --resolve-key` wrote the closing `resolved` line
 #     at answer time, so the fold is empty and what is outstanding is the
-#     crewmate's OWN next move;
-#   - the crewmate parked at a human-owed gate and went quiet before escalating
+#     homunculus's OWN next move;
+#   - the homunculus parked at a human-owed gate and went quiet before escalating
 #     it at all: nobody was ever told, so there is no wait to defer to.
 # A `blocked` record does not count here: a blocker is not an unanswered gate
-# decision and a different action clears it. A gate awaiting the CREWMATE's own answer is
-# deliberately NOT evidence either: a crewmate that goes quiet before answering
+# decision and a different action clears it. A gate awaiting the HOMUNCULUS's own answer is
+# deliberately NOT evidence either: a homunculus that goes quiet before answering
 # its own gate is exactly the wedge this ladder exists to catch, so those keep
 # the unchanged schedule, reason and demand-deep-inspection wording.
 # Nothing here weakens detection for a pane with no wait at all - their
@@ -1759,19 +1759,19 @@ wait_record() {  # <kind> <subject> <whom> <action> <age-record>
 # signal can come back empty (an unreadable status file, a fold with nothing
 # open, a key convention nobody followed) escalates on the unchanged schedule
 # rather than losing the ladder. The status-line and fold reads are file reads;
-# the crew-state read is the costly one (it may make a bounded no-mistakes call),
+# the coven-state read is the costly one (it may make a bounded no-mistakes call),
 # so it is taken only behind a first fold read that finds some open
 # `needs-decision` at all, and only in the at-threshold branch - at most once per
 # window per STALE_ESCALATE_SECS, never on an ordinary poll.
-WEDGE_BACKLOG_HOLD_KIND='captain hold'
+WEDGE_BACKLOG_HOLD_KIND='wizard hold'
 wedge_wait_evidence() {  # <task> -> one wait_record on stdout
   local task=$1 last until statusf run verb
   [ -n "$task" ] || return 1
   statusf="$STATE/$task.status"
   last=$(status_declared_wait_line "$statusf")
-  if status_is_captain_held "$last"; then
-    wait_record 'captain-held' 'awaiting the captain - verified hold transfer' \
-      captain 'answer the held decision or release the hold' "$statusf"
+  if status_is_wizard_held "$last"; then
+    wait_record 'wizard-held' 'awaiting the wizard - verified hold transfer' \
+      wizard 'answer the held decision or release the hold' "$statusf"
     return 0
   fi
   if status_is_paused "$last" \
@@ -1780,27 +1780,27 @@ wedge_wait_evidence() {  # <task> -> one wait_record on stdout
       external 'confirm the wait still holds' "$statusf"
     return 0
   fi
-  if task_captain_call_open "$task"; then
-    wait_record "$WEDGE_BACKLOG_HOLD_KIND" 'awaiting the captain - held in the backlog' \
-      captain 'answer the held decision or release the hold' ''
+  if task_wizard_call_open "$task"; then
+    wait_record "$WEDGE_BACKLOG_HOLD_KIND" 'awaiting the wizard - held in the backlog' \
+      wizard 'answer the held decision or release the hold' ''
     return 0
   fi
   if [ -e "$CONFIG/wedge-defer-worker-wait" ] && verb=$(status_worker_wait_verb "$statusf"); then
     if [ "$verb" = blocked ]; then
-      wait_record 'declared blocker' 'awaiting firstmate - its own newest line reports a blocker' \
+      wait_record 'declared blocker' 'awaiting pondorb - its own newest line reports a blocker' \
         supervisor 'clear the reported blocker and close it with fm-send --resolve-key' "$statusf"
     else
-      wait_record 'declared decision' 'awaiting firstmate - its own newest line asks for a decision' \
+      wait_record 'declared decision' 'awaiting pondorb - its own newest line asks for a decision' \
         supervisor 'answer the reported decision with fm-send --resolve-key' "$statusf"
     fi
     return 0
   fi
   [ -e "$CONFIG/wedge-defer-parked-gate" ] || return 1
   if status_has_open_needs_decision "$statusf" \
-    && run=$(crew_gate_awaits_human_decision "$task") \
+    && run=$(coven_gate_awaits_human_decision "$task") \
     && status_has_open_needs_decision "$statusf" "$run"; then
-    wait_record 'verified wait at a parked gate' "awaiting firstmate's ask-user decision" \
-      supervisor "decide the gate's ask-user finding and relay the decision to the crewmate" ''
+    wait_record 'verified wait at a parked gate' "awaiting pondorb's ask-user decision" \
+      supervisor "decide the gate's ask-user finding and relay the decision to the homunculus" ''
     return 0
   fi
   return 1
@@ -1812,7 +1812,7 @@ wedge_wait_evidence() {  # <task> -> one wait_record on stdout
 # without appending needs-decision, or behind an earlier `paused:` line that
 # defers the wedge ladder, so without this the supervisor learns of the gate only
 # from elapsed idle time. The run's own state is the authority instead: for each
-# live ship task, crew_parked_human_gate reads the crew's current state (the
+# live ship task, coven_parked_human_gate reads the coven's current state (the
 # run-step source, never the pane or the status tail), and a gate owed a HUMAN
 # queues ONE check wake naming the task, run and step, whatever the worker last
 # declared and on no timer.
@@ -1825,9 +1825,9 @@ wedge_wait_evidence() {  # <task> -> one wait_record on stdout
 # same gate on the next cycle stays quiet while a new run, step or findings table
 # wakes again. A crash during marker commit may repeat one notice.
 # Every way the read can come back empty (no run, a running step, a gate owed the
-# crewmate's own answer, a verdict naming no step or checksum) wakes nothing.
+# homunculus's own answer, a verdict naming no step or checksum) wakes nothing.
 # It complements config/wedge-defer-parked-gate rather than overlapping it: that
-# flag only changes how the ladder treats a gate firstmate WAS told about (an open
+# flag only changes how the ladder treats a gate pondorb WAS told about (an open
 # decision for the run), which is exactly the case this tick skips.
 parked_gate_tick() {
   local meta task gate run step checksum marker marker_tmp reason key notify_key queued status statusf
@@ -1851,7 +1851,7 @@ parked_gate_tick() {
     meta=${ships[$index]}
     task=${meta##*/}
     task=${task%.meta}
-    if ! gate=$(crew_parked_human_gate "$task" "$remaining"); then
+    if ! gate=$(coven_parked_human_gate "$task" "$remaining"); then
       if [ "$offset" -gt 0 ] && [ "$SECONDS" -ge "$deadline" ]; then
         PARKED_GATE_NEXT=$index
       fi
@@ -1913,12 +1913,12 @@ EOF
 # pass, so a number read from it would never grow and would tell a supervisor
 # that a day-old gate opened four minutes ago. The bounded re-surface still
 # fires, governed by its own throttle instead of by a wait age.
-# A CAPTAIN-facing wait is not rechecked at all while the away-posture record
+# A WIZARD-facing wait is not rechecked at all while the away-posture record
 # exists: the one human who can answer it is away, the return brief already lists
-# it, and every other captain-facing path in this file absorbs it silently for
+# it, and every other wizard-facing path in this file absorbs it silently for
 # that reason (handle_paused_stale, surface_nonterminal_stale,
-# captain_call_stale_bound). That absorb arms no throttle and, for a
-# `captain-held:` line, leaves the idle timer alone: that arm of
+# wizard_call_stale_bound). That absorb arms no throttle and, for a
+# `wizard-held:` line, leaves the idle timer alone: that arm of
 # wedge_wait_evidence returns before any backlog, decision-fold or current-state
 # read, so the only read that repeats under the away record is the one
 # status-line read that predates this deferral. There is nothing costly to
@@ -1948,7 +1948,7 @@ EOF
   # escalation the caller was about to make.
   ok=1
   case "$whom" in
-    captain|supervisor|external) ;;
+    wizard|supervisor|external) ;;
     *) ok=0 ;;
   esac
   case "$anchor" in
@@ -1960,7 +1960,7 @@ EOF
     return 1
   fi
   key=$(window_key "$win")
-  if [ "$whom" = captain ] && away_record_present; then
+  if [ "$whom" = wizard ] && away_record_present; then
     # The backlog hold alone costs a backlog read to prove, so restart its idle
     # timer to keep that read at one per STALE_ESCALATE_SECS instead of every poll.
     [ "$kind" != "$WEDGE_BACKLOG_HOLD_KIND" ] || date +%s > "$since_file"
@@ -2006,8 +2006,8 @@ clear_write_tracking() {  # <window-key>
     "$STATE/.validating-since-$key" "$STATE/.validating-resurfaced-$key"
 }
 
-# Defer ONE wedge escalation for a pane whose crew's attributed no-mistakes run is
-# running or fixing (crew_run_is_validating in fm-classify-lib.sh). The worker is
+# Defer ONE wedge escalation for a pane whose coven's attributed no-mistakes run is
+# running or fixing (coven_run_is_validating in fm-classify-lib.sh). The worker is
 # correctly idle behind its own drive call while the pipeline executes the round,
 # so the quiet pane is positive liveness rather than a wedge candidate; a parked,
 # terminal, absent or unreadable run keeps the unchanged schedule.
@@ -2018,11 +2018,11 @@ clear_write_tracking() {  # <window-key>
 # through resurface_absorbed. A different run id starts a new chain.
 # The escalation counter is left alone, as the other deferrals leave it.
 # OFF unless the home creates config/wedge-defer-validating: absent the flag the
-# crew state is never read here and the ladder is byte-identical.
+# coven state is never read here and the ladder is byte-identical.
 wedge_defer_validating() {  # <window> <since-file> <triage-label> <idle-age> <task>
   local win=$1 since_file=$2 label=$3 age=$4 task=$5 verdict run step key vsf vage
   [ -e "$CONFIG/wedge-defer-validating" ] || return 1
-  verdict=$(crew_run_is_validating "$task") || return 1
+  verdict=$(coven_run_is_validating "$task") || return 1
   run=${verdict%% *}; step=${verdict#* }
   key=$(window_key "$win")
   vsf="$STATE/.validating-since-$key"
@@ -2082,7 +2082,7 @@ wedge_dead_record() {  # <window> <since-file> <triage-label> <idle-age> <pane-h
   # Re-arm the idle timer on BOTH paths below, so the backend probe above stays on
   # its once-per-STALE_ESCALATE_SECS budget instead of running on every poll.
   date +%s > "$since_file"
-  # A stop firstmate made itself is a park, not a death to report: absorbed, and
+  # A stop pondorb made itself is a park, not a death to report: absorbed, and
   # rechecked on the park's own long cadence instead of this once-per-incarnation
   # report.
   STALE_WAIT_DECLARATION=
@@ -2258,14 +2258,14 @@ wedge_write_escalation_count() {  # <window> <window-key> <escalation-file> <sin
 # watcher restart between recording the hash and recording the timer), or
 # escalates once STALE_ESCALATE_SECS have elapsed. Shared by both places a hash
 # can be absorbed this way: the plain non-terminal path, and the
-# stale_is_terminal-overridden path (a captain-relevant status-log line that an
+# stale_is_terminal-overridden path (a wizard-relevant status-log line that an
 # active run/busy pane outranked).
 # The wait-evidence consult (wedge_wait_evidence), the worktree write probe, and
 # the dead-record probe (wedge_dead_record) run ONLY here, inside the
 # at-threshold branch that is about to escalate: on the UNCAPPED path, at most
 # one each per window per STALE_ESCALATE_SECS, never on an ordinary poll,
 # because the escalation that follows clears the timer they share. The
-# crew-state read
+# coven-state read
 # wedge_wait_evidence may take under config/wedge-defer-parked-gate keeps that
 # same bound however long the wait lasts, because the deferral it feeds restarts
 # the idle timer like every other deferral below; an unconfigured home never
@@ -2285,7 +2285,7 @@ wedge_write_escalation_count() {  # <window> <window-key> <escalation-file> <sin
 # there too the probe's own re-arm of the shared idle timer is what paces it.
 # The opt-in validating-run consult (wedge_defer_validating) runs after those three,
 # so an endpoint with no agent left in it is still reported once even while its
-# run executes; its crew-state read keeps the same one-per-threshold bound
+# run executes; its coven-state read keeps the same one-per-threshold bound
 # because its deferral restarts the idle timer. A T3 Code window gets one more
 # consult after that (wedge_defer_t3code_running): its transcript can stay
 # byte-identical through a long tool call, so the shared thread classification
@@ -2399,7 +2399,7 @@ wedge_timer_check() {  # <window> <since-file> <triage-label> <escalation-count-
            wedge_defer_wait "$win" "$since_file" "$label" "$age" "$evidence"; then
           return 0
         fi
-        if crew_worktree_written_since "$task" "$STATE" "$since_file"; then
+        if coven_worktree_written_since "$task" "$STATE" "$since_file"; then
           wedge_defer_writing "$win" "$since_file" "$label" "$age"
           return 0
         fi
@@ -2461,7 +2461,7 @@ wedge_timer_check() {  # <window> <since-file> <triage-label> <escalation-count-
         # queue flood, and where the rollback itself fails write a transient
         # sentinel so the next polls stay silent for FM_ROLLBACK_SENTINEL_TTL_SECS.
         if [ "$FM_WEDGE_MAX_ESCALATIONS" -gt 0 ] && [ "$n" -ge "$FM_WEDGE_MAX_ESCALATIONS" ]; then
-          _wrb_cap_reason="$reason, PERMANENTLY-WEDGED: FM_WEDGE_MAX_ESCALATIONS=$FM_WEDGE_MAX_ESCALATIONS reached - no further wedge escalations for this WINDOW while its cap marker stands: until FM_CAP_HORIZON_SECS elapses, the crew resumes, or the operator manually removes STATE/.wedge-permanent-<key>"
+          _wrb_cap_reason="$reason, PERMANENTLY-WEDGED: FM_WEDGE_MAX_ESCALATIONS=$FM_WEDGE_MAX_ESCALATIONS reached - no further wedge escalations for this WINDOW while its cap marker stands: until FM_CAP_HORIZON_SECS elapses, the coven resumes, or the operator manually removes STATE/.wedge-permanent-<key>"
           _wrb_cap_reason=$(stale_reason_naming_dialog "$_wrb_cap_reason" "$dialog")
           _wrb_cap_status=0
           if [ -n "$stream_snapshot" ]; then
@@ -2625,7 +2625,7 @@ busy_stream_snapshot_current() {  # <task> <observed snapshot>
 # authoritative changes once per declaration and run, then use the same bounded
 # recheck cadence for repeats. The shared predicates bind the gate to this run.
 # OFF unless the home creates config/paused-wait-supersession: absent the flag it
-# returns before any read, so the watcher spends no crew-state read here and
+# returns before any read, so the watcher spends no coven-state read here and
 # keeps the unchanged declared-wait cadence and wording. This applies to the
 # foreground watcher only: while the away-mode flag exists it also returns before
 # any read, so away mode keeps today's declared-wait pause cadence on every path.
@@ -2635,8 +2635,8 @@ paused_wait_superseded() {  # <window> <task>
   statusf="$STATE/$task.status"
   last=$(status_declared_wait_line "$statusf")
   status_is_paused "$last" || return 1
-  line=$("$FM_CREW_STATE_BIN" "$task" 2>/dev/null) || line=''
-  if run=$(crew_gate_awaits_human_decision "$task" "$line") \
+  line=$("$FM_COVEN_STATE_BIN" "$task" 2>/dev/null) || line=''
+  if run=$(coven_gate_awaits_human_decision "$task" "$line") \
     && ! status_has_open_needs_decision "$statusf" "$run"; then
     reason="stale: $win (paused wait superseded: run $run is parked at a human-owed gate with no open decision)"
     state="gate:$run"
@@ -2673,18 +2673,18 @@ paused_recheck_silent() {  # <window> <statusf> <key> <declaration> <status-age>
     && [ "$age" -ge "$PAUSE_RESURFACE_SECS" ] \
     && [ "$(cat "$marker" 2>/dev/null || true)" = "$declaration" ] \
     && [ "$(age_of "$marker")" -ge "$PAUSE_RESURFACE_SECS" ] \
-    && { [ "$(window_kind "$win")" = secondmate ] || [ "$(fm_backend_agent_alive "$(window_backend "$win")" "$win" 2>/dev/null || true)" = alive ]; } \
+    && { [ "$(window_kind "$win")" = apprentice ] || [ "$(fm_backend_agent_alive "$(window_backend "$win")" "$win" 2>/dev/null || true)" = alive ]; } \
     && [ -z "$(status_own_open_decisions "$statusf")" ] \
     || return 1
   printf '%s' "$declaration" > "$marker"
 }
 
 # Absorb a stale pane under a declared external-wait pause (paused:) or a
-# dead-agent captain-held transfer. Non-overdue waits re-surface every
+# dead-agent wizard-held transfer. Non-overdue waits re-surface every
 # PAUSE_RESURFACE_SECS; an overdue pause opens a keyed blocked decision and stays
 # quiet until the worker writes another status event. Called on any
 # stale poll once pause_state_class permits the bounded cadence, so it must be
-# cheap: it never re-reads crew state except through the opt-in superseded-wait
+# cheap: it never re-reads coven state except through the opt-in superseded-wait
 # check (paused_wait_superseded) that runs first. The re-surface age is anchored on the
 # status file mtime, not a per-hash marker, so a churny idle pane (a ticking
 # clock, a token counter) cannot keep resetting the cadence the way a hash-tied
@@ -2692,9 +2692,9 @@ paused_recheck_silent() {  # <window> <statusf> <key> <declaration> <status-age>
 # above, throttled by this window's own .paused-resurfaced-<key> marker. Advances
 # the stale suppressor to <hash> and flags the key paused.
 #
-# The recheck distinguishes the declared dependency from a captain decision:
+# The recheck distinguishes the declared dependency from a wizard decision:
 # the legacy external-wait wording for paused: (bin/fm-classify-lib.sh), and the
-# captain themself for a verified hold. Only the captain-held verb takes the second
+# wizard themself for a verified hold. Only the wizard-held verb takes the second
 # wording; a caller that reached the bounded cadence off pause tracking alone, with
 # no declaring verb left on the log, keeps the external-wait wording it always had.
 handle_paused_stale() {  # <window> <task> <hash>
@@ -2732,13 +2732,13 @@ handle_paused_stale() {  # <window> <task> <hash>
     reason="paused ${pause_age}s, wait overdue - decide or release"
     declaration="$declaration:overdue"
     min_age=0
-  elif status_is_captain_held "$last"; then
+  elif status_is_wizard_held "$last"; then
     if away_record_present; then
-      triage_log "absorbed stale (captain-held, never rechecked while the away-posture record exists): $win"
+      triage_log "absorbed stale (wizard-held, never rechecked while the away-posture record exists): $win"
       return 0
     fi
-    detail="captain-held, awaiting the captain"
-    reason="captain-held ${age}s, awaiting the captain - verified hold transfer, rechecked on a long cadence not a wedge; answer the held decision or release the hold"
+    detail="wizard-held, awaiting the wizard"
+    reason="wizard-held ${age}s, awaiting the wizard - verified hold transfer, rechecked on a long cadence not a wedge; answer the held decision or release the hold"
   elif until=$(status_paused_until "$last"); then
     if [ "$now" -lt "$until" ] && [ "$age" -lt "$PAUSE_RESURFACE_SECS" ]; then
       triage_log "absorbed stale (paused until $(( until - now ))s from now, declared time not reached): $win"
@@ -2779,7 +2779,7 @@ handle_paused_stale() {  # <window> <task> <hash>
 #
 # A busy pane past BUSY_TURN_MAX_SECS is normally a wedge suspect because a hung
 # foreground call can hide behind a busy signature. A `paused:` declaration or
-# verified captain-held transfer instead identifies that live foreground call as
+# verified wizard-held transfer instead identifies that live foreground call as
 # the expected external wait. The caller has already confirmed liveness through
 # the busy verdict, so this exception does not suppress undeclared wedges or
 # alter the separate non-busy classification. handle_paused_stale keeps the
@@ -2803,14 +2803,14 @@ busy_turn_bound_check() {  # <window> <task> <hash> <since-file> <escalation-fil
     clear_write_tracking "$(window_key "$win")"
     return 0
   fi
-  if status_is_paused_or_captain_held "$(status_declared_wait_line "$statusf")"; then
+  if status_is_paused_or_wizard_held "$(status_declared_wait_line "$statusf")"; then
     if afk_present; then
       # Away mode is daemon-owned, so this bound hands off the PLAIN wake identity
       # and lets the daemon classify the declaration itself - the undecorated
       # identity the rest of this function's contract promises. Running the wedge
       # timer here instead would decorate the wake as a possible wedge, and that
       # decoration overrides the daemon's own pause verdict for the pane: the
-      # ladder then climbs on every re-arm, escalating a crew that declared the
+      # ladder then climbs on every re-arm, escalating a coven that declared the
       # wait itself once per FM_STALE_ESCALATE_SECS for as long as the wait lasts.
       # The one-shot is keyed on the DECLARATION (the status log's signature),
       # never on the pane hash: a busy pane's harness footer ticks on every
@@ -2828,9 +2828,9 @@ busy_turn_bound_check() {  # <window> <task> <hash> <since-file> <escalation-fil
       wedge_episode_end "$key"
       clear_write_tracking "$key"
       declared="declared:$(fm_wake_signal_sig "$statusf" || true)"
-      if captain_held_silenced "$(status_declared_wait_line "$statusf")"; then
+      if wizard_held_silenced "$(status_declared_wait_line "$statusf")"; then
         printf '%s' "$declared" > "$STATE/.stale-$key"
-        triage_log "absorbed busy over-age pane (captain-held, never rechecked while the away-posture record exists): $win"
+        triage_log "absorbed busy over-age pane (wizard-held, never rechecked while the away-posture record exists): $win"
         return 0
       fi
       if [ "$(cat "$STATE/.stale-$key" 2>/dev/null || true)" != "$declared" ]; then
@@ -2926,7 +2926,7 @@ clear_pause_tracking() {  # <window-key>
 # Keep the overdue decision open until the worker appends another status event.
 # Without config/pause-ceiling every marker reads as absent.
 pause_overdue_reconcile() {  # <task> <status-file> -> 0 unchanged, 1 cleared or absent
-  local task=$1 statusf=$2 marker="$STATE/.paused-overdue-$1" identity marker_identity offset actual added line verb key append_rc resume=0 prior_pause new_pause pause_line pause_verb=${FM_CLASSIFY_PAUSED_VERB:-$FM_CLASSIFY_PAUSED_VERB_DEFAULT} resolve_verb=${FM_CLASSIFY_RESOLVE_VERB:-$FM_CLASSIFY_RESOLVE_VERB_DEFAULT} legacy_re="^[[:space:]]*(${FM_CAPTAIN_RE:-$FM_CLASSIFY_CAPTAIN_RE_DEFAULT})"
+  local task=$1 statusf=$2 marker="$STATE/.paused-overdue-$1" identity marker_identity offset actual added line verb key append_rc resume=0 prior_pause new_pause pause_line pause_verb=${FM_CLASSIFY_PAUSED_VERB:-$FM_CLASSIFY_PAUSED_VERB_DEFAULT} resolve_verb=${FM_CLASSIFY_RESOLVE_VERB:-$FM_CLASSIFY_RESOLVE_VERB_DEFAULT} legacy_re="^[[:space:]]*(${FM_WIZARD_RE:-$FM_CLASSIFY_WIZARD_RE_DEFAULT})"
   fm_pause_ceiling_enabled || return 1
   [ -f "$marker" ] || return 1
   [ -f "$statusf" ] || { rm -f "$marker"; return 1; }
@@ -2978,9 +2978,9 @@ reconcile_overdue_pauses() {
   done
 }
 
-# Reconcile a declared pause or captain-held status with authoritative crew state.
-# After fm-crew-state has fallen back to stopped or unknown, paused classification is
-# recovered only for a confidently dead ordinary crew, or for a secondmate, whose
+# Reconcile a declared pause or wizard-held status with authoritative coven state.
+# After fm-coven-state has fallen back to stopped or unknown, paused classification is
+# recovered only for a confidently dead ordinary coven, or for an apprentice, whose
 # endpoint liveness this function deliberately never reads.
 pause_state_class() {  # <window> <task>
   local win=$1 task=$2 key last recheck_file class agent_alive kind statusf rc
@@ -2997,9 +2997,9 @@ pause_state_class() {  # <window> <task>
     age=$(status_pause_age "$last" "$(( now - mtime ))" "$now")
     status_pause_is_overdue "$last" "$age" "$now" && { printf 'paused'; return; }
   fi
-  if ! status_is_paused_or_captain_held "$last"; then
+  if ! status_is_paused_or_wizard_held "$last"; then
     rm -f "$recheck_file"
-    crew_absorb_class "$task"
+    coven_absorb_class "$task"
     return
   fi
   # Read once past the declared-wait gate and reused by both liveness gates below,
@@ -3007,7 +3007,7 @@ pause_state_class() {  # <window> <task>
   # far more common no-declaration path above still costs none.
   kind=$(window_kind "$win")
   if [ -e "$STATE/.paused-$key" ] && [ "$(age_of "$recheck_file")" -lt "$STALE_ESCALATE_SECS" ]; then
-    if [ "$kind" != secondmate ]; then
+    if [ "$kind" != apprentice ]; then
       agent_alive=$(fm_backend_agent_alive "$(window_backend "$win")" "$win" 2>/dev/null) || agent_alive=unknown
       if [ "$agent_alive" != dead ]; then
         rm -f "$recheck_file"
@@ -3018,13 +3018,13 @@ pause_state_class() {  # <window> <task>
     printf 'paused'
     return
   fi
-  class=$(crew_absorb_class "$task")
+  class=$(coven_absorb_class "$task")
   if [ "$class" = working ]; then
     rm -f "$recheck_file"
     printf 'working'
     return
   fi
-  if [ "$kind" != secondmate ]; then
+  if [ "$kind" != apprentice ]; then
     agent_alive=$(fm_backend_agent_alive "$(window_backend "$win")" "$win" 2>/dev/null) || agent_alive=unknown
     if [ "$agent_alive" != dead ]; then
       rm -f "$recheck_file"
@@ -3032,12 +3032,12 @@ pause_state_class() {  # <window> <task>
       return
     fi
   fi
-  # Recover paused classification for a declared wait that authoritative crew state
+  # Recover paused classification for a declared wait that authoritative coven state
   # could not name. Reaching here already proves the only two admissible cases: an
-  # ordinary crew whose agent the gate above confirmed dead, so no live decision gate
-  # is being silenced, or a secondmate, whose endpoint liveness is deliberately never
+  # ordinary coven whose agent the gate above confirmed dead, so no live decision gate
+  # is being silenced, or an apprentice, whose endpoint liveness is deliberately never
   # read and so cannot supply that confirmation. Without the mate case a mate's
-  # status-declared `captain-held` transfer - which has no current-state mapping
+  # status-declared `wizard-held` transfer - which has no current-state mapping
   # and so arrives as `none` - would be silenced by every caller rather than taking
   # the bounded re-surface cadence, and a forgotten declaration would rot invisibly.
   [ "$class" = none ] && class=paused
@@ -3048,18 +3048,18 @@ pause_state_class() {  # <window> <task>
   printf '%s' "$class"
 }
 
-# The two records of one ordinary crew wait, and why its stale alarm reads both.
+# The two records of one ordinary coven wait, and why its stale alarm reads both.
 #
-# status_is_paused_or_captain_held reads the status LINE a worker wrote, which is
+# status_is_paused_or_wizard_held reads the status LINE a worker wrote, which is
 # the only record when the worker itself is waiting. It is not the only record
-# there is: once firstmate hands work to the captain, the wait is written into the
-# BACKLOG by bin/fm-captain-hold.sh, and the worker's last line stays whatever it
+# there is: once pondorb hands work to the wizard, the wait is written into the
+# BACKLOG by bin/fm-wizard-hold.sh, and the worker's last line stays whatever it
 # was - routinely `done` after a PR delivery, which no line predicate can
 # read as a wait. An alarm bounded only by the line therefore re-fires for the
-# captain's whole thinking time, on exactly the work they already have in hand.
+# wizard's whole thinking time, on exactly the work they already have in hand.
 #
 # `open` is that record's own read-only predicate and owns its semantics: exit 0
-# still an open captain call, 1 not, 2 could not be established. Only a 0 bounds
+# still an open wizard call, 1 not, 2 could not be established. Only a 0 bounds
 # an alarm here, so an unreadable backlog, an incompatible or absent tasks-axi,
 # and a row this home does not carry all keep alarming exactly as they do today -
 # a wait this watcher cannot prove is not a wait.
@@ -3067,7 +3067,7 @@ pause_state_class() {  # <window> <task>
 # The read costs one subprocess and runs where the watcher is about to
 # alarm: for stale-pane callers, at most once per distinct stale hash per window, or once per
 # STALE_ESCALATE_SECS at the wedge threshold (wedge_wait_evidence), beside the
-# crew-state read the same paths already pay. The secondmate stale gate deliberately runs
+# coven-state read the same paths already pay. The apprentice stale gate deliberately runs
 # before this bound and admits only status-declared waits: a backlog-only hold
 # whose mate still says `working:` or `done:` does not reach this read. Reaching
 # it would put backlog reads into windows deliberately skipped on ordinary polls.
@@ -3075,18 +3075,18 @@ pause_state_class() {  # <window> <task>
 # per-key backoff has elapsed, independently of pane classification.
 STALE_WAIT_DECLARATION=
 
-CAPTAIN_CALL_IDENTITY=
+WIZARD_CALL_IDENTITY=
 
-task_captain_call_open() {  # <task>
+task_wizard_call_open() {  # <task>
   local task=$1
-  CAPTAIN_CALL_IDENTITY=
+  WIZARD_CALL_IDENTITY=
   [ -n "$task" ] || return 1
-  CAPTAIN_CALL_IDENTITY=$(FM_HOME="$FM_HOME" "$SCRIPT_DIR/fm-captain-hold.sh" \
+  WIZARD_CALL_IDENTITY=$(FM_HOME="$FM_HOME" "$SCRIPT_DIR/fm-wizard-hold.sh" \
     open "$task" --identity 2>/dev/null) || return 1
   return 0
 }
 
-# 0 while a relayed captain hold stays exempt: undated (`-`), or before 00:00
+# 0 while a relayed wizard hold stays exempt: undated (`-`), or before 00:00
 # UTC on its well-formed [until=] date. A malformed (`?`) or unreadable date
 # re-arms the key, so a bad field never silences it.
 open_decision_hold_deferred() {  # <until-column> <now-epoch>
@@ -3110,9 +3110,9 @@ open_decision_hold_deferred() {  # <until-column> <now-epoch>
 # view keeps that time across an unchanged republish of a still-open key, so
 # the republish keeps its backoff, while a resolution and reopen or a changed
 # verb or note starts a new episode. Resolution removes a row on the next poll;
-# pauses and captain calls suppress reminders without resetting it.
-# A `captain-hold-` key is a child home's captain hold relayed on its parent
-# channel (bin/fm-captain-hold.sh), already in the captain's hands, so it is
+# pauses and wizard calls suppress reminders without resetting it.
+# A `wizard-hold-` key is a child home's wizard hold relayed on its parent
+# channel (bin/fm-wizard-hold.sh), already in the wizard's hands, so it is
 # exempt by that key prefix alone. Its optional structured [until=YYYY-MM-DD]
 # field (`hold --until`) re-arms it from 00:00 UTC on that date; a malformed
 # field re-arms it at once rather than silencing it. Note text is never read
@@ -3167,10 +3167,10 @@ EOF
       [ "$now" -ge "$opened" ] && [ "$((now - opened))" -ge "$threshold" ] || continue
       [ "$last" -eq 0 ] || [ "$((now - last))" -ge "$delay" ] || continue
       case "$key" in
-        captain-hold-*) open_decision_hold_deferred "$until" "$now" && continue ;;
+        wizard-hold-*) open_decision_hold_deferred "$until" "$now" && continue ;;
       esac
-      status_is_paused_or_captain_held "$(status_declared_wait_line "$f")" && continue
-      task_captain_call_open "$task" && continue
+      status_is_paused_or_wizard_held "$(status_declared_wait_line "$f")" && continue
+      task_wizard_call_open "$task" && continue
       if [ -z "$due_opened" ] || [ "$opened" -lt "$due_opened" ]; then
         due_task=$task; due_key=$key; due_opened=$opened; due_delay=$delay
         if [ "$last" -ne 0 ]; then
@@ -3196,41 +3196,41 @@ EOF
   fi
 }
 
-# Opt-in wake for a main-home captain hold whose `hold --until` date has
-# arrived (bin/fm-captain-hold.sh). The date is read from the backlog's
+# Opt-in wake for a main-home wizard hold whose `hold --until` date has
+# arrived (bin/fm-wizard-hold.sh). The date is read from the backlog's
 # structured hold_until field only, never from note text, and counts from 00:00
 # UTC like the relayed-key re-arm above. A hold past its date is no longer held
-# to tasks-axi, so the read lists every row and keeps captain-kind rows with a
+# to tasks-axi, so the read lists every row and keeps wizard-kind rows with a
 # well-formed date on or before today. Each (task, date) fires once;
-# STATE/.captain-hold-due keeps those pairs across watcher restarts and drops a
+# STATE/.wizard-hold-due keeps those pairs across watcher restarts and drops a
 # pair once its row no longer qualifies, so a hold re-dated or answered starts
 # clean. An undated hold never fires, and an unreadable backlog changes
-# nothing. The backlog is read at most every CAPTAIN_HOLD_DUE_READ_SECS, failed
-# attempts included, and one read is bounded by CAPTAIN_HOLD_DUE_READ_TIMEOUT_SECS.
-CAPTAIN_HOLD_DUE_READ_SECS=300
-CAPTAIN_HOLD_DUE_READ_TIMEOUT_SECS=${CAPTAIN_HOLD_DUE_READ_TIMEOUT_SECS:-20}
-CAPTAIN_HOLD_DUE_REMINDER=
+# nothing. The backlog is read at most every WIZARD_HOLD_DUE_READ_SECS, failed
+# attempts included, and one read is bounded by WIZARD_HOLD_DUE_READ_TIMEOUT_SECS.
+WIZARD_HOLD_DUE_READ_SECS=300
+WIZARD_HOLD_DUE_READ_TIMEOUT_SECS=${WIZARD_HOLD_DUE_READ_TIMEOUT_SECS:-20}
+WIZARD_HOLD_DUE_REMINDER=
 
-captain_hold_due_tick() {  # [now-epoch], for deterministic clock callers
+wizard_hold_due_tick() {  # [now-epoch], for deterministic clock callers
   local now=${1:-} ledger checked last today out id until old='' kept='' due='' tmp
-  CAPTAIN_HOLD_DUE_REMINDER=
+  WIZARD_HOLD_DUE_REMINDER=
   [ -e "$CONFIG/open-decision-reminders" ] || return 0
   [ -n "$now" ] || fm_epoch_seconds_to now
-  checked="$STATE/.captain-hold-due-checked"
+  checked="$STATE/.wizard-hold-due-checked"
   last=$(cat "$checked" 2>/dev/null || true)
   case "$last" in ''|*[!0-9]*) last=0 ;; esac
   [ "${#last}" -le 12 ] || last=0
-  if [ "$last" -ne 0 ] && [ "$now" -ge "$last" ] && [ "$((now - last))" -lt "$CAPTAIN_HOLD_DUE_READ_SECS" ]; then
+  if [ "$last" -ne 0 ] && [ "$now" -ge "$last" ] && [ "$((now - last))" -lt "$WIZARD_HOLD_DUE_READ_SECS" ]; then
     return 0
   fi
   today=$(date -u -d "@$now" +%Y-%m-%d 2>/dev/null || date -u -r "$now" +%Y-%m-%d 2>/dev/null) || return 0
-  ledger="$STATE/.captain-hold-due"
+  ledger="$STATE/.wizard-hold-due"
   if [ -e "$ledger" ] || [ -L "$ledger" ]; then
     [ -f "$ledger" ] && [ -r "$ledger" ] && [ ! -L "$ledger" ] || return 1
     old=$(cat "$ledger") || return 1
   fi
   printf '%s\n' "$now" > "$checked" || return 1
-  out=$(fm_run_timed "$CAPTAIN_HOLD_DUE_READ_TIMEOUT_SECS" env FM_HOME="$FM_HOME" \
+  out=$(fm_run_timed "$WIZARD_HOLD_DUE_READ_TIMEOUT_SECS" env FM_HOME="$FM_HOME" \
     "$SCRIPT_DIR/fm-tasks-axi.sh" list --fields hold_kind,hold_until,held 2>/dev/null) || return 0
   while IFS=$'\t' read -r id until; do
     [ -n "$id" ] || continue
@@ -3242,18 +3242,18 @@ $(printf '%s\n' "$out" | awk -F, -v today="$today" '
   /^  [A-Za-z0-9._-]+,/ {
     id = $1; sub(/^ +/, "", id)
     kind = $(NF - 2); until = $(NF - 1)
-    if ($2 != "done" && kind == "captain" && until ~ /^[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]$/ && until <= today)
+    if ($2 != "done" && kind == "wizard" && until ~ /^[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]$/ && until <= today)
       printf "%s\t%s\n", id, until
   }')
 EOF
   while IFS=$'\t' read -r id until; do
     [ -n "$id" ] || continue
-    CAPTAIN_HOLD_DUE_REMINDER="check: captain hold $id recheck due $until"
-    fm_wake_append check "captain-hold-due:$id:$until" "$CAPTAIN_HOLD_DUE_REMINDER" || return 1
+    WIZARD_HOLD_DUE_REMINDER="check: wizard hold $id recheck due $until"
+    fm_wake_append check "wizard-hold-due:$id:$until" "$WIZARD_HOLD_DUE_REMINDER" || return 1
   done <<EOF
 $due
 EOF
-  tmp=$(mktemp "$STATE/.captain-hold-due.XXXXXX") || return 1
+  tmp=$(mktemp "$STATE/.wizard-hold-due.XXXXXX") || return 1
   if ! printf '%s' "$kept" > "$tmp" || ! mv -f "$tmp" "$ledger"; then
     rm -f -- "$tmp"
     return 1
@@ -3268,16 +3268,16 @@ stale_wait_declaration() {  # <task>
   printf 'declared:%s' "$(fm_wake_signal_sig "$STATE/$1.status" || true)"
 }
 
-# The same scope for a captain call, carrying the CALL's own lifecycle identity
+# The same scope for a wizard call, carrying the CALL's own lifecycle identity
 # beside the status signature. The status log is not enough on its own: a task
 # can be answered with `--release` and held again as a genuinely different call
 # without any status append, and binding the throttle to the signature alone let
 # the second call inherit the first one's silence and absorbed its first sight.
 # That first sight is the one alarm this bound must never swallow - a decision
-# waiting on the captain that is never surfaced is invisible, where a delivery
+# waiting on the wizard that is never surfaced is invisible, where a delivery
 # announced twice is merely noise.
-captain_call_declaration() {  # <task> <call-identity>
-  printf 'captain-hold:%s:%s' "$2" "$(fm_wake_signal_sig "$STATE/$1.status" || true)"
+wizard_call_declaration() {  # <task> <call-identity>
+  printf 'wizard-hold:%s:%s' "$2" "$(fm_wake_signal_sig "$STATE/$1.status" || true)"
 }
 
 # 0 when <declaration> has already been alarmed for this window inside the
@@ -3289,11 +3289,11 @@ stale_wait_throttled() {  # <window-key> <declaration>
     && [ "$(age_of "$throttle")" -lt "$PAUSE_RESURFACE_SECS" ]
 }
 
-# The same bound, for a stale window whose last line IS captain-relevant. That
-# line is real and its first sight must still reach the captain, but a delivery
+# The same bound, for a stale window whose last line IS wizard-relevant. That
+# line is real and its first sight must still reach the wizard, but a delivery
 # they are already holding has nothing new to say on the next pane tick.
 # Sets STALE_WAIT_DECLARATION to the scope this sighting is bound to, and leaves
-# it EMPTY when no open captain call bounds it, so an unheld delivery, a blocker,
+# it EMPTY when no open wizard call bounds it, so an unheld delivery, a blocker,
 # and a failure alarm exactly as they do today.
 # Returns 0 to absorb this sighting; 1 to alarm, after which the caller records
 # the throttle through stale_wait_record once its own wake append has succeeded.
@@ -3307,17 +3307,17 @@ stale_wait_record() {  # <window-key>
   printf '%s' "$STALE_WAIT_DECLARATION" > "$STATE/.paused-resurfaced-$1"
 }
 
-# Bound a due stale alarm for an ordinary crew task held for the captain.
-# Backlog-only secondmate holds are outside this guard because the earlier gate
+# Bound a due stale alarm for an ordinary coven task held for the wizard.
+# Backlog-only apprentice holds are outside this guard because the earlier gate
 # preserves their no-backlog-read hot path.
-# While the away-posture record exists the bound is absolute: an open captain
+# While the away-posture record exists the bound is absolute: an open wizard
 # call is never rechecked, whatever the throttle says, because nobody is there
 # to answer it and the return brief lists it.
-captain_call_stale_bound() {  # <window-key> <task>
+wizard_call_stale_bound() {  # <window-key> <task>
   local key=$1 task=$2
   STALE_WAIT_DECLARATION=
-  task_captain_call_open "$task" || return 1
-  STALE_WAIT_DECLARATION=$(captain_call_declaration "$task" "$CAPTAIN_CALL_IDENTITY")
+  task_wizard_call_open "$task" || return 1
+  STALE_WAIT_DECLARATION=$(wizard_call_declaration "$task" "$WIZARD_CALL_IDENTITY")
   away_record_present && return 0
   stale_wait_throttled "$key" "$STALE_WAIT_DECLARATION"
 }
@@ -3330,7 +3330,7 @@ captain_call_stale_bound() {  # <window-key> <task>
 # to re-alarm the same finished record forever. Every signal below must hold,
 # read from evidence every harness already has:
 #   - terminal record: the worker's own latest status record is a `done:` or
-#     `failed:` verdict, and the authoritative bin/fm-crew-state.sh verdict
+#     `failed:` verdict, and the authoritative bin/fm-coven-state.sh verdict
 #     agrees: `done` from any source (a ready report, or a run whose checks are
 #     green), or `failed` from the status log only, since a pipeline failure the
 #     worker has not answered is still the worker's to act on. Any running,
@@ -3354,7 +3354,7 @@ captain_call_stale_bound() {  # <window-key> <task>
 # finished and parked, so the caller's stale_wait_record arms the bound only
 # once its first-sight wake was appended, and leaves it EMPTY otherwise.
 # FINISHED_PARKED_VERDICT names the evidence for the caller's absorb log line.
-finished_parked_stale_bound() {  # <window-key> <task> <tail40> <crew-state-line> [dialog-name]
+finished_parked_stale_bound() {  # <window-key> <task> <tail40> <coven-state-line> [dialog-name]
   local key=$1 task=$2 tail40=$3 line=$4 dialog=${5-} verb state src sig busy record gen refused=
   STALE_WAIT_DECLARATION=
   FINISHED_PARKED_VERDICT=
@@ -3367,7 +3367,7 @@ finished_parked_stale_bound() {  # <window-key> <task> <tail40> <crew-state-line
       state:*) state=${line#state: }; state=${state%% *}; src=${line#*source: }; src=${src%% *} ;;
     esac
     if [ "$state" != "$verb" ] || { [ "$state" != "done" ] && [ "$src" != status-log ]; }; then
-      refused="terminal record: crew state is ${state:-unreadable} from ${src:-unknown}"
+      refused="terminal record: coven state is ${state:-unreadable} from ${src:-unknown}"
     fi
   fi
   if [ -z "$refused" ]; then
@@ -3392,7 +3392,7 @@ finished_parked_stale_bound() {  # <window-key> <task> <tail40> <crew-state-line
   record=$(fm_busy_record_read "$STATE" "$task") || record=
   gen=$(fm_busy_current_gen "$STATE" "$task") || gen=
   STALE_WAIT_DECLARATION="finished-parked:$state:$sig:$gen:${record##* }"
-  FINISHED_PARKED_VERDICT="crew state $state from $src, busy-state $busy, no open decision or blocker, no visible background work"
+  FINISHED_PARKED_VERDICT="coven state $state from $src, busy-state $busy, no open decision or blocker, no visible background work"
   [ "$(cat "$STATE/.paused-resurfaced-$key" 2>/dev/null || true)" = "$STALE_WAIT_DECLARATION" ]
 }
 
@@ -3404,7 +3404,7 @@ finished_parked_rearm() {  # <window-key>
   esac
 }
 
-# Surface a stale pane no classifier could resolve, so firstmate inspects it: it
+# Surface a stale pane no classifier could resolve, so pondorb inspects it: it
 # may have finished through an interactive menu that wrote no status, be waiting on
 # a decision, or be wedged. pause_state_class deliberately answers `none` for a
 # still-LIVE agent even under a declared wait, so a worker genuinely waiting on a
@@ -3415,14 +3415,14 @@ finished_parked_rearm() {  # <window-key>
 # cadence resurface_absorbed owns for the absorbed paths, throttled by this
 # window's own .paused-resurfaced-<key> marker: an idle parked pane still churns
 # its hash (a clock, a token counter), and each new hash re-enters this path, so
-# without that bound one wait re-alarms firstmate for its whole duration.
+# without that bound one wait re-alarms pondorb for its whole duration.
 # The FIRST sight still wakes, keeping the inspect-an-inconclusive-state intent,
 # and the throttle is read BEFORE anything is queued and advanced only by a wake
 # that really fires - a throttle written by the wake it should have prevented, or
 # read after that wake was already appended, bounds nothing.
-# Both records of an ordinary crew wait bound it (see task_captain_call_open
-# above): the status line the worker declared, and the backlog hold firstmate
-# recorded once the captain took the work in hand.
+# Both records of an ordinary coven wait bound it (see task_wizard_call_open
+# above): the status line the worker declared, and the backlog hold pondorb
+# recorded once the wizard took the work in hand.
 surface_nonterminal_stale() {  # <window> <hash> [dialog-name]
   local win=$1 h=$2 dialog=${3-} key task last declared=1 bounded=1 throttled=1 until now reason=''
   key=$(window_key "$win")
@@ -3448,16 +3448,16 @@ surface_nonterminal_stale() {  # <window> <hash> [dialog-name]
         "$(( $(date +%s) - $(stat_mtime "$STATE/$task.status") ))"; then
       throttled=0
     fi
-  elif status_is_captain_held "$last"; then
+  elif status_is_wizard_held "$last"; then
     declared=0
     bounded=0
     STALE_WAIT_DECLARATION=$(stale_wait_declaration "$task")
-    if captain_held_silenced "$last"; then
+    if wizard_held_silenced "$last"; then
       throttled=0
     else
       stale_wait_throttled "$key" "$STALE_WAIT_DECLARATION" && throttled=0
     fi
-  elif captain_call_stale_bound "$key" "$task"; then
+  elif wizard_call_stale_bound "$key" "$task"; then
     bounded=0
     throttled=0
   elif [ -z "$STALE_WAIT_DECLARATION" ] && unknown_alive_stale_bound "$win" "$task"; then
@@ -3494,7 +3494,7 @@ surface_nonterminal_stale() {  # <window> <hash> [dialog-name]
     clear_pause_state "$key"
   fi
   if [ "$throttled" -eq 0 ]; then
-    triage_log "absorbed non-terminal stale (declared wait or open captain call already re-surfaced this window): $win"
+    triage_log "absorbed non-terminal stale (declared wait or open wizard call already re-surfaced this window): $win"
     return 0
   fi
   wake "$reason"
@@ -3504,7 +3504,7 @@ surface_nonterminal_stale() {  # <window> <hash> [dialog-name]
 # classify the pane, the recovery-grade endpoint probe confirms its agent is
 # still alive, AND the pane shows progress evidence inside one
 # STALE_ESCALATE_SECS window: its own status log written within it, or its own
-# task worktree written within it (crew_worktree_written_since, the same probe,
+# task worktree written within it (coven_worktree_written_since, the same probe,
 # prune list and depth the wedge timer's write deferral uses). An unknown-but-
 # alive pane with neither keeps surfacing on every new hash exactly as any
 # not-provably-working stale does, so a wedged pane that still animates is never
@@ -3539,14 +3539,14 @@ unknown_alive_progressing() {  # <task>
     || return 1
   anchor=$(mktemp "$STATE/.unknown-alive-anchor.XXXXXX") || return 1
   TZ=UTC0 touch -t "$stamp" "$anchor" \
-    && crew_worktree_written_since "$task" "$STATE" "$anchor" && rc=0
+    && coven_worktree_written_since "$task" "$STATE" "$anchor" && rc=0
   rm -f "$anchor"
   return "$rc"
 }
 
 # Opt-in: only a home with config/control-park-stale-bound (docs/configuration.md)
 # applies this bound; without it a park record changes nothing here.
-# A worker firstmate stopped on purpose (bin/fm-control.sh exit records
+# A worker pondorb stopped on purpose (bin/fm-control.sh exit records
 # state/<task>.control-parked) is parked, not stale: its idle display can still
 # churn (a shell prompt clock), and every new hash used to re-alarm a stop the
 # supervisor itself made. While the record stands and the endpoint reads dead or
@@ -3578,7 +3578,7 @@ control_parked_stale_bound() {  # <window> <task> [agent-state]
 
 # Check and heartbeat cadence must survive actionable exits and restarts: the
 # watcher may be relaunched before in-memory counters reach their threshold on a
-# busy fleet. Persist the schedule as file mtimes instead.
+# busy tower. Persist the schedule as file mtimes instead.
 age_of() {  # seconds since file mtime; "due immediately" if missing
   local f=$1 m now
   m=$(stat_mtime "$f") || { echo 999999; return; }
@@ -3624,12 +3624,12 @@ scan_signals() {
   return 0
 }
 
-# Deliver a durably queued process-event result to firstmate. Publication is
+# Deliver a durably queued process-event result to pondorb. Publication is
 # owned by bin/fm-procevent.sh - by the runner at capture time and by reconcile's
 # re-announcement - so this decides only whether a queued check record has been
 # surfaced yet, then reports it through the same actionable exit every other wake
 # uses. Without it a captured result sits on the queue until something else
-# happens to wake firstmate, which is exactly the missed delivery this repairs.
+# happens to wake pondorb, which is exactly the missed delivery this repairs.
 # Dedup uses the same .seen-* discipline as scan_signals: the durable record is
 # always written before its marker, so nothing is suppressed before it is queued,
 # and re-announcement, drain-time deduplication, and the handled acknowledgement
@@ -3939,7 +3939,7 @@ fm_wait_tmp_cleanup() {
   WATCHER_WAIT_TMP=
 }
 
-# 0 when any signaled status file carries a captain-relevant event in the bytes
+# 0 when any signaled status file carries a wizard-relevant event in the bytes
 # appended since this watcher last classified it. The start offset is the
 # classified-position field in that file's .seen-* marker, and fm-classify-lib.sh's
 # status-span contract owns both that format and what counts as actionable in
@@ -3949,7 +3949,7 @@ fm_wait_tmp_cleanup() {
 # just before it: the .seen-* marker advances either way, so an event absorbed
 # here is never re-read. Non-.status arguments (.turn-ended markers, which carry
 # no verb) are skipped. A 1 here is NOT "benign" on its own: a no-verb signal,
-# including a newly declared captain hold, still needs the authoritative working
+# including a newly declared wizard hold, still needs the authoritative working
 # proof or the eligible opt-in bare turn-end pane-churn proof before it is benign.
 # Also populates FM_SIGNAL_NEEDS_DECISION_FILES (space-separated status-file
 # paths) with exactly the files whose newly classified span carries one of the
@@ -3995,7 +3995,7 @@ signal_files_actionable() {  # <status-file> ...
 # Mark each actionable status log through the endpoint captured by the heartbeat
 # scan. Called after the backstop enqueues its wake, so the same events are not
 # re-surfaced by the next heartbeat.
-mark_all_captain_relevant_surfaced() {
+mark_all_wizard_relevant_surfaced() {
   local f endpoint ident rc=0
   while IFS=$(printf '\t') read -r f endpoint ident; do
     [ -n "$f" ] || continue
@@ -4010,14 +4010,14 @@ EOF
   return "$rc"
 }
 
-# Cheap heartbeat fleet-scan (the always-on twin of the daemon's catch-all). 0 if
-# any status log carries a captain-relevant event past the position already
-# surfaced to firstmate (.hb-surfaced-<task>). It walks every log rather than only
-# those whose LAST line looks captain-relevant, because the event this backstop
+# Cheap heartbeat tower-scan (the always-on twin of the daemon's catch-all). 0 if
+# any status log carries a wizard-relevant event past the position already
+# surfaced to pondorb (.hb-surfaced-<task>). It walks every log rather than only
+# those whose LAST line looks wizard-relevant, because the event this backstop
 # most needs to catch is precisely one a later routine append has already moved
 # past. Pure detect, no side effects: the caller enqueues first, then marks
-# surfaced. Because every captain-relevant signal/stale already marks itself
-# surfaced when it wakes firstmate, this normally finds nothing and the heartbeat
+# surfaced. Because every wizard-relevant signal/stale already marks itself
+# surfaced when it wakes pondorb, this normally finds nothing and the heartbeat
 # is absorbed; it surfaces only an event the per-wake path absorbed by mistake -
 # the fail-safe backstop.
 heartbeat_scan_finds_actionable() {
@@ -4051,7 +4051,7 @@ heartbeat_scan_finds_actionable() {
 # Heartbeat orphan sweep: bin/fm-progress-sweep.sh owns which of this home's
 # backlog items are idle with no typed reason. Each orphan is queued once as
 # `check: progress-orphan <id> <reason>`, keyed so an unacknowledged row is not
-# duplicated, and re-queued on a later heartbeat once firstmate acknowledged it
+# duplicated, and re-queued on a later heartbeat once pondorb acknowledged it
 # without giving the item a reason. A sweep that cannot read its sources is
 # itself queued once, because a silent guardrail is the failure it exists to
 # stop. The whole sweep is bounded by FM_PROGRESS_SWEEP_TIMEOUT_SECS (default
@@ -4100,7 +4100,7 @@ EOF
 
 # event_wait_or_sleep: the terminal wait of each supervision cycle. For a home
 # with push-capable windows (herdr, rex), it replaces the blind `sleep POLL` with a
-# bounded wait on the backend's native transition stream, so a crew going
+# bounded wait on the backend's native transition stream, so a coven going
 # `blocked` wakes the supervisor sub-second instead of after the stale-pane
 # wedge timer. For every other home - no push-capable window, backend not
 # capable, or the event path proven unreliable this process - it sleeps POLL,
@@ -4115,11 +4115,11 @@ event_wait_or_sleep() {
   while IFS= read -r w; do
     b=$(window_backend "$w")
     fm_backend_has_push "$b" || continue
-    # Secondmate endpoints are supervised via status writes, not pane/agent
-    # state (an idle or blocked secondmate agent pane is healthy by design), so
+    # Apprentice endpoints are supervised via status writes, not pane/agent
+    # state (an idle or blocked apprentice agent pane is healthy by design), so
     # they are excluded from the fast escalation exactly as the stale loop skips
     # them.
-    [ "$(window_kind "$w")" = secondmate ] && continue
+    [ "$(window_kind "$w")" = apprentice ] && continue
     # T3 Code's bounded wait runs only when no other push backend is recorded,
     # so adding a T3 task to a herdr home never takes herdr's fast path away.
     if [ "$b" = t3code ]; then
@@ -4238,7 +4238,7 @@ pending_task_is_busy() {  # <task-id>
   esac
   meta="$STATE/$task.meta"
   [ -f "$meta" ] || return 1
-  [ "$(fm_meta_get "$meta" kind)" != secondmate ] || return 1
+  [ "$(fm_meta_get "$meta" kind)" != apprentice ] || return 1
   verdict=$(fm_busy_classify_meta "$meta" "$task" "$STATE" 2>/dev/null) || verdict=
   case "$verdict" in
     'busy '*) return 0 ;;
@@ -4281,7 +4281,7 @@ EOF
     case " $turnend_tasks " in *" $task "*) continue ;; esac
     meta="$STATE/$task.meta"
     [ -f "$meta" ] || continue
-    [ "$(fm_meta_get "$meta" kind)" != secondmate ] || continue
+    [ "$(fm_meta_get "$meta" kind)" != apprentice ] || continue
     if [ -f "$STATE/$task.busy-gen" ]; then
       return 0
     fi
@@ -4315,7 +4315,7 @@ EOF
     case " $turnend_tasks " in *" $task "*) continue ;; esac
     meta="$STATE/$task.meta"
     [ -f "$meta" ] || continue
-    [ "$(fm_meta_get "$meta" kind)" != secondmate ] || continue
+    [ "$(fm_meta_get "$meta" kind)" != apprentice ] || continue
     harness=$(fm_meta_get "$meta" harness)
     case "$harness" in
       codex*|grok*|kimi*) blocked="$blocked $task" ;;
@@ -4405,7 +4405,7 @@ fi
 # is invisible - every cycle would exit early, no source would ever start, and
 # the whole home would sit disarmed while presenting as supervised. A watcher
 # that refuses to arm is loud through an existing, independent, proven path:
-# the liveness guard's WATCHER DOWN banner in firstmate's own session. The
+# the liveness guard's WATCHER DOWN banner in pondorb's own session. The
 # message shape is reconcile's own, so the operator reads one refusal in both
 # places. The refusal goes to stdout because bin/fm-watch-arm.sh relays the
 # child's stdout and recognises `watcher: FAILED` as the typed failure line.
@@ -4520,12 +4520,12 @@ reconcile_requests_detached() {
       return 0
     fi
     if ! wait "$RECONCILE_REQUEST_PID" 2>/dev/null; then
-      triage_log "secondmate reconcile notify request deferred"
+      triage_log "apprentice reconcile notify request deferred"
     fi
     RECONCILE_REQUEST_PID=
   fi
   FM_HOME="$FM_HOME" FM_STATE_OVERRIDE="$STATE" \
-    "$SCRIPT_DIR/fm-secondmate-reconcile.sh" process-requests </dev/null >/dev/null 2>&1 &
+    "$SCRIPT_DIR/fm-apprentice-reconcile.sh" process-requests </dev/null >/dev/null 2>&1 &
   RECONCILE_REQUEST_PID=$!
 }
 
@@ -4834,9 +4834,9 @@ while :; do
   # many per-window lookups below stop rescanning every meta file each time.
   fm_backend_meta_index_build "$STATE"
 
-  # Opt-in fleet activity ledger (docs/fleet-ledger.md): pick up newly appended
+  # Opt-in tower activity ledger (docs/tower-ledger.md): pick up newly appended
   # status lines before this cycle can exit on a wake. Off costs one file test.
-  [ ! -e "$CONFIG/fleet-ledger" ] || FM_HOME=$FM_HOME FM_STATE_OVERRIDE=$STATE FM_CONFIG_OVERRIDE=$CONFIG "$SCRIPT_DIR/fm-fleet-ledger.sh" capture || true
+  [ ! -e "$CONFIG/tower-ledger" ] || FM_HOME=$FM_HOME FM_STATE_OVERRIDE=$STATE FM_CONFIG_OVERRIDE=$CONFIG "$SCRIPT_DIR/fm-tower-ledger.sh" capture || true
   # Opt-in Herdr project groups (docs/herdr-backend.md "Project groups"):
   # display-only tags and agents view, never a wake. Off costs one file test.
   [ ! -e "$CONFIG/herdr-project-groups" ] || FM_HOME=$FM_HOME FM_STATE_OVERRIDE=$STATE FM_CONFIG_OVERRIDE=$CONFIG "$SCRIPT_DIR/fm-herdr-groups.sh" sync || true
@@ -4857,14 +4857,14 @@ while :; do
     lane_capacity_publish_detached
   fi
 
-  # Bearings publishes reconcile asks as local one-shot request files and
+  # Scry publishes reconcile asks as local one-shot request files and
   # returns before any mate delivery. Supervision owns their later delivery;
   # a skipped or failed request remains durable for another poll.
   if reconcile_requests_pending; then
     reconcile_requests_detached
   fi
 
-  # Parent-owned secondmate pending-reply reconciliation: resolve correlated
+  # Parent-owned apprentice pending-reply reconciliation: resolve correlated
   # parent reports, observe backend busy/idle turn completion, send one recovery
   # repost after grace, and escalate once if the recovery turn is also missed.
   # No conversation scraping; unresolved records are never silently expired.
@@ -4877,29 +4877,29 @@ while :; do
   }
   [ -z "$OPEN_DECISION_REMINDER" ] || wake "$OPEN_DECISION_REMINDER"
 
-  captain_hold_due_tick || {
-    echo 'watcher: captain-hold due check failed' >&2
+  wizard_hold_due_tick || {
+    echo 'watcher: wizard-hold due check failed' >&2
     exit 1
   }
-  [ -z "$CAPTAIN_HOLD_DUE_REMINDER" ] || wake "$CAPTAIN_HOLD_DUE_REMINDER"
+  [ -z "$WIZARD_HOLD_DUE_REMINDER" ] || wake "$WIZARD_HOLD_DUE_REMINDER"
 
   # Endpoint liveness runs before queue observation: a positively dead or
-  # missing secondmate endpoint is relaunched here on a bounded cadence, which
+  # missing apprentice endpoint is relaunched here on a bounded cadence, which
   # is also what unsticks that mate's foreign wake queue. The tick's single
   # wake exits the cycle like every other wake, so its marker is stamped before
   # any relaunch and the restarted watcher will not re-probe early.
   watcher_checkpoint
-  secondmate_liveness_tick || {
-    echo "watcher: secondmate liveness check failed" >&2
+  apprentice_liveness_tick || {
+    echo "watcher: apprentice liveness check failed" >&2
     exit 1
   }
 
-  # A live secondmate endpoint does not prove that its own wake loop is alive.
+  # A live apprentice endpoint does not prove that its own wake loop is alive.
   # Observe the foreign queue before the rest of this cycle so an aged row wakes
   # the parent without consuming or rewriting the receiving home's record.
   watcher_checkpoint
-  secondmate_wake_stall_tick || {
-    echo "watcher: secondmate wake-loop observation failed" >&2
+  apprentice_wake_stall_tick || {
+    echo "watcher: apprentice wake-loop observation failed" >&2
     exit 1
   }
 
@@ -4926,7 +4926,7 @@ while :; do
 
   # The existing poll loop also owns the bounded inactive-outcome cadence.
   # This is mechanical and silent unless a durable terminal-outcome obligation
-  # was created, so quiet cycles never wake firstmate or consume model tokens.
+  # was created, so quiet cycles never wake pondorb or consume model tokens.
   # When fast-wake is enabled, a doorbell-interrupted mid-poll cycle in a main
   # home skips this scan only while fewer than POLL seconds have elapsed since
   # the last scan, avoiding startup overhead on isolated wakes without letting
@@ -4935,7 +4935,7 @@ while :; do
   skip_inactive_reconcile=0
   if [ "$FAST_WAKE_ENABLED" -eq 1 ] && [ "$cycle_from_doorbell" -eq 1 ] \
     && [ -n "$LAST_INACTIVE_RECONCILE_AT" ] \
-    && [ ! -e "$FM_HOME/.fm-secondmate-home" ] && [ ! -L "$FM_HOME/.fm-secondmate-home" ]; then
+    && [ ! -e "$FM_HOME/.fm-apprentice-home" ] && [ ! -L "$FM_HOME/.fm-apprentice-home" ]; then
     elapsed_ticks=$((SECONDS - LAST_INACTIVE_RECONCILE_AT))
     if LC_ALL=C awk -v elapsed="$elapsed_ticks" -v poll="$POLL" \
       'BEGIN { exit !(elapsed >= 0 && elapsed + 1 <= poll + 0) }'; then
@@ -4956,12 +4956,12 @@ while :; do
     watcher_checkpoint
   fi
 
-  # Slow per-task checks (firstmate writes these, e.g. a merged-PR poll).
+  # Slow per-task checks (pondorb writes these, e.g. a merged-PR poll).
   # Time-based via .last-check mtime so the cadence survives watcher restarts.
   # Evaluated BEFORE the signal scan: wake() exits the cycle, so a check placed
-  # after the signal scan would be starved whenever a chatty sibling crewmate
+  # after the signal scan would be starved whenever a chatty sibling homunculus
   # keeps producing signals - the slow poll (e.g. merge detection) would then
-  # never run until the fleet went quiet. Checks are due only every
+  # never run until the tower went quiet. Checks are due only every
   # CHECK_INTERVAL, so most cycles skip this block and fall straight through.
   if [ "$(age_of "$STATE/.last-check")" -ge "$CHECK_INTERVAL" ]; then
     rejected_checks=
@@ -5045,15 +5045,15 @@ EOF
         # prefixed lines, so a later output line would otherwise be dropped.
         reason="check: $c: $(printf '%s' "$out" | fm_wake_clean_field)"
         if [ "$is_pr_poll" -eq 1 ] && [ "$out" = merged ]; then
-          if [ "$(fm_meta_get "$STATE/$id.meta" kind)" = secondmate ]; then
-            # A merge poll armed on a secondmate is residue: the mate is a
+          if [ "$(fm_meta_get "$STATE/$id.meta" kind)" = apprentice ]; then
+            # A merge poll armed on an apprentice is residue: the mate is a
             # persistent worker, never landed work, and the merge it detected
             # belongs to a task in the mate's own home. Retire the poll with no
             # outcome and no wake; bin/fm-pr-check.sh refuses to arm another.
             retire_merged_pr_poll "$id"
             pr_poll_control_release || exit 1
             touch "$STATE/.last-check"
-            triage_log "retired a merge poll armed on secondmate $id without reporting an outcome"
+            triage_log "retired a merge poll armed on apprentice $id without reporting an outcome"
             continue
           fi
           if ! fm_merge_authority_read "$STATE" "$id" \
@@ -5196,9 +5196,9 @@ EOF
   fi
 
   # On the first changed signal, linger one grace period and re-scan before
-  # classifying: a crewmate's final status write and the same turn's turn-end
+  # classifying: a homunculus's final status write and the same turn's turn-end
   # hook land seconds apart, and reporting them as separate actionable wakes
-  # costs a full firstmate turn each. The re-scan also picks up a newer
+  # costs a full pondorb turn each. The re-scan also picks up a newer
   # signature for an already-pending file (last write wins below).
   reconcile_overdue_pauses
   pending=$(scan_signals)
@@ -5252,10 +5252,10 @@ EOF
     reason="signal:$files"
     # Triage: a signal is ACTIONABLE when any of these holds (cheapest first):
     #   - the away-mode daemon owns triage (afk) and wants every wake;
-    #   - any status file gained a captain-relevant event since it was last
+    #   - any status file gained a wizard-relevant event since it was last
     #     classified (its whole new span, not merely its last line);
     #   - or it is a no-verb wake (a bare turn-end, a working: note) with no
-    #     positive evidence the crew is still executing - the crew stopped its turn
+    #     positive evidence the coven is still executing - the coven stopped its turn
     #     with no actively-running pipeline and no busy pane, so it may be done
     #     (even via an interactive menu that wrote no done: status), waiting on a
     #     decision, or wedged. Absorbing such a turn-end is exactly the
@@ -5268,10 +5268,10 @@ EOF
     # task's turn-ends forever. Absorb stays evidence-driven: with neither proof the
     # wake surfaces exactly as before.
     # Actionable -> enqueue, advance .seen-* markers, exit. Benign (a no-verb wake
-    # whose crew is still executing) in always-on mode -> advance the markers so it
+    # whose coven is still executing) in always-on mode -> advance the markers so it
     # will not re-fire, log, and keep blocking without enqueuing. Both evidence
     # checks are costly (a bounded no-mistakes call, then a pane capture), so the ||
-    # ordering evaluates them ONLY for a non-afk signal with no captain-relevant
+    # ordering evaluates them ONLY for a non-afk signal with no wizard-relevant
     # status span, and the capture only once the authoritative verdict comes up short.
     FM_SIGNAL_SURFACE_ENDPOINTS=''
     FM_SIGNAL_NEEDS_DECISION_FILES=''
@@ -5290,7 +5290,7 @@ EOF
     # bin/fm-supervise-daemon.sh).
     # shellcheck disable=SC2086  # same space-separated status-path list
     if afk_present || [ "$signal_actionable" -eq 0 ] \
-      || { ! signal_crew_provably_working $files && ! signal_turnend_panes_churned $files; }; then
+      || { ! signal_coven_provably_working $files && ! signal_turnend_panes_churned $files; }; then
       while IFS=$(printf '\t') read -r sf sig f; do
         [ -n "$sf" ] || continue
         file_reason="$reason"
@@ -5353,7 +5353,7 @@ EOF
   fi
 
   # Layer 1 backbone: pane staleness. Two consecutive identical hashes with no busy
-  # signature means the crewmate finished, is waiting, or is wedged. Each distinct
+  # signature means the homunculus finished, is waiting, or is wedged. Each distinct
   # stale hash is surfaced, absorbed, or timed toward escalation once (.stale-*
   # remembers the hash already classified, or the declaration a busy pane's
   # crossed turn bound already handed to the away-mode daemon).
@@ -5361,22 +5361,22 @@ EOF
     watcher_checkpoint
     kind=$(window_kind "$w")
     task=$(window_to_task "$w" "$STATE")
-    # Steering-inbox loss detection runs before the secondmate stale
+    # Steering-inbox loss detection runs before the apprentice stale
     # exemption below, because a mate's steers land in an inbox too.
     [ -z "$task" ] || inbox_steer_check "$w" "$task"
     key=$(window_key "$w")
     last=$(status_declared_wait_line "$STATE/$task.status")
-    if ! status_is_paused_or_captain_held "$last" && [ -e "$STATE/.paused-$key" ]; then
+    if ! status_is_paused_or_wizard_held "$last" && [ -e "$STATE/.paused-$key" ]; then
       clear_pause_tracking "$key"
     fi
-    # An idle secondmate endpoint is healthy by design, so a mate is admitted to
+    # An idle apprentice endpoint is healthy by design, so a mate is admitted to
     # the pane-stale path ONLY to serve a status-declared wait's bounded
     # re-surface. This gate reads the shared predicate rather than the pause verb
-    # alone so it includes a declared `captain-held` status. A hold recorded only
+    # alone so it includes a declared `wizard-held` status. A hold recorded only
     # in the backlog while the mate still says `working:` or `done:` is outside
     # this guard: reaching it would require backlog reads for windows this gate
     # deliberately skips, putting that read on the ordinary poll hot path.
-    if [ "$kind" = secondmate ] && ! status_is_paused_or_captain_held "$last"; then
+    if [ "$kind" = apprentice ] && ! status_is_paused_or_wizard_held "$last"; then
       continue
     fi
     watcher_capture "$(window_backend "$w")" "$w" 40 "$(window_label "$w")" || continue
@@ -5404,19 +5404,19 @@ EOF
       echo "$n" > "$cf"
       if [ "$n" -ge 2 ] && [ "$busy_now" -ne 0 ]; then
         # The pane is idle/stale at hash $h. Triage decides whether this wakes
-        # firstmate. Detection itself is unchanged from above.
-        if [ "$kind" = secondmate ]; then
+        # pondorb. Detection itself is unchanged from above.
+        if [ "$kind" = apprentice ]; then
           case "$(pause_state_class "$w" "$task")" in
             paused) handle_paused_stale "$w" "$task" "$h" ;;
             *)      clear_pause_tracking "$key" ;;
           esac
         elif afk_present; then
           # Daemon owns triage: one-shot per distinct stale hash, as before,
-          # except that a captain-held pane is never handed over while the
-          # away-posture record exists (captain_held_silenced).
-          if captain_held_silenced "$last"; then
+          # except that a wizard-held pane is never handed over while the
+          # away-posture record exists (wizard_held_silenced).
+          if wizard_held_silenced "$last"; then
             printf '%s' "$h" > "$sf"
-            triage_log "absorbed stale (captain-held, never rechecked while the away-posture record exists): $w"
+            triage_log "absorbed stale (wizard-held, never rechecked while the away-posture record exists): $w"
           elif [ "$(cat "$sf" 2>/dev/null || true)" != "$h" ]; then
             # A control park is bounded here too, before the handoff, so a
             # stopped worker's churning prompt does not queue a wake per hash.
@@ -5451,33 +5451,33 @@ EOF
         elif fm_pause_ceiling_enabled && [ -e "$STATE/.paused-overdue-$task" ]; then
           printf '%s' "$h" > "$sf"
         elif stale_is_terminal "$w" "$STATE"; then
-          # The log's latest status event is captain-relevant - but that alone is not
-          # proof the crew is actually done: a crew's own status log gets no
-          # new entry once firstmate hands it to a no-mistakes validation
+          # The log's latest status event is wizard-relevant - but that alone is not
+          # proof the coven is actually done: a coven's own status log gets no
+          # new entry once pondorb hands it to a no-mistakes validation
           # (AGENTS.md's sparse status-reporting contract), so the log can
           # keep showing a "done:"/needs-decision/blocked leftover from
           # BEFORE that validation started for the run's entire (possibly
           # many-minutes) duration, while stale_is_terminal - which has no
           # run-step awareness - keeps reporting it as still-current on every
           # poll. Root cause of the 2026-07 herdr false-surface incidents: a
-          # validating crew was surfaced as stale every few minutes despite an
+          # validating coven was surfaced as stale every few minutes despite an
           # actively-running pipeline, purely because of this stale leftover
           # line. On a NEW hash, give an active run/busy pane (the same
-          # authoritative source fm-crew-state.sh itself already prioritizes
+          # authoritative source fm-coven-state.sh itself already prioritizes
           # over the log) a chance to override before trusting the log.
           if [ "$(cat "$sf" 2>/dev/null || true)" != "$h" ]; then
-            crew_line=
-            [ -z "$task" ] || crew_line=$("$FM_CREW_STATE_BIN" "$task" 2>/dev/null) || crew_line=
-            if [ "$(crew_absorb_class "$task" "$crew_line")" = working ]; then
+            coven_line=
+            [ -z "$task" ] || coven_line=$("$FM_COVEN_STATE_BIN" "$task" 2>/dev/null) || coven_line=
+            if [ "$(coven_absorb_class "$task" "$coven_line")" = working ]; then
               printf '%s' "$h" > "$sf"
               # Pre-cap shape kept the count here (keep-count contract).
               wedge_episode_end "$key" 0 1
               date +%s > "$ssf"
               clear_write_tracking "$key"
-              triage_log "absorbed stale (provably working, overriding a stale captain-relevant status): $w"
-            elif captain_call_stale_bound "$key" "$task"; then
-              # The line is captain-relevant and stays so, but the backlog says
-              # the captain already holds this work: further NEW pane hashes with
+              triage_log "absorbed stale (provably working, overriding a stale wizard-relevant status): $w"
+            elif wizard_call_stale_bound "$key" "$task"; then
+              # The line is wizard-relevant and stays so, but the backlog says
+              # the wizard already holds this work: further NEW pane hashes with
               # the same status-log state have nothing to add while they are
               # deciding. Only that new-hash repetition is bounded - the first
               # sight already alarmed, a new hash inside the window is absorbed,
@@ -5487,9 +5487,9 @@ EOF
               # Pre-cap shape kept the count here (keep-count contract).
               wedge_episode_end "$key" 0 1
               clear_write_tracking "$key"
-              triage_log "absorbed stale (open captain call already surfaced for this status): $w"
+              triage_log "absorbed stale (open wizard call already surfaced for this status): $w"
             elif [ -z "$STALE_WAIT_DECLARATION" ] && [ -e "$CONFIG/finished-parked-stale-bound" ] &&
-              finished_parked_stale_bound "$key" "$task" "$tail40" "$crew_line" "$dialog"; then
+              finished_parked_stale_bound "$key" "$task" "$tail40" "$coven_line" "$dialog"; then
               # Finished and parked: this record's first sight already alarmed,
               # so a redraw of the idle pane has nothing new to report. The log
               # line is how a supervisor sees the lane parked, not missing.
@@ -5531,8 +5531,8 @@ EOF
             || { [ "$FM_WEDGE_MAX_ESCALATIONS" -gt 0 ] && [ -e "$STATE/.wedge-permanent-$key" ]; }; then
             # This exact hash was already overridden as provably-working, or absorbed
             # as a control park whose recheck the dead-record probe owns - keep
-            # treating it that way without re-reading the crew state every poll,
-            # and without letting the still-captain-relevant log line re-surface
+            # treating it that way without re-reading the coven state every poll,
+            # and without letting the still-wizard-relevant log line re-surface
             # it. A fired cap is the other way this hash belongs on the ladder:
             # the cap fire ends the episode and so drops this wedge timer, but
             # it keeps the window silent, so the marker it left standing is the
@@ -5551,17 +5551,17 @@ EOF
           # this same hash - nothing left to do (matches the original,
           # unmodified terminal-status behavior).
         else
-          # Non-terminal stale: a crew gone quiet without a captain-relevant status.
+          # Non-terminal stale: a coven gone quiet without a wizard-relevant status.
           # Decided once per distinct stale hash (the costly state reads run only
           # on first sight, never every poll) via pause_state_class, which returns:
           #   - working: an actively-running pipeline legitimately sits on a static
           #     pane (e.g. waiting on CI), so absorb and start the wedge timer so a
           #     genuinely frozen run still escalates past STALE_ESCALATE_SECS;
           #   - paused: a declared wait pause_state_class admits (its header owns which
-          #     liveness evidence each kind of crew must supply), so absorb on the long
+          #     liveness evidence each kind of coven must supply), so absorb on the long
           #     PAUSE_RESURFACE_SECS cadence instead of wedge-escalating;
           #   - none: no running pipeline, no exact busy verdict, no admitted declared wait.
-          #     Surface immediately so firstmate inspects the inconclusive state
+          #     Surface immediately so pondorb inspects the inconclusive state
           #     (it may be done via an interactive menu that wrote no done: status,
           #     waiting on a decision, or wedged) instead of leaving the finish to
           #     wait out the timer.
@@ -5586,7 +5586,7 @@ EOF
             esac
           else
             task=$(window_to_task "$w" "$STATE")
-            if [ -e "$pf" ] || status_is_paused_or_captain_held "$(status_declared_wait_line "$STATE/$task.status")"; then
+            if [ -e "$pf" ] || status_is_paused_or_wizard_held "$(status_declared_wait_line "$STATE/$task.status")"; then
               case "$(pause_state_class "$w" "$task")" in
                 paused)  handle_paused_stale "$w" "$task" "$h" ;;
                 working) clear_pause_state "$key"
@@ -5604,7 +5604,7 @@ EOF
         # Pane busy or not yet stably stale: reset pending escalation bookkeeping,
         # unless a genuinely busy pane has gone too long with no completed turn -
         # then route it through busy_turn_bound_check, which hands the crossed
-        # bound to the same wedge timer unless the crew declared the wait itself.
+        # bound to the same wedge timer unless the coven declared the wait itself.
         # A pane that leaves the stale path ends the wedge episode it was in, so
         # the cap that episode fired goes with the rest of its bookkeeping.
         paused_bound=1
@@ -5621,7 +5621,7 @@ EOF
         # is cleared - but not in the same poll the declared-pause cadence just
         # recorded it, or the re-surface throttle it depends on would be erased and
         # the pause would re-surface every poll instead of once per long cadence.
-        if [ "$paused_bound" -ne 0 ] && [ -e "$pf" ] && { [ "$n" -ge 2 ] || ! status_is_paused_or_captain_held "$(status_declared_wait_line "$STATE/$(window_to_task "$w" "$STATE").status")"; }; then
+        if [ "$paused_bound" -ne 0 ] && [ -e "$pf" ] && { [ "$n" -ge 2 ] || ! status_is_paused_or_wizard_held "$(status_declared_wait_line "$STATE/$(window_to_task "$w" "$STATE").status")"; }; then
           clear_pause_tracking "$key"
         fi
       fi
@@ -5639,7 +5639,7 @@ EOF
         clear_write_tracking "$key"
       fi
       task=$(window_to_task "$w" "$STATE")
-      if ! afk_present && status_is_paused_or_captain_held "$(status_declared_wait_line "$STATE/$task.status")" && [ "$busy_now" -ne 0 ]; then
+      if ! afk_present && status_is_paused_or_wizard_held "$(status_declared_wait_line "$STATE/$task.status")" && [ "$busy_now" -ne 0 ]; then
         case "$(pause_state_class "$w" "$task")" in
           paused) handle_paused_stale "$w" "$task" "$h" ;;
           # Inconclusive, but the declared wait itself still stands, so only the
@@ -5684,9 +5684,9 @@ EOF
     rm -f "$hygiene_result" "$hygiene_running"
   fi
 
-  # Heartbeat: the watcher runs a cheap fleet-scan at a regular cadence no matter
+  # Heartbeat: the watcher runs a cheap tower-scan at a regular cadence no matter
   # what. Time-based via .last-heartbeat mtime; interval doubles per consecutive
-  # no-change heartbeat (idle fleet) up to HEARTBEAT_MAX, and resets on any
+  # no-change heartbeat (idle tower) up to HEARTBEAT_MAX, and resets on any
   # surfaced non-heartbeat wake or actionable heartbeat backstop.
   streak=$(cat "$STATE/.heartbeat-streak" 2>/dev/null || echo 0)
   [ "$streak" -gt 12 ] && streak=12
@@ -5732,8 +5732,8 @@ EOF
       hygiene_started=$(ps -o lstart= -p "$hygiene_worker" 2>/dev/null | sed 's/^[[:space:]]*//')
       printf '%s\t%s\n' "$hygiene_worker" "$hygiene_started" > "$hygiene_running"
     fi
-    # Triage: in always-on mode a heartbeat is benign unless the cheap fleet-scan
-    # turns up a captain-relevant status the per-wake path missed. Absorb the
+    # Triage: in always-on mode a heartbeat is benign unless the cheap tower-scan
+    # turns up a wizard-relevant status the per-wake path missed. Absorb the
     # no-change case (advance the schedule and back off exactly as wake() would,
     # without exiting); the away-mode daemon, when present, owns triage and wants
     # every heartbeat. An orphaned item (progress_orphans_enqueue) is never
@@ -5748,27 +5748,27 @@ EOF
       if [ "$orphan_rc" -eq 0 ]; then wake "heartbeat" actionable; fi
       wake "heartbeat"
     elif heartbeat_scan_finds_actionable; then
-      # Backstop: a captain-relevant event the per-wake path absorbed by mistake.
+      # Backstop: a wizard-relevant event the per-wake path absorbed by mistake.
       # Enqueue first, then record every status log surfaced through its end so the
       # next heartbeat does not re-fire it (enqueue-before-suppress preserved);
-      # this wake sends firstmate to the whole fleet, so every log is read.
+      # this wake sends pondorb to the whole tower, so every log is read.
       fm_wake_append heartbeat heartbeat heartbeat || exit 1
       touch "$STATE/.last-heartbeat"
-      mark_all_captain_relevant_surfaced || true
+      mark_all_wizard_relevant_surfaced || true
       wake "heartbeat" actionable
     elif [ "$orphan_rc" -eq 0 ]; then
       touch "$STATE/.last-heartbeat"
-      mark_all_captain_relevant_surfaced || true
+      mark_all_wizard_relevant_surfaced || true
       wake "$PROGRESS_ORPHAN_REASON"
     else
-      if ! mark_all_captain_relevant_surfaced; then
+      if ! mark_all_wizard_relevant_surfaced; then
         fm_wake_append heartbeat heartbeat heartbeat || exit 1
         touch "$STATE/.last-heartbeat"
         wake "heartbeat"
       fi
       touch "$STATE/.last-heartbeat"
       echo $(( $(cat "$STATE/.heartbeat-streak" 2>/dev/null || echo 0) + 1 )) > "$STATE/.heartbeat-streak"
-      triage_log "absorbed heartbeat (no captain-relevant change)"
+      triage_log "absorbed heartbeat (no wizard-relevant change)"
     fi
   fi
 

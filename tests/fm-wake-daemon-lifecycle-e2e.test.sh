@@ -4,14 +4,14 @@
 #
 #   routine status -> self-handled, queued
 #   terminal status written while the watcher is DOWN -> caught on restart (catch-up)
-#   drain queued records -> exactly ONE captain-relevant digest is buffered
+#   drain queued records -> exactly ONE wizard-relevant digest is buffered
 #   housekeeping catch-all scan -> NO duplicate digest
 #   buffered digest flushes to the supervisor pane as exactly ONE submission
 #   stale working-pane: transient (self + marker) -> persistent (escalates once,
 #     clears its marker) -> resumed/busy (clears without escalating)
 #
 # This proves the operator-visible routing/queueing/dedupe behavior through real
-# fm-watch.sh runs plus the daemon's own functions. The captain-relevant
+# fm-watch.sh runs plus the daemon's own functions. The wizard-relevant
 # status-phrase matrix and the lock-primitive races stay as focused units
 # (fm-daemon.test.sh, fm-watcher-lock.test.sh) - an e2e cannot deterministically
 # cover a race, and the phrase list is a product contract worth a dedicated test.
@@ -95,7 +95,7 @@ test_routine_then_terminal_after_restart() {
     || fail "drain after terminal signal failed"
   FM_STATE_OVERRIDE="$state" handle_wake "signal: $status_file" "$state"
   ack_handled_wakes "$state" "$drain_err" || fail "terminal wake acknowledgement failed"
-  [ -s "$state/.subsuper-escalations" ] || fail "captain-relevant terminal status was not buffered"
+  [ -s "$state/.subsuper-escalations" ] || fail "wizard-relevant terminal status was not buffered"
   [ "$(wc -l < "$state/.subsuper-escalations" | tr -d ' ')" -eq 1 ] \
     || fail "expected exactly one buffered digest after the terminal signal"
 
@@ -149,8 +149,8 @@ test_stale_pane_transient_persistent_resume() {
   [ -s "$state/.subsuper-escalations" ] || fail "persistent stale did not escalate"
   [ ! -e "$state/.subsuper-stale-$key" ] || fail "stale marker not cleared after escalation"
 
-  # Resumed: a fresh transient marker but the crew is provably working again ->
-  # housekeeping clears the marker without escalating. The proof is the crew's
+  # Resumed: a fresh transient marker but the coven is provably working again ->
+  # housekeeping clears the marker without escalating. The proof is the coven's
   # own semantic busy-state record (bin/fm-busy-lib.sh), not rendered pane text.
   stale_marker_record "$win" "$state"
   echo $(( $(date +%s) - 500 )) > "$state/.subsuper-stale-$key"

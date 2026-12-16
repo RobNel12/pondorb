@@ -3,7 +3,7 @@
 #
 # These tests pin the control plane's observable behavior hermetically - a
 # stubbed session provider, no real agent - through the executable interface
-# firstmate actually calls:
+# pondorb actually calls:
 #   1. Adapter contract: every verified harness gets its own verified exit
 #      command and interrupt key, delivered as bytes to the endpoint.
 #   2. Backend capability: a backend that cannot deliver the harness's
@@ -14,8 +14,8 @@
 #   4. Verb allowlist: no arbitrary text, no raw keys, no resume.
 #   5. Lifecycle states: busy interrupts first, idle does not, already-stopped
 #      is idempotent success, and an agent that does not stop fails closed.
-#   6. Marker non-regression: a control command to a kind=secondmate task
-#      carries NO from-firstmate marker and opens no pending-reply expectation,
+#   6. Marker non-regression: a control command to a kind=apprentice task
+#      carries NO from-pondorb marker and opens no pending-reply expectation,
 #      while fm-send's marking of the same task is untouched.
 set -u
 
@@ -136,7 +136,7 @@ case "${1:-}" in
         printf 'zsh' > "$D/command"
       fi
       case "$payload" in
-        *'encode launch-brief'* | *'Firstmate operational input waiting: read'*) cat "$D/becomes" > "$D/command" ;;
+        *'encode launch-brief'* | *'Pondorb operational input waiting: read'*) cat "$D/becomes" > "$D/command" ;;
       esac
     else
       printf '%s\n' "$payload" >> "$D/keys"
@@ -537,7 +537,7 @@ test_abacusai_interrupt_keeps_newer_and_idle_records() {
   assert_grep 'state=busy source=abacusai-hook event=user-prompt-submit' "$dir/home/state/t1.busy-state" 'a new turn after a late PostToolUse was recorded idle'
   # An Escape on a worker its own Stop already closed keeps that record when
   # the screen proves nothing either way (here a typed draft).
-  dir=$(abacusai_case abacusai-kept 2.10.23 '● done' "$status_row" '❯ a draft the captain typed' '────')
+  dir=$(abacusai_case abacusai-kept 2.10.23 '● done' "$status_row" '❯ a draft the wizard typed' '────')
   "$ROOT/bin/fm-busy-event.sh" apply "$dir/home/state" t1 idle --current-gen --source abacusai-hook --event stop >/dev/null
   before=$(cat "$dir/home/state/t1.busy-state")
   out=$(run_control "$dir" t1 interrupt) || fail "abacusai interrupt failed: $out"
@@ -732,9 +732,9 @@ test_backend_key_capability_matrix() {
 
 # A verified adapter is not automatically verified for every task kind, and the
 # check has to sit on the pre-stop side of a relaunch: muse has no primary
-# supervision protocol, so bin/fm-spawn.sh refuses it for a secondmate, and
+# supervision protocol, so bin/fm-spawn.sh refuses it for an apprentice, and
 # discovering that only after the running agent was stopped would strand the
-# secondmate with no agent at all.
+# apprentice with no agent at all.
 test_harness_kind_capability() {
   local harness
   for harness in $VERIFIED_HARNESSES; do
@@ -743,13 +743,13 @@ test_harness_kind_capability() {
     fm_control_harness_supports_kind "$harness" scout \
       || fail "$harness should be able to run a scout task"
   done
-  fm_control_harness_supports_kind muse secondmate \
-    && fail "muse has no primary supervision protocol and must not claim a secondmate"
-  fm_control_harness_supports_kind commandcode secondmate \
-    && fail "commandcode has no primary supervision protocol and must not claim a secondmate"
+  fm_control_harness_supports_kind muse apprentice \
+    && fail "muse has no primary supervision protocol and must not claim an apprentice"
+  fm_control_harness_supports_kind commandcode apprentice \
+    && fail "commandcode has no primary supervision protocol and must not claim an apprentice"
   for harness in claude codex opencode pi pi-signed grok kimi omp; do
-    fm_control_harness_supports_kind "$harness" secondmate \
-      || fail "$harness should be able to run a secondmate"
+    fm_control_harness_supports_kind "$harness" apprentice \
+      || fail "$harness should be able to run an apprentice"
   done
   fm_control_harness_supports_kind someagent ship \
     && fail "an unverified harness must not claim any kind"
@@ -943,17 +943,17 @@ test_record_bound_to_another_task_is_refused() {
   pass "fm-control: a record whose endpoint identity names another task is refused"
 }
 
-# A remotely placed secondmate's agent runs on another host, so none of the
+# A remotely placed apprentice's agent runs on another host, so none of the
 # postconditions this plane verifies could be read for it here. Endpoint
 # validation would refuse the record anyway - `window=remote:<id>` can never
 # match a local backend's shape - but it would blame malformed metadata for a
 # correctly configured route, so the placement is named instead. Every verb
 # refuses, and none of them reaches a local endpoint.
-test_remote_secondmate_is_refused_by_placement() {
+test_remote_apprentice_is_refused_by_placement() {
   local dir out rc verb
   for verb in interrupt exit relaunch; do
     dir=$(new_case "remote-$verb")
-    add_task "$dir" t1 claude secondmate
+    add_task "$dir" t1 claude apprentice
     alive_as "$dir" claude
     {
       grep -v '^window=' "$dir/home/state/t1.meta"
@@ -970,15 +970,15 @@ test_remote_secondmate_is_refused_by_placement() {
     else
       out=$(run_control "$dir" t1 "$verb"); rc=$?
     fi
-    expect_code 1 "$rc" "$verb on a remotely placed secondmate should refuse"
-    assert_contains "$out" "remotely placed secondmate on example.invalid" \
+    expect_code 1 "$rc" "$verb on a remotely placed apprentice should refuse"
+    assert_contains "$out" "remotely placed apprentice on example.invalid" \
       "the $verb refusal should name the remote placement, not blame the record"
     assert_not_contains "$out" "malformed" \
       "a correctly configured remote route must not be reported as malformed"
     [ -z "$(literals "$dir")" ] && [ -z "$(keys_sent "$dir")" ] \
-      || fail "$verb on a remote secondmate must reach no local endpoint"
+      || fail "$verb on a remote apprentice must reach no local endpoint"
   done
-  pass "fm-control: a remotely placed secondmate is refused by placement, not by a metadata complaint"
+  pass "fm-control: a remotely placed apprentice is refused by placement, not by a metadata complaint"
 }
 
 hold_lifecycle_lock() {  # <lock-path>
@@ -1398,48 +1398,48 @@ test_grok_idle_footer_does_not_confirm_cancellation() {
 
 # --- 6. marker non-regression -----------------------------------------------
 
-test_secondmate_control_command_carries_no_marker() {
+test_apprentice_control_command_carries_no_marker() {
   local dir out rc typed home
   dir=$(new_case sm-marker)
   home="$dir/home"
-  add_task "$dir" domain claude secondmate
-  # A secondmate's worktree IS its home; give it the marker its records need.
-  printf '%s\n' domain > "$dir/wt-domain/.fm-secondmate-home"
+  add_task "$dir" domain claude apprentice
+  # An apprentice's worktree IS its home; give it the marker its records need.
+  printf '%s\n' domain > "$dir/wt-domain/.fm-apprentice-home"
   alive_as "$dir" claude
   out=$(run_control "$dir" domain exit); rc=$?
-  expect_code 0 "$rc" "exiting a secondmate's agent should succeed"$'\n'"$out"
+  expect_code 0 "$rc" "exiting an apprentice's agent should succeed"$'\n'"$out"
   typed=$(literals "$dir")
   [ "$typed" = "/exit" ] \
-    || fail "a secondmate control command must be the bare exit command, got: $typed"
+    || fail "an apprentice control command must be the bare exit command, got: $typed"
   case "$typed" in
-    *"$FM_FROMFIRST_MARK"*) fail "a control command must never carry the from-firstmate marker" ;;
+    *"$FM_FROMFIRST_MARK"*) fail "a control command must never carry the from-pondorb marker" ;;
   esac
   case "$typed" in
     *corr=*) fail "a control command must never carry a pending-reply correlation id" ;;
   esac
   [ -z "$(find "$home/state/pending-replies" -type f 2>/dev/null | head -n 1)" ] \
     || fail "a control command must not open a pending-reply expectation"
-  pass "fm-control: a lifecycle command to a secondmate is unmarked and opens no reply expectation"
+  pass "fm-control: a lifecycle command to an apprentice is unmarked and opens no reply expectation"
 }
 
-test_fm_send_still_marks_the_same_secondmate_task() {
+test_fm_send_still_marks_the_same_apprentice_task() {
   local dir log out rc
   dir=$(new_case sm-send)
-  add_task "$dir" domain claude secondmate
+  add_task "$dir" domain claude apprentice
   log="$dir/fake/sendlog"
   : > "$log"
   out=$(env PATH="$dir/fakebin:$PATH" FM_HOME="$dir/home" FM_FAKE_DIR="$dir/fake" \
     FM_SEND_SETTLE=0 FM_ROOT_OVERRIDE="$dir/home" \
     "$SEND" domain "audit the build" 2>&1); rc=$?
-  expect_code 0 "$rc" "fm-send to a secondmate should still succeed"$'\n'"$out"
+  expect_code 0 "$rc" "fm-send to an apprentice should still succeed"$'\n'"$out"
   # The marked steer rides fm-send's durable inbox plane; only the doorbell is
   # typed, so the marker is asserted on the recorded body.
   case "$(bash -c '. "$1"; fm_task_inbox_body "$2"' _ "$ROOT/bin/fm-task-inbox-lib.sh" \
     "$dir/home/state/domain.inbox/001.msg")" in
     "$FM_FROMFIRST_MARK"*) : ;;
-    *) fail "fm-send must still mark a kind=secondmate target: $(literals "$dir")" ;;
+    *) fail "fm-send must still mark a kind=apprentice target: $(literals "$dir")" ;;
   esac
-  pass "fm-control's arrival leaves fm-send's from-firstmate marking untouched"
+  pass "fm-control's arrival leaves fm-send's from-pondorb marking untouched"
 }
 
 # Only an adapter whose runtime records an exact per-pane agent session has a
@@ -1553,7 +1553,7 @@ test_window_label_is_refused_with_the_exact_id
 test_explicit_endpoint_is_refused
 test_unknown_task_is_refused
 test_record_bound_to_another_task_is_refused
-test_remote_secondmate_is_refused_by_placement
+test_remote_apprentice_is_refused_by_placement
 test_interrupt_and_exit_lock_before_task_state_resolution
 test_verb_allowlist_is_closed
 test_resume_is_refused_with_its_reason
@@ -1576,5 +1576,5 @@ test_exit_accepts_agent_stopped_by_busy_interrupt
 test_agent_that_does_not_stop_fails_closed
 test_grok_interrupt_without_acknowledgement_reports_unconfirmed
 test_grok_idle_footer_does_not_confirm_cancellation
-test_secondmate_control_command_carries_no_marker
-test_fm_send_still_marks_the_same_secondmate_task
+test_apprentice_control_command_carries_no_marker
+test_fm_send_still_marks_the_same_apprentice_task

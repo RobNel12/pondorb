@@ -3,11 +3,11 @@
 #
 # Covers the second half of the 2026-07-14 incident: an away-mode blocked event
 # survived in durable state, but the ordinary return request could proceed to
-# Bearings before Firstmate owned remediation. The shared script now stops,
+# Scry before Pondorb owned remediation. The shared script now stops,
 # drains, preserves evidence, and holds ordinary WORK until every live open
 # `blocked:` event is resolved or durably reclassified. Reporting is not work:
-# Bearings renders behind the catch-up gate and surfaces the catch-up posture
-# as content, so a returning captain still gets the picture.
+# Scry renders behind the catch-up gate and surfaces the catch-up posture
+# as content, so a returning wizard still gets the picture.
 # The brief cases pin the away-posture redesign's return: the brief is composed
 # from the archived posture record, the outcome store, the held set, and the
 # status logs, health first, and the gate shrinks to what the away session could
@@ -98,10 +98,10 @@ window=$target
 backend=$backend
 kind=ship
 EOF
-  printf 'blocked [key=%s]: firstmate can refresh the synthetic token\n' "$key" > "$dir/home/state/repair-task.status"
+  printf 'blocked [key=%s]: pondorb can refresh the synthetic token\n' "$key" > "$dir/home/state/repair-task.status"
 }
 
-test_return_gate_owns_remediation_and_reports_catchup_to_bearings() {
+test_return_gate_owns_remediation_and_reports_catchup_to_scry() {
   local dir out rc gate wake_count i toon gate_header
   dir="$TMP_ROOT/ordering"
   install_runner "$dir"
@@ -132,7 +132,7 @@ test_return_gate_owns_remediation_and_reports_catchup_to_bearings() {
   [ "$rc" -eq 3 ] || fail "return begin should gate on a live blocker (rc=$rc): $out"
   gate="$dir/home/state/.afk-return-catchup"
   [ -s "$gate" ] || fail "return begin did not persist its fail-closed catch-up gate"
-  assert_contains "$out" 'firstmate-actionable blocker: repair-task [key=synthetic-dependency]' "return output did not assign blocker remediation to Firstmate"
+  assert_contains "$out" 'pondorb-actionable blocker: repair-task [key=synthetic-dependency]' "return output did not assign blocker remediation to Pondorb"
   grep -F $'evidence\twake\t1784074271' "$gate" >/dev/null || fail "drained wake evidence was not retained in the durable gate"
   grep -F $'evidence\twake\twake annotation: latest wake-EVENT observed at drain, not current state: repair-task.status: blocked synthetic dependency' "$gate" >/dev/null \
     || fail "the separate drain annotation was not retained as away-return evidence"
@@ -142,15 +142,15 @@ test_return_gate_owns_remediation_and_reports_catchup_to_bearings() {
   [ -s "$dir/home/state/.fake-drain" ] || fail "blocked return acknowledged its emitted wake before handling completed"
   [ ! -e "$dir/home/state/.fake-drain-acks" ] || fail "blocked return crossed the post-handling acknowledgement boundary"
 
-  # The captain is back and asking for the picture: Bearings reports the
+  # The wizard is back and asking for the picture: Scry reports the
   # catch-up posture as content rather than refusing. The blocked worker still
   # projects as its own Underway row, and the catch-up posture is a separate
-  # action-free Charted Next gate row that never becomes a Captain's Call entry.
-  out=$(FM_HOME="$dir/home" FM_STATE_OVERRIDE="$dir/home/state" "$ROOT/bin/fm-bearings-snapshot.sh" --json 2>&1) \
-    || fail "Bearings should render behind the return catch-up gate: $out"
+  # action-free Charted Next gate row that never becomes a Wizard's Call entry.
+  out=$(FM_HOME="$dir/home" FM_STATE_OVERRIDE="$dir/home/state" "$ROOT/bin/fm-scry-snapshot.sh" --json 2>&1) \
+    || fail "Scry should render behind the return catch-up gate: $out"
   # The live projected state of the blocked worker follows its endpoint, which
   # this fixture deliberately does not stand up; what the gate must no longer
-  # do is stop the fleet read, so the worker has to reach Underway at all.
+  # do is stop the tower read, so the worker has to reach Underway at all.
   printf '%s' "$out" | jq -e '
     (.in_flight | any(.id == "repair-task"))
     and (.gates[0].id == "(return-catchup)" and .gates[0].filed == null)
@@ -161,12 +161,12 @@ test_return_gate_owns_remediation_and_reports_catchup_to_bearings() {
                       and .reason == "away-return catch-up"
                       and (.title | test("^1 blocker"))))
     and ([.decisions_open[].id] | index("(return-catchup)") | not)' >/dev/null \
-    || fail "Bearings did not reserve the catch-up posture outside bounded action-free gate rows: $out"
-  toon=$(FM_HOME="$dir/home" FM_STATE_OVERRIDE="$dir/home/state" "$ROOT/bin/fm-bearings-snapshot.sh" 2>&1) \
-    || fail "default Bearings should render behind the return catch-up gate: $toon"
+    || fail "Scry did not reserve the catch-up posture outside bounded action-free gate rows: $out"
+  toon=$(FM_HOME="$dir/home" FM_STATE_OVERRIDE="$dir/home/state" "$ROOT/bin/fm-scry-snapshot.sh" 2>&1) \
+    || fail "default Scry should render behind the return catch-up gate: $toon"
   gate_header=$(printf '%s\n' "$toon" | awk '/^gates\[[0-9]+\]\{/ { print; exit }')
   assert_contains "$gate_header" '{id,title,blocked_by,reason,owner,filed}' "catch-up removed filed from the TOON gate schema"
-  assert_contains "$toon" '2026-06-20' "catch-up removed durable gate dates from default Bearings output"
+  assert_contains "$toon" '2026-06-20' "catch-up removed durable gate dates from default Scry output"
 
   # The guard itself still separates its two branches by exit status, so an
   # active away window keeps refusing while catch-up reports.
@@ -192,9 +192,9 @@ test_return_gate_owns_remediation_and_reports_catchup_to_bearings() {
 
   printf 'resolved [key=synthetic-dependency]: refreshed the synthetic token and resumed the task\n' >> "$dir/home/state/repair-task.status"
   out=$(run_return "$dir" check) || fail "resolved blocker did not clear return catch-up: $out"
-  FM_HOME="$dir/home" FM_STATE_OVERRIDE="$dir/home/state" "$ROOT/bin/fm-bearings-snapshot.sh" --json \
+  FM_HOME="$dir/home" FM_STATE_OVERRIDE="$dir/home/state" "$ROOT/bin/fm-scry-snapshot.sh" --json \
     | jq -e '[.gates[].id] | index("(return-catchup)") | not' >/dev/null \
-    || fail "the cleared gate left the catch-up posture row in Bearings"
+    || fail "the cleared gate left the catch-up posture row in Scry"
   assert_contains "$out" 'catch-up clear' "successful check did not announce that ordinary work may proceed"
   [ ! -e "$gate" ] || fail "successful check left the return gate behind"
   [ ! -e "$dir/home/state/.subsuper-escalations" ] || fail "successful check left delivered escalation state behind"
@@ -210,7 +210,7 @@ test_return_gate_owns_remediation_and_reports_catchup_to_bearings() {
 
   out=$(run_return "$dir" check) || fail "an already-clear repeated check should be idempotent: $out"
   [ ! -e "$gate" ] || fail "idempotent clear check recreated a gate"
-  pass "return catch-up owns live blocker remediation, reports itself to Bearings as content, preserves evidence once, and clears idempotently"
+  pass "return catch-up owns live blocker remediation, reports itself to Scry as content, preserves evidence once, and clears idempotently"
 }
 
 test_explicit_reclassification_requires_durable_reason() {
@@ -244,22 +244,22 @@ test_explicit_reclassification_requires_durable_reason() {
   pass "tmux and Herdr blockers require the same explicit durable reclassification before ordinary work"
 }
 
-test_captain_decision_does_not_masquerade_as_firstmate_blocker() {
+test_wizard_decision_does_not_masquerade_as_pondorb_blocker() {
   local dir out
-  dir="$TMP_ROOT/captain-decision"
+  dir="$TMP_ROOT/wizard-decision"
   install_runner "$dir"
   cat > "$dir/home/state/decision-task.meta" <<'EOF'
 window=synthetic:fm-decision-task
 backend=tmux
 kind=ship
 EOF
-  printf 'needs-decision [key=api-shape]: captain must choose the synthetic API shape\n' > "$dir/home/state/decision-task.status"
+  printf 'needs-decision [key=api-shape]: wizard must choose the synthetic API shape\n' > "$dir/home/state/decision-task.status"
   date +%s > "$dir/home/state/.afk"
   printf '1784074271\t1\tsignal\tdecision-task.status\tsignal: synthetic decision\n' > "$dir/home/state/.fake-drain"
-  out=$(run_return "$dir" begin) || fail "approval decision should not be treated as a firstmate blocker: $out"
+  out=$(run_return "$dir" begin) || fail "approval decision should not be treated as a pondorb blocker: $out"
   assert_contains "$out" 'catch-up wake:' "approval decision notification was not surfaced in catch-up"
-  [ ! -e "$dir/home/state/.afk-return-catchup" ] || fail "approval decision incorrectly opened a firstmate blocker gate"
-  pass "needs-decision remains reportable without masquerading as a firstmate-actionable blocker"
+  [ ! -e "$dir/home/state/.afk-return-catchup" ] || fail "approval decision incorrectly opened a pondorb blocker gate"
+  pass "needs-decision remains reportable without masquerading as a pondorb-actionable blocker"
 }
 
 test_evidence_publication_failure_preserves_wake_for_redrain() {
@@ -358,7 +358,7 @@ test_check_retries_recorded_terminal_teardown() {
 # --- the return brief -------------------------------------------------------
 # Rendered from durable records only: the archived away-posture record, the
 # outcome store, the held set, and the status logs. Health comes first, then
-# the mandate, then what waits on the captain, then what could not be fixed;
+# the mandate, then what waits on the wizard, then what could not be fixed;
 # the blocker gate shrinks to what the away session could not fix.
 
 contract_in() {  # <case-dir> <args...>
@@ -382,20 +382,20 @@ test_return_brief_composes_from_record_store_and_held_set() {
   dir="$TMP_ROOT/brief"
   install_runner "$dir"
   (cd "$dir/home" && tasks-axi add fix-windows 'Fix the windows lane' --file data/backlog.md >/dev/null \
-    && tasks-axi hold fix-windows --reason 'awaiting the captain on the merge' --kind captain --file data/backlog.md >/dev/null) \
+    && tasks-axi hold fix-windows --reason 'awaiting the wizard on the merge' --kind wizard --file data/backlog.md >/dev/null) \
     || fail "could not seed the held backlog"
   contract_in "$dir" enter --words $'merge the windows fix when green, then cut a prerelease\nif the install deadlocks abort the competing run' >/dev/null 2>&1 || fail "could not confirm the away-posture record"
-  # Two live blockers, one on a task with a captain-verdict outcome and one on a
+  # Two live blockers, one on a task with a wizard-verdict outcome and one on a
   # task with a routine outcome. A third task failed outright.
   printf 'window=synthetic:fm-fix-windows\nbackend=tmux\nkind=ship\n' > "$dir/home/state/fix-windows.meta"
-  printf 'blocked [key=token]: firstmate can refresh the token\n' > "$dir/home/state/fix-windows.status"
+  printf 'blocked [key=token]: pondorb can refresh the token\n' > "$dir/home/state/fix-windows.status"
   printf 'window=synthetic:fm-other\nbackend=tmux\nkind=ship\n' > "$dir/home/state/other.meta"
   printf 'blocked [key=dep]: needs the upstream dependency\nneeds-decision [key=pick]: choose the target\n' > "$dir/home/state/other.status"
   printf 'window=synthetic:fm-dead\nbackend=tmux\nkind=scout\n' > "$dir/home/state/dead.meta"
   printf 'failed: the reproduction never compiled\n' > "$dir/home/state/dead.status"
-  outcome_in "$dir" append --task fix-windows --verdict captain \
-    --summary 'blocked on a token only the captain holds; held for return' --wake 'signal: fix-windows.status' >/dev/null \
-    || fail "could not seed the captain outcome row"
+  outcome_in "$dir" append --task fix-windows --verdict wizard \
+    --summary 'blocked on a token only the wizard holds; held for return' --wake 'signal: fix-windows.status' >/dev/null \
+    || fail "could not seed the wizard outcome row"
   outcome_in "$dir" append --task other --verdict routine \
     --summary 'resent the steer; worker resumed' --wake 'stale: synthetic:fm-other' >/dev/null \
     || fail "could not seed the routine outcome row"
@@ -410,7 +410,7 @@ test_return_brief_composes_from_record_store_and_held_set() {
   outcome_in "$dir" append --task fix-windows --verdict routine \
     --summary 'per your away instructions: merged the windows fix PR once checks went green' --wake 'check: fix-windows merge poll' >/dev/null \
     || fail "could not seed the words-action outcome row"
-  outcome_in "$dir" append --task prerelease --verdict captain \
+  outcome_in "$dir" append --task prerelease --verdict wizard \
     --summary 'per your away instructions: filed and dispatched the prerelease cut; it needs your review' --wake 'signal: prerelease.status' >/dev/null \
     || fail "could not seed the escalated words-action outcome row"
   outcome_in "$dir" append --task still-building --verdict routine --silent true \
@@ -437,7 +437,7 @@ test_return_brief_composes_from_record_store_and_held_set() {
     || fail "the brief is missing a section: $out"
   [ "$health_line" -lt "$words_line" ] && [ "$words_line" -lt "$waiting_line" ] && [ "$waiting_line" -lt "$failed_line" ] \
     || fail "the brief sections are out of order (health $health_line, instructions $words_line, waiting $waiting_line, failed $failed_line)"
-  assert_contains "$out" $'  your words at entry:\n    merge the windows fix when green, then cut a prerelease\n    if the install deadlocks abort the competing run\n' "the captain's verbatim words were not carried into the brief"
+  assert_contains "$out" $'  your words at entry:\n    merge the windows fix when green, then cut a prerelease\n    if the install deadlocks abort the competing run\n' "the wizard's verbatim words were not carried into the brief"
   assert_contains "$out" $'  the away session acted on them:\n    - fix-windows: per your away instructions: merged the windows fix PR once checks went green\n    - prerelease: per your away instructions: filed and dispatched the prerelease cut; it needs your review\nWaiting on you:\n' "the session's account listed something other than exactly the two actions taken under the words"
   assert_not_contains "$out" $'acted on them:\n    - other:' "an outcome that did not cite the words was listed as an action under them"
   assert_not_contains "$out" $'acted on them:\n    - held-note:' "a summary opening with the marker's words but no colon was listed as an action under them"
@@ -445,17 +445,17 @@ test_return_brief_composes_from_record_store_and_held_set() {
   assert_not_contains "$out" 'not executed' "the brief still calls the words inert"
   assert_not_contains "$out" 'clause' "the brief still speaks of clauses"
   assert_contains "$out" 'fix-windows,queued,task' "the held backlog item was not listed under waiting on you"
-  assert_contains "$out" 'awaiting the captain on the merge' "the hold reason was not listed"
+  assert_contains "$out" 'awaiting the wizard on the merge' "the hold reason was not listed"
   assert_contains "$out" 'other [key=pick] needs your decision: choose the target' "the open decision was not listed under waiting on you"
-  assert_contains "$out" 'fix-windows: blocked on a token only the captain holds; held for return' "the captain-verdict outcome was not listed"
-  assert_contains "$out" 'fix-windows [key=token] still blocked, firstmate remediates before ordinary work' "the blocker sharing a task with a captain outcome was exempted"
-  assert_contains "$out" 'other [key=dep] still blocked, firstmate remediates before ordinary work' "the unreached blocker was not listed as could-not-fix"
+  assert_contains "$out" 'fix-windows: blocked on a token only the wizard holds; held for return' "the wizard-verdict outcome was not listed"
+  assert_contains "$out" 'fix-windows [key=token] still blocked, pondorb remediates before ordinary work' "the blocker sharing a task with a wizard outcome was exempted"
+  assert_contains "$out" 'other [key=dep] still blocked, pondorb remediates before ordinary work' "the unreached blocker was not listed as could-not-fix"
   assert_contains "$out" 'dead: failed: the reproduction never compiled' "the failed task was not listed"
   assert_contains "$out" '4 routine outcome(s) recorded' "the routine outcome count was not reported"
   assert_contains "$out" 'other: resent the steer; worker resumed' "the routine outcome was not listed"
-  assert_contains "$out" 'Cost: 6 supervision outcome(s) recorded (4 routine, 2 captain); 3 task(s) live at return.' "the cost line is wrong"
-  assert_contains "$out" 'firstmate-actionable blocker: other [key=dep]' "the unreached blocker did not gate"
-  assert_contains "$out" 'firstmate-actionable blocker: fix-windows [key=token]' "a captain outcome incorrectly exempted an open blocker"
+  assert_contains "$out" 'Cost: 6 supervision outcome(s) recorded (4 routine, 2 wizard); 3 task(s) live at return.' "the cost line is wrong"
+  assert_contains "$out" 'pondorb-actionable blocker: other [key=dep]' "the unreached blocker did not gate"
+  assert_contains "$out" 'pondorb-actionable blocker: fix-windows [key=token]' "a wizard outcome incorrectly exempted an open blocker"
   grep -F "$(printf 'contract\t')" "$gate" >/dev/null || fail "the gate did not retain the posture-record window"
   grep -F "$(printf 'evidence\thealth\t')" "$gate" >/dev/null || fail "the gate did not retain the health snapshot"
 
@@ -491,11 +491,11 @@ test_return_brief_points_at_the_drain_on_a_host_home_only() {
     fakebin="$dir/fakebin"
     mkdir -p "$fakebin"
     ln -s /bin/bash "$fakebin/$harness"
-    contract_in "$dir" enter --words 'watch the fleet' >/dev/null 2>&1 || fail "could not record the away posture"
+    contract_in "$dir" enter --words 'watch the tower' >/dev/null 2>&1 || fail "could not record the away posture"
     for n in 1 2 3 4 5 6; do
       outcome_in "$dir" append --task demo --verdict routine --summary "routine $n" >/dev/null || fail "could not seed routine $n"
     done
-    outcome_in "$dir" append --task demo --verdict captain --summary 'PR ready for review' >/dev/null || fail "could not seed the captain row"
+    outcome_in "$dir" append --task demo --verdict wizard --summary 'PR ready for review' >/dev/null || fail "could not seed the wizard row"
     touch "$dir/home/state/.last-watcher-beat"
     : > "$dir/home/state/.fake-drain"
     # shellcheck disable=SC2016 # the single-quoted script expands in the harness shell
@@ -503,13 +503,13 @@ test_return_brief_points_at_the_drain_on_a_host_home_only() {
       "$fakebin/$harness" -c '"$0" begin 2>&1' "$dir/bin/fm-afk-return.sh") || fail "$harness: the return did not clear: $out"
     assert_contains "$out" '7 outcome(s) handled by the away session (6 routine, 1 escalated above)' "$harness: the brief must count the window's outcomes"
     if [ "$harness" = claude ]; then
-      assert_contains "$out" "  1 captain outcome(s) escalated by the away session, presented in the drain's BRANCH OUTCOMES section" \
-        "a host home's brief must point at the drain for its captain outcomes"
+      assert_contains "$out" "  1 wizard outcome(s) escalated by the away session, presented in the drain's BRANCH OUTCOMES section" \
+        "a host home's brief must point at the drain for its wizard outcomes"
       assert_contains "$out" "the drain's BRANCH OUTCOMES section presents the visible outcomes" "a host home's brief must point at the visible outcomes in the drain"
-      assert_not_contains "$out" 'PR ready for review' "a host home's brief must leave the captain outcome to the drain"
+      assert_not_contains "$out" 'PR ready for review' "a host home's brief must leave the wizard outcome to the drain"
       assert_not_contains "$out" 'routine 6' "a host home's brief must leave the routine outcomes to the drain"
     else
-      assert_contains "$out" '    - demo: PR ready for review' "a Pi home's brief must still list the captain outcome"
+      assert_contains "$out" '    - demo: PR ready for review' "a Pi home's brief must still list the wizard outcome"
       assert_contains "$out" '    - demo: routine 6' "a Pi home's brief must still list the latest routine outcomes"
     fi
     [ ! -e "$dir/home/state/.branch-outcomes-cursor" ] || fail "$harness: the return moved the outcome store's read cursor"
@@ -528,7 +528,7 @@ test_return_brief_all_silent_window_does_not_point_at_drain() {
   fakebin="$dir/fakebin"
   mkdir -p "$fakebin"
   ln -s /bin/bash "$fakebin/claude"
-  contract_in "$dir" enter --words 'watch the fleet' >/dev/null 2>&1 || fail "could not record the away posture"
+  contract_in "$dir" enter --words 'watch the tower' >/dev/null 2>&1 || fail "could not record the away posture"
   outcome_in "$dir" append --task demo --verdict routine --summary 'still building; nothing new has happened; no action was taken' --silent true >/dev/null \
     || fail "could not seed the silent routine outcome"
   touch "$dir/home/state/.last-watcher-beat"
@@ -563,9 +563,9 @@ test_return_keeps_catchup_gated_when_the_drain_cannot_record_outcomes() {
   fakebin="$dir/fakebin"
   mkdir -p "$fakebin"
   ln -s /bin/bash "$fakebin/claude"
-  contract_in "$dir" enter --words 'watch the fleet' >/dev/null 2>&1 || fail "could not record the away posture"
+  contract_in "$dir" enter --words 'watch the tower' >/dev/null 2>&1 || fail "could not record the away posture"
   outcome_in "$dir" append --task demo --verdict routine --summary 'rebased while away' >/dev/null || fail "could not seed the routine row"
-  outcome_in "$dir" append --task demo --verdict captain --summary 'PR ready for review' >/dev/null || fail "could not seed the captain row"
+  outcome_in "$dir" append --task demo --verdict wizard --summary 'PR ready for review' >/dev/null || fail "could not seed the wizard row"
   mv "$dir/bin/fm-branch-outcome.sh" "$dir/bin/fm-branch-outcome.real.sh"
   cat > "$dir/bin/fm-branch-outcome.sh" <<'EOF'
 #!/usr/bin/env bash
@@ -585,8 +585,8 @@ EOF
   [ -f "$gate" ] || fail "a drain that could not record its outcomes did not retain the return gate"
   assert_contains "$out" 'BRANCH OUTCOMES: the store could not record this presentation' "the return did not surface the drain's failure"
   assert_contains "$out" 'durable wake drain failed; retry catch-up before ordinary work' "the gate did not name the drain failure"
-  assert_contains "$out" '1 captain outcome(s) escalated by the away session, awaiting a successful drain' \
-    "a failed drain's brief must say its captain outcomes await a successful drain"
+  assert_contains "$out" '1 wizard outcome(s) escalated by the away session, awaiting a successful drain' \
+    "a failed drain's brief must say its wizard outcomes await a successful drain"
   assert_contains "$out" 'visible outcomes awaiting a successful drain' "a failed drain's brief must say its visible outcomes await a successful drain"
   assert_not_contains "$out" 'presented in the drain' "a failed drain's brief must not claim the drain presented its outcomes"
   assert_not_contains "$out" 'section presents the visible outcomes' "a failed drain's brief must not claim the drain presents its outcomes"
@@ -597,7 +597,7 @@ EOF
     "$fakebin/claude" -c '"$0" check 2>&1' "$dir/bin/fm-afk-return.sh") || fail "catch-up did not clear once the drain recorded its outcomes: $out"
   assert_contains "$out" 'catch-up clear' "the recorded presentation did not clear catch-up"
   assert_contains "$out" "presented in the drain's BRANCH OUTCOMES section" "a successful drain's brief must point at its presentation"
-  assert_contains "$out" 'demo: PR ready for review' "the clearing check did not present the captain outcome through the drain"
+  assert_contains "$out" 'demo: PR ready for review' "the clearing check did not present the wizard outcome through the drain"
   assert_not_contains "$out" 'durable wake drain failed' "the cleared gate retained stale drain evidence"
   [ "$(cat "$dir/home/state/.branch-outcomes-cursor")" = 2 ] || fail "the drain did not record its presentation once it could"
   [ ! -e "$gate" ] || fail "the recorded presentation left the return gate behind"
@@ -618,11 +618,11 @@ test_return_brief_lists_landed_work_awaiting_cleanup() {
   printf 'done [at=1]: PR https://github.com/example/landed/pull/7\n' > "$dir/home/state/landed.status"
   printf 'window=synthetic:fm-open\nbackend=tmux\nkind=ship\npr=https://github.com/example/open/pull/8\n' > "$dir/home/state/open.meta"
   printf 'done [at=1]: PR https://github.com/example/open/pull/8\n' > "$dir/home/state/open.status"
-  # The 2026-09-25 supervision-host window: a persistent secondmate's record
+  # The 2026-09-25 supervision-host window: a persistent apprentice's record
   # carried a relayed child's pr= and the same merged marker, and the brief
   # offered the mate itself for teardown. Identical merge evidence must still
-  # never list it: a secondmate is never landed work.
-  printf 'window=synthetic:fm-axi-mate\nbackend=tmux\nkind=secondmate\npr=https://github.com/example/child/pull/7\n' > "$dir/home/state/axi-mate.meta"
+  # never list it: an apprentice is never landed work.
+  printf 'window=synthetic:fm-axi-mate\nbackend=tmux\nkind=apprentice\npr=https://github.com/example/child/pull/7\n' > "$dir/home/state/axi-mate.meta"
   printf 'done [at=1] [key=merged-childx]: merged childx https://github.com/example/child/pull/7\n' > "$dir/home/state/axi-mate.status"
   (
     # shellcheck source=bin/fm-pr-lib.sh
@@ -642,11 +642,11 @@ test_return_brief_lists_landed_work_awaiting_cleanup() {
     || fail "landed work is out of order (failed $failed_line, landed $landed_line, handled $handled_line)"
   assert_contains "$out" '  - landed: https://github.com/example/landed/pull/7 is merged and the worker is still up; close it with bin/fm-teardown.sh landed once catch-up clears' "the landed worker was not listed for cleanup"
   assert_not_contains "$out" '  - open:' "a done worker with no durable merge evidence was listed as landed"
-  assert_not_contains "$out" '  - axi-mate:' "a persistent secondmate was listed as landed work"
-  assert_not_contains "$out" 'bin/fm-teardown.sh axi-mate' "the brief offered a persistent secondmate for teardown"
-  assert_not_contains "$out" 'example/child/pull/7' "a secondmate's recorded PR surfaced in the brief"
+  assert_not_contains "$out" '  - axi-mate:' "a persistent apprentice was listed as landed work"
+  assert_not_contains "$out" 'bin/fm-teardown.sh axi-mate' "the brief offered a persistent apprentice for teardown"
+  assert_not_contains "$out" 'example/child/pull/7' "an apprentice's recorded PR surfaced in the brief"
   assert_contains "$out" 'catch-up clear' "landed work must not hold the gate"
-  pass "the return brief lists landed work whose worker is still up, from the durable merge marker only, without gating on it and never offering a secondmate for teardown"
+  pass "the return brief lists landed work whose worker is still up, from the durable merge marker only, without gating on it and never offering an apprentice for teardown"
 }
 
 test_return_brief_keeps_refresh_history() {
@@ -678,7 +678,7 @@ test_malformed_posture_record_keeps_catchup_gated() {
   install_runner "$dir"
   gate="$dir/home/state/.afk-return-catchup"
   record="$dir/home/state/.afk-contract"
-  printf 'version: 1\nentered: 2026-09-08T08:00:00Z\nentered_epoch: 123\nwords: |-\n  captain words survive\n' > "$record"
+  printf 'version: 1\nentered: 2026-09-08T08:00:00Z\nentered_epoch: 123\nwords: |-\n  wizard words survive\n' > "$record"
   before=$(cat "$record"; printf x)
   touch "$dir/home/state/.last-watcher-beat"
   : > "$dir/home/state/.fake-drain"
@@ -689,7 +689,7 @@ test_malformed_posture_record_keeps_catchup_gated() {
   [ "$rc" -eq 3 ] || fail "a malformed posture record should keep catch-up gated (rc=$rc): $out"
   [ -f "$gate" ] || fail "a malformed posture record did not retain the return gate"
   [ -f "$record" ] || fail "a malformed posture record was archived or deleted"
-  [ "$(cat "$record"; printf x)" = "$before" ] || fail "a malformed posture record lost its captain words"
+  [ "$(cat "$record"; printf x)" = "$before" ] || fail "a malformed posture record lost its wizard words"
   [ ! -e "$dir/home/state/afk-contracts/123.afk-contract" ] || fail "a malformed posture record was archived"
   assert_contains "$out" "away-posture record unreadable: $record; catch-up stays gated" "return did not name the malformed posture record"
   pass "a malformed posture record stays live and gates return catch-up"
@@ -702,7 +702,7 @@ test_missing_epoch_record_stays_required_after_disappearing() {
   gate="$dir/home/state/.afk-return-catchup"
   record="$dir/home/state/.afk-contract"
   backup="$dir/valid-record.backup"
-  contract_in "$dir" enter --words 'captain words survive' >/dev/null 2>&1 || fail "could not confirm the posture record"
+  contract_in "$dir" enter --words 'wizard words survive' >/dev/null 2>&1 || fail "could not confirm the posture record"
   epoch=$(contract_in "$dir" field entered_epoch)
   entered=$(contract_in "$dir" field entered)
   cp "$record" "$backup"
@@ -728,8 +728,8 @@ test_missing_epoch_record_stays_required_after_disappearing() {
   cp "$backup" "$record"
   out=$(run_return "$dir" check) || fail "check did not clear after the retained record was restored valid: $out"
   assert_contains "$out" "=== Return brief (away $entered ->" "the restored record did not recover its away window"
-  assert_contains "$out" $'  your words at entry:\n    captain words survive' "the restored words were omitted from the brief"
-  assert_contains "$out" 'captain words survive' "the restored captain words were omitted from the brief"
+  assert_contains "$out" $'  your words at entry:\n    wizard words survive' "the restored words were omitted from the brief"
+  assert_contains "$out" 'wizard words survive' "the restored wizard words were omitted from the brief"
   [ -f "$dir/home/state/afk-contracts/$epoch.afk-contract" ] || fail "the restored record was not archived under its recovered epoch"
   assert_contains "$out" 'catch-up clear' "the restored valid record did not clear catch-up"
   [ ! -e "$gate" ] || fail "the restored valid record left the gate behind"
@@ -783,7 +783,7 @@ SH
 
   # A gate retained for a lifecycle reason lists no blocker at all, so the
   # refusal must name what actually holds it instead of promising a blocker
-  # list it cannot produce, and Bearings must carry that same reason.
+  # list it cannot produce, and Scry must carry that same reason.
   set +e
   guard_out=$(FM_HOME="$dir/home" FM_STATE_OVERRIDE="$dir/home/state" "$dir/bin/fm-afk-return.sh" guard 2>&1)
   guard_rc=$?
@@ -792,9 +792,9 @@ SH
   assert_contains "$guard_out" 'no open blocker' "the blockerless refusal did not say the gate lists no blocker"
   assert_contains "$guard_out" 'catch-up retained: held set unreadable' "the blockerless refusal did not name the retention reason"
   assert_not_contains "$guard_out" 'every listed blocker' "the blockerless refusal still demanded an empty blocker list"
-  FM_HOME="$dir/home" FM_STATE_OVERRIDE="$dir/home/state" "$ROOT/bin/fm-bearings-snapshot.sh" --json \
+  FM_HOME="$dir/home" FM_STATE_OVERRIDE="$dir/home/state" "$ROOT/bin/fm-scry-snapshot.sh" --json \
     | jq -e '.gates | any(.id == "(return-catchup)" and (.title | startswith("catch-up retained:")))' >/dev/null \
-    || fail "Bearings did not carry the blockerless catch-up retention reason"
+    || fail "Scry did not carry the blockerless catch-up retention reason"
   waiting=$(printf '%s\n' "$out" | awk '/^Waiting on you:/{show=1} /^Tried and failed, or could not be fixed:/{show=0} show')
   assert_contains "$waiting" "held listing unavailable: $dir/home/data/backlog.md: synthetic held backlog failure; catch-up stays gated" "the failed held listing was not disclosed"
   assert_not_contains "$waiting" '(nothing)' "an unavailable held set was also reported as empty"
@@ -811,7 +811,7 @@ test_unreadable_status_file_keeps_catchup_gated() {
   gate="$dir/home/state/.afk-return-catchup"
   status="$dir/home/state/unreadable.status"
   printf 'window=synthetic:fm-unreadable\nbackend=tmux\nkind=ship\n' > "$dir/home/state/unreadable.meta"
-  printf 'needs-decision [key=hidden]: private captain decision\nfailed: private failure detail\n' > "$dir/status-source"
+  printf 'needs-decision [key=hidden]: private wizard decision\nfailed: private failure detail\n' > "$dir/status-source"
   ln -s "$dir/status-source" "$status"
   touch "$dir/home/state/.last-watcher-beat"
   : > "$dir/home/state/.fake-drain"
@@ -822,7 +822,7 @@ test_unreadable_status_file_keeps_catchup_gated() {
   [ "$rc" -eq 3 ] || fail "an unreadable status should keep catch-up gated (rc=$rc): $out"
   [ -f "$gate" ] || fail "an unreadable status did not retain the return gate"
   assert_contains "$out" "status file unreadable: $status; catch-up stays gated" "the partial brief did not name the unreadable status"
-  assert_not_contains "$out" 'private captain decision' "the brief followed the refused status symlink for a decision"
+  assert_not_contains "$out" 'private wizard decision' "the brief followed the refused status symlink for a decision"
   assert_not_contains "$out" 'private failure detail' "the brief followed the refused status symlink for a failure"
   rm "$status"
   : > "$status"
@@ -853,7 +853,7 @@ test_statusless_leftover_record_keeps_catchup_gated_until_cleanup() {
   [ -f "$gate" ] || fail "a leftover without a status file did not retain the return gate"
   assert_contains "$out" "status file unreadable: $dir/home/state/leftover.status; catch-up stays gated" \
     "the gate did not name the missing leftover status"
-  assert_contains "$out" 'catch-up must finish before the captain request' \
+  assert_contains "$out" 'catch-up must finish before the wizard request' \
     "the visible return block did not name the catch-up gate"
 
   : > "$dir/home/state/leftover.status"
@@ -904,7 +904,7 @@ test_return_brief_health_leads_with_a_gap() {
   if [ "$(uname)" = Darwin ]; then touch -mt "$(date -r "$(( $(date +%s) - 900 ))" '+%Y%m%d%H%M.%S')" "$dir/home/state/.last-watcher-beat"
   else touch -m -d "@$(( $(date +%s) - 900 ))" "$dir/home/state/.last-watcher-beat"; fi
   : > "$dir/home/state/.fake-drain"
-  out=$(run_return "$dir" begin) || fail "a clean fleet with a supervision gap should still clear the gate: $out"
+  out=$(run_return "$dir" begin) || fail "a clean tower with a supervision gap should still clear the gate: $out"
   assert_contains "$out" 'GAP: watcher downtime was detected during the away window' "the downtime marker was not reported as a gap"
   assert_contains "$out" 'GAP: the watcher beat was ' "the stale beacon was not reported as a gap"
   assert_not_contains "$out" 'no detected gap' "a gap window was reported as clean"
@@ -925,7 +925,7 @@ test_return_brief_does_not_report_an_acked_watcher_down_marker_as_a_gap() {
   printf 'acked:downtime:fixture-generation\n' > "$dir/home/state/.watcher-down"
   touch "$dir/home/state/.last-watcher-beat"
   : > "$dir/home/state/.fake-drain"
-  out=$(run_return "$dir" begin) || fail "a clean fleet with only a handled marker should clear the gate: $out"
+  out=$(run_return "$dir" begin) || fail "a clean tower with only a handled marker should clear the gate: $out"
   assert_not_contains "$out" 'GAP: watcher downtime was detected' "an acked recovery marker was reported as an open gap"
   assert_contains "$out" 'no detected gap' "a fully acked window was not reported as clean"
   pass "the return brief does not report an already-acked watcher-down marker as an open gap"
@@ -943,7 +943,7 @@ test_return_brief_reports_only_an_open_downtime_episode_as_a_gap() {
     printf '%s:fixture-generation\n' "$token" > "$dir/home/state/.watcher-down"
     touch "$dir/home/state/.last-watcher-beat"
     : > "$dir/home/state/.fake-drain"
-    out=$(run_return "$dir" begin) || fail "$token: a clean fleet with an open episode should clear the gate: $out"
+    out=$(run_return "$dir" begin) || fail "$token: a clean tower with an open episode should clear the gate: $out"
     case "$token" in
       *:handling)
         assert_not_contains "$out" 'GAP:' "$token: a wake mid-handling was reported as a gap"
@@ -1353,9 +1353,9 @@ test_missing_final_archive_keeps_retained_contract_gated() {
   pass "the retained contract epoch requires its final archive on every check"
 }
 
-test_return_gate_owns_remediation_and_reports_catchup_to_bearings
+test_return_gate_owns_remediation_and_reports_catchup_to_scry
 test_explicit_reclassification_requires_durable_reason
-test_captain_decision_does_not_masquerade_as_firstmate_blocker
+test_wizard_decision_does_not_masquerade_as_pondorb_blocker
 test_evidence_publication_failure_preserves_wake_for_redrain
 test_away_reentry_refuses_pending_return_gate
 test_return_is_mode_agnostic_for_quiet_mode

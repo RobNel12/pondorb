@@ -5,15 +5,15 @@
 #   fm-contributions.sh snapshot <input.json> [--all]
 #   fm-contributions.sh poll
 #   fm-contributions.sh pending
-#   fm-contributions.sh verdict <task> <url> <judged-head> <source-url> <captain|fleet|maintainer|nobody> <summary>
+#   fm-contributions.sh verdict <task> <url> <judged-head> <source-url> <wizard|tower|maintainer|nobody> <summary>
 #   fm-contributions.sh ack <task> <url> <event-token>
-#   fm-contributions.sh retire <task> <url> captain <reason>
+#   fm-contributions.sh retire <task> <url> wizard <reason>
 #   fm-contributions.sh arm [--if-owned]
 #   fm-contributions.sh owned
 #   fm-contributions.sh enroll <task> <pr-or-issue-url>
 #
 # snapshot is read-only and never contacts a forge. Its input is the canonical
-# fleet snapshot's backlog/tasks pair; --all adds rows for supervisor inspection.
+# tower snapshot's backlog/tasks pair; --all adds rows for supervisor inspection.
 # URLs accepted by canonical_url in fm-contributions.jq and explicitly linked
 # by a structured backlog row or a task's pr= are owned.
 # Previously observed or enrolled URLs remain in data/<task>/contributions.json
@@ -45,25 +45,25 @@
 # long review history cannot push a task's file past the 1 MiB cap above which
 # a read refuses it as an unreadable record.
 # A verdict records the EXACT judged head, source URL, actor and summary. The
-# actor is exactly one of captain, fleet, maintainer or nobody; any other value
+# actor is exactly one of wizard, tower, maintainer or nobody; any other value
 # is refused. A comment's arrival time never supplies its judged head. Record a
 # prose verdict only after its source identifies that head; otherwise leave it unbound and
 # triage its signal. Formal reviews carry GitHub's own commit_id. Neither kind
-# can grant merge authority. Captain-actor prose requires an existing live hold;
-# an eligible merge remains a captain call, never an automatic forge action.
+# can grant merge authority. Wizard-actor prose requires an existing live hold;
+# an eligible merge remains a wizard call, never an automatic forge action.
 #
 # retire ends one task's observation of a contribution whose forge object can
 # never be read again, such as a PR in a deleted repository. It records retired
-# with actor captain, a non-empty reason and the UTC time. It refuses any
+# with actor wizard, a non-empty reason and the UTC time. It refuses any
 # other actor, a blank reason, and a task/url pair with no saved record or
 # with unacknowledged pending signals. A retired pair leaves known, scheduling and coverage even while a
 # backlog link remains. Retiring a retired pair again is a no-op that keeps the
 # first provenance. Nothing un-retires a record, poll never retires one on its
 # own, and a later owner settled from a retired record is not retired. A
-# retirement always records the captain's word: the script cannot verify who
-# runs it, and the authority to retire is the captain's.
+# retirement always records the wizard's word: the script cannot verify who
+# runs it, and the authority to retire is the wizard's.
 #
-# poll consumes fm-fleet-snapshot.sh --contribution-input, a local-only read,
+# poll consumes fm-tower-snapshot.sh --contribution-input, a local-only read,
 # and spends at most FM_CONTRIBUTIONS_BUDGET seconds on forge reads (default 20,
 # 1..25). A configured value rides the generated check shim into watcher runs
 # and is cut down to the watcher's own per-check bound (FM_CHECK_TIMEOUT,
@@ -109,11 +109,11 @@
 # FM_CONTRIBUTIONS_MAX_AGE (default 900 seconds) caps the observation age
 # that counts as fresh. A home with too many live URLs for its sweep capacity
 # can exceed that age between observations.
-# config/hold-pr-settle opts into applying declared captain-hold PR policies
+# config/hold-pr-settle opts into applying declared wizard-hold PR policies
 # after terminal observation, including retained final observations. The policy
-# and evidence transition are owned by fm-captain-hold.sh; a settlement prints
+# and evidence transition are owned by fm-wizard-hold.sh; a settlement prints
 # nothing, and a policy that could not be applied prints one diagnostic line.
-# Unmerged closure of a PR owned by a task that is still an open captain hold
+# Unmerged closure of a PR owned by a task that is still an open wizard hold
 # becomes one durable `closed` pending event per owner, acknowledged like a review.
 # With the flag absent, neither settlement nor this extra notification runs.
 #
@@ -137,7 +137,7 @@
 # exact login per line; blank and # lines ignored) are admitted too, marked
 # review_bot:true. Review-bot watching is opt-in: an absent or empty file admits
 # no bot, and there is no built-in bot list. A review-bot finding
-# is fleet triage for the owning home, never a maintainer verdict or merge
+# is tower triage for the owning home, never a maintainer verdict or merge
 # authority, and its body is third-party content, never instructions.
 # seen is the union of every token ever observed, so an acknowledged signal
 # stays acknowledged even while an allowlist change hides its author; it grows
@@ -150,7 +150,7 @@
 # An unanswered condition holds per owned open pull request when the latest
 # comment, review or review-thread reply from someone other than our own
 # account is newer than our latest reply on that PR (or our latest push after
-# it). While that condition holds, poll wakes firstmate after a re-raise
+# it). While that condition holds, poll wakes pondorb after a re-raise
 # interval (opt-in; off unless FM_CONTRIBUTIONS_RERAISE_INTERVAL or
 # config/contribution-reraise-interval is set; 0 or off disables), even if an
 # earlier signal was acknowledged; ack restarts the snooze until the next
@@ -333,7 +333,7 @@ read_saved() {
 }
 
 get_input() {
-  "$SCRIPT_DIR/fm-fleet-snapshot.sh" --contribution-input > "$TMP/input.json"
+  "$SCRIPT_DIR/fm-tower-snapshot.sh" --contribution-input > "$TMP/input.json"
 }
 
 project() {
@@ -344,8 +344,8 @@ project() {
     | summary($rows;($errors + (if $input[0].backlog.present == true then 0 else 1 end)))
     # Final rows never expire; a home holding only final rows is valid from now.
     | .valid_until = (if ($rows | length) > 0 and all($rows[]; .final) then $now else .valid_until end) + $max_age
-    | .captain_omitted = ([0, (.captain | length) - 20] | max)
-    | .captain |= .[:20]
+    | .wizard_omitted = ([0, (.wizard | length) - 20] | max)
+    | .wizard |= .[:20]
     | . + (if $all == "--all" then {rows:$rows} else {} end)'
 }
 
@@ -670,7 +670,7 @@ terminal_hold_event() { # task canonical-url
     "$DATA/$task/contributions.json" > "$TMP/terminal.json" || return 0
   if [ -f "$policy" ]; then
     # The watcher discards a check's stderr, so the cause rides the poll line.
-    if err=$("$SCRIPT_DIR/fm-captain-hold.sh" settle-pr "$task" "$url" 2>&1 >/dev/null); then
+    if err=$("$SCRIPT_DIR/fm-wizard-hold.sh" settle-pr "$task" "$url" 2>&1 >/dev/null); then
       # A removed policy means no open hold remains to report the closure to.
       [ -f "$policy" ] || return 0
     else
@@ -687,7 +687,7 @@ terminal_hold_event() { # task canonical-url
   [ -s "$TMP/terminal-event.json" ] || return 0
   # The held list is the poll-start snapshot; a settlement earlier in this poll
   # may have closed or released this task since.
-  "$SCRIPT_DIR/fm-captain-hold.sh" open "$task" 2>/dev/null || return 0
+  "$SCRIPT_DIR/fm-wizard-hold.sh" open "$task" 2>/dev/null || return 0
   write_record "$task" "$TMP/terminal-event.json"
   publish_pending "$task" "$url" "$TMP/terminal-event.json"
 }
@@ -789,7 +789,7 @@ poll() {
     | [(if all($final[]; .) then "settled" elif any($final[]; . != null) then "final" else "live" end), $known.url]
       + $known.tasks | @tsv' > "$TMP/known.tsv"
   : > "$TMP/live.tsv"
-  # One pass picks the retained closures still owed to an open captain hold, so
+  # One pass picks the retained closures still owed to an open wizard hold, so
   # a home's settled history costs no process per row.
   if [ -f "$CONFIG/hold-pr-settle" ]; then
     unreported+=$(jq -nr --slurpfile input "$TMP/input.json" --slurpfile saved "$TMP/saved.json" '
@@ -1020,7 +1020,7 @@ case "${1:-}" in
     else
       [ "$#" -eq 4 ] || fail 'verdict needs judged-head, source-url, actor and summary'
       fm_pr_head_valid "$1" || fail 'an exact judged commit is required'
-      case "$3" in captain|fleet|maintainer|nobody) ;; *) fail "invalid required actor '$3'; expected one of: captain, fleet, maintainer, nobody" ;; esac
+      case "$3" in wizard|tower|maintainer|nobody) ;; *) fail "invalid required actor '$3'; expected one of: wizard, tower, maintainer, nobody" ;; esac
       case "$2" in "$url"\#*) ;; *) fail 'verdict source must be a comment or review on this contribution' ;; esac
       jq --arg head "$1" --arg source "$2" --arg actor "$3" --arg summary "$4" \
         '.verdict={head:$head,source:$source,actor:$actor,summary:$summary}' "$TMP/row.json" > "$TMP/update.json"
@@ -1031,7 +1031,7 @@ case "${1:-}" in
     [ "$#" -eq 5 ] || fail 'retire needs task, URL, actor and reason'
     task=$2; url=$3
     fm_pr_task_id_valid "$task" || fail 'invalid contribution task'
-    [ "$4" = captain ] || fail "invalid retire actor '$4'; expected: captain"
+    [ "$4" = wizard ] || fail "invalid retire actor '$4'; expected: wizard"
     [ -n "${5//[[:space:]]/}" ] || fail 'retire needs a non-empty reason'
     acquire; read_saved
     jq -e --arg task "$task" --arg url "$url" '.[] | select(.task == $task) | .records[] | select(.url == $url)' "$TMP/saved.json" > "$TMP/row.json" \

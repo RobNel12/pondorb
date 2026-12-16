@@ -13,7 +13,7 @@ The folder prompt was recorded again on 2026-10-23 with Kimi Code CLI 2.3.0 and 
 | Busy state | Standalone Kimi is unknown pending a live-verified semantic source, preferring Wire's `prompt` lifetime then documented hooks including `Interrupt`; Kimi behind Pi uses Pi lifecycle, and the moon-phase spinner is never a state source. |
 | Exit command | `/exit`. |
 | Interrupt | Single Escape, which prints `Interrupted by user`. |
-| Skill invocation | `/<skill>`, for example `/no-mistakes`; Firstmate skills are discovered. |
+| Skill invocation | `/<skill>`, for example `/no-mistakes`; Pondorb skills are discovered. |
 | Autonomy | `--auto` is the `Never Ask` tier; `-y` and `--yolo` now select the distinct, weaker `Ask When Needed` tier and are not used. |
 | Trust dialog | A fresh worktree shows `Trust this folder?` with the affirmative option pre-selected; spawn reads the visible pane, recognizes the complete dialog (its title, both navigation-hint tokens `↑↓ navigate` and `Enter select` - matched separately so a hint wrapped in a narrow pane still counts - and one recorded option pair: `❯ Trust this folder` with `Don't trust` on 2.0.0, `❯ Trust and continue` with `Exit` on 2.3.0), sends Enter on every poll the complete dialog is still there, verifies that a later visible-pane capture no longer contains it, and then continues the ordinary readiness gate. A 2.3.0 prompt that announces project MCP servers (`Start N MCP server(s) automatically` over `Config: <file>`) is never answered, because Enter starts those servers before any login and Kimi's per-folder trust is not a consent decision that covers them; the launch fails naming that reason, and the operator removes the servers from the file the `Config:` line names. A prompt that pages its disclosure (`←→ page · N / M`) receives no key either, because the announcement can sit on a page that is not shown, and a prompt collapsed for a short terminal is never the complete dialog. `bin/fm-kimi-trust-lib.sh` owns the predicates and `tests/captures/kimi-code-2.3.0/README.md` the recorded wordings. Trust is never pre-registered in `config.toml`; the dialog is answered live. |
 | Slash submission | One Enter submits, with no popup swallow or settle hazard. |
@@ -44,13 +44,13 @@ Kimi's footer tip can show `ctrl+c: cancel` while idle, and its idle bar can con
 Neither is a busy-state source.
 The delivery-only spinner match covers the full moon-phase glyph set but remains locale- and emoji-font-sensitive because Kimi exposes no stable ASCII busy token.
 
-## Crew turn-end hook and primary limit
+## Coven turn-end hook and primary limit
 
 Kimi is outside the primary turn-end guard scope.
-`../../../docs/turnend-guard.md` owns its separate global hook surface and captain-approved crew wake integration.
+`../../../docs/turnend-guard.md` owns its separate global hook surface and wizard-approved coven wake integration.
 
-`../../../bin/fm-spawn.sh` installs one marker-delimited Firstmate entry in `$HOME/.kimi-code/config.toml`, one silent always-zero hook script, and one private token registry under `$HOME/.kimi-code/fm-turn-end.d/`.
-Each Kimi worker worktree receives a gitignored `.fm-kimi-turnend` pointer.
+`../../../bin/fm-spawn.sh` installs one marker-delimited Pondorb entry in `$HOME/.kimi-code/config.toml`, one silent always-zero hook script, and one private token registry under `$HOME/.kimi-code/fm-turn-end.d/`.
+Each Kimi homunculus worktree receives a gitignored `.fm-kimi-turnend` pointer.
 The global hook touches `state/<id>.turn-ended` only when the Stop payload's `cwd`, pointer, and registry entry all agree.
 A guarded silent hook cannot be verified from absence of effect, so prove invocation with an unguarded probe before concluding it did not fire.
 The guarded turn-end signal remains a wake notification.

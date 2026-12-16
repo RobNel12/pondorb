@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # fm-abacusai-lib.sh - the Abacus AI CLI (`abacusai`) worker adapter's owned
 # pieces: the per-task hook settings, the launch screen gate, and the one
-# version-pinned interrupt screen read. Crewmate and scout only.
+# version-pinned interrupt screen read. Homunculus and scout only.
 #
 # Sourced by bin/fm-spawn.sh and bin/fm-control.sh. The launch-boundary
 # environment is bin/fm-abacusai-exec.sh's; the knowledge record is
@@ -10,7 +10,7 @@
 #
 # Hooks. abacusai reads Claude-format hooks from every `--settings <file>` and
 # never trust-gates that channel (verified, abacusai 2.10.23), so the launch
-# passes one firstmate-owned file, state/<id>.abacusai-settings.json, mode 600.
+# passes one pondorb-owned file, state/<id>.abacusai-settings.json, mode 600.
 # UserPromptSubmit opens a turn; Stop, StopFailure, and SessionEnd close it
 # through the generation-bound writer, source abacusai-hook. PostToolUse also
 # marks it busy: when a long command moves to a background task, abacusai ends
@@ -22,7 +22,7 @@
 # delivered about 34 ms after that turn's Stop, which simply reopens the turn.
 # abacusai is not in Herdr's detection manifest, so on Herdr (HERDR_ENV=1 and a
 # pane id in the hook environment) each hook also reports the pane as an
-# `abacusai` agent from source firstmate:abacusai: idle on SessionStart, Stop,
+# `abacusai` agent from source pondorb:abacusai: idle on SessionStart, Stop,
 # and StopFailure, working on a prompt or tool, released on exit. Outside
 # Herdr that clause is a no-op.
 #
@@ -44,7 +44,7 @@
 #
 # Trust. A repository whose own abacusai config widens permissions or
 # redirects requests renders a workspace-trust dialog before anything runs.
-# Firstmate never answers it, never sets ABACUS_TRUST_WORKSPACE, and never
+# Pondorb never answers it, never sets ABACUS_TRUST_WORKSPACE, and never
 # writes ~/.abacusai/trusted-workspaces.json: the spawn gate fails and closes
 # the pane.
 
@@ -114,7 +114,7 @@ _fm_abacusai_quote() {  # <value>
 _fm_abacusai_herdr_report() {  # <working|idle|release>
   local verb=report-agent tail="--state $1"
   if [ "$1" = release ]; then verb=release-agent; tail=; fi
-  printf '%s' "if [ \"\${HERDR_ENV:-}\" = 1 ] && [ -n \"\${HERDR_PANE_ID:-}\" ]; then \"\${HERDR_BIN_PATH:-herdr}\" pane $verb \"\$HERDR_PANE_ID\" --source firstmate:abacusai --agent abacusai $tail >/dev/null 2>&1; fi; true"
+  printf '%s' "if [ \"\${HERDR_ENV:-}\" = 1 ] && [ -n \"\${HERDR_PANE_ID:-}\" ]; then \"\${HERDR_BIN_PATH:-herdr}\" pane $verb \"\$HERDR_PANE_ID\" --source pondorb:abacusai --agent abacusai $tail >/dev/null 2>&1; fi; true"
 }
 
 # _fm_abacusai_status_line <plain-screen>: the bottom-most status line as

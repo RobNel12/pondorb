@@ -1,7 +1,7 @@
 # Jev guard framework
 
 A Jev guard is a bounded, read-only host diagnostic that turns one class of resource or state pressure into a machine-readable audit record and a one-line verdict.
-Guards exist so a supervision loop can distinguish a genuinely wedged worker from a host condition that merely looks like one, without granting any guard the power to change the system it measures.
+Guards exist so a supervision loop can distinguish a genuinely wedged homunculus from a host condition that merely looks like one, without granting any guard the power to change the system it measures.
 This document owns the framework contract every guard family follows; each family's own script header owns its measured signals and thresholds.
 
 ## Shape
@@ -23,7 +23,7 @@ Each family ships as a pair plus its tests.
 
 - `OK` means the measured condition is healthy and the caller should continue unchanged.
 - `WARNING` means the condition is degraded but explained; the caller records it and continues.
-- `CRITICAL` means the condition explains worker silence; the caller should not escalate a wedge while it holds, within whatever bound the caller puts on that deferral (see [Caller](#caller)).
+- `CRITICAL` means the condition explains homunculus silence; the caller should not escalate a wedge while it holds, within whatever bound the caller puts on that deferral (see [Caller](#caller)).
 - A guard never recommends a destructive action; `recommendation` is diagnostic text for the operator, not a command.
 
 ## Caller
@@ -36,4 +36,4 @@ There a live pane about to wedge-escalate asks each listed guard, and a `CRITICA
 
 Copy the smallest existing pair, keep the wrapper under ten lines, and keep every threshold in the engine with a comment naming the resource it bounds.
 Add the family's behavioral test alongside it and run it through `bin/fm-test-run.sh`.
-A family that needs a host-specific source (a fleet registry, a pool manager, a quota service, or a product's hook store) belongs to the operator's own layer, not this framework.
+A family that needs a host-specific source (a tower registry, a pool manager, a quota service, or a product's hook store) belongs to the operator's own layer, not this framework.

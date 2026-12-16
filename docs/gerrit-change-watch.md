@@ -64,7 +64,7 @@ The watch matches on the number and reads nothing else for identity; the recorde
 
 ## The host must be passed explicitly
 
-The poll runs from the firstmate home, in no repository.
+The poll runs from the pondorb home, in no repository.
 Collected 2026-09-23:
 
 ```
@@ -79,7 +79,7 @@ $ cd /tmp && gerrit-axi show 4200 --json
 
 `gerrit-axi` resolves its server from the current directory's `origin` remote first, so outside a clone it has nothing to reach.
 The poll is silent on every failure, so without `--host` the watch would wait forever on a change it never looked at.
-`bin/fm-pr-poll.sh` therefore passes `--host` from the validated record, and `bin/fm-crew-state.sh` reads an open change's status through the same explicit host.
+`bin/fm-pr-poll.sh` therefore passes `--host` from the validated record, and `bin/fm-coven-state.sh` reads an open change's status through the same explicit host.
 `--host` pins only the server, and the SSH user and port resolve down that same current-directory `origin` path before falling back to the local login name and 29418, so watching a change requires `GERRIT_USER` - and `GERRIT_PORT` on a server that does not use 29418 - set in the watcher's environment or in `~/.config/gerrit-axi/config.json`, because the poll cannot report that it never authenticated.
 
 ## The poll against the real server
@@ -102,7 +102,7 @@ The open change and a change that does not exist both emit nothing.
 
 ```
 $ bin/fm-pr-merge.sh task-a https://gerrit.example/c/proj/+/1
-error: firstmate does not submit a Gerrit change: submitting requires an attributed human approval it must not manufacture, so a human submits the change on the server
+error: pondorb does not submit a Gerrit change: submitting requires an attributed human approval it must not manufacture, so a human submits the change on the server
 $ echo $?
 2
 ```
@@ -123,11 +123,11 @@ The server permitting self-approval is what makes this a policy boundary rather 
 - An absent `gerrit-axi` or `jq` produces no wake, and arming reports the missing tool instead.
 - Arming records no `pr_head`: a Gerrit revision names one patch set, and `bin/fm-review-diff.sh` has no Gerrit path to resolve a current head with, so a recorded revision would quietly become the reviewed content after the next amend.
 - The merge path refuses a Gerrit change.
-- Arming accepts a done naming a Gerrit change only when a live read shows the change's current patch set carrying the worker's HEAD tree, even when a remote-tracking ref such as the no-mistakes gate branch holds that HEAD, and refuses a mismatched, unknown, or unreadable patch set before recording anything.
+- Arming accepts a done naming a Gerrit change only when a live read shows the change's current patch set carrying the homunculus's HEAD tree, even when a remote-tracking ref such as the no-mistakes gate branch holds that HEAD, and refuses a mismatched, unknown, or unreadable patch set before recording anything.
 - Once arming has recorded the change as `pr=`, a later done naming it is accepted from that record with no forge read, so a server-side rebase or new patch set does not revoke it.
 - A no-mistakes done naming a Gerrit change is also refused unless the copy holds a passed pipeline's result: refused when the run's outcome is missing or not a pass, while the run reports `recover_custody` or `continue_active_run`, when HEAD's tree differs from the pipeline head's, or when the run cannot be read, and accepted once recovered even after the Change-Id stamp rewrote the branch's messages.
 - A `published for review` done whose URL is not a canonical Gerrit change URL is refused, even when a remote-tracking ref holds HEAD.
 
-`tests/fm-crew-state.test.sh` pins the crew-state read with no server either: a passed run whose change is open reports `PR open`, an abandoned one `PR closed`, a merged one `PR merged`, and an unreadable record or one naming another change reports an honest unknown rather than a merge.
+`tests/fm-coven-state.test.sh` pins the coven-state read with no server either: a passed run whose change is open reports `PR open`, an abandoned one `PR closed`, a merged one `PR merged`, and an unreadable record or one naming another change reports an honest unknown rather than a merge.
 
 Refresh this record by rerunning those suites, and rerun the transcripts above after a `gerrit-axi` upgrade.

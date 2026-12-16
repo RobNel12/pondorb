@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Behavior tests for the verified Kimi Code CLI crewmate adapter.
+# Behavior tests for the verified Kimi Code CLI homunculus adapter.
 set -u
 
 # shellcheck source=tests/lib.sh
@@ -111,7 +111,7 @@ case "$*" in
   *"#{cursor_y}"*) fake_cursor_y; exit 0 ;;
 esac
 case "${1:-}" in
-  display-message) printf 'firstmate\n'; exit 0 ;;
+  display-message) printf 'pondorb\n'; exit 0 ;;
   list-windows)
     [ ! -s "$FM_FAKE_KIMI_STATE.window" ] || cat "$FM_FAKE_KIMI_STATE.window"
     exit 0 ;;
@@ -272,13 +272,13 @@ make_spawn_case() {
   printf '# Kimi test config\ndefault_model = "test"\n' > "$home/.kimi-code/config.toml"
   cat > "$home/data/$id/brief.md" <<'EOF'
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise Kimi dispatch.
 
-## Firstmate spec
+## Pondorb spec
 Verify launch and delivery behavior.
 EOF
-  printf 'kimi\n' > "$home/config/crew-harness"
+  printf 'kimi\n' > "$home/config/coven-harness"
   fm_git_worktree "$proj" "$wt" "wt-$name"
   touch "$home/state/.last-watcher-beat"
   : > "$case_dir/launch.log"
@@ -381,7 +381,7 @@ test_kimi_launch_then_send_is_verified() {
     "kimi spawn did not export its Go temp directory into the pane"
   assert_grep "export FM_TASK_ID=$id" "$CASE_DIR/tmux-calls.log" \
     "kimi spawn did not mark the pane with its task id"
-  assert_grep 'BEGIN FIRSTMATE KIMI TURN-END HOOK' "$HOME_DIR/.kimi-code/config.toml" \
+  assert_grep 'BEGIN PONDORB KIMI TURN-END HOOK' "$HOME_DIR/.kimi-code/config.toml" \
     "kimi spawn did not install its guarded global hook region"
   assert_grep 'token=' "$WT_DIR/.fm-kimi-turnend" "kimi spawn did not write its token pointer"
   assert_present "$HOME_DIR/state/$id.kimi-turnend-token" "kimi spawn did not record its token"
@@ -485,7 +485,7 @@ test_kimi_hook_install_is_surgical_idempotent_and_removable() {
   stripped="$home/stripped.toml"
   mkdir -p "$home/.kimi-code"
   cat > "$config" <<'EOF'
-# Captain's leading comment stays exactly here.
+# Wizard's leading comment stays exactly here.
 
 [ui]
 theme = "night" # inline comment
@@ -509,15 +509,15 @@ EOF
   cp "$config" "$once"
   HOME="$home" "$KIMI_HOOK" install || fail "second Kimi hook install failed"
   cmp -s "$once" "$config" || fail "second Kimi hook install changed config bytes"
-  count=$(grep -c '^# BEGIN FIRSTMATE KIMI TURN-END HOOK' "$config")
-  [ "$count" -eq 1 ] || fail "idempotent install left $count Firstmate regions"
+  count=$(grep -c '^# BEGIN PONDORB KIMI TURN-END HOOK' "$config")
+  [ "$count" -eq 1 ] || fail "idempotent install left $count Pondorb regions"
 
   HOME="$home" "$KIMI_HOOK" remove || fail "Kimi hook removal failed"
   cp "$config" "$stripped"
   cmp -s "$original" "$stripped" \
-    || fail "config with the Firstmate region excised was not byte-identical to the original"
-  assert_absent "$home/.kimi-code/fm-turn-end.sh" "removal left the Firstmate hook script"
-  assert_absent "$home/.kimi-code/fm-turn-end.d" "removal left the Firstmate registry"
+    || fail "config with the Pondorb region excised was not byte-identical to the original"
+  assert_absent "$home/.kimi-code/fm-turn-end.sh" "removal left the Pondorb hook script"
+  assert_absent "$home/.kimi-code/fm-turn-end.d" "removal left the Pondorb registry"
   pass "Kimi hook install is idempotent and removal restores every foreign config byte"
 }
 
@@ -538,7 +538,7 @@ test_kimi_hook_remove_preserves_owned_newline_boundary() {
     || fail "pristine removal did not restore the absent final newline byte-identically"
 
   HOME="$home" "$KIMI_HOOK" install || fail "second Kimi hook install refused config without a final newline"
-  printf '[captain]\nenabled = true\n' > "$appended"
+  printf '[wizard]\nenabled = true\n' > "$appended"
   cat "$appended" >> "$config"
   HOME="$home" "$KIMI_HOOK" remove || fail "Kimi hook removal joined config appended after its region"
   {
@@ -547,8 +547,8 @@ test_kimi_hook_remove_preserves_owned_newline_boundary() {
     cat "$appended"
   } > "$expected"
   cmp -s "$expected" "$config" \
-    || fail "removal did not preserve appended captain config on its own line"
-  "$PYTHON_BIN" - "$config" <<'PY' || fail "config with appended captain TOML did not parse after removal"
+    || fail "removal did not preserve appended wizard config on its own line"
+  "$PYTHON_BIN" - "$config" <<'PY' || fail "config with appended wizard TOML did not parse after removal"
 import sys
 import tomllib
 
@@ -581,11 +581,11 @@ test_kimi_hook_fails_closed_on_missing_malformed_or_partial_config() {
     || fail "malformed config refusal changed config bytes"
   assert_absent "$malformed/.kimi-code/fm-turn-end.sh" "malformed config refusal wrote the hook script"
 
-  printf '# BEGIN FIRSTMATE KIMI TURN-END HOOK\n' > "$partial/.kimi-code/config.toml"
+  printf '# BEGIN PONDORB KIMI TURN-END HOOK\n' > "$partial/.kimi-code/config.toml"
   cp "$partial/.kimi-code/config.toml" "$partial/before"
   rc=0
   out=$(HOME="$partial" "$KIMI_HOOK" install 2>&1) || rc=$?
-  [ "$rc" -ne 0 ] || fail "partial Firstmate marker was accepted"
+  [ "$rc" -ne 0 ] || fail "partial Pondorb marker was accepted"
   assert_contains "$out" "partial, duplicated, or altered" "partial marker refusal lacked its concrete reason"
   cmp -s "$partial/before" "$partial/.kimi-code/config.toml" \
     || fail "partial marker refusal changed config bytes"
@@ -599,7 +599,7 @@ test_kimi_hook_install_refuses_without_jq() {
   before="$home/config-before.toml"
   fakebin=$(fm_fakebin "$home/no-jq")
   mkdir -p "$home/.kimi-code"
-  printf '# Captain config\nmodel = "test"\n' > "$config"
+  printf '# Wizard config\nmodel = "test"\n' > "$config"
   cp "$config" "$before"
   ln -s "$(command -v bash)" "$fakebin/bash"
   ln -s "$(command -v python3)" "$fakebin/python3"
@@ -640,7 +640,7 @@ test_kimi_hook_is_silent_and_requires_registered_workspace_token() {
   assert_absent "$target" "tokenless Kimi hook invocation touched a task marker"
 
   printf 'token=%s\n' "$token" > "$WT_DIR/.fm-kimi-turnend"
-  out=$(printf '{"hook_event_name":"Stop","session_id":"crew","cwd":"%s","stop_hook_active":false}\n' "$WT_DIR" \
+  out=$(printf '{"hook_event_name":"Stop","session_id":"coven","cwd":"%s","stop_hook_active":false}\n' "$WT_DIR" \
     | HOME="$HOME_DIR" bash "$hook" 2>&1)
   rc=$?
   expect_code 0 "$rc" "registered Kimi hook invocation did not exit zero"
@@ -650,13 +650,13 @@ test_kimi_hook_is_silent_and_requires_registered_workspace_token() {
   rm "$target"
   fakebin=$(fm_fakebin "$CASE_DIR/no-jq")
   ln -s "$(command -v bash)" "$fakebin/bash"
-  out=$(printf '{"hook_event_name":"Stop","session_id":"crew","cwd":"%s","stop_hook_active":false}\n' "$WT_DIR" \
+  out=$(printf '{"hook_event_name":"Stop","session_id":"coven","cwd":"%s","stop_hook_active":false}\n' "$WT_DIR" \
     | HOME="$HOME_DIR" PATH="$fakebin" "$hook" 2>&1)
   rc=$?
   expect_code 0 "$rc" "Kimi hook without jq must still exit zero"
   [ -z "$out" ] || fail "Kimi hook without jq printed output: $out"
   assert_absent "$target" "Kimi hook without jq touched the turn-end marker"
-  pass "Kimi hook stays silent and inert without a Firstmate registry token"
+  pass "Kimi hook stays silent and inert without a Pondorb registry token"
 }
 
 test_kimi_spawn_refuses_unsafe_global_config_before_pane_creation() {
@@ -1270,7 +1270,7 @@ test_kimi_hook_honors_fast_wake_env_override() {
 
   assert_absent "$HOME_DIR/config/watch-fast-wake" "watch-fast-wake flag must start absent"
   rm -f "$target" "$HOME_DIR/state/.watch-doorbell"
-  out=$(printf '{"hook_event_name":"Stop","session_id":"crew","cwd":"%s","stop_hook_active":false}\n' "$WT_DIR" \
+  out=$(printf '{"hook_event_name":"Stop","session_id":"coven","cwd":"%s","stop_hook_active":false}\n' "$WT_DIR" \
     | FM_WATCH_FAST_WAKE=1 HOME="$HOME_DIR" bash "$hook" 2>&1)
   rc=$?
   expect_code 0 "$rc" "Kimi hook under FM_WATCH_FAST_WAKE=1 must exit zero"
@@ -1280,7 +1280,7 @@ test_kimi_hook_honors_fast_wake_env_override() {
 
   rm -f "$HOME_DIR/state/.watch-doorbell"
   : > "$HOME_DIR/config/watch-fast-wake"
-  out=$(printf '{"hook_event_name":"Stop","session_id":"crew","cwd":"%s","stop_hook_active":false}\n' "$WT_DIR" \
+  out=$(printf '{"hook_event_name":"Stop","session_id":"coven","cwd":"%s","stop_hook_active":false}\n' "$WT_DIR" \
     | FM_WATCH_FAST_WAKE=0 HOME="$HOME_DIR" bash "$hook" 2>&1)
   rc=$?
   expect_code 0 "$rc" "Kimi hook under FM_WATCH_FAST_WAKE=0 must exit zero"

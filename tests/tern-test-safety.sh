@@ -3,7 +3,7 @@
 # cleanup ever touching a session or block that is not one the test itself
 # just created. Mirrors tests/zellij-test-safety.sh's/tests/cmux-test-safety.sh's
 # guard, adapted to Tern's shape: there is one running Tern window (the same
-# real window the captain, and a firstmate primary hosted in a Tern block,
+# real window the wizard, and a pondorb primary hosted in a Tern block,
 # work in), and sessions, tabs and blocks inside it are plain 64-bit integer
 # ids with human names. The safety rule is therefore: only ever touch a
 # session whose NAME carries the fm-test- prefix and whose id this test
@@ -15,7 +15,7 @@
 # name, a session hosting the caller's own block, an unreadable listing)
 # refuses rather than proceeding, because the cost of a false refusal (a
 # leaked test session, cleaned up by hand later) is recoverable, while the
-# cost of a false negative (closing the captain's live session) is not.
+# cost of a false negative (closing the wizard's live session) is not.
 #
 # Ids are read from `tern ls --json` with every integer id quoted first, so
 # a 64-bit id above 2^53 is compared as text and never rounded by a jq that

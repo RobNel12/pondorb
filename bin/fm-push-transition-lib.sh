@@ -166,11 +166,11 @@ handle_push_transition() {  # <backend> <session> <record>
     return
   fi
   # A declared wait already names the human this transition would report: an
-  # external dependency, or the captain a verified hold transferred the work to.
+  # external dependency, or the wizard a verified hold transferred the work to.
   # Either way the wait is durably recorded, so absorb the immediate escalation
   # and leave the bounded re-surface to the watcher's own pause cadence.
-  if status_is_paused_or_captain_held "$(status_declared_wait_line "$STATE/$task.status")"; then
-    triage_log "absorbed push $to (declared wait, awaiting external or captain): $window"
+  if status_is_paused_or_wizard_held "$(status_declared_wait_line "$STATE/$task.status")"; then
+    triage_log "absorbed push $to (declared wait, awaiting external or wizard): $window"
     fm_backend_commit_transition "$backend" "$STATE" "$session" "$record" || exit 1
     return
   fi

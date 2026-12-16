@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Parity guard for firstmate's shell-lint definition.
+# Parity guard for pondorb's shell-lint definition.
 #
 # bin/fm-lint.sh is the single owner invoked by CI
 # (.github/workflows/ci.yml) and by the pre-push gate (.no-mistakes.yaml
@@ -1315,7 +1315,7 @@ test_local_exclusion_list_covers_every_no_external_sources_code() {
 
 test_pins_an_explicit_version() {
   [ -n "$REQUIRED" ] || fail "fm-lint.sh --required-version printed nothing"
-  # The captain-agreed pin: adopt ShellCheck 0.11.0's rule set consistently,
+  # The wizard-agreed pin: adopt ShellCheck 0.11.0's rule set consistently,
   # which is also what drops the upstream-retired, false-positive-prone SC2015.
   assert_contains "$REQUIRED" "0.11.0" "fm-lint.sh must pin ShellCheck 0.11.0"
   pass "fm-lint.sh pins an explicit ShellCheck version ($REQUIRED)"
@@ -1590,9 +1590,9 @@ SH
 
   for invocation in \
     'bd update fm-example --status in_progress' \
-    'BD_ACTOR=firstmate bd update fm-example --status closed' \
+    'BD_ACTOR=pondorb bd update fm-example --status closed' \
     'env bd close fm-example' \
-    'env -i BD_ACTOR=firstmate bd close fm-example' \
+    'env -i BD_ACTOR=pondorb bd close fm-example' \
     'env -u BD_ACTOR bd close fm-example' \
     'env -- bd close fm-example' \
     '/usr/local/bin/bd close fm-example' \
@@ -1613,7 +1613,7 @@ SH
     assert_contains "$out" "direct Beads CLI invocation bypasses tasks-axi" \
       "lint did not identify the backend-boundary violation: $invocation"
   done
-  pass "fm-lint.sh rejects direct Beads CLI invocations in firstmate core"
+  pass "fm-lint.sh rejects direct Beads CLI invocations in pondorb core"
 }
 
 test_rejects_direct_beads_cli_in_explicit_core_path() {

@@ -85,7 +85,7 @@ case "${1:-}" in
           printf 'zsh' > "$D/command"
           [ -z "${FM_FAKE_EXIT_TRANSPORT_FAIL_AFTER_STOP:-}" ] || exit 1
           ;;
-        *'encode launch-brief'* | *'Firstmate operational input waiting: read'*)
+        *'encode launch-brief'* | *'Pondorb operational input waiting: read'*)
           cat "$D/becomes" > "$D/command"
           [ -z "${FM_FAKE_LAUNCH_TRANSPORT_FAIL_AFTER_START:-}" ] || exit 1
           ;;
@@ -234,10 +234,10 @@ add_ship_task() {
   mkdir -p "$home/data/$id"
   cat > "$home/data/$id/brief.md" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise relaunch behavior for $id.
 
-## Firstmate spec
+## Pondorb spec
 Preserve the task while replacing its agent process.
 EOF
   {
@@ -419,7 +419,7 @@ test_same_harness_relaunch_keeps_identity_and_reuses_the_endpoint() {
     || fail "the transaction journal should end complete"
   assert_grep "/exit" "$dir/fake/literal" "the previous agent should have been exited"
   assert_grep "cd -- '$dir/wt'" "$dir/fake/keys" "the replacement launch must enter the recorded worktree"
-  assert_grep "Firstmate operational input waiting: read" "$dir/fake/literal" "the replacement should have been launched"
+  assert_grep "Pondorb operational input waiting: read" "$dir/fake/literal" "the replacement should have been launched"
   pass "fm-control relaunch: a same-harness relaunch replaces the agent in the same endpoint and worktree"
 }
 
@@ -616,12 +616,12 @@ test_relaunch_from_linked_home_preserves_recorded_worktree() {
   local dir out rc head fetch_head
   dir=$(new_case linked-home rl42)
   add_ship_task "$dir" rl42 claude
-  git -C "$dir/proj" worktree add --quiet --detach "$dir/secondmate" HEAD
-  sed "s|^project=.*|project=$dir/secondmate|" "$dir/home/state/rl42.meta" > "$dir/linked.meta"
+  git -C "$dir/proj" worktree add --quiet --detach "$dir/apprentice" HEAD
+  sed "s|^project=.*|project=$dir/apprentice|" "$dir/home/state/rl42.meta" > "$dir/linked.meta"
   mv "$dir/linked.meta" "$dir/home/state/rl42.meta"
   printf 'committed task work\n' > "$dir/wt/task.txt"
   git -C "$dir/wt" add task.txt
-  git -C "$dir/wt" -c user.name='Firstmate Tests' -c user.email='tests@example.invalid' commit -qm task-work
+  git -C "$dir/wt" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm task-work
   head=$(git -C "$dir/wt" rev-parse HEAD)
   printf 'unfinished task work\n' >> "$dir/wt/task.txt"
   fetch_head=$(git -C "$dir/wt" rev-parse --git-path FETCH_HEAD)
@@ -643,7 +643,7 @@ test_relaunch_from_linked_home_preserves_recorded_worktree() {
   fi
   expect_code 0 "$rc" "a linked spawning home should relaunch its recorded copy"$'\n'"$out"
   [ "$(meta_field "$dir" rl42 worktree)" = "$dir/wt" ] || fail "relaunch replaced the recorded copy"
-  [ "$(meta_field "$dir" rl42 project)" = "$dir/secondmate" ] || fail "relaunch replaced the linked spawning home"
+  [ "$(meta_field "$dir" rl42 project)" = "$dir/apprentice" ] || fail "relaunch replaced the linked spawning home"
   [ "$(git -C "$dir/wt" rev-parse HEAD)" = "$head" ] || fail "relaunch reset committed task work"
   assert_grep 'unfinished task work' "$dir/wt/task.txt" "relaunch discarded unfinished task work"
   [ ! -e "$fetch_head" ] || fail "relaunch fetched instead of preserving the recorded copy"
@@ -700,7 +700,7 @@ test_relaunch_refusal_of_the_project_primary_checkout_still_leaves_no_replacemen
   assert_contains "$out" "primary home or checkout" "the refusal should name the primary checkout"
   [ "$(cat "$dir/fake/command")" = zsh ] \
     || fail "the launch-owner refusal fires after the old agent has stopped"
-  assert_no_grep "Firstmate operational input waiting: read" "$dir/fake/literal" \
+  assert_no_grep "Pondorb operational input waiting: read" "$dir/fake/literal" \
     "a refused relaunch must leave no replacement launched"
   [ "$(journal_field "$dir" rl46 phase)" = "failed:launching" ] \
     || fail "the journal should record the failed launch, got '$(journal_field "$dir" rl46 phase)'"
@@ -884,15 +884,15 @@ test_relaunch_appends_the_progress_note_to_the_instructions() {
   launch_brief="$dir/home/data/rl2/launch-brief.md"
   first_line=$(sed -n '1p' "$launch_brief")
   [ "$first_line" = '# Current worker role contract' ] ||
-    fail "a Firstmate-worktree relaunch did not establish the crewmate identity first"
+    fail "a Pondorb-worktree relaunch did not establish the homunculus identity first"
   role_line=$(grep -n '^# Current worker role contract$' "$launch_brief" | cut -d: -f1)
   task_line=$(grep -n '^# Task$' "$launch_brief" | head -1 | cut -d: -f1)
   [ "$role_line" -lt "$task_line" ] || fail "the relaunched worker identity followed its task content"
   assert_grep "$dir/home/state/rl2.inbox" "$launch_brief" \
-    "the Firstmate-worktree relaunch omitted the worker's exact steering inbox"
+    "the Pondorb-worktree relaunch omitted the worker's exact steering inbox"
   assert_grep 'do not reject it as another home' "$launch_brief" \
-    "the Firstmate-worktree relaunch did not distinguish its inbox from cross-home state"
-  pass "fm-control relaunch: progress and the Firstmate-worktree worker identity reach the replacement"
+    "the Pondorb-worktree relaunch did not distinguish its inbox from cross-home state"
+  pass "fm-control relaunch: progress and the Pondorb-worktree worker identity reach the replacement"
 }
 
 test_relaunch_note_inbox_listing_is_safe_on_empty_inbox() {
@@ -966,12 +966,12 @@ test_refused_relaunch_onto_polytoken_keeps_the_project_hook_layer() {
   dir=$(new_case polytokenownhooks rl45)
   add_ship_task "$dir" rl45 claude
   # The project's own polytoken hook layer and a same-named facet, neither
-  # generated by firstmate; the refused arm and its abort cleanup must keep both.
+  # generated by pondorb; the refused arm and its abort cleanup must keep both.
   mkdir -p "$dir/wt/.polytoken/facets"
   printf '[{"name":"project-own","event":"stop","handler":{"bash":"/bin/true"}}]\n' \
     > "$dir/wt/.polytoken/hooks.json"
-  printf -- '---\nname: firstmate-worker\n---\nproject facet\n' \
-    > "$dir/wt/.polytoken/facets/firstmate-worker.md"
+  printf -- '---\nname: pondorb-worker\n---\nproject facet\n' \
+    > "$dir/wt/.polytoken/facets/pondorb-worker.md"
   printf 'polytoken' > "$dir/fake/becomes"
   # Profile validation precedes the hook-layer refusal, so the fixture must
   # advertise its explicit pin without requiring a real Polytoken installation.
@@ -986,11 +986,11 @@ SH
   out=$(run_control "$dir" rl45 relaunch --harness polytoken \
     --model zai/glm-5.3-flash --effort low --note "switching runtime"); rc=$?
   [ "$rc" -ne 0 ] || fail "a relaunch onto polytoken over a project hook layer must refuse"$'\n'"$out"
-  assert_contains "$out" "not firstmate's to clobber" \
+  assert_contains "$out" "not pondorb's to clobber" \
     "the refusal must come from the polytoken arm"$'\n'"$out"
   assert_contains "$(cat "$dir/wt/.polytoken/hooks.json" 2>/dev/null)" "project-own" \
     "an aborted relaunch must leave the project's own hook layer in place"
-  assert_contains "$(cat "$dir/wt/.polytoken/facets/firstmate-worker.md" 2>/dev/null)" "project facet" \
+  assert_contains "$(cat "$dir/wt/.polytoken/facets/pondorb-worker.md" 2>/dev/null)" "project facet" \
     "an aborted relaunch must leave a facet it did not generate in place"
   [ "$(meta_field "$dir" rl45 harness)" = claude ] \
     || fail "a refused relaunch must keep the prior record"
@@ -1048,7 +1048,7 @@ test_relaunch_from_a_raw_polytoken_launch_keeps_the_project_layers() {
   local dir out
   dir=$(new_case polytokenrawprior rl46)
   add_ship_task "$dir" rl46 polytoken
-  # A raw-launched polytoken task never had firstmate wiring, so the tracked
+  # A raw-launched polytoken task never had pondorb wiring, so the tracked
   # project hook layer and an untracked facet it did not generate both belong
   # to the project and must outlive the prior-wiring retirement.
   mkdir -p "$dir/wt/.polytoken/facets"
@@ -1056,15 +1056,15 @@ test_relaunch_from_a_raw_polytoken_launch_keeps_the_project_layers() {
     > "$dir/wt/.polytoken/hooks.json"
   git -C "$dir/wt" add .polytoken/hooks.json
   git -C "$dir/wt" -c user.email=t@t -c user.name=t commit -q -m "project hook layer"
-  printf -- '---\nname: firstmate-worker\n---\nproject facet\n' \
-    > "$dir/wt/.polytoken/facets/firstmate-worker.md"
+  printf -- '---\nname: pondorb-worker\n---\nproject facet\n' \
+    > "$dir/wt/.polytoken/facets/pondorb-worker.md"
   printf 'zsh' > "$dir/fake/command"
   out=$(run_spawn "$dir" rl46 --relaunch --harness claude)
   assert_contains "$out" "spawned rl46 harness=claude" "the relaunch off polytoken should complete"
   assert_contains "$(cat "$dir/wt/.polytoken/hooks.json" 2>/dev/null)" "project-own" \
     "retiring the prior polytoken wiring must keep the project's tracked hook layer"
-  assert_contains "$(cat "$dir/wt/.polytoken/facets/firstmate-worker.md" 2>/dev/null)" "project facet" \
-    "retiring the prior polytoken wiring must keep a facet firstmate did not generate"
+  assert_contains "$(cat "$dir/wt/.polytoken/facets/pondorb-worker.md" 2>/dev/null)" "project facet" \
+    "retiring the prior polytoken wiring must keep a facet pondorb did not generate"
   [ -z "$(git -C "$dir/wt" status --porcelain -- .polytoken/hooks.json)" ] \
     || fail "the tracked project hook layer must be left unmodified"
   pass "fm-spawn --relaunch: retiring a raw polytoken launch's wiring keeps the project's own layers"
@@ -1362,7 +1362,7 @@ test_codex_account_list_relaunch_keeps_or_moves_the_recorded_account() {
   pass "fm-control relaunch: a Codex task keeps its recorded account, refuses a signed-out one before stopping, and moves only on --account"
 }
 
-test_secondmate_account_pin_follows_relaunch_and_refuses_before_stop() {
+test_apprentice_account_pin_follows_relaunch_and_refuses_before_stop() {
   local dir out rc id=rl-sm-acct harness file variable pin
   for harness in claude pi; do
     dir=$(new_case "sm-account-$harness" "$id")
@@ -1387,15 +1387,15 @@ SH
     printf '%s' "$harness" > "$dir/fake/command"
     printf '%s' "$harness" > "$dir/fake/becomes"
     mkdir -p "$dir/wt/state" "$dir/wt/data" "$dir/wt/bin" \
-      "$dir/home/config/secondmate-accounts/$id" "$dir/primary" "$dir/mate" "$dir/new-mate"
-    printf '%s\n' "$id" > "$dir/wt/.fm-secondmate-home"
+      "$dir/home/config/apprentice-accounts/$id" "$dir/primary" "$dir/mate" "$dir/new-mate"
+    printf '%s\n' "$id" > "$dir/wt/.fm-apprentice-home"
     printf '# agents\n' > "$dir/wt/AGENTS.md"
     printf '# charter\n' > "$dir/wt/data/charter.md"
-    printf '%s openai-codex/gpt-5.5\n' "$harness" > "$dir/home/config/secondmate-harness"
+    printf '%s openai-codex/gpt-5.5\n' "$harness" > "$dir/home/config/apprentice-harness"
     {
       printf 'window=fmses:fm-%s\nendpoint_task_id=%s\n' "$id" "$id"
       printf 'worktree=%s\nproject=%s\nhome=%s\n' "$dir/wt" "$dir/wt" "$dir/wt"
-      printf 'harness=%s\nkind=secondmate\nmode=secondmate\nyolo=off\nmodel=default\neffort=default\n' "$harness"
+      printf 'harness=%s\nkind=apprentice\nmode=apprentice\nyolo=off\nmodel=default\neffort=default\n' "$harness"
     } > "$dir/home/state/$id.meta"
     : > "$dir/primary/.credentials.json"
     : > "$dir/mate/.credentials.json"
@@ -1405,11 +1405,11 @@ SH
     printf 'openai-codex\n' > "$dir/new-mate/signed-in"
     printf '%s\n' "$dir/primary" > "$dir/home/config/$file"
     [ "$harness" = claude ] || printf 'openai-codex\n' >> "$dir/home/config/$file"
-    pin="$dir/home/config/secondmate-accounts/$id/$file"
+    pin="$dir/home/config/apprentice-accounts/$id/$file"
     printf '%s\n' "$dir/mate" > "$pin"
     [ "$harness" = claude ] || printf 'openai-codex\n' >> "$pin"
     out=$(run_control "$dir" "$id" relaunch); rc=$?
-    expect_code 0 "$rc" "the secondmate should relaunch on its $harness pin: $out"
+    expect_code 0 "$rc" "the apprentice should relaunch on its $harness pin: $out"
     assert_contains "$(cat "$dir/fake/literal")" "$variable='$dir/mate'" "the replacement must use the mate's pin"
     [ "$(meta_field "$dir" "$id" account)" = "$dir/mate" ] || fail "the record must name the mate's account"
     printf '%s\n' "$dir/new-mate" > "$pin"
@@ -1445,12 +1445,12 @@ test_pi_exclude_tools_follow_the_relaunch() {
   printf '#!/usr/bin/env bash\nprintf "Options: --tui-mode\\n"\n' > "$dir/fakebin/pi"
   chmod +x "$dir/fakebin/pi"
   mkdir -p "$dir/home/config"
-  printf '%s\n' '# hide writes' 'mcp__srv__writeTool' 'mcp__srv__adminTool' > "$dir/home/config/crew-exclude-tools"
+  printf '%s\n' '# hide writes' 'mcp__srv__writeTool' 'mcp__srv__adminTool' > "$dir/home/config/coven-exclude-tools"
   out=$(run_control "$dir" "$id" relaunch --note "keep exclusions"); rc=$?
   expect_code 0 "$rc" "a Pi relaunch with exclusions should succeed"$'\n'"$out"
   assert_contains "$(cat "$dir/fake/literal")" "--exclude-tools 'mcp__srv__writeTool,mcp__srv__adminTool'" \
     "the relaunched Pi worker must keep the home's tool exclusions"
-  rm "$dir/home/config/crew-exclude-tools"
+  rm "$dir/home/config/coven-exclude-tools"
   : > "$dir/fake/literal"
   printf pi > "$dir/fake/command"
   out=$(run_control "$dir" "$id" relaunch --note "exclusions removed"); rc=$?
@@ -1467,12 +1467,12 @@ test_claude_exclude_tools_follow_the_relaunch() {
   printf claude > "$dir/fake/command"
   printf claude > "$dir/fake/becomes"
   mkdir -p "$dir/home/config"
-  printf '%s\n' '# hide unused schemas' 'Workflow' 'mcp__srv' > "$dir/home/config/crew-exclude-tools"
+  printf '%s\n' '# hide unused schemas' 'Workflow' 'mcp__srv' > "$dir/home/config/coven-exclude-tools"
   out=$(run_control "$dir" "$id" relaunch --note "keep exclusions"); rc=$?
   expect_code 0 "$rc" "a Claude relaunch with exclusions should succeed"$'\n'"$out"
   assert_contains "$(cat "$dir/fake/literal")" "--disallowedTools 'Workflow,mcp__srv' --append-system-prompt " \
     "the relaunched Claude worker must keep the home's tool exclusions"
-  rm "$dir/home/config/crew-exclude-tools"
+  rm "$dir/home/config/coven-exclude-tools"
   : > "$dir/fake/literal"
   printf claude > "$dir/fake/command"
   out=$(run_control "$dir" "$id" relaunch --note "exclusions removed"); rc=$?
@@ -1491,16 +1491,16 @@ test_exclude_tools_refusals_happen_before_the_agent_stops() {
   printf '#!/usr/bin/env bash\nprintf "Options: --tui-mode\\n"\n' > "$dir/fakebin/pi"
   chmod +x "$dir/fakebin/pi"
   mkdir -p "$dir/home/config"
-  printf '%s\n' 'two words' > "$dir/home/config/crew-exclude-tools"
+  printf '%s\n' 'two words' > "$dir/home/config/coven-exclude-tools"
   out=$(run_control "$dir" "$id" relaunch --note "bad list"); rc=$?
   expect_code 1 "$rc" "a malformed exclusion list must refuse the relaunch"
-  assert_contains "$out" "config/crew-exclude-tools has a malformed entry" "refusal must name the entry"
+  assert_contains "$out" "config/coven-exclude-tools has a malformed entry" "refusal must name the entry"
   [ "$(cat "$dir/fake/command")" = pi ] || fail "a malformed exclusion list stopped the running agent"
   [ ! -s "$dir/fake/literal" ] || fail "a refused relaunch sent lifecycle input"
-  printf '%s\n' 'mcp__srv__writeTool' > "$dir/home/config/crew-exclude-tools"
+  printf '%s\n' 'mcp__srv__writeTool' > "$dir/home/config/coven-exclude-tools"
   out=$(run_control "$dir" "$id" relaunch --harness codex --note "switch runtime"); rc=$?
   expect_code 1 "$rc" "relaunching onto a runtime that cannot hide tools must refuse"
-  assert_contains "$out" "config/crew-exclude-tools" "refusal must name the config file"
+  assert_contains "$out" "config/coven-exclude-tools" "refusal must name the config file"
   [ "$(cat "$dir/fake/command")" = pi ] || fail "an unhonorable exclusion list stopped the running agent"
   [ ! -s "$dir/fake/literal" ] || fail "a refused relaunch sent lifecycle input"
   pass "fm-control relaunch: exclusion-list refusals happen before the running agent stops"
@@ -1559,7 +1559,7 @@ test_wiring_removal_failure_refuses_before_replacement_arm() {
   assert_contains "$out" "could not retire claude wiring" \
     "the failure should identify prior wiring cleanup"
   [ -e "$hook" ] || fail "the fixture should retain the undeletable prior hook"
-  assert_no_grep "Firstmate operational input waiting: read" "$dir/fake/literal" \
+  assert_no_grep "Pondorb operational input waiting: read" "$dir/fake/literal" \
     "replacement launch must not be armed after wiring cleanup fails"
   [ "$(journal_field "$dir" rl29 phase)" = failed:launching ] \
     || fail "the transaction should record the partial launch failure"
@@ -1589,17 +1589,17 @@ test_turnend_auth_paths_are_owned_by_the_control_adapter() {
   pass "fm-control-lib: one owner resolves each harness's turn-end registry entry, and refuses a malformed token"
 }
 
-test_secondmate_relaunch_picks_up_the_configured_harness_pin() {
+test_apprentice_relaunch_picks_up_the_configured_harness_pin() {
   local dir home out rc
   dir=$(new_case smpin sm3)
   home="$dir/home"
   mkdir -p "$home/config"
-  printf 'codex some-model high\n' > "$home/config/secondmate-harness"
+  printf 'codex some-model high\n' > "$home/config/apprentice-harness"
   mkdir -p "$home/data/sm3"
-  printf '# secondmate brief\n' > "$home/data/sm3/brief.md"
+  printf '# apprentice brief\n' > "$home/data/sm3/brief.md"
   fm_git_worktree "$dir/proj" "$dir/smhome" sm-branch
   mkdir -p "$dir/smhome/state" "$dir/smhome/data" "$dir/smhome/bin"
-  printf 'sm3\n' > "$dir/smhome/.fm-secondmate-home"
+  printf 'sm3\n' > "$dir/smhome/.fm-apprentice-home"
   printf '# agents\n' > "$dir/smhome/AGENTS.md"
   {
     echo "window=fmses:fm-sm3"
@@ -1607,8 +1607,8 @@ test_secondmate_relaunch_picks_up_the_configured_harness_pin() {
     echo "worktree=$dir/smhome"
     echo "project=$dir/smhome"
     echo "harness=claude"
-    echo "kind=secondmate"
-    echo "mode=secondmate"
+    echo "kind=apprentice"
+    echo "mode=apprentice"
     echo "yolo=off"
     echo "model=default"
     echo "effort=default"
@@ -1618,31 +1618,31 @@ test_secondmate_relaunch_picks_up_the_configured_harness_pin() {
   printf '%s' "$dir/smhome" > "$dir/fake/cwd"
   printf 'codex' > "$dir/fake/becomes"
   out=$(run_control "$dir" sm3 relaunch); rc=$?
-  expect_code 0 "$rc" "a configured secondmate harness should relaunch"$'\n'"$out"
+  expect_code 0 "$rc" "a configured apprentice harness should relaunch"$'\n'"$out"
   [ "$(journal_field "$dir" sm3 to_harness)" = codex ] \
-    || fail "a secondmate relaunch should pick up the configured harness pin, got '$(journal_field "$dir" sm3 to_harness)'"
+    || fail "an apprentice relaunch should pick up the configured harness pin, got '$(journal_field "$dir" sm3 to_harness)'"
   [ "$(journal_field "$dir" sm3 to_model)" = some-model ] \
     || fail "the configured model token should come with the pin"
   [ "$(journal_field "$dir" sm3 to_effort)" = high ] \
     || fail "the configured effort token should come with the pin"
   assert_not_contains "$out" "not a verified harness" "codex is a verified harness"
-  pass "fm-control relaunch: a secondmate relaunch re-resolves its durable configured harness pin"
+  pass "fm-control relaunch: an apprentice relaunch re-resolves its durable configured harness pin"
 }
 
 # The relaunch half of the opt-in scope: a pin file that declares no
 # "mate <id>:" line is read exactly as it was before that grammar existed, so a
 # second default line and a fourth token must not stop the relaunch. The mate
 # still lands on the first line's runtime.
-test_secondmate_relaunch_with_a_legacy_pin_file_uses_the_first_line() {
+test_apprentice_relaunch_with_a_legacy_pin_file_uses_the_first_line() {
   local dir home out rc
   dir=$(new_case smlegacy sml2)
   home="$dir/home"
   mkdir -p "$home/config" "$home/data/sml2"
-  printf 'codex some-model high extra\ngrok other-model low\n' > "$home/config/secondmate-harness"
-  printf '# secondmate brief\n' > "$home/data/sml2/brief.md"
+  printf 'codex some-model high extra\ngrok other-model low\n' > "$home/config/apprentice-harness"
+  printf '# apprentice brief\n' > "$home/data/sml2/brief.md"
   fm_git_worktree "$dir/proj" "$dir/smhome" sm-branch
   mkdir -p "$dir/smhome/state" "$dir/smhome/data" "$dir/smhome/bin"
-  printf 'sml2\n' > "$dir/smhome/.fm-secondmate-home"
+  printf 'sml2\n' > "$dir/smhome/.fm-apprentice-home"
   printf '# agents\n' > "$dir/smhome/AGENTS.md"
   {
     echo "window=fmses:fm-sml2"
@@ -1650,8 +1650,8 @@ test_secondmate_relaunch_with_a_legacy_pin_file_uses_the_first_line() {
     echo "worktree=$dir/smhome"
     echo "project=$dir/smhome"
     echo "harness=claude"
-    echo "kind=secondmate"
-    echo "mode=secondmate"
+    echo "kind=apprentice"
+    echo "mode=apprentice"
     echo "yolo=off"
     echo "model=default"
     echo "effort=default"
@@ -1661,26 +1661,26 @@ test_secondmate_relaunch_with_a_legacy_pin_file_uses_the_first_line() {
   printf '%s' "$dir/smhome" > "$dir/fake/cwd"
   printf 'codex' > "$dir/fake/becomes"
   out=$(run_control "$dir" sml2 relaunch); rc=$?
-  expect_code 0 "$rc" "a legacy pin file must not refuse a secondmate relaunch"$'\n'"$out"
+  expect_code 0 "$rc" "a legacy pin file must not refuse an apprentice relaunch"$'\n'"$out"
   [ "$(journal_field "$dir" sml2 to_harness)" = codex ] \
     || fail "the relaunch should take the first line's harness, got '$(journal_field "$dir" sml2 to_harness)'"
   [ "$(journal_field "$dir" sml2 to_model)" = some-model ] \
     || fail "the relaunch should take the first line's model token, got '$(journal_field "$dir" sml2 to_model)'"
   [ "$(journal_field "$dir" sml2 to_effort)" = high ] \
     || fail "the relaunch should take the first line's effort token, got '$(journal_field "$dir" sml2 to_effort)'"
-  pass "fm-control relaunch: a legacy secondmate pin file still relaunches the mate onto its first line"
+  pass "fm-control relaunch: a legacy apprentice pin file still relaunches the mate onto its first line"
 }
 
-test_secondmate_claude_relaunch_keeps_local_settings() {
+test_apprentice_claude_relaunch_keeps_local_settings() {
   local dir home prior settings out rc
   dir=$(new_case smlocal sml)
   home="$dir/home"
   mkdir -p "$home/config" "$home/data/sml"
-  printf 'codex\n' > "$home/config/secondmate-harness"
-  printf '# secondmate brief\n' > "$home/data/sml/brief.md"
+  printf 'codex\n' > "$home/config/apprentice-harness"
+  printf '# apprentice brief\n' > "$home/data/sml/brief.md"
   fm_git_worktree "$dir/proj" "$dir/smhome" sm-local-branch
   mkdir -p "$dir/smhome/state" "$dir/smhome/data" "$dir/smhome/bin" "$dir/smhome/.claude"
-  printf 'sml\n' > "$dir/smhome/.fm-secondmate-home"
+  printf 'sml\n' > "$dir/smhome/.fm-apprentice-home"
   printf '# agents\n' > "$dir/smhome/AGENTS.md"
   prior='{"permissions":{"allow":["Bash(echo hi)"]}}'
   printf '%s\n' "$prior" > "$dir/smhome/.claude/settings.local.json"
@@ -1692,8 +1692,8 @@ test_secondmate_claude_relaunch_keeps_local_settings() {
     echo "worktree=$dir/smhome"
     echo "project=$dir/smhome"
     echo "harness=claude"
-    echo "kind=secondmate"
-    echo "mode=secondmate"
+    echo "kind=apprentice"
+    echo "mode=apprentice"
     echo "yolo=off"
     echo "model=default"
     echo "effort=default"
@@ -1703,7 +1703,7 @@ test_secondmate_claude_relaunch_keeps_local_settings() {
   printf '%s' "$dir/smhome" > "$dir/fake/cwd"
   printf 'codex' > "$dir/fake/becomes"
   out=$(run_control "$dir" sml relaunch); rc=$?
-  expect_code 0 "$rc" "a claude secondmate relaunch should retire wiring without touching local settings"$'\n'"$out"
+  expect_code 0 "$rc" "a claude apprentice relaunch should retire wiring without touching local settings"$'\n'"$out"
   settings="$dir/smhome/.claude/settings.local.json"
   [ "$(cat "$settings")" = "$prior" ] \
     || fail "relaunch rewrote the mate home's settings.local.json"
@@ -1711,22 +1711,22 @@ test_secondmate_claude_relaunch_keeps_local_settings() {
     || fail "relaunch left the retired claude settings file in place"
   [ ! -e "$dir/smhome/.fm-busy-stop" ] \
     || fail "relaunch left the retired Stop pointer in the mate home"
-  pass "fm-control relaunch: a claude secondmate keeps settings.local.json and retires the state settings file and the Stop pointer"
+  pass "fm-control relaunch: a claude apprentice keeps settings.local.json and retires the state settings file and the Stop pointer"
 }
 
-# The captain's per-mate override line must win at the relaunch decision, so a
+# The wizard's per-mate override line must win at the relaunch decision, so a
 # later change to the default pin cannot migrate a mate that has its own runtime
 # ruling onto the default. Synthetic mate ids only - no real home's pin values.
-test_secondmate_relaunch_lands_on_the_per_mate_pin() {
+test_apprentice_relaunch_lands_on_the_per_mate_pin() {
   local dir home out rc
   dir=$(new_case smpinmate smp1)
   home="$dir/home"
   mkdir -p "$home/config" "$home/data/smp1"
-  printf 'codex default-model high\nmate smp1: claude mate-model xhigh\n' > "$home/config/secondmate-harness"
-  printf '# secondmate brief\n' > "$home/data/smp1/brief.md"
+  printf 'codex default-model high\nmate smp1: claude mate-model xhigh\n' > "$home/config/apprentice-harness"
+  printf '# apprentice brief\n' > "$home/data/smp1/brief.md"
   fm_git_worktree "$dir/proj" "$dir/smhome" sm-branch
   mkdir -p "$dir/smhome/state" "$dir/smhome/data" "$dir/smhome/bin"
-  printf 'smp1\n' > "$dir/smhome/.fm-secondmate-home"
+  printf 'smp1\n' > "$dir/smhome/.fm-apprentice-home"
   printf '# agents\n' > "$dir/smhome/AGENTS.md"
   {
     echo "window=fmses:fm-smp1"
@@ -1734,8 +1734,8 @@ test_secondmate_relaunch_lands_on_the_per_mate_pin() {
     echo "worktree=$dir/smhome"
     echo "project=$dir/smhome"
     echo "harness=codex"
-    echo "kind=secondmate"
-    echo "mode=secondmate"
+    echo "kind=apprentice"
+    echo "mode=apprentice"
     echo "yolo=off"
     echo "model=default"
     echo "effort=default"
@@ -1757,16 +1757,16 @@ test_secondmate_relaunch_lands_on_the_per_mate_pin() {
 
 # A mate with no override line keeps resolving through the default line, so
 # adding the override grammar cannot change any other mate's resolution.
-test_secondmate_relaunch_uses_the_default_for_an_unpinned_mate() {
+test_apprentice_relaunch_uses_the_default_for_an_unpinned_mate() {
   local dir home out rc
   dir=$(new_case smdefault smp2)
   home="$dir/home"
   mkdir -p "$home/config" "$home/data/smp2"
-  printf 'codex default-model high\nmate some-other-mate: claude opus max\n' > "$home/config/secondmate-harness"
-  printf '# secondmate brief\n' > "$home/data/smp2/brief.md"
+  printf 'codex default-model high\nmate some-other-mate: claude opus max\n' > "$home/config/apprentice-harness"
+  printf '# apprentice brief\n' > "$home/data/smp2/brief.md"
   fm_git_worktree "$dir/proj" "$dir/smhome" sm-branch
   mkdir -p "$dir/smhome/state" "$dir/smhome/data" "$dir/smhome/bin"
-  printf 'smp2\n' > "$dir/smhome/.fm-secondmate-home"
+  printf 'smp2\n' > "$dir/smhome/.fm-apprentice-home"
   printf '# agents\n' > "$dir/smhome/AGENTS.md"
   {
     echo "window=fmses:fm-smp2"
@@ -1774,8 +1774,8 @@ test_secondmate_relaunch_uses_the_default_for_an_unpinned_mate() {
     echo "worktree=$dir/smhome"
     echo "project=$dir/smhome"
     echo "harness=codex"
-    echo "kind=secondmate"
-    echo "mode=secondmate"
+    echo "kind=apprentice"
+    echo "mode=apprentice"
     echo "yolo=off"
     echo "model=default"
     echo "effort=default"
@@ -1798,16 +1798,16 @@ test_secondmate_relaunch_uses_the_default_for_an_unpinned_mate() {
 # A pin file this home cannot parse must stop the relaunch, because the
 # alternative is launching the mate onto whatever it happened to run last time -
 # the silent migration the override grammar exists to prevent.
-test_secondmate_relaunch_refuses_an_unreadable_configured_pin_before_stop() {
+test_apprentice_relaunch_refuses_an_unreadable_configured_pin_before_stop() {
   local dir home out rc
   dir=$(new_case smbadminpin smp3)
   home="$dir/home"
   mkdir -p "$home/config" "$home/data/smp3"
-  printf 'codex default-model high\nmate smp3: claude mate-model xhigh\nmate smp3: grok other-model max\n' > "$home/config/secondmate-harness"
-  printf '# secondmate brief\n' > "$home/data/smp3/brief.md"
+  printf 'codex default-model high\nmate smp3: claude mate-model xhigh\nmate smp3: grok other-model max\n' > "$home/config/apprentice-harness"
+  printf '# apprentice brief\n' > "$home/data/smp3/brief.md"
   fm_git_worktree "$dir/proj" "$dir/smhome" sm-branch
   mkdir -p "$dir/smhome/state" "$dir/smhome/data" "$dir/smhome/bin"
-  printf 'smp3\n' > "$dir/smhome/.fm-secondmate-home"
+  printf 'smp3\n' > "$dir/smhome/.fm-apprentice-home"
   printf '# agents\n' > "$dir/smhome/AGENTS.md"
   {
     echo "window=fmses:fm-smp3"
@@ -1815,8 +1815,8 @@ test_secondmate_relaunch_refuses_an_unreadable_configured_pin_before_stop() {
     echo "worktree=$dir/smhome"
     echo "project=$dir/smhome"
     echo "harness=claude"
-    echo "kind=secondmate"
-    echo "mode=secondmate"
+    echo "kind=apprentice"
+    echo "mode=apprentice"
     echo "yolo=off"
     echo "model=default"
     echo "effort=default"
@@ -1826,26 +1826,26 @@ test_secondmate_relaunch_refuses_an_unreadable_configured_pin_before_stop() {
   printf '%s' "$dir/smhome" > "$dir/fake/cwd"
   out=$(run_control "$dir" smp3 relaunch); rc=$?
   expect_code 1 "$rc" "an unparseable configured pin must refuse the relaunch"$'\n'"$out"
-  assert_contains "$out" "config/secondmate-harness" \
+  assert_contains "$out" "config/apprentice-harness" \
     "the refusal should name the pin file the mate cannot be resolved from"
   assert_contains "$out" "line 3" "the refusal should name the offending line"
   [ "$(cat "$dir/fake/command")" = claude ] \
     || fail "a refused relaunch must not stop or replace the running agent"
   [ "$(meta_field "$dir" smp3 harness)" = claude ] \
     || fail "a refused relaunch must leave the durable record on the recorded harness"
-  pass "fm-control relaunch: an unparseable secondmate pin refuses before anything is stopped"
+  pass "fm-control relaunch: an unparseable apprentice pin refuses before anything is stopped"
 }
 
-test_secondmate_relaunch_ignores_invalid_configured_effort_before_stop() {
+test_apprentice_relaunch_ignores_invalid_configured_effort_before_stop() {
   local dir home out rc
   dir=$(new_case invalid-effort sm6)
   home="$dir/home"
   mkdir -p "$home/config" "$home/data/sm6"
-  printf 'codex some-model impossible\n' > "$home/config/secondmate-harness"
-  printf '# secondmate brief\n' > "$home/data/sm6/brief.md"
+  printf 'codex some-model impossible\n' > "$home/config/apprentice-harness"
+  printf '# apprentice brief\n' > "$home/data/sm6/brief.md"
   fm_git_worktree "$dir/proj" "$dir/smhome" sm-branch
   mkdir -p "$dir/smhome/state" "$dir/smhome/data" "$dir/smhome/bin"
-  printf 'sm6\n' > "$dir/smhome/.fm-secondmate-home"
+  printf 'sm6\n' > "$dir/smhome/.fm-apprentice-home"
   printf '# agents\n' > "$dir/smhome/AGENTS.md"
   {
     echo "window=fmses:fm-sm6"
@@ -1853,8 +1853,8 @@ test_secondmate_relaunch_ignores_invalid_configured_effort_before_stop() {
     echo "worktree=$dir/smhome"
     echo "project=$dir/smhome"
     echo "harness=claude"
-    echo "kind=secondmate"
-    echo "mode=secondmate"
+    echo "kind=apprentice"
+    echo "mode=apprentice"
     echo "yolo=off"
     echo "model=default"
     echo "effort=default"
@@ -1866,27 +1866,27 @@ test_secondmate_relaunch_ignores_invalid_configured_effort_before_stop() {
   out=$(run_control "$dir" sm6 relaunch); rc=$?
   expect_code 0 "$rc" "an invalid configured effort should be ignored before stop"$'\n'"$out"
   assert_contains "$out" "effort token 'impossible'" \
-    "relaunch should surface the same warning as a normal secondmate spawn"
+    "relaunch should surface the same warning as a normal apprentice spawn"
   [ "$(journal_field "$dir" sm6 to_effort)" = default ] \
     || fail "invalid configured effort should normalize to default"
   pass "fm-control relaunch: invalid configured effort is ignored before stop"
 }
 
-# muse is a verified adapter, but only for crewmates and scouts: it has no
-# primary supervision protocol, so bin/fm-spawn.sh refuses it for a secondmate.
+# muse is a verified adapter, but only for homunculi and scouts: it has no
+# primary supervision protocol, so bin/fm-spawn.sh refuses it for an apprentice.
 # That refusal alone is not enough here, because the launch owner is reached
-# only AFTER the running agent has been stopped - a secondmate would be left
+# only AFTER the running agent has been stopped - an apprentice would be left
 # with no agent at all. The control plane asks the same capability question
 # before it touches anything, so the refusal lands while the agent is still up.
-test_secondmate_relaunch_onto_a_crewmate_only_adapter_refuses_before_stop() {
+test_apprentice_relaunch_onto_a_homunculus_only_adapter_refuses_before_stop() {
   local dir home out rc
   dir=$(new_case smkind sm7)
   home="$dir/home"
   mkdir -p "$home/config" "$home/data/sm7"
-  printf '# secondmate brief\n' > "$home/data/sm7/brief.md"
+  printf '# apprentice brief\n' > "$home/data/sm7/brief.md"
   fm_git_worktree "$dir/proj" "$dir/smhome" sm-branch
   mkdir -p "$dir/smhome/state" "$dir/smhome/data" "$dir/smhome/bin"
-  printf 'sm7\n' > "$dir/smhome/.fm-secondmate-home"
+  printf 'sm7\n' > "$dir/smhome/.fm-apprentice-home"
   printf '# agents\n' > "$dir/smhome/AGENTS.md"
   {
     echo "window=fmses:fm-sm7"
@@ -1894,8 +1894,8 @@ test_secondmate_relaunch_onto_a_crewmate_only_adapter_refuses_before_stop() {
     echo "worktree=$dir/smhome"
     echo "project=$dir/smhome"
     echo "harness=claude"
-    echo "kind=secondmate"
-    echo "mode=secondmate"
+    echo "kind=apprentice"
+    echo "mode=apprentice"
     echo "yolo=off"
     echo "model=default"
     echo "effort=default"
@@ -1904,8 +1904,8 @@ test_secondmate_relaunch_onto_a_crewmate_only_adapter_refuses_before_stop() {
   printf '%s\n' "fm-sm7" > "$dir/fake/windows"
   printf '%s' "$dir/smhome" > "$dir/fake/cwd"
   out=$(run_control "$dir" sm7 relaunch --harness muse); rc=$?
-  expect_code 1 "$rc" "a crewmate-only adapter should refuse a secondmate relaunch"
-  assert_contains "$out" "not verified to run a secondmate task" \
+  expect_code 1 "$rc" "a homunculus-only adapter should refuse an apprentice relaunch"
+  assert_contains "$out" "not verified to run an apprentice task" \
     "the refusal should name the kind the adapter cannot run"
   [ "$(cat "$dir/fake/command")" = claude ] \
     || fail "the refusal must land before the running agent is stopped"
@@ -1914,17 +1914,17 @@ test_secondmate_relaunch_onto_a_crewmate_only_adapter_refuses_before_stop() {
   pass "fm-control relaunch: an adapter unverified for this task kind refuses before the agent is stopped"
 }
 
-test_explicit_secondmate_harness_ignores_configured_profile_axes() {
+test_explicit_apprentice_harness_ignores_configured_profile_axes() {
   local dir home out rc
   dir=$(new_case smexplicit sm4)
   home="$dir/home"
   mkdir -p "$home/config"
-  printf 'claude opus high\n' > "$home/config/secondmate-harness"
+  printf 'claude opus high\n' > "$home/config/apprentice-harness"
   mkdir -p "$home/data/sm4"
-  printf '# secondmate brief\n' > "$home/data/sm4/brief.md"
+  printf '# apprentice brief\n' > "$home/data/sm4/brief.md"
   fm_git_worktree "$dir/proj" "$dir/smhome" sm-branch
   mkdir -p "$dir/smhome/state" "$dir/smhome/data" "$dir/smhome/bin"
-  printf 'sm4\n' > "$dir/smhome/.fm-secondmate-home"
+  printf 'sm4\n' > "$dir/smhome/.fm-apprentice-home"
   printf '# agents\n' > "$dir/smhome/AGENTS.md"
   {
     echo "window=fmses:fm-sm4"
@@ -1932,8 +1932,8 @@ test_explicit_secondmate_harness_ignores_configured_profile_axes() {
     echo "worktree=$dir/smhome"
     echo "project=$dir/smhome"
     echo "harness=claude"
-    echo "kind=secondmate"
-    echo "mode=secondmate"
+    echo "kind=apprentice"
+    echo "mode=apprentice"
     echo "yolo=off"
     echo "model=opus"
     echo "effort=high"
@@ -1943,12 +1943,12 @@ test_explicit_secondmate_harness_ignores_configured_profile_axes() {
   printf '%s' "$dir/smhome" > "$dir/fake/cwd"
   printf 'codex' > "$dir/fake/becomes"
   out=$(run_control "$dir" sm4 relaunch --harness codex); rc=$?
-  expect_code 0 "$rc" "an explicit secondmate harness should relaunch"$'\n'"$out"
+  expect_code 0 "$rc" "an explicit apprentice harness should relaunch"$'\n'"$out"
   [ "$(meta_field "$dir" sm4 model)" = default ] \
-    || fail "an explicit secondmate harness must not inherit the configured model"
+    || fail "an explicit apprentice harness must not inherit the configured model"
   [ "$(meta_field "$dir" sm4 effort)" = default ] \
-    || fail "an explicit secondmate harness must not inherit the configured effort"
-  printf 'claude opus high\nmate sm4: claude opus high\nmate sm4: codex other-model max\n' > "$home/config/secondmate-harness"
+    || fail "an explicit apprentice harness must not inherit the configured effort"
+  printf 'claude opus high\nmate sm4: claude opus high\nmate sm4: codex other-model max\n' > "$home/config/apprentice-harness"
   out=$(run_control "$dir" sm4 relaunch --harness codex --model explicit-model --effort xhigh); rc=$?
   expect_code 0 "$rc" "an explicit profile must ignore an unreadable configured pin"$'\n'"$out"
   [ "$(meta_field "$dir" sm4 harness)" = codex ] \
@@ -1960,7 +1960,7 @@ test_explicit_secondmate_harness_ignores_configured_profile_axes() {
   # The same explicit profile must succeed whatever the file holds, including a
   # legacy file whose later lines and fourth token the strict rules would have
   # rejected, and a file with no usable line at all.
-  printf 'claude opus high extra\ngrok other-model low\n' > "$home/config/secondmate-harness"
+  printf 'claude opus high extra\ngrok other-model low\n' > "$home/config/apprentice-harness"
   out=$(run_control "$dir" sm4 relaunch --harness codex --model explicit-model --effort xhigh); rc=$?
   expect_code 0 "$rc" "an explicit profile must ignore a legacy configured pin"$'\n'"$out"
   [ "$(meta_field "$dir" sm4 harness)" = codex ] \
@@ -1969,7 +1969,7 @@ test_explicit_secondmate_harness_ignores_configured_profile_axes() {
     || fail "the explicit model must be published"
   [ "$(meta_field "$dir" sm4 effort)" = xhigh ] \
     || fail "the explicit effort must be published"
-  printf '# only a comment\n' > "$home/config/secondmate-harness"
+  printf '# only a comment\n' > "$home/config/apprentice-harness"
   out=$(run_control "$dir" sm4 relaunch --harness codex --model explicit-model --effort xhigh); rc=$?
   expect_code 0 "$rc" "an explicit profile must ignore a configured pin with no usable line"$'\n'"$out"
   [ "$(meta_field "$dir" sm4 harness)" = codex ] \
@@ -1978,21 +1978,21 @@ test_explicit_secondmate_harness_ignores_configured_profile_axes() {
     || fail "the explicit model must be published"
   [ "$(meta_field "$dir" sm4 effort)" = xhigh ] \
     || fail "the explicit effort must be published"
-  pass "fm-control relaunch: explicit secondmate harness resets unnamed profile axes"
+  pass "fm-control relaunch: explicit apprentice harness resets unnamed profile axes"
 }
 
-test_ship_relaunch_ignores_the_crew_harness_config() {
+test_ship_relaunch_ignores_the_coven_harness_config() {
   local dir out
-  dir=$(new_case crewcfg rl20)
+  dir=$(new_case covencfg rl20)
   add_ship_task "$dir" rl20 claude
   mkdir -p "$dir/home/config"
-  printf 'codex\n' > "$dir/home/config/crew-harness"
+  printf 'codex\n' > "$dir/home/config/coven-harness"
   out=$(run_control "$dir" rl20 relaunch --note "same worker, same runtime")
   assert_contains "$out" "harness=claude from=claude" \
-    "a ship relaunch must keep its recorded harness rather than re-reading crew config"
+    "a ship relaunch must keep its recorded harness rather than re-reading coven config"
   [ "$(meta_field "$dir" rl20 harness)" = claude ] \
-    || fail "a ship relaunch must not silently move onto the configured crew harness"
-  pass "fm-control relaunch: a ship task keeps its recorded harness instead of re-reading crew config"
+    || fail "a ship relaunch must not silently move onto the configured coven harness"
+  pass "fm-control relaunch: a ship task keeps its recorded harness instead of re-reading coven config"
 }
 
 test_spawn_relaunch_without_a_harness_reuses_the_recorded_one() {
@@ -2000,13 +2000,13 @@ test_spawn_relaunch_without_a_harness_reuses_the_recorded_one() {
   dir=$(new_case spawnharness rl21)
   add_ship_task "$dir" rl21 claude
   mkdir -p "$dir/home/config"
-  printf 'codex\n' > "$dir/home/config/crew-harness"
+  printf 'codex\n' > "$dir/home/config/coven-harness"
   printf 'zsh' > "$dir/fake/command"
   out=$(run_spawn "$dir" rl21 --relaunch)
   [ "$(meta_field "$dir" rl21 harness)" = claude ] \
     || fail "fm-spawn --relaunch without --harness must reuse the recorded harness, got '$(meta_field "$dir" rl21 harness)'"
   assert_contains "$out" "spawned rl21 harness=claude" "the launch should report the recorded harness"
-  pass "fm-spawn --relaunch: with no explicit harness it reuses the task's recorded one, never the crew default"
+  pass "fm-spawn --relaunch: with no explicit harness it reuses the task's recorded one, never the coven default"
 }
 
 # A promoted scout records kind=ship and a custom ship branch in its meta, but
@@ -2035,10 +2035,10 @@ test_promoted_scout_relaunch_receives_the_current_delivery_contract() {
     dir=$(new_case "promoted-scout-$mode" "$id")
     home="$dir/home"
     fm_git_worktree "$dir/proj" "$dir/wt" "task-$id"
-    FM_HOME="$home" "$BRIEF" "$id" firstmate --scout >/dev/null \
+    FM_HOME="$home" "$BRIEF" "$id" pondorb --scout >/dev/null \
       || fail "$mode: could not scaffold the scout brief"
     brief="$home/data/$id/brief.md"
-    sed 's/{TASK}/Fix the promotion relaunch contract./; s/{FIRSTMATE_SPEC}/Preserve the current delivery mode./' \
+    sed 's/{TASK}/Fix the promotion relaunch contract./; s/{PONDORB_SPEC}/Preserve the current delivery mode./' \
       "$brief" > "$brief.filled"
     mv "$brief.filled" "$brief"
     {
@@ -2075,7 +2075,7 @@ test_promoted_scout_relaunch_receives_the_current_delivery_contract() {
       direct-PR)
         rule="1. Never push to the default branch (push only your \`fm/$id\` branch). Never merge a PR." ;;
       local-only)
-        rule="1. Never push to any remote and never open a PR. Work only on your \`fm/$id\` branch; firstmate handles the merge into local \`main\`." ;;
+        rule="1. Never push to any remote and never open a PR. Work only on your \`fm/$id\` branch; pondorb handles the merge into local \`main\`." ;;
       *)
         rule='1. Never push to the default branch. Never merge a PR.' ;;
     esac
@@ -2119,7 +2119,7 @@ test_prefixed_prior_harness_wiring_is_still_retired() {
 }
 
 # muse installs no hook; its busy source is its own session event log, bound to
-# the pane by two firstmate-owned sidecars. Relaunching AWAY from muse must
+# the pane by two pondorb-owned sidecars. Relaunching AWAY from muse must
 # retire that binding, or a retired incarnation's session pin outlives the agent
 # that produced it.
 test_muse_session_binding_is_retired_on_a_harness_switch() {
@@ -2413,17 +2413,17 @@ test_journal_records_the_checkpoint_it_proved() {
   pass "fm-control relaunch: the checkpoint records the exact unlanded work it preserved"
 }
 
-# --- secondmate child-work safety -------------------------------------------
+# --- apprentice child-work safety -------------------------------------------
 
-test_secondmate_relaunch_checkpoints_child_work_and_spares_the_charter() {
+test_apprentice_relaunch_checkpoints_child_work_and_spares_the_charter() {
   local dir home out rc
   dir=$(new_case sm sm1)
   home="$dir/home"
   mkdir -p "$home/config"
-  printf 'claude\n' > "$home/config/secondmate-harness"
+  printf 'claude\n' > "$home/config/apprentice-harness"
   fm_git_worktree "$dir/proj" "$dir/smhome" sm-branch
   mkdir -p "$dir/smhome/state" "$dir/smhome/data" "$dir/smhome/bin"
-  printf 'sm1\n' > "$dir/smhome/.fm-secondmate-home"
+  printf 'sm1\n' > "$dir/smhome/.fm-apprentice-home"
   printf '# charter\n' > "$dir/smhome/data/charter.md"
   printf '# agents\n' > "$dir/smhome/AGENTS.md"
   printf 'window=x:fm-c1\n' > "$dir/smhome/state/c1.meta"
@@ -2434,8 +2434,8 @@ test_secondmate_relaunch_checkpoints_child_work_and_spares_the_charter() {
     echo "worktree=$dir/smhome"
     echo "project=$dir/smhome"
     echo "harness=claude"
-    echo "kind=secondmate"
-    echo "mode=secondmate"
+    echo "kind=apprentice"
+    echo "mode=apprentice"
     echo "yolo=off"
     echo "model=default"
     echo "effort=default"
@@ -2444,65 +2444,65 @@ test_secondmate_relaunch_checkpoints_child_work_and_spares_the_charter() {
   } > "$home/state/sm1.meta"
   printf '%s\n' "fm-sm1" > "$dir/fake/windows"
   printf '%s' "$dir/smhome" > "$dir/fake/cwd"
-  # No --note: a secondmate reconciles its own home's records at startup, so
+  # No --note: an apprentice reconciles its own home's records at startup, so
   # the note is optional there.
   out=$(run_control "$dir" sm1 relaunch); rc=$?
-  expect_code 0 "$rc" "a checkpointed secondmate should relaunch"$'\n'"$out"
+  expect_code 0 "$rc" "a checkpointed apprentice should relaunch"$'\n'"$out"
   [ "$(journal_field "$dir" sm1 children)" = 2 ] \
-    || fail "the checkpoint must account for the secondmate's child work, got '$(journal_field "$dir" sm1 children)'"
-  assert_not_contains "$out" "requires --note" "a secondmate relaunch must not demand a progress note"
+    || fail "the checkpoint must account for the apprentice's child work, got '$(journal_field "$dir" sm1 children)'"
+  assert_not_contains "$out" "requires --note" "an apprentice relaunch must not demand a progress note"
   [ "$(cat "$dir/smhome/data/charter.md")" = "# charter" ] \
-    || fail "a secondmate's standing charter must never be rewritten by a relaunch"
+    || fail "an apprentice's standing charter must never be rewritten by a relaunch"
   assert_present "$dir/smhome/state/c1.meta" "child records must survive the relaunch"
   assert_present "$dir/smhome/state/c2.meta" "child records must survive the relaunch"
-  pass "fm-control relaunch: a secondmate's child work is accounted for and its charter is left alone"
+  pass "fm-control relaunch: an apprentice's child work is accounted for and its charter is left alone"
 }
 
-test_secondmate_relaunch_refuses_an_unmarked_home() {
+test_apprentice_relaunch_refuses_an_unmarked_home() {
   local dir home out rc
   dir=$(new_case smbad sm2)
   home="$dir/home"
   mkdir -p "$home/config"
-  printf 'claude\n' > "$home/config/secondmate-harness"
+  printf 'claude\n' > "$home/config/apprentice-harness"
   fm_git_worktree "$dir/proj" "$dir/smhome" sm-branch
   mkdir -p "$dir/smhome/state"
-  printf 'someone-else\n' > "$dir/smhome/.fm-secondmate-home"
+  printf 'someone-else\n' > "$dir/smhome/.fm-apprentice-home"
   {
     echo "window=fmses:fm-sm2"
     echo "endpoint_task_id=sm2"
     echo "worktree=$dir/smhome"
     echo "project=$dir/smhome"
     echo "harness=claude"
-    echo "kind=secondmate"
-    echo "mode=secondmate"
+    echo "kind=apprentice"
+    echo "mode=apprentice"
     echo "yolo=off"
   } > "$home/state/sm2.meta"
   printf '%s\n' "fm-sm2" > "$dir/fake/windows"
   out=$(run_control "$dir" sm2 relaunch); rc=$?
-  expect_code 1 "$rc" "a home marked for another secondmate should refuse"
-  assert_contains "$out" "not marked as its own seeded secondmate home" \
+  expect_code 1 "$rc" "a home marked for another apprentice should refuse"
+  assert_contains "$out" "not marked as its own seeded apprentice home" \
     "the refusal should name the identity mismatch"
   [ "$(cat "$dir/fake/command")" = claude ] || fail "a refused relaunch must not stop the agent"
-  pass "fm-control relaunch: a secondmate home that is not this secondmate's is refused"
+  pass "fm-control relaunch: an apprentice home that is not this apprentice's is refused"
 }
 
-test_secondmate_checkpoint_refuses_unreadable_child_state() {
+test_apprentice_checkpoint_refuses_unreadable_child_state() {
   local dir home out rc
   dir=$(new_case smchildren sm5)
   home="$dir/home"
   mkdir -p "$home/config"
-  printf 'claude\n' > "$home/config/secondmate-harness"
+  printf 'claude\n' > "$home/config/apprentice-harness"
   fm_git_worktree "$dir/proj" "$dir/smhome" sm-branch
   mkdir -p "$dir/smhome/state/bad.meta"
-  printf 'sm5\n' > "$dir/smhome/.fm-secondmate-home"
+  printf 'sm5\n' > "$dir/smhome/.fm-apprentice-home"
   {
     echo "window=fmses:fm-sm5"
     echo "endpoint_task_id=sm5"
     echo "worktree=$dir/smhome"
     echo "project=$dir/smhome"
     echo "harness=claude"
-    echo "kind=secondmate"
-    echo "mode=secondmate"
+    echo "kind=apprentice"
+    echo "mode=apprentice"
     echo "yolo=off"
     echo "home=$dir/smhome"
   } > "$home/state/sm5.meta"
@@ -2511,7 +2511,7 @@ test_secondmate_checkpoint_refuses_unreadable_child_state() {
   out=$(run_control "$dir" sm5 relaunch); rc=$?
   expect_code 1 "$rc" "a non-readable child record should refuse"
   assert_contains "$out" "not a readable regular file" "the refusal should name the unreadable child record"
-  [ "$(cat "$dir/fake/command")" = claude ] || fail "child record failure must not stop the secondmate"
+  [ "$(cat "$dir/fake/command")" = claude ] || fail "child record failure must not stop the apprentice"
   pass "fm-control relaunch: unreadable child records fail checkpoint"
   if [ "$(id -u)" = 0 ]; then
     pass "fm-control relaunch: unlistable state check skipped as root (mode 000 does not restrict root)"
@@ -2525,19 +2525,19 @@ test_secondmate_checkpoint_refuses_unreadable_child_state() {
   expect_code 1 "$rc" "an unlistable state directory should refuse"
   assert_contains "$out" "no readable state directory" \
     "the refusal should name the unlistable home state directory"
-  [ "$(cat "$dir/fake/command")" = claude ] || fail "unlistable child state must not stop the secondmate"
+  [ "$(cat "$dir/fake/command")" = claude ] || fail "unlistable child state must not stop the apprentice"
   pass "fm-control relaunch: unlistable state fails checkpoint"
 }
 
-test_secondmate_checkpoint_ignores_a_vanished_scratch_find_walk() {
+test_apprentice_checkpoint_ignores_a_vanished_scratch_find_walk() {
   local dir home out rc real_find
   dir=$(new_case smfindrace sm6)
   home="$dir/home"
   mkdir -p "$home/config"
-  printf 'claude\n' > "$home/config/secondmate-harness"
+  printf 'claude\n' > "$home/config/apprentice-harness"
   fm_git_worktree "$dir/proj" "$dir/smhome" sm-branch
   mkdir -p "$dir/smhome/state" "$dir/smhome/data" "$dir/smhome/bin"
-  printf 'sm6\n' > "$dir/smhome/.fm-secondmate-home"
+  printf 'sm6\n' > "$dir/smhome/.fm-apprentice-home"
   printf '# charter\n' > "$dir/smhome/data/charter.md"
   printf '# agents\n' > "$dir/smhome/AGENTS.md"
   printf 'window=x:fm-c1\n' > "$dir/smhome/state/c1.meta"
@@ -2551,8 +2551,8 @@ test_secondmate_checkpoint_ignores_a_vanished_scratch_find_walk() {
     echo "worktree=$dir/smhome"
     echo "project=$dir/smhome"
     echo "harness=claude"
-    echo "kind=secondmate"
-    echo "mode=secondmate"
+    echo "kind=apprentice"
+    echo "mode=apprentice"
     echo "yolo=off"
     echo "model=default"
     echo "effort=default"
@@ -2997,7 +2997,7 @@ case "${1:-} ${2:-}" in
       ". '"*"'") staged=${payload#". '"}; staged=${staged%"'"}; [ ! -f "$staged" ] || payload=$(cat "$staged") ;;
     esac
     case "$payload" in
-      *'encode launch-brief'* | *'Firstmate operational input waiting: read'*)
+      *'encode launch-brief'* | *'Pondorb operational input waiting: read'*)
         printf '%s\n' "$payload" > "$D/launched-command"
         : > "$D/herdr-agent-live" ;;
     esac
@@ -3054,10 +3054,10 @@ add_herdr_ship_task() {  # <case-dir> <id> [session] [surviving-pane]
   mkdir -p "$home/data/$id"
   cat > "$home/data/$id/brief.md" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise a herdr reclaim safely.
 
-## Firstmate spec
+## Pondorb spec
 Keep the recorded endpoint when it outlives its server.
 EOF
   {
@@ -3260,7 +3260,7 @@ rex_claude_case() {  # <name> <id> <recorded-harness> <recorded-claude-session-i
   blk=$(jq -r '.initial_windows[0].block_ids[0]' <<<"$ids")
   fm_git_worktree "$dir/proj" "$dir/wt" "task-$id"
   mkdir -p "$dir/home/data/$id"
-  printf '# Task\n## Captain'"'"'s intent\nExercise rex claude relaunch.\n\n## Firstmate spec\nKeep the conversation.\n' > "$dir/home/data/$id/brief.md"
+  printf '# Task\n## Wizard'"'"'s intent\nExercise rex claude relaunch.\n\n## Pondorb spec\nKeep the conversation.\n' > "$dir/home/data/$id/brief.md"
   {
     echo "window=${sess#session:}:${blk#block:}"
     echo "endpoint_task_id=$id"
@@ -3494,21 +3494,21 @@ test_herdr_rebind_failure_from_a_plain_shell_names_the_real_cause() {
   pass "reclaim: a rebind refused from a plain shell reports the real cause, not a fabricated session mismatch"
 }
 
-test_herdr_reclaim_of_a_secondmate_names_its_own_owner() {
+test_herdr_reclaim_of_a_apprentice_names_its_own_owner() {
   local dir out rc
-  herdr_case_or_skip gone-herdr-secondmate rl76 fmlab '%none' || {
+  herdr_case_or_skip gone-herdr-apprentice rl76 fmlab '%none' || {
     echo "skip - herdr reclaim needs jq (the herdr adapter parses JSON with it)"
     return 0
   }
   dir=$HERDR_CASE_DIR
-  printf '%s\n' "kind=secondmate" "home=$dir/wt" >> "$dir/home/state/rl76.meta"
+  printf '%s\n' "kind=apprentice" "home=$dir/wt" >> "$dir/home/state/rl76.meta"
 
   out=$(run_spawn "$dir" rl76 --relaunch --harness claude); rc=$?
-  expect_code 1 "$rc" "a secondmate reclaim belongs to the secondmate respawn path"
-  assert_contains "$out" "--secondmate" "the refusal should name the path that owns this recovery"
+  expect_code 1 "$rc" "an apprentice reclaim belongs to the apprentice respawn path"
+  assert_contains "$out" "--apprentice" "the refusal should name the path that owns this recovery"
   assert_not_contains "$(cat "$dir/fake/herdr-log")" "tab create" \
     "the refusal must happen before any endpoint is created"
-  pass "reclaim: a herdr secondmate whose endpoint is gone is sent to its own respawn owner"
+  pass "reclaim: a herdr apprentice whose endpoint is gone is sent to its own respawn owner"
 }
 
 test_relaunch_reverifies_an_already_in_flight_item_instead_of_rewriting_it() {
@@ -3672,7 +3672,7 @@ test_account_list_relaunch_reuses_the_recorded_account
 test_account_list_relaunch_moves_only_on_explicit_account
 test_account_list_relaunch_refusals_happen_before_stop
 test_codex_account_list_relaunch_keeps_or_moves_the_recorded_account
-test_secondmate_account_pin_follows_relaunch_and_refuses_before_stop
+test_apprentice_account_pin_follows_relaunch_and_refuses_before_stop
 test_pi_exclude_tools_follow_the_relaunch
 test_claude_exclude_tools_follow_the_relaunch
 test_exclude_tools_refusals_happen_before_the_agent_stops
@@ -3681,16 +3681,16 @@ test_relaunch_onto_an_unverified_harness_is_refused
 test_prior_harness_turnend_registry_entry_is_cleared
 test_wiring_removal_failure_refuses_before_replacement_arm
 test_turnend_auth_paths_are_owned_by_the_control_adapter
-test_secondmate_relaunch_picks_up_the_configured_harness_pin
-test_secondmate_claude_relaunch_keeps_local_settings
-test_secondmate_relaunch_lands_on_the_per_mate_pin
-test_secondmate_relaunch_uses_the_default_for_an_unpinned_mate
-test_secondmate_relaunch_with_a_legacy_pin_file_uses_the_first_line
-test_secondmate_relaunch_refuses_an_unreadable_configured_pin_before_stop
-test_secondmate_relaunch_ignores_invalid_configured_effort_before_stop
-test_secondmate_relaunch_onto_a_crewmate_only_adapter_refuses_before_stop
-test_explicit_secondmate_harness_ignores_configured_profile_axes
-test_ship_relaunch_ignores_the_crew_harness_config
+test_apprentice_relaunch_picks_up_the_configured_harness_pin
+test_apprentice_claude_relaunch_keeps_local_settings
+test_apprentice_relaunch_lands_on_the_per_mate_pin
+test_apprentice_relaunch_uses_the_default_for_an_unpinned_mate
+test_apprentice_relaunch_with_a_legacy_pin_file_uses_the_first_line
+test_apprentice_relaunch_refuses_an_unreadable_configured_pin_before_stop
+test_apprentice_relaunch_ignores_invalid_configured_effort_before_stop
+test_apprentice_relaunch_onto_a_homunculus_only_adapter_refuses_before_stop
+test_explicit_apprentice_harness_ignores_configured_profile_axes
+test_ship_relaunch_ignores_the_coven_harness_config
 test_spawn_relaunch_without_a_harness_reuses_the_recorded_one
 test_spawn_relaunch_of_promoted_scout_uses_the_recorded_branch
 test_promoted_scout_relaunch_receives_the_current_delivery_contract
@@ -3711,10 +3711,10 @@ test_stop_transport_failure_reconciles_a_dead_agent
 test_complete_journal_failure_rolls_back_from_durable_phase
 test_prepublication_abort_retires_replacement_wiring_and_busy_state
 test_journal_records_the_checkpoint_it_proved
-test_secondmate_relaunch_checkpoints_child_work_and_spares_the_charter
-test_secondmate_relaunch_refuses_an_unmarked_home
-test_secondmate_checkpoint_refuses_unreadable_child_state
-test_secondmate_checkpoint_ignores_a_vanished_scratch_find_walk
+test_apprentice_relaunch_checkpoints_child_work_and_spares_the_charter
+test_apprentice_relaunch_refuses_an_unmarked_home
+test_apprentice_checkpoint_refuses_unreadable_child_state
+test_apprentice_checkpoint_ignores_a_vanished_scratch_find_walk
 test_concurrent_relaunch_is_refused
 test_direct_spawn_relaunch_participates_in_the_lifecycle_lock
 test_promotion_participates_in_the_lifecycle_lock_before_metadata_resolution
@@ -3741,7 +3741,7 @@ test_rex_pi_to_claude_relaunch_does_not_resume_an_old_claude_session
 test_rex_claude_relaunch_without_a_live_session_file_drops_the_old_id
 test_rex_claude_resume_is_off_unless_the_home_opts_in
 test_herdr_reclaim_keeps_the_task_whole
-test_herdr_reclaim_of_a_secondmate_names_its_own_owner
+test_herdr_reclaim_of_a_apprentice_names_its_own_owner
 test_herdr_rebind_failure_from_a_plain_shell_names_the_real_cause
 test_relaunch_reverifies_an_already_in_flight_item_instead_of_rewriting_it
 test_relaunch_moves_a_drifted_item_back_in_flight

@@ -330,10 +330,10 @@ test_other_homes_red_check_is_silent() {
   pr "$home" 8 "$HEAD_A" "$BASE_1" true false
   # This home's worker mentions the other home's PR in a status line.
   printf 'working [at=1792500000]: Reviewed https://github.com/o/r/pull/20 for a teammate.\n' > "$home/state/mine.status"
-  # A secondmate's copy sits on a branch whose PR belongs to the secondmate's own home.
+  # An apprentice's copy sits on a branch whose PR belongs to the apprentice's own home.
   git init -q -b mate-branch "$home/mate-copy"
   git -C "$home/mate-copy" remote add origin git@github.com:o/r.git
-  printf 'kind=secondmate\nworktree=%s\n' "$home/mate-copy" > "$home/state/mate.meta"
+  printf 'kind=apprentice\nworktree=%s\n' "$home/mate-copy" > "$home/state/mate.meta"
   printf '20\n' > "$home/forge/branch-mate-branch"
   arm "$home"
   arm "$other"
@@ -479,7 +479,7 @@ test_retired_contribution_is_not_reclaimed_from_the_cached_branch() {
   set_pr "$home" 12 '.checks = [{name:"CI Status",conclusion:null,required:true}]'
   arm "$home"
   expect_silent "$home" 'running checks must not wake'
-  with_home "$home" "$ROOT/bin/fm-contributions.sh" retire early https://github.com/o/r/pull/12 captain 'handed to another home' >/dev/null \
+  with_home "$home" "$ROOT/bin/fm-contributions.sh" retire early https://github.com/o/r/pull/12 wizard 'handed to another home' >/dev/null \
     || fail 'could not retire the discovered contribution'
   set_pr "$home" 12 '.checks[0].conclusion = "FAILURE" | .mergeable = false'
   before=$(grep -c 'pulls/12$' "$home/forge/calls.log")
@@ -500,7 +500,7 @@ test_retired_contribution_is_not_reclaimed_by_a_fresh_branch_lookup() {
   pr "$home" 12 "$HEAD_A" "$BASE_1" false false
   set_pr "$home" 12 '.checks = [{name:"CI Status",conclusion:"FAILURE",required:true}]'
   with_home "$home" "$ROOT/bin/fm-contributions.sh" enroll early https://github.com/o/r/pull/12 >/dev/null || fail 'could not enroll the PR'
-  with_home "$home" "$ROOT/bin/fm-contributions.sh" retire early https://github.com/o/r/pull/12 captain 'handed to another home' >/dev/null \
+  with_home "$home" "$ROOT/bin/fm-contributions.sh" retire early https://github.com/o/r/pull/12 wizard 'handed to another home' >/dev/null \
     || fail 'could not retire the contribution'
   arm "$home"
   expect_silent "$home" 'a retired PR found afresh on the task branch must not wake'
@@ -702,12 +702,12 @@ test_maintainer_author_and_approval_states_are_distinct() {
   arm "$home"
   expect_silent "$home" 'an ACTION_REQUIRED suite must not wake the task'
   jq -e --arg head "$HEAD_A" '.prs["https://github.com/o/r/pull/40"].maintainer_gated | any(.[]; .head == $head and .name == "CI")' \
-    "$home/state/pr-health.json" >/dev/null || fail 'maintainer-gated CI was not recorded for fleet review'
+    "$home/state/pr-health.json" >/dev/null || fail 'maintainer-gated CI was not recorded for tower review'
   expect_silent "$home" 'a maintainer-gated suite must not repeat or wake'
   set_pr "$home" 40 '.reviewDecision = "REVIEW_REQUIRED"'
   expect_silent "$home" 'a required review must not wake the task'
   jq -e --arg head "$HEAD_A" '.prs["https://github.com/o/r/pull/40"].needs_approval | index($head) != null' \
-    "$home/state/pr-health.json" >/dev/null || fail 'missing required review was not recorded for fleet review'
+    "$home/state/pr-health.json" >/dev/null || fail 'missing required review was not recorded for tower review'
   expect_silent "$home" 'a required review must not repeat or wake'
   set_pr "$home" 40 '.reviewDecision = "CHANGES_REQUESTED"'
   expect_one "$home" 'author must act at latest commit aaaaaaa: changes requested \(task ship1\)$' \

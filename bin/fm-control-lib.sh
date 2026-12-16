@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# fm-control-lib.sh - the ONE executable owner of firstmate's agent lifecycle
+# fm-control-lib.sh - the ONE executable owner of pondorb's agent lifecycle
 # CONTROL-PLANE mechanics.
 #
-# Data plane vs control plane (captain-approved root architecture, 2026-07-13).
+# Data plane vs control plane (wizard-approved root architecture, 2026-07-13).
 # bin/fm-send.sh is the DATA plane: conversational text for the agent to read,
-# always routing-marked for a kind=secondmate target so the reply comes back
+# always routing-marked for a kind=apprentice target so the reply comes back
 # through the status path. That marking is exactly right for a message and
 # exactly wrong for a lifecycle command: a marked "/quit" arrives as ordinary
-# chat ("[fm-from-firstmate] /quit") that the agent reasons ABOUT instead of
+# chat ("[fm-from-pondorb] /quit") that the agent reasons ABOUT instead of
 # executing. bin/fm-control.sh is the CONTROL plane: allowlisted lifecycle
 # verbs addressed to an exact task id, with the per-harness mechanics owned
 # here rather than improvised per harness in agent prose.
@@ -113,8 +113,8 @@ fm_control_harness_family() {  # <recorded-harness>
 }
 
 # Which task kinds an adapter is verified to run. muse, gemini, rovo, devin,
-# commandcode, polytoken, cortex, kiro, and abacusai are crewmate/scout adapters only: none has a primary
-# supervision protocol, and bin/fm-spawn.sh refuses a --secondmate launch on any of them. The control
+# commandcode, polytoken, cortex, kiro, and abacusai are homunculus/scout adapters only: none has a primary
+# supervision protocol, and bin/fm-spawn.sh refuses a --apprentice launch on any of them. The control
 # plane asks this BEFORE it stops anything, so an incompatible relaunch target is
 # refused while the current agent is still running rather than after it has
 # been stopped.
@@ -123,7 +123,7 @@ fm_control_harness_supports_kind() {  # <harness> <kind>
   fm_control_harness_supported "$harness" || return 1
   case "$harness" in
     hermes) case "$kind" in ship|scout) ;; *) return 1 ;; esac ;;
-    muse|gemini|rovo|devin|commandcode|polytoken|cortex|kiro|abacusai) [ "$kind" != secondmate ] || return 1 ;;
+    muse|gemini|rovo|devin|commandcode|polytoken|cortex|kiro|abacusai) [ "$kind" != apprentice ] || return 1 ;;
   esac
   return 0
 }
@@ -334,11 +334,11 @@ fm_control_exit_command() {  # <harness> [opencode-major]
 # gives a pane one status authority, and for Pi with its installed integration
 # that authority is the lifecycle hooks, which also suppress Herdr's screen
 # detection for the pane. That registration outlives its agent process in the
-# crew shape - a nested worktree shell under the pane's top shell - and Herdr
+# coven shape - a nested worktree shell under the pane's top shell - and Herdr
 # then applies only reports carrying the session identity it bound. A
 # replacement agent started fresh in that same pane reports a NEW session, so
 # its state reports are ignored and the pane stays frozen at whatever the
-# previous agent last reported: a working crewmate reads idle until its task
+# previous agent last reported: a working homunculus reads idle until its task
 # ends (reproduced and fixed live 2026-09-21, herdr 0.9.1; the read that
 # supplies the reference is
 # bin/backends/herdr.sh's fm_backend_herdr_pane_agent_session_ref).
@@ -576,18 +576,18 @@ fm_control_endpoint_absence_verdict() {  # <backend> <target> [meta]
 # pointing at a retired generation. Teardown's worktree return also reads this
 # table for Polytoken; both consumers preserve git-tracked Polytoken layers.
 # Prints zero or more absolute paths, one per line: worktree-resident
-# hook files and firstmate-owned state tokens only, never a harness's own
+# hook files and pondorb-owned state tokens only, never a harness's own
 # managed config.
 fm_control_harness_wiring_paths() {  # <harness> <worktree> <state-dir> <id> [kind]
   local harness=${1-} wt=${2-} state=${3-} id=${4-} kind=${5-}
   [ -n "$wt" ] && [ -n "$state" ] && [ -n "$id" ] || return 1
   case "$harness" in
-    # A secondmate's .claude/settings.local.json belongs to the captain.
-    # Retire only the firstmate-owned settings file the launch passes to
+    # An apprentice's .claude/settings.local.json belongs to the wizard.
+    # Retire only the pondorb-owned settings file the launch passes to
     # --settings and the Stop pointer that carries the same busy generation.
-    # A crewmate's hook file is the worktree settings.local.json.
+    # A homunculus's hook file is the worktree settings.local.json.
     claude)
-      if [ "$kind" = secondmate ]; then
+      if [ "$kind" = apprentice ]; then
         printf '%s\n' "$state/$id.claude-settings.json"
         printf '%s\n' "$wt/.fm-busy-stop"
       else
@@ -607,14 +607,14 @@ fm_control_harness_wiring_paths() {  # <harness> <worktree> <state-dir> <id> [ki
       ;;
     muse)
       # muse installs no hook: its busy source is its own session event log,
-      # bound to the pane by these two firstmate-owned sidecars. A relaunch
+      # bound to the pane by these two pondorb-owned sidecars. A relaunch
       # ONTO muse rewrites them, but a relaunch AWAY from muse must retire them
       # so no retired incarnation's session binding outlives the agent.
       printf '%s\n' "$state/$id.muse-session"
       printf '%s\n' "$state/$id.muse-session-current"
       ;;
     cursor) printf '%s\n' "$state/$id.cursor-session" ;;
-    # gemini's busy-state and turn-end hooks live in a firstmate-owned
+    # gemini's busy-state and turn-end hooks live in a pondorb-owned
     # settings file the launch reaches through GEMINI_CLI_SYSTEM_SETTINGS_PATH,
     # so retiring that one file retires the whole incarnation's wiring. Nothing
     # is written into the worktree, whose own .gemini/settings.json belongs to
@@ -623,14 +623,14 @@ fm_control_harness_wiring_paths() {  # <harness> <worktree> <state-dir> <id> [ki
     devin) printf '%s\n' "$state/$id.devin-config.json" ;;
     # Hermes reaches its private native managed overlay through launch env.
     hermes) printf '%s\n' "$state/$id.hermes-hooks/config.yaml" ;;
-    # cortex's lifecycle hooks live in a firstmate-owned plugin directory the
+    # cortex's lifecycle hooks live in a pondorb-owned plugin directory the
     # launch reaches through --plugin-dir. Only its two files are retired here
     # (this table's consumer removes files); teardown removes the directory.
     cortex)
       printf '%s\n' "$state/$id.cortex-plugin/hooks/hooks.json"
       printf '%s\n' "$state/$id.cortex-plugin/.cortex-plugin/plugin.json"
       ;;
-    # abacusai reads its lifecycle hooks from the one firstmate-owned settings
+    # abacusai reads its lifecycle hooks from the one pondorb-owned settings
     # file the launch passes with --settings (bin/fm-abacusai-lib.sh).
     abacusai) printf '%s\n' "$state/$id.abacusai-settings.json" ;;
     # commandcode leaves none: its tracked mod (bin/fm-commandcode-mod.ts) takes
@@ -645,34 +645,34 @@ fm_control_harness_wiring_paths() {  # <harness> <worktree> <state-dir> <id> [ki
     # file table. The worktree layers are the project's own discovery paths,
     # so each is named only while it carries this task's generated content
     # (the hooks reference this task's busy writer, the facet this task's
-    # inbox); a project's own hook layer or facet is never firstmate's to
+    # inbox); a project's own hook layer or facet is never pondorb's to
     # retire.
     polytoken)
       if grep -qsF "/$id.polytoken-busy.sh" "$wt/.polytoken/hooks.json"; then
         printf '%s\n' "$wt/.polytoken/hooks.json"
       fi
-      if grep -qsF "/$id.inbox" "$wt/.polytoken/facets/firstmate-worker.md"; then
-        printf '%s\n' "$wt/.polytoken/facets/firstmate-worker.md"
+      if grep -qsF "/$id.inbox" "$wt/.polytoken/facets/pondorb-worker.md"; then
+        printf '%s\n' "$wt/.polytoken/facets/pondorb-worker.md"
       fi
       printf '%s\n' "$state/$id.polytoken-busy.sh"
       ;;
-    # kiro's busy-state and turn-end hooks live in a firstmate-owned per-task
+    # kiro's busy-state and turn-end hooks live in a pondorb-owned per-task
     # agent config the launch reaches through a relocated KIRO_HOME, at
-    # <state>/<id>.kiro-home/agents/firstmate.json, whose two hook commands are
+    # <state>/<id>.kiro-home/agents/pondorb.json, whose two hook commands are
     # generated scripts beside it under hooks/. All three carry the incarnation's
     # gen, so all three are retired; the sibling settings/sessions carry no gen
     # and are cleared wholesale by teardown's rm -rf of <id>.kiro-home. Nothing
     # is written into the worktree, whose own .kiro/ belongs to the project, and
-    # nothing in the captain's real ~/.kiro is touched.
+    # nothing in the wizard's real ~/.kiro is touched.
     kiro)
-      printf '%s\n' "$state/$id.kiro-home/agents/firstmate.json"
+      printf '%s\n' "$state/$id.kiro-home/agents/pondorb.json"
       printf '%s\n' "$state/$id.kiro-home/hooks/user-prompt-submit"
       printf '%s\n' "$state/$id.kiro-home/hooks/stop"
       ;;
   esac
 }
 
-# The firstmate-owned per-task DIRECTORIES a harness mints, one per line:
+# The pondorb-owned per-task DIRECTORIES a harness mints, one per line:
 # the same retirement contract as fm_control_harness_wiring_paths for
 # artifacts that are directory trees rather than single files. Consumers
 # remove these recursively; nothing here is ever a harness's own managed
@@ -693,7 +693,7 @@ fm_control_harness_wiring_dirs() {  # <harness> <state-dir> <id>
   esac
 }
 
-# The firstmate-owned global turn-end registry entry a harness mints per task.
+# The pondorb-owned global turn-end registry entry a harness mints per task.
 # grok and kimi are the two adapters whose turn-end hook is global and gated by
 # a private token file; every other adapter's wiring is fully covered by
 # fm_control_harness_wiring_paths. Prints the registry path or nothing.

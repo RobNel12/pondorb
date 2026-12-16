@@ -25,14 +25,14 @@
 # Report: the first line is machine-readable, one space-separated key=value
 # list in this fixed order:
 #   capacity: free_lanes=<N|unknown> reason=<reason> lanes=<N> target=<N|none|invalid>
-#     secondmates=<N> load1=<X|unknown> cores=<N|unknown>
+#     apprentices=<N> load1=<X|unknown> cores=<N|unknown>
 #     mem_free_pct=<N|unknown> disk_free_mb=<N|unknown>
 # (one physical line). A short human summary follows it. load1, cores,
 # mem_free_pct and disk_free_mb are always this host's own probes.
 #
-# lanes counts task metadata records whose kind is not secondmate (ship and
+# lanes counts task metadata records whose kind is not apprentice (ship and
 # scout work, including records not yet reconciled after an endpoint died).
-# secondmates counts persistent secondmates separately; they hold no lane.
+# apprentices counts persistent apprentices separately; they hold no lane.
 #
 # target is the cap from config/lane-capacity. Absent means no target, so
 # free_lanes=unknown reason=no-target and the counts are still printed. A
@@ -79,7 +79,7 @@
 #
 # --json prints one fm-lane-capacity.v1 object (needs jq):
 #   schema, generated_epoch (this host's clock), home ("main", or the id in
-#   .fm-secondmate-home), machine (the first readable beat's host, else the
+#   .fm-apprentice-home), machine (the first readable beat's host, else the
 #   short host name),
 #   lanes {count, pr_ready (records with a pr= line), ids},
 #   cap {target (number or null), status ok|none|invalid},
@@ -92,7 +92,7 @@
 #     appended when boot_id differs from the previously published document's),
 #   watcher_beat_age_s (age of state/.last-watcher-beat, null when absent),
 #   reserve {flag not-configured|absent|present, label},
-#   captain not-configured|present|idle|away|unknown (captain-idle: away while
+#   wizard not-configured|present|idle|away|unknown (wizard-idle: away while
 #     an away record exists, else macOS HID idle time under the threshold is
 #     present and at or over it idle; anything unreadable is unknown),
 #   quota null | {provider, runway} (the all_models runway status from
@@ -128,7 +128,7 @@
 # gate) applies to both modes. Auto mode needs jq; without it nothing is
 # admitted.
 #   Lanes: this home's records, plus the records of every other local home on
-#   this machine (fm_local_firstmate_state_dirs) for young lanes and the
+#   this machine (fm_local_pondorb_state_dirs) for young lanes and the
 #   ceiling; an unreadable walk counts this home only and says so in notes.
 #   A lane is young for 180 s after its spawn_gen time and reserves one full
 #   per-lane cost, because its footprint is not yet visible to the probes.
@@ -303,13 +303,13 @@ fi
 
 # --- lanes ------------------------------------------------------------------
 lanes=0
-secondmates=0
+apprentices=0
 pr_ready=0
 lane_ids=
 for meta in "$STATE"/*.meta; do
   [ -f "$meta" ] || continue
-  if grep -qx 'kind=secondmate' "$meta" 2>/dev/null; then
-    secondmates=$((secondmates + 1))
+  if grep -qx 'kind=apprentice' "$meta" 2>/dev/null; then
+    apprentices=$((apprentices + 1))
   else
     lanes=$((lanes + 1))
     lane_ids="$lane_ids$(basename "$meta" .meta)
@@ -328,7 +328,7 @@ max_load1=
 max_lanes=
 min_gpu_free_gb=
 admit_spawns=0
-captain_idle=
+wizard_idle=
 quota_provider=
 pressure_files=
 reserve_flags=
@@ -366,7 +366,7 @@ parse_lane_config() {
     [ "$key" = "$line" ] || rest=$(printf '%s' "${line#* }" | sed 's/^ *//')
     value=${rest%% *}
     case "$key" in
-      min-avail-gb|min-disk-gb|max-load1|captain-idle|quota-provider|pressure-file|reserve-flag) ;;
+      min-avail-gb|min-disk-gb|max-load1|wizard-idle|quota-provider|pressure-file|reserve-flag) ;;
       admit-spawns) ;;
       max-lanes|min-gpu-free-gb)
         [ "$cap_mode" = auto ] || { config_error "$lineno" "$key needs auto on the first line"; return 1; }
@@ -400,9 +400,9 @@ parse_lane_config() {
         target=$max_lanes
         ;;
       admit-spawns) admit_spawns=1 ;;
-      captain-idle)
-        is_uint "$value" && [ "${#value}" -le 9 ] && [ "$((10#$value))" -gt 0 ] || { config_error "$lineno" "captain-idle needs a positive number of seconds"; return 1; }
-        captain_idle=$((10#$value))
+      wizard-idle)
+        is_uint "$value" && [ "${#value}" -le 9 ] && [ "$((10#$value))" -gt 0 ] || { config_error "$lineno" "wizard-idle needs a positive number of seconds"; return 1; }
+        wizard_idle=$((10#$value))
         ;;
       quota-provider)
         case "$value" in ''|*[!a-z0-9-]*) config_error "$lineno" "quota-provider needs one provider name"; return 1 ;; esac
@@ -430,7 +430,7 @@ if [ -e "$LANE_CONFIG" ]; then
     target_error="config/lane-capacity: $target_error"
     target_reason="config/lane-capacity: $target_reason"
     target=invalid
-    min_avail_gb='' min_disk_gb='' max_load1='' captain_idle='' quota_provider='' pressure_files='' reserve_flags=''
+    min_avail_gb='' min_disk_gb='' max_load1='' wizard_idle='' quota_provider='' pressure_files='' reserve_flags=''
     cap_mode=fixed max_lanes='' min_gpu_free_gb=''
   fi
 fi
@@ -662,7 +662,7 @@ auto_lane_rows() {
   local idx=$1 dir=$2 meta id wt harness kind pr spawn line verb at until sf
   for meta in "$dir"/*.meta; do
     [ -f "$meta" ] || continue
-    grep -qx 'kind=secondmate' "$meta" 2>/dev/null && continue
+    grep -qx 'kind=apprentice' "$meta" 2>/dev/null && continue
     id=$(basename "$meta" .meta)
     wt=$(sed -n 's/^worktree=//p' "$meta" 2>/dev/null | head -1)
     harness=$(sed -n 's/^harness=//p' "$meta" 2>/dev/null | head -1)
@@ -931,23 +931,23 @@ auto_budget() {
   # Lanes: this home first, then every other local home on this machine.
   auto_lane_rows 0 "$STATE" > "$tmp/lanes"
   if [ -d "$STATE" ]; then
-    # shellcheck source=bin/fm-secondmate-registry-lib.sh
-    . "$SCRIPT_DIR/fm-secondmate-registry-lib.sh"
+    # shellcheck source=bin/fm-apprentice-registry-lib.sh
+    . "$SCRIPT_DIR/fm-apprentice-registry-lib.sh"
     # shellcheck source=bin/fm-wake-lib.sh
     . "$SCRIPT_DIR/fm-wake-lib.sh"
-    if fm_local_firstmate_state_dirs "$STATE" 2>/dev/null; then
+    if fm_local_pondorb_state_dirs "$STATE" 2>/dev/null; then
       have_states=1
     else
       auto_notes="${auto_notes}other local homes not counted
 "
-      printf 'fm-capacity: auto: other local homes not counted: %s\n' "${FM_LOCAL_FIRSTMATE_ERROR:-unreadable}" >&2
+      printf 'fm-capacity: auto: other local homes not counted: %s\n' "${FM_LOCAL_PONDORB_ERROR:-unreadable}" >&2
     fi
   fi
   if [ "$have_states" -eq 1 ]; then
-    n_states=${#FM_LOCAL_FIRSTMATE_STATES[@]}
+    n_states=${#FM_LOCAL_PONDORB_STATES[@]}
     i=1
     while [ "$i" -lt "$n_states" ]; do
-      lstate=${FM_LOCAL_FIRSTMATE_STATES[$i]}
+      lstate=${FM_LOCAL_PONDORB_STATES[$i]}
       auto_lane_rows "$i" "$lstate" >> "$tmp/lanes"
       i=$((i + 1))
     done
@@ -1132,7 +1132,7 @@ esac
 if [ "$cap_mode" != auto ] && [ -n "$max_load1" ] && [ -n "$lim_load1" ] && ! num_lt "$lim_load1" "$max_load1"; then
   add_constraint load "load: $lim_load1 over its max-load1 $max_load1"
 fi
-[ "$reserve_flag" != present ] || add_constraint reserve "captain reserve: $reserve_label"
+[ "$reserve_flag" != present ] || add_constraint reserve "wizard reserve: $reserve_label"
 [ "$on_battery" != true ] || [ "$cap_mode" = auto ] || add_constraint battery "on battery"
 
 free_lanes=unknown
@@ -1182,8 +1182,8 @@ if [ "$mode" = report ]; then
   elif [ "$cap_mode" = auto ]; then
     auto_tail=" mode=auto budget=unknown"
   fi
-  printf 'capacity: free_lanes=%s reason=%s lanes=%s target=%s secondmates=%s load1=%s cores=%s mem_free_pct=%s disk_free_mb=%s%s\n' \
-    "$free_lanes" "$reason" "$lanes" "$target" "$secondmates" "$load1" "$cores" "$mem_free_pct" "$disk_free_mb" "$auto_tail"
+  printf 'capacity: free_lanes=%s reason=%s lanes=%s target=%s apprentices=%s load1=%s cores=%s mem_free_pct=%s disk_free_mb=%s%s\n' \
+    "$free_lanes" "$reason" "$lanes" "$target" "$apprentices" "$load1" "$cores" "$mem_free_pct" "$disk_free_mb" "$auto_tail"
 
   if [ -n "$auto_doc" ]; then
     printf '%s' "$auto_doc" | jq -r --arg lanes "$lanes" '
@@ -1204,7 +1204,7 @@ if [ "$mode" = report ]; then
     invalid) echo "Lanes: $lanes running, target unreadable ($target_error)." ;;
     *) [ "$cap_mode" = auto ] || echo "Lanes: $lanes running of $target target, $free_lanes open." ;;
   esac
-  [ "$secondmates" -eq 0 ] || echo "Secondmates: $secondmates (hold no lane)."
+  [ "$apprentices" -eq 0 ] || echo "Apprentices: $apprentices (hold no lane)."
   mem_text="${mem_free_pct}%"; [ "$mem_free_pct" != unknown ] || mem_text=unknown
   disk_text="$disk_free_mb MB"; [ "$disk_free_mb" != unknown ] || disk_text=unknown
   echo "Host: load $load1 on $cores cores, memory free $mem_text, disk free $disk_text."
@@ -1227,8 +1227,8 @@ fi
 
 # --- document (--json, --publish) -------------------------------------------
 home=main
-if [ -f "$FM_HOME/.fm-secondmate-home" ] && [ ! -L "$FM_HOME/.fm-secondmate-home" ]; then
-  IFS= read -r v < "$FM_HOME/.fm-secondmate-home" 2>/dev/null || v=
+if [ -f "$FM_HOME/.fm-apprentice-home" ] && [ ! -L "$FM_HOME/.fm-apprentice-home" ]; then
+  IFS= read -r v < "$FM_HOME/.fm-apprentice-home" 2>/dev/null || v=
   v=$(printf '%s' "$v" | tr -d '[:space:]')
   case "$v" in ''|*[!A-Za-z0-9._-]*) ;; *) home=$v ;; esac
 fi
@@ -1274,16 +1274,16 @@ if m=$(file_mtime "$STATE/.last-watcher-beat"); then
   watcher_age=$((now - m)); [ "$watcher_age" -ge 0 ] || watcher_age=0
 fi
 
-captain=not-configured
-if [ -n "$captain_idle" ]; then
-  captain=unknown
+wizard=not-configured
+if [ -n "$wizard_idle" ]; then
+  wizard=unknown
   if [ -f "$STATE/.afk-contract" ] &&
     [ "$(FM_HOME=$FM_HOME FM_STATE_OVERRIDE=$STATE "$SCRIPT_DIR/fm-afk-contract.sh" mode 2>/dev/null)" = away ]; then
-    captain=away
+    wizard=away
   elif [ "$os" = Darwin ]; then
     v=$(ioreg -c IOHIDSystem 2>/dev/null | awk '/HIDIdleTime/{print int($NF / 1000000000); exit}')
     if is_uint "$v"; then
-      if [ "$v" -lt "$captain_idle" ]; then captain=present; else captain=idle; fi
+      if [ "$v" -lt "$wizard_idle" ]; then wizard=present; else wizard=idle; fi
     fi
   fi
 fi
@@ -1322,7 +1322,7 @@ doc=$(jq -n \
   --arg uptime "$uptime_s" --arg boot_id "$boot_id" --argjson prev_boots "$prev_boots" \
   --arg new_boot "$new_boot" --argjson kept "$BOOTS_KEPT" --arg watcher_age "$watcher_age" \
   --arg reserve_flag "$reserve_flag" --arg reserve_label "$reserve_label" \
-  --arg captain "$captain" --argjson quota "$quota_json" \
+  --arg wizard "$wizard" --argjson quota "$quota_json" \
   --arg min_avail "$min_avail_gb" --arg min_disk "$min_disk_gb" --arg max_load1 "$max_load1" \
   --arg admit "$admit" --arg free_lanes "$free_lanes" --arg reasons "$verdict_reasons" \
   --argjson auto "${auto_doc:-null}" --arg cap_mode "$cap_mode" '
@@ -1341,7 +1341,7 @@ doc=$(jq -n \
    boots: (($prev_boots + (if $new_boot == "" then [] else [$new_boot | tonumber] end)) | .[-$kept:]),
    watcher_beat_age_s: ($watcher_age | num),
    reserve: {flag: $reserve_flag, label: (if $reserve_label == "" then null else $reserve_label end)},
-   captain: $captain, quota: $quota,
+   wizard: $wizard, quota: $quota,
    limits: {min_avail_gb: ($min_avail | num), min_disk_gb: ($min_disk | num), max_load1: ($max_load1 | num)},
    verdict: {admit: ($admit == "true"), free_lanes: ($free_lanes | if . == "unknown" then null else tonumber end),
      reasons: ($reasons | lines)}}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # tests/fm-t3-mcp.test.sh - bin/fm-t3-mcp.mjs, the t3code backend's `/mcp`
 # transport, driven through its CLI against tests/t3-fake-server.mjs: the
-# captain-run sign-in, the capability gate, the environment-identity check,
+# wizard-run sign-in, the capability gate, the environment-identity check,
 # credential expiry and permissions, and every verb's result shape.
 set -u
 
@@ -163,7 +163,7 @@ test_expiry_and_permissions() {
   rm -f "$CRED"
   mcp status
   expect_code 4 "$RC" "a missing credential must be refused"
-  assert_contains "$ERR" "fm-t3-mcp.mjs login --access full-access" "the missing-credential refusal names the captain's sign-in"
+  assert_contains "$ERR" "fm-t3-mcp.mjs login --access full-access" "the missing-credential refusal names the wizard's sign-in"
   t3_fake_credential "$CRED"
   pass "fm-t3-mcp credential: refuses expired, missing, and over-readable credentials, and warns before expiry"
 }
@@ -364,7 +364,7 @@ test_send_state_capture_interrupt_archive() {
 }
 
 test_thread_for_root() {
-  local project captain other
+  local project wizard other
   fresh_case thread-for-root
   mcp project-ensure --root "$TMP_ROOT/proj"
   project=$(field "$OUT" projectId)
@@ -373,25 +373,25 @@ test_thread_for_root() {
   mcp launch --project "$project" --title worker --model-selection "$SEL" --worktree "$WT"
   printf 'go' > "$TMP_ROOT/msg"
   mcp send --thread "$(field "$OUT" threadId)" --message-file "$TMP_ROOT/msg" --client-request-id w
-  mcp launch --project "$project" --title captain --model-selection "$SEL"
-  captain=$(field "$OUT" threadId)
+  mcp launch --project "$project" --title wizard --model-selection "$SEL"
+  wizard=$(field "$OUT" threadId)
   mcp thread-for-root --root "$TMP_ROOT/proj"
   expect_code 5 "$RC" "an idle root thread and a running worktree thread are not the supervisor"
-  mcp send --thread "$captain" --message-file "$TMP_ROOT/msg" --client-request-id c
+  mcp send --thread "$wizard" --message-file "$TMP_ROOT/msg" --client-request-id c
   mcp thread-for-root --root "$TMP_ROOT/proj"
   expect_code 0 "$RC" "one running root thread resolves: $ERR"
-  assert_equals "$captain" "$(field "$OUT" threadId)" "the running root thread is the supervisor"
+  assert_equals "$wizard" "$(field "$OUT" threadId)" "the running root thread is the supervisor"
   mcp launch --project "$project" --title other --model-selection "$SEL"
   other=$(field "$OUT" threadId)
   mcp send --thread "$other" --message-file "$TMP_ROOT/msg" --client-request-id o
   mcp thread-for-root --root "$TMP_ROOT/proj"
   expect_code 6 "$RC" "two running root threads are ambiguous"
   assert_contains "$ERR" "FM_SUPERVISOR_TARGET" "the ambiguity names the pin"
-  assert_contains "$(field "$OUT" error.threadIds)" "$captain" "the ambiguity lists the ids"
+  assert_contains "$(field "$OUT" error.threadIds)" "$wizard" "the ambiguity lists the ids"
   FM_T3_ID="$other" t3_fake_set 'w.threads[process.env.FM_T3_ID].archived = true'
   mcp thread-for-root --root "$TMP_ROOT/proj"
   expect_code 0 "$RC" "an archived root thread whose run is still ending no longer counts: $ERR"
-  assert_equals "$captain" "$(field "$OUT" threadId)" "the unarchived running root thread is the supervisor"
+  assert_equals "$wizard" "$(field "$OUT" threadId)" "the unarchived running root thread is the supervisor"
   pass "fm-t3-mcp thread-for-root: only an unarchived, running, worktree-less thread on the root resolves"
 }
 

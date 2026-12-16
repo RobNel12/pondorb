@@ -33,23 +33,23 @@ test_report_surface_enforces_actor_turn_and_scope() {
   out=$(FM_HOME="$home" FM_SUPERVISION_ACTOR=branch FM_BRANCH_REPORT_TURN=t0 "$REPORT" --task alpha --verdict routine --summary ok 2>&1); rc=$?
   expect_code 3 "$rc" "a report for an ended turn must be refused"
 
-  out=$(FM_HOME="$home" FM_SUPERVISION_ACTOR=branch FM_BRANCH_REPORT_TURN=t1 "$REPORT" --task beta --verdict captain --summary 'from memory' 2>&1); rc=$?
+  out=$(FM_HOME="$home" FM_SUPERVISION_ACTOR=branch FM_BRANCH_REPORT_TURN=t1 "$REPORT" --task beta --verdict wizard --summary 'from memory' 2>&1); rc=$?
   expect_code 3 "$rc" "a report for a task the wake did not name must be refused"
   assert_contains "$out" "names alpha, not beta" "scope refusal must name the wake's task"
-  out=$(FM_HOME="$home" FM_SUPERVISION_ACTOR=branch FM_BRANCH_REPORT_TURN=t1 "$REPORT" --task fleet --verdict routine --summary quiet 2>&1); rc=$?
-  expect_code 3 "$rc" "a fleet report on a task-scoped wake must be refused"
+  out=$(FM_HOME="$home" FM_SUPERVISION_ACTOR=branch FM_BRANCH_REPORT_TURN=t1 "$REPORT" --task tower --verdict routine --summary quiet 2>&1); rc=$?
+  expect_code 3 "$rc" "a tower report on a task-scoped wake must be refused"
   [ ! -e "$state/branch-outcomes.jsonl" ] || fail "a refused report touched the outcome store"
 
-  out=$(FM_HOME="$home" FM_SUPERVISION_ACTOR=branch FM_BRANCH_REPORT_TURN=t1 "$REPORT" --task alpha --verdict captain --summary 'PR ready' --silent true 2>&1); rc=$?
-  expect_code 2 "$rc" "a captain outcome with --silent true must be refused"
-  [ ! -e "$state/branch-outcomes.jsonl" ] || fail "a refused silent captain outcome changed the durable store"
+  out=$(FM_HOME="$home" FM_SUPERVISION_ACTOR=branch FM_BRANCH_REPORT_TURN=t1 "$REPORT" --task alpha --verdict wizard --summary 'PR ready' --silent true 2>&1); rc=$?
+  expect_code 2 "$rc" "a wizard outcome with --silent true must be refused"
+  [ ! -e "$state/branch-outcomes.jsonl" ] || fail "a refused silent wizard outcome changed the durable store"
 
-  out=$(FM_HOME="$home" FM_SUPERVISION_ACTOR=branch FM_BRANCH_REPORT_TURN=t1 "$REPORT" --task alpha --verdict captain --summary 'PR ready' 2>&1); rc=$?
+  out=$(FM_HOME="$home" FM_SUPERVISION_ACTOR=branch FM_BRANCH_REPORT_TURN=t1 "$REPORT" --task alpha --verdict wizard --summary 'PR ready' 2>&1); rc=$?
   expect_code 0 "$rc" "an in-scope report must be recorded"
-  assert_contains "$out" "recorded seq 1 [captain]" "the report must name its store sequence"
+  assert_contains "$out" "recorded seq 1 [wizard]" "the report must name its store sequence"
   assert_grep '"task":"alpha"' "$state/branch-outcomes.jsonl" "the outcome store did not receive the report"
   assert_grep '"wake":"signal: alpha.status"' "$state/branch-outcomes.jsonl" "the report did not default its wake to the turn's wake"
-  [ "$(cat "$state/.supervision-host-receipts")" = "$(printf 't1\t1\tcaptain\talpha')" ] \
+  [ "$(cat "$state/.supervision-host-receipts")" = "$(printf 't1\t1\twizard\talpha')" ] \
     || fail "the host receipt was not written: $(cat "$state/.supervision-host-receipts")"
   local wake_queue_before
   wake_queue_before=$(cat "$state/.wake-queue" 2>/dev/null || true)
@@ -60,11 +60,11 @@ test_report_surface_enforces_actor_turn_and_scope() {
   assert_grep '"task":"alpha","wake":"signal: alpha.status","verdict":"routine","summary":"still busy, nothing new, no action taken","silent":true' \
     "$state/branch-outcomes.jsonl" "the silent task outcome was not stored"
   [ "$(cat "$state/.wake-queue" 2>/dev/null || true)" = "$wake_queue_before" ] \
-    || fail "a silent task outcome queued a captain notification"
+    || fail "a silent task outcome queued a wizard notification"
 
   printf 'turn=t2\nrows=5\ntasks=\nunscoped=1\nwake=heartbeat\n' > "$state/.supervision-host-turn"
-  out=$(FM_HOME="$home" FM_SUPERVISION_ACTOR=branch FM_BRANCH_REPORT_TURN=t2 "$REPORT" --task fleet --verdict routine --summary quiet --silent true 2>&1); rc=$?
-  expect_code 0 "$rc" "an unscoped heartbeat turn must accept a silent fleet report"
+  out=$(FM_HOME="$home" FM_SUPERVISION_ACTOR=branch FM_BRANCH_REPORT_TURN=t2 "$REPORT" --task tower --verdict routine --summary quiet --silent true 2>&1); rc=$?
+  expect_code 0 "$rc" "an unscoped heartbeat turn must accept a silent tower report"
   pass "report surface: only the branch actor's current turn may report, and only on the tasks its wake names"
 }
 
@@ -77,7 +77,7 @@ test_report_after_the_return_is_queued_for_main() {
   home="$TMP_ROOT/report-return"
   state="$home/state"
   mkdir -p "$state"
-  FM_HOME="$home" "$CONTRACT" enter --words 'watch the fleet' >/dev/null 2>&1 || fail "fixture: could not record the away posture"
+  FM_HOME="$home" "$CONTRACT" enter --words 'watch the tower' >/dev/null 2>&1 || fail "fixture: could not record the away posture"
   printf 'turn=t1\nrows=4\ntasks=alpha\nunscoped=0\nwake=signal: alpha.status\n' > "$state/.supervision-host-turn"
 
   out=$(FM_HOME="$home" FM_SUPERVISION_ACTOR=branch FM_BRANCH_REPORT_TURN=t1 "$REPORT" --task alpha --verdict routine --summary 'steered while away' 2>&1); rc=$?
@@ -86,11 +86,11 @@ test_report_after_the_return_is_queued_for_main() {
   ! grep -qs 'supervision-host-return' "$state/.wake-queue" || fail "a report during the away window must not be queued for main"
 
   FM_HOME="$home" "$CONTRACT" archive >/dev/null 2>&1 || fail "fixture: could not archive the away posture"
-  out=$(FM_HOME="$home" FM_SUPERVISION_ACTOR=branch FM_BRANCH_REPORT_TURN=t1 "$REPORT" --task alpha --verdict captain --summary 'PR ready for review' 2>&1); rc=$?
+  out=$(FM_HOME="$home" FM_SUPERVISION_ACTOR=branch FM_BRANCH_REPORT_TURN=t1 "$REPORT" --task alpha --verdict wizard --summary 'PR ready for review' 2>&1); rc=$?
   expect_code 0 "$rc" "a report after the return must be recorded"
-  assert_contains "$out" "recorded seq 2 [captain]; the captain has returned, so it is queued for MAIN to relay" \
+  assert_contains "$out" "recorded seq 2 [wizard]; the wizard has returned, so it is queued for MAIN to relay" \
     "a report after the return must say it is queued for main"
-  assert_re $'\tcheck\tsupervision-host-return:2\tcheck: supervision-host outcome 2 for alpha \\[captain\\] was recorded after the captain returned.*relay it to the captain: PR ready for review$' \
+  assert_re $'\tcheck\tsupervision-host-return:2\tcheck: supervision-host outcome 2 for alpha \\[wizard\\] was recorded after the wizard returned.*relay it to the wizard: PR ready for review$' \
     "$state/.wake-queue" "the late outcome must be a durable check wake for main"
   queue_before=$(cat "$state/.wake-queue")
   out=$(FM_HOME="$home" FM_SUPERVISION_ACTOR=branch FM_BRANCH_REPORT_TURN=t1 "$REPORT" \
@@ -101,7 +101,7 @@ test_report_after_the_return_is_queued_for_main() {
     "$state/branch-outcomes.jsonl" "the post-return silent outcome was not retained"
   [ "$(cat "$state/.wake-queue")" = "$queue_before" ] || fail "a silent report after the return queued another check wake"
   drained=$(FM_HOME="$home" "$ROOT/bin/fm-wake-drain.sh" 2>&1)
-  assert_contains "$drained" "supervision-host outcome 2 for alpha [captain] was recorded after the captain returned" \
+  assert_contains "$drained" "supervision-host outcome 2 for alpha [wizard] was recorded after the wizard returned" \
     "main's drain must present the late outcome"
   assert_not_contains "$drained" 'still building; nothing new has happened' "main's drain rendered the post-return silent note"
   pass "report surface: visible late outcomes queue a relay, while silent outcomes remain stored without a wake or note"
@@ -137,10 +137,10 @@ test_dispatch_entry_scopes_rows_and_renders_the_away_tail() {
   assert_contains "$out" "eligible=1" "an attended signal trigger with a claimable row must be the branch's"
   assert_contains "$out" "rows=1" "the offer must carry the scope it judged"
 
-  printf '[captain] keep it small\n[main] Will do.\n' > "$home/mirror"
+  printf '[wizard] keep it small\n[main] Will do.\n' > "$home/mirror"
   out=$(printf 'signal: demo.status\n' | FM_HOME="$home" node "$DISPATCH" wake-prompt --report 'the bin/fm-branch-report.sh command' --mirror-file "$home/mirror")
   assert_contains "$out" "MAIN DIALOG MIRROR (read-only context" "an attended wake prompt must open with the mirror header"
-  assert_contains "$out" "[captain] keep it small" "the mirror must carry the captain's words"
+  assert_contains "$out" "[wizard] keep it small" "the mirror must carry the wizard's words"
   assert_not_contains "$out" "POSTURE: AWAY" "an attended wake prompt must carry no away tail"
   : > "$home/mirror"
   out=$(printf 'signal: demo.status\n' | FM_HOME="$home" node "$DISPATCH" wake-prompt --report 'the bin/fm-branch-report.sh command' --mirror-file "$home/mirror")
@@ -153,7 +153,7 @@ test_dispatch_entry_scopes_rows_and_renders_the_away_tail() {
 
   printf 'Away posture (recorded):\n  your words (verbatim):\n    merge nothing\n' > "$home/readback"
   out=$(printf 'signal: demo.status\n' | FM_HOME="$home" node "$DISPATCH" wake-prompt --report 'the bin/fm-branch-report.sh command' --away --readback-file "$home/readback")
-  assert_contains "$out" "FIRSTMATE SUPERVISION WAKE: signal: demo.status" "the wake prompt must carry the reason"
+  assert_contains "$out" "PONDORB SUPERVISION WAKE: signal: demo.status" "the wake prompt must carry the reason"
   assert_contains "$out" "finish with the bin/fm-branch-report.sh command." "the wake prompt must name the host's report surface"
   assert_contains "$out" "POSTURE: AWAY." "an away wake prompt must carry the posture tail"
   assert_contains "$out" "    merge nothing" "the away tail must carry the record's read-back verbatim"
@@ -181,8 +181,8 @@ test_branch_outcomes_only_on_a_host_home_off_pi() {
   local home drained fakes
   home="$TMP_ROOT/drain-scope"
   mkdir -p "$home/state" "$home/config"
-  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task demo --verdict captain --summary 'PR ready for review' >/dev/null \
-    || fail "fixture: could not record a captain outcome"
+  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task demo --verdict wizard --summary 'PR ready for review' >/dev/null \
+    || fail "fixture: could not record a wizard outcome"
   fakes="$TMP_ROOT/drain-scope-fakes"
   mkdir -p "$fakes"
   ln -sf /bin/bash "$fakes/pi"
@@ -198,24 +198,24 @@ test_branch_outcomes_only_on_a_host_home_off_pi() {
   assert_not_contains "$drained" "BRANCH OUTCOMES" "a Codex home without config/supervision-host must not present branch outcomes"
   assert_absent "$home/state/.branch-outcomes-cursor" "a Codex home without config/supervision-host must keep the store's read cursor untouched"
   drained=$(FM_HOME="$home" "$fakes/pi" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
-  assert_not_contains "$drained" "BRANCH OUTCOMES" "a Pi primary's drain must leave captain outcomes to the branch extension"
+  assert_not_contains "$drained" "BRANCH OUTCOMES" "a Pi primary's drain must leave wizard outcomes to the branch extension"
   assert_absent "$home/state/.branch-outcomes-cursor" "a Pi primary's drain must not advance the store's read cursor"
 
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
-  assert_contains "$drained" "[seq 1, recorded 0m ago] demo: PR ready for review" "a Claude home without config/supervision-host must present the captain outcome"
+  assert_contains "$drained" "[seq 1, recorded 0m ago] demo: PR ready for review" "a Claude home without config/supervision-host must present the wizard outcome"
 
   : > "$home/config/supervision-host"
   drained=$(FM_HOME="$home" "$fakes/codex" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
-  assert_contains "$drained" "[seq 1, recorded 0m ago] demo: PR ready for review" "a Codex home with config/supervision-host must present the captain outcome"
+  assert_contains "$drained" "[seq 1, recorded 0m ago] demo: PR ready for review" "a Codex home with config/supervision-host must present the wizard outcome"
   pass "drain: BRANCH OUTCOMES runs on a Claude home by default and on another primary with the file, never with off, and never on Pi"
 }
 
 
-# A fresh captain outcome is never hidden behind older routine outcomes: the
-# captain rows come first whatever the routine backlog, the newest routine
+# A fresh wizard outcome is never hidden behind older routine outcomes: the
+# wizard rows come first whatever the routine backlog, the newest routine
 # outcomes that fit the byte cap follow, and the older overflow collapses into
 # a count that is marked read, so one drain clears the whole backlog.
-test_branch_outcomes_put_captain_first_and_collapse_routine_overflow() {
+test_branch_outcomes_put_wizard_first_and_collapse_routine_overflow() {
   local home drained pad n
   home="$TMP_ROOT/drain-cap"
   mkdir -p "$home/state" "$home/config"
@@ -225,42 +225,42 @@ test_branch_outcomes_put_captain_first_and_collapse_routine_overflow() {
     FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task demo --verdict routine --summary "routine $n $pad" >/dev/null \
       || fail "fixture: could not record routine outcome $n"
   done
-  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task demo --verdict captain --summary 'PR ready for review' >/dev/null \
-    || fail "fixture: could not record the captain outcome"
+  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task demo --verdict wizard --summary 'PR ready for review' >/dev/null \
+    || fail "fixture: could not record the wizard outcome"
 
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
-  assert_contains "$drained" "[seq 13, recorded 0m ago] demo: PR ready for review" "the captain outcome must be presented despite the routine backlog"
-  assert_contains "$drained" "run bin/fm-branch-outcome.sh mark-processed --through 13" "the captain outcome must carry its acknowledgement"
+  assert_contains "$drained" "[seq 13, recorded 0m ago] demo: PR ready for review" "the wizard outcome must be presented despite the routine backlog"
+  assert_contains "$drained" "run bin/fm-branch-outcome.sh mark-processed --through 13" "the wizard outcome must carry its acknowledgement"
   [ "$(printf '%s\n' "$drained" | grep -n 'PR ready for review' | cut -d: -f1)" -lt "$(printf '%s\n' "$drained" | grep -n 'routine 12' | cut -d: -f1)" ] \
-    || fail "the captain outcome must come before the routine outcomes: $drained"
+    || fail "the wizard outcome must come before the routine outcomes: $drained"
   assert_contains "$drained" "[seq 12] demo: routine 12" "the newest routine outcome must be listed"
   assert_not_contains "$drained" "routine 1 " "the oldest routine outcome must collapse into the count"
   assert_re '^\([0-9]+ earlier routine outcome\(s\) not shown; bin/fm-branch-outcome.sh list keeps them\)$' <(printf '%s\n' "$drained") \
     "the routine overflow must collapse into one count"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" mark-processed --through 13 >/dev/null 2>&1 \
-    || fail "main's acknowledgement of the presented captain outcome was refused"
+    || fail "main's acknowledgement of the presented wizard outcome was refused"
 
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
   assert_not_contains "$drained" "BRANCH OUTCOMES" "one drain must clear the routine backlog, and an acknowledged store must present nothing"
-  pass "drain: captain outcomes come first, and routine overflow collapses into a count one drain clears"
+  pass "drain: wizard outcomes come first, and routine overflow collapses into a count one drain clears"
 }
 
 
-# Repeated captain outcomes for one task collapse to its newest, one line per
+# Repeated wizard outcomes for one task collapse to its newest, one line per
 # task; when the byte cap holds rows back, the section shows only the oldest
 # contiguous run its acknowledgement covers - a shown task's newer row that
 # follows a held-back one waits too, so no presented situation repeats - and
 # the next drain shows the rest.
-test_branch_outcomes_collapse_repeated_captain_outcomes_per_task() {
+test_branch_outcomes_collapse_repeated_wizard_outcomes_per_task() {
   local home drained pad n task
   home="$TMP_ROOT/drain-collapse"
   mkdir -p "$home/state" "$home/config"
   : > "$home/config/supervision-host"
   for n in 1 2 3; do
-    FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task alpha --verdict captain --summary "alpha still blocked $n" >/dev/null \
+    FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task alpha --verdict wizard --summary "alpha still blocked $n" >/dev/null \
       || fail "fixture: could not record alpha outcome $n"
   done
-  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task beta --verdict captain --summary 'beta ready to merge' >/dev/null \
+  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task beta --verdict wizard --summary 'beta ready to merge' >/dev/null \
     || fail "fixture: could not record the beta outcome"
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
   assert_contains "$drained" "[seq 3, newest of 3 for this task, recorded 0m ago] alpha: alpha still blocked 3" "repeated outcomes for one task must collapse to its newest"
@@ -272,14 +272,14 @@ test_branch_outcomes_collapse_repeated_captain_outcomes_per_task() {
   pad=$(awk 'BEGIN { for (i = 0; i < 535; i++) printf "y" }')
   for n in 1 2 3 4 5 6 7 8; do
     task=task-$n
-    FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task "$task" --verdict captain --summary "$task $pad" >/dev/null \
+    FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task "$task" --verdict wizard --summary "$task $pad" >/dev/null \
       || fail "fixture: could not record $task"
   done
-  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task task-1 --verdict captain --summary 'task-1 changed again' >/dev/null \
+  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task task-1 --verdict wizard --summary 'task-1 changed again' >/dev/null \
     || fail "fixture: could not record the later task-1 outcome"
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
-  assert_contains "$drained" "BRANCH OUTCOMES: 3 newer captain outcome(s) are held back (byte cap); they follow on the next drain once these are acknowledged" \
-    "the section must count every held-back captain row"
+  assert_contains "$drained" "BRANCH OUTCOMES: 3 newer wizard outcome(s) are held back (byte cap); they follow on the next drain once these are acknowledged" \
+    "the section must count every held-back wizard row"
   assert_contains "$drained" "[seq 5, recorded 0m ago] task-1: task-1 $pad" "the first task must show its newest outcome the acknowledgement covers"
   assert_not_contains "$drained" "task-1 changed again" "a row after a held-back one must wait, since the acknowledgement cannot cover it"
   assert_not_contains "$drained" "task-7:" "the cap must hold back the rows past the contiguous run"
@@ -293,13 +293,13 @@ test_branch_outcomes_collapse_repeated_captain_outcomes_per_task() {
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" mark-processed --through 13 >/dev/null 2>&1 || fail "the acknowledgement was refused"
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
   assert_not_contains "$drained" "BRANCH OUTCOMES" "an acknowledged situation must not be presented again"
-  pass "drain: repeated captain outcomes collapse per task, and the byte cap presents only the run its acknowledgement covers"
+  pass "drain: repeated wizard outcomes collapse per task, and the byte cap presents only the run its acknowledgement covers"
 }
 
 
 # The reference experience after a long away window: the drain is the only
 # presenter, so the first drain once the away record is gone shows the window
-# once - each task's captain outcomes collapsed to one line, routine ones past
+# once - each task's wizard outcomes collapsed to one line, routine ones past
 # the section's limit as a count - and once main acknowledges them, a second
 # drain shows nothing from the window.
 test_branch_outcomes_present_a_long_away_window_once() {
@@ -307,7 +307,7 @@ test_branch_outcomes_present_a_long_away_window_once() {
   home="$TMP_ROOT/drain-away-window"
   mkdir -p "$home/state" "$home/config"
   : > "$home/config/supervision-host"
-  FM_HOME="$home" "$ROOT/bin/fm-afk-contract.sh" enter --words 'watch the fleet' >/dev/null 2>&1 \
+  FM_HOME="$home" "$ROOT/bin/fm-afk-contract.sh" enter --words 'watch the tower' >/dev/null 2>&1 \
     || fail "fixture: could not record the away posture"
   pad=$(awk 'BEGIN { for (i = 0; i < 200; i++) printf "z" }')
   for n in $(seq 1 40); do
@@ -315,32 +315,32 @@ test_branch_outcomes_present_a_long_away_window_once() {
       || fail "fixture: could not record routine outcome $n"
     case "$n" in
       10|20|30)
-        FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task alpha --verdict captain --summary "alpha still needs review $n" >/dev/null \
+        FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task alpha --verdict wizard --summary "alpha still needs review $n" >/dev/null \
           || fail "fixture: could not record alpha outcome $n" ;;
     esac
   done
-  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task beta --verdict captain --summary 'beta ready to merge' >/dev/null \
+  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task beta --verdict wizard --summary 'beta ready to merge' >/dev/null \
     || fail "fixture: could not record the beta outcome"
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
   assert_not_contains "$drained" "BRANCH OUTCOMES" "a drain while away must leave the window's outcomes for the return"
   FM_HOME="$home" "$ROOT/bin/fm-afk-contract.sh" archive >/dev/null 2>&1 || fail "fixture: could not archive the away posture"
 
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
-  assert_contains "$drained" "[seq 33, newest of 3 for this task, recorded 0m ago] alpha: alpha still needs review 30" "a task's repeated captain outcomes must collapse to its newest"
-  [ "$(printf '%s\n' "$drained" | grep -c '] alpha: ')" -eq 1 ] || fail "a task's captain outcomes must take one line: $drained"
-  assert_contains "$drained" "[seq 44, recorded 0m ago] beta: beta ready to merge" "another task's captain outcome must keep its own line"
+  assert_contains "$drained" "[seq 33, newest of 3 for this task, recorded 0m ago] alpha: alpha still needs review 30" "a task's repeated wizard outcomes must collapse to its newest"
+  [ "$(printf '%s\n' "$drained" | grep -c '] alpha: ')" -eq 1 ] || fail "a task's wizard outcomes must take one line: $drained"
+  assert_contains "$drained" "[seq 44, recorded 0m ago] beta: beta ready to merge" "another task's wizard outcome must keep its own line"
   assert_re '^\([0-9]+ earlier routine outcome\(s\) not shown; bin/fm-branch-outcome.sh list keeps them\)$' <(printf '%s\n' "$drained") \
     "the window's routine overflow must collapse into one count"
   assert_contains "$drained" "routine 40 $pad" "the newest routine outcome must be listed"
   assert_not_contains "$drained" "routine 1 $pad" "the oldest routine outcome must collapse into the count"
   [ "${#drained}" -lt 8000 ] || fail "a long away window must cost one short drain, got ${#drained} bytes"
   target=$(printf '%s\n' "$drained" | sed -n 's/.*mark-processed --through \([0-9]*\);.*/\1/p')
-  [ "$target" = 44 ] || fail "one acknowledgement must cover every captain outcome of the window, got '${target:-none}'"
+  [ "$target" = 44 ] || fail "one acknowledgement must cover every wizard outcome of the window, got '${target:-none}'"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" mark-processed --through "$target" >/dev/null 2>&1 || fail "the acknowledgement was refused"
 
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
   assert_not_contains "$drained" "BRANCH OUTCOMES" "a second drain must show nothing from the window"
-  pass "drain: a long away window costs one short drain, captain outcomes collapsed per task and routine overflow counted, and nothing from it is shown again"
+  pass "drain: a long away window costs one short drain, wizard outcomes collapsed per task and routine overflow counted, and nothing from it is shown again"
 }
 
 
@@ -357,10 +357,10 @@ test_branch_outcomes_budgets_count_bytes() {
       FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task "wide-$n" --verdict routine --summary "$wide" >/dev/null \
         || fail "fixture: could not record routine outcome $n"
     done
-    FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task wide-cap --verdict captain --summary "$wide" >/dev/null \
-      || fail "fixture: could not record the captain outcome"
+    FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task wide-cap --verdict wizard --summary "$wide" >/dev/null \
+      || fail "fixture: could not record the wizard outcome"
     drained=$(LC_ALL=$locale FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
-    assert_contains "$drained" "wide-cap: " "the captain outcome must be presented (locale '$locale')"
+    assert_contains "$drained" "wide-cap: " "the wizard outcome must be presented (locale '$locale')"
     printf '%s\n' "$drained" | LC_ALL=C awk '/^\[seq [0-9]+[^]]*\] wide-/ && length($0) > 599 { bad = 1 } END { exit bad }' \
       || fail "an item exceeded its 599-byte cap (locale '$locale'): $drained"
     printf '%s\n' "$drained" | grep '^\[seq [0-9]*[^]]*\] wide-' | grep -qv ' \[truncated\]$' \
@@ -388,8 +388,8 @@ test_branch_outcomes_stay_unread_when_a_projection_fails() {
   chmod +x "$home/bin/jq"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task demo --verdict routine --summary 'merged the docs fix' >/dev/null \
     || fail "fixture: could not record the routine outcome"
-  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task cap --verdict captain --summary 'needs your merge call' >/dev/null \
-    || fail "fixture: could not record the captain outcome"
+  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task cap --verdict wizard --summary 'needs your merge call' >/dev/null \
+    || fail "fixture: could not record the wizard outcome"
   rc=0
   drained=$(PATH="$home/bin:$PATH" FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh") || rc=$?
   [ "$rc" -ne 0 ] || fail "a drain whose projection failed must exit nonzero: $drained"
@@ -397,7 +397,7 @@ test_branch_outcomes_stay_unread_when_a_projection_fails() {
     "a failed projection must be reported"
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
   assert_contains "$drained" "[seq 1] demo: merged the docs fix" "a routine outcome behind a failed projection must follow on the next drain"
-  assert_contains "$drained" "[seq 2, recorded 0m ago] cap: needs your merge call" "a captain outcome behind a failed projection must follow on the next drain"
+  assert_contains "$drained" "[seq 2, recorded 0m ago] cap: needs your merge call" "a wizard outcome behind a failed projection must follow on the next drain"
   pass "drain: branch outcomes stay unread when a projection of the store fails"
 }
 
@@ -469,20 +469,20 @@ test_branch_outcomes_date_a_legacy_backlog_without_adopting_it() {
   : > "$home/config/supervision-host"
   now=$(date +%s)
   {
-    outcome_row 1 $((now - 6 * 86400)) alpha captain 'alpha PR https://github.com/example/repo/pull/101 is green and ready to merge'
+    outcome_row 1 $((now - 6 * 86400)) alpha wizard 'alpha PR https://github.com/example/repo/pull/101 is green and ready to merge'
     outcome_row 2 $((now - 6 * 86400 + 60)) alpha routine 'alpha rebased'
-    outcome_row 3 $((now - 3 * 86400)) beta captain 'beta PR https://github.com/example/repo/pull/102 is green and ready to merge'
+    outcome_row 3 $((now - 3 * 86400)) beta wizard 'beta PR https://github.com/example/repo/pull/102 is green and ready to merge'
   } > "$home/state/branch-outcomes.jsonl"
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
   assert_contains "$drained" "[seq 1, recorded 6d ago] alpha: alpha PR https://github.com/example/repo/pull/101" \
-    "a days-old captain outcome must say when it was recorded"
-  assert_contains "$drained" "[seq 3, recorded 3d ago] beta: beta PR" "every captain outcome must say when it was recorded"
+    "a days-old wizard outcome must say when it was recorded"
+  assert_contains "$drained" "[seq 3, recorded 3d ago] beta: beta PR" "every wizard outcome must say when it was recorded"
   assert_contains "$drained" "check the task's current state first" "the section must ask main to check the current state before acting"
-  assert_contains "$drained" "your reply to the captain covers only those, as if the settled ones had never been listed, and a settled one needs only the acknowledgement" \
-    "the section must keep settled outcomes out of the reply to the captain"
+  assert_contains "$drained" "your reply to the wizard covers only those, as if the settled ones had never been listed, and a settled one needs only the acknowledgement" \
+    "the section must keep settled outcomes out of the reply to the wizard"
   assert_contains "$drained" "mark-processed --through 3;" "the backlog must still carry its acknowledgement"
   [ -n "$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" unprocessed)" ] \
-    || fail "the drain adopted a legacy captain outcome as processed"
+    || fail "the drain adopted a legacy wizard outcome as processed"
   pass "drain: a legacy backlog is presented with each outcome's age and a check-first instruction, never adopted"
 }
 
@@ -494,8 +494,8 @@ test_branch_ack_keeps_older_keyed_decision_open() {
   mkdir -p "$home/state" "$home/config"
   : > "$home/config/supervision-host"
   printf 'needs-decision [key=merge-153]: merge PR 153 now or hold?\n' > "$home/state/held.status"
-  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task held --verdict captain --summary 'needs merge decision' >/dev/null || fail "fixture: older outcome"
-  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task held --verdict captain --summary 'CI is now green' >/dev/null || fail "fixture: newer outcome"
+  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task held --verdict wizard --summary 'needs merge decision' >/dev/null || fail "fixture: older outcome"
+  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task held --verdict wizard --summary 'CI is now green' >/dev/null || fail "fixture: newer outcome"
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
   assert_contains "$drained" 'OPEN DECISIONS' "the status decision must appear in the first drain"
   assert_contains "$drained" 'held [key=merge-153] needs-decision: merge PR 153 now or hold?' "the older decision must remain open"
@@ -520,7 +520,7 @@ test_branch_outcomes_date_an_outcome_carried_across_a_switch_off_pi() {
   fakepi="$TMP_ROOT/fakepi"
   mkdir -p "$fakepi"
   ln -sf /bin/bash "$fakepi/pi"
-  outcome_row 1 $(( $(date +%s) - 2 * 86400 )) gamma captain 'gamma needs your decision on the schema migration' \
+  outcome_row 1 $(( $(date +%s) - 2 * 86400 )) gamma wizard 'gamma needs your decision on the schema migration' \
     > "$home/state/branch-outcomes.jsonl"
   FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" mark-read --through 1 \
     || fail "fixture: could not record the Pi branch's delivery"
@@ -530,13 +530,13 @@ test_branch_outcomes_date_an_outcome_carried_across_a_switch_off_pi() {
   assert_contains "$drained" "[seq 1, recorded 2d ago] gamma: gamma needs your decision" \
     "an outcome delivered on Pi but never acknowledged must come back with its age"
   [ -n "$(FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" unprocessed)" ] \
-    || fail "the switch adopted an unacknowledged captain outcome as processed"
+    || fail "the switch adopted an unacknowledged wizard outcome as processed"
   pass "drain: an outcome carried across a switch off Pi comes back with its age, never adopted"
 }
 
 
 # The state a legacy backlog shares with a freshly opted-in home: no read
-# cursor, no processed marker, and a captain outcome nothing has shown yet. Any
+# cursor, no processed marker, and a wizard outcome nothing has shown yet. Any
 # cutover skip keyed on those markers would drop this first outcome; it must be
 # presented until acknowledged, and a repeated acknowledgement changes nothing.
 test_branch_outcomes_keep_an_unshown_outcome_until_acknowledged() {
@@ -544,8 +544,8 @@ test_branch_outcomes_keep_an_unshown_outcome_until_acknowledged() {
   home="$TMP_ROOT/drain-unshown"
   mkdir -p "$home/state" "$home/config"
   : > "$home/config/supervision-host"
-  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task delta --verdict captain --summary 'delta failed CI twice; needs a call' >/dev/null \
-    || fail "fixture: could not record the captain outcome"
+  FM_HOME="$home" "$ROOT/bin/fm-branch-outcome.sh" append --task delta --verdict wizard --summary 'delta failed CI twice; needs a call' >/dev/null \
+    || fail "fixture: could not record the wizard outcome"
   assert_absent "$home/state/.branch-outcomes-cursor" "fixture: the read cursor must start absent"
   drained=$(FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" 2>&1' "$ROOT/bin/fm-wake-drain.sh")
   assert_contains "$drained" "delta: delta failed CI twice; needs a call" "the first drain must present an outcome nothing has shown"
@@ -598,8 +598,8 @@ fm_test_run \
   test_report_after_the_return_is_queued_for_main \
   test_dispatch_entry_scopes_rows_and_renders_the_away_tail \
   test_branch_outcomes_only_on_a_host_home_off_pi \
-  test_branch_outcomes_put_captain_first_and_collapse_routine_overflow \
-  test_branch_outcomes_collapse_repeated_captain_outcomes_per_task \
+  test_branch_outcomes_put_wizard_first_and_collapse_routine_overflow \
+  test_branch_outcomes_collapse_repeated_wizard_outcomes_per_task \
   test_branch_outcomes_present_a_long_away_window_once \
   test_branch_outcomes_budgets_count_bytes \
   test_branch_outcomes_stay_unread_when_a_projection_fails \

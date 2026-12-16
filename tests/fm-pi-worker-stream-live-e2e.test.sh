@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Token-free live-harness guard for the generated Pi worker stream extension.
 # Uses the REAL installed Pi SDK with synthetic transport and isolated homes.
-# No external provider, credentials, live fleet, or primary extension is used.
+# No external provider, credentials, live tower, or primary extension is used.
 # On an unverified Pi version the guard asserts the spawn-time warning, an
 # extension with no stream handlers, and the retained busy/idle bound instead
 # of the stream phases, so an unverified host never reports a verified pass.

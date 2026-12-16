@@ -416,7 +416,7 @@ jobs:
             else
               echo 'No hard boundary was observed in this bounded shell-stand-in cycle.'
             fi
-            echo 'A passing automation core does not authorize an unattended fleet: any FAIL or DEGRADED custody row remains an operational boundary until it is closed.'
+            echo 'A passing automation core does not authorize an unattended tower: any FAIL or DEGRADED custody row remains an operational boundary until it is closed.'
             echo 'A headless CI runner proves the AUTOMATION primitives, not the interactive desktop experience.'
           } >>"$results"
 

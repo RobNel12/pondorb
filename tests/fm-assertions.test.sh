@@ -6,7 +6,7 @@
 # holds. assert_no_regex accepts a clean absence, and rejects a matching line, a
 # missing file, an invalid pattern, and a directory. The last case pins the
 # escaped interactive-agent label guard: the anchored label pattern must tolerate
-# the secondmate label's `.fm-remote` suffix and a dot-substituted lookalike that
+# the apprentice label's `.fm-remote` suffix and a dot-substituted lookalike that
 # a literal-dot pattern would have matched, yet still reject the label itself.
 set -eu
 
@@ -32,11 +32,11 @@ for input in match missing invalid directory; do
   fi
 done
 
-label=dev.firstmate.herdr
+label=dev.pondorb.herdr
 pattern="gui/123/${label//./\\.}$"
-printf 'print gui/123/dev.firstmate.herdr.fm-remote\nprint gui/123/devXfirstmateXherdr\n' > "$TMP_ROOT/launchctl"
+printf 'print gui/123/dev.pondorb.herdr.fm-remote\nprint gui/123/devXpondorbXherdr\n' > "$TMP_ROOT/launchctl"
 assert_no_regex "$pattern" "$TMP_ROOT/launchctl" 'dedicated or unrelated label rejected'
-printf 'print gui/123/dev.firstmate.herdr\n' >> "$TMP_ROOT/launchctl"
+printf 'print gui/123/dev.pondorb.herdr\n' >> "$TMP_ROOT/launchctl"
 if (assert_no_regex "$pattern" "$TMP_ROOT/launchctl" 'expected rejection') >"$TMP_ROOT/out" 2>&1; then
   fail 'interactive label incorrectly passed absence assertion'
 fi

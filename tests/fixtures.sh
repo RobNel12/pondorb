@@ -8,8 +8,8 @@
 # Generic reporters, temp roots, git fixtures, and fail/pass/fm_test_cleanup
 # come from tests/lib.sh, pulled in below. This file owns the shared fake
 # no-mistakes, gh, gh-axi, tmux, ssh, and spawn-world helpers. Wake-queue mocks
-# stay in wake-helpers.sh; secondmate-lifecycle mocks stay in
-# secondmate-helpers.sh.
+# stay in wake-helpers.sh; apprentice-lifecycle mocks stay in
+# apprentice-helpers.sh.
 #
 # FM_TEST_NO_MISTAKES_VERSION is the single default version for the shared fake
 # no-mistakes banner. Override a single case with FM_FAKE_NO_MISTAKES_VERSION
@@ -50,7 +50,7 @@ SH
 }
 
 # fm_test_fake_no_mistakes_init_doctor <fakebin>
-# Secondmate-lifecycle stub: init/doctor touch marker files; other verbs exit 2.
+# Apprentice-lifecycle stub: init/doctor touch marker files; other verbs exit 2.
 # Does not answer --version (those suites never probe the floor).
 fm_test_fake_no_mistakes_init_doctor() {
   local fakebin=$1
@@ -93,7 +93,7 @@ fm_test_fake_gh_axi() {
 
 # fm_test_fake_tmux_spawn <fakebin>
 # Spawn-world tmux: pane_current_path from FM_FAKE_PANE_PATH, session named
-# firstmate, window ops succeed, send-keys succeed. When FM_FAKE_LAUNCH_LOG is
+# pondorb, window ops succeed, send-keys succeed. When FM_FAKE_LAUNCH_LOG is
 # set, each send-keys -l payload is appended one per line. When FM_FAKE_PANE_LOG
 # is set, each send-keys TEXT-LINE payload (the pre-launch pane exports, which
 # carry no -l) is appended there instead, one per line in send order. Optional
@@ -163,7 +163,7 @@ case "${1:-}" in
         fi
         ;;
     esac
-    printf 'firstmate\n'
+    printf 'pondorb\n'
     exit 0
     ;;
   capture-pane)
@@ -371,27 +371,27 @@ SH
 # --- spawn-world ------------------------------------------------------------
 
 # fm_test_spawn_home <home> [harness]
-# Minimal firstmate home layout plus watcher-liveness beat. Optional harness
-# pin is written to config/crew-harness.
+# Minimal pondorb home layout plus watcher-liveness beat. Optional harness
+# pin is written to config/coven-harness.
 fm_test_spawn_home() {
   local home=$1 harness=${2-}
   mkdir -p "$home/data" "$home/projects" "$home/state" "$home/config"
   touch "$home/state/.last-watcher-beat"
   if [ -n "$harness" ]; then
-    printf '%s\n' "$harness" > "$home/config/crew-harness"
+    printf '%s\n' "$harness" > "$home/config/coven-harness"
   fi
 }
 
-# fm_test_spawn_brief <home> <id> [captain-intent]
+# fm_test_spawn_brief <home> <id> [wizard-intent]
 fm_test_spawn_brief() {
   local home=$1 id=$2 intent=${3:-brief for $2}
   mkdir -p "$home/data/$id"
   cat > "$home/data/$id/brief.md" <<EOF
 # Task
-## Captain's intent
+## Wizard's intent
 $intent
 
-## Firstmate spec
+## Pondorb spec
 Exercise the spawn behavior under test.
 EOF
 }

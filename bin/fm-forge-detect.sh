@@ -7,7 +7,7 @@
 # tree exits 2 with an error on stderr.
 #
 # PROPOSAL ONLY. This never writes the registry and no use-time path calls it:
-# the captain's confirmation at intake is what binds the forge, and
+# the wizard's confirmation at intake is what binds the forge, and
 # data/projects.md holds that answer as `forge=gerrit`, which
 # bin/fm-project-mode.sh owns (docs/gerrit-forge-integration.md section 3).
 # A confirmed record exists because detection can be wrong, so nothing re-derives
@@ -17,7 +17,7 @@
 #   - an origin fetch or push URL on SSH port 29418, Gerrit's default SSH port;
 #   - an origin push refspec targeting refs/for/, Gerrit's change-creating ref.
 # Anything else proposes none. A Gerrit server on a non-default port behind an
-# HTTPS remote carries neither fact, which is why the captain is asked rather
+# HTTPS remote carries neither fact, which is why the wizard is asked rather
 # than told.
 # Usage: fm-forge-detect.sh <clone-dir>
 set -eu

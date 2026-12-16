@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tests/fm-wake-drain-outcome-backstop.test.sh - executable regressions for the
-# main-drain backstop that recovers a captain-facing latest status event after
+# main-drain backstop that recovers a wizard-facing latest status event after
 # its queue row disappeared without a newer supervision-branch outcome.
 set -u
 
@@ -26,7 +26,7 @@ set_mtime() {  # <epoch> <file>
 
 append_outcome() {  # <state> <task> <summary>
   FM_STATE_OVERRIDE="$1" "$OUTCOMES" append \
-    --task "$2" --verdict captain --summary "$3" >/dev/null
+    --task "$2" --verdict wizard --summary "$3" >/dev/null
 }
 
 backstop_body() {  # <drain-output>
@@ -37,7 +37,7 @@ backstop_body() {  # <drain-output>
   ' "$1"
 }
 
-test_uncovered_keyless_captain_events_surface_on_the_next_main_drain() {
+test_uncovered_keyless_wizard_events_surface_on_the_next_main_drain() {
   local dir state out body old
   dir=$(make_case uncovered-keyless)
   state="$dir/state"
@@ -52,7 +52,7 @@ test_uncovered_keyless_captain_events_surface_on_the_next_main_drain() {
   set_mtime "$old" "$state/decision-task.status"
 
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$out" \
-    || fail "main drain failed for uncovered keyless captain events"
+    || fail "main drain failed for uncovered keyless wizard events"
   grep -F 'STATUS OUTCOME BACKSTOP (' "$out" >/dev/null \
     || fail "uncovered keyless events produced no outcome backstop: $(cat "$out")"
   body=$(backstop_body "$out")
@@ -86,7 +86,7 @@ test_newer_task_outcome_and_routine_latest_events_stay_silent() {
   pass "a newer task-matching branch outcome suppresses the backstop and routine latest events stay silent"
 }
 
-test_older_or_other_task_outcome_cannot_hide_a_new_captain_event() {
+test_older_or_other_task_outcome_cannot_hide_a_new_wizard_event() {
   local dir state out body future
   dir=$(make_case stale-outcomes)
   state="$dir/state"
@@ -104,8 +104,8 @@ test_older_or_other_task_outcome_cannot_hide_a_new_captain_event() {
     || fail "main drain failed for stale branch outcomes"
   body=$(backstop_body "$out")
   case "$body" in *'same-task failed: a later attempt failed'*) ;; *) fail "an older same-task outcome hid a later failure: $body" ;; esac
-  case "$body" in *'no-task-outcome PR ready for review'*) ;; *) fail "another task's newer outcome hid a captain-facing event: $body" ;; esac
-  pass "only a strictly newer outcome for the same task can suppress its latest captain event"
+  case "$body" in *'no-task-outcome PR ready for review'*) ;; *) fail "another task's newer outcome hid a wizard-facing event: $body" ;; esac
+  pass "only a strictly newer outcome for the same task can suppress its latest wizard event"
 }
 
 test_branch_annotation_cannot_consume_the_main_resurfacing_backstop() {
@@ -300,7 +300,7 @@ test_rejected_decision_line_surfaces_once_through_backstop() {
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$first_out" \
     || fail "rejected-decision drain failed"
   grep -F 'rejected blocked [key=bad/value]: credential missing' "$first_out" >/dev/null \
-    || fail "captain-facing rejected decision was lost: $(cat "$first_out")"
+    || fail "wizard-facing rejected decision was lost: $(cat "$first_out")"
   if grep -F 'OPEN DECISIONS' "$first_out" >/dev/null; then
     fail "malformed decision key entered the open-decision fold: $(cat "$first_out")"
   fi
@@ -308,7 +308,7 @@ test_rejected_decision_line_surfaces_once_through_backstop() {
     || fail "second rejected-decision drain failed"
   [ ! -s "$second_out" ] \
     || fail "rejected decision backstop repeated unchanged: $(cat "$second_out")"
-  pass "captain-facing decisions rejected by the fold surface once"
+  pass "wizard-facing decisions rejected by the fold surface once"
 }
 
 test_missing_index_self_heals_on_first_drain() {
@@ -320,7 +320,7 @@ test_missing_index_self_heals_on_first_drain() {
   printf 'done: handled before cache interruption\n' > "$state/recovered.status"
   old=$(( $(date +%s) - 20 ))
   set_mtime "$old" "$state/recovered.status"
-  printf '%s\n' '{"seq":1,"epoch":'"$((old + 10))"',"task":"recovered","wake":"","verdict":"captain","summary":"legacy handled outcome"}' \
+  printf '%s\n' '{"seq":1,"epoch":'"$((old + 10))"',"task":"recovered","wake":"","verdict":"wizard","summary":"legacy handled outcome"}' \
     > "$state/branch-outcomes.jsonl"
   printf '1\n' > "$state/.branch-outcomes-cursor"
 
@@ -343,7 +343,7 @@ test_uncovered_event_surfaces_on_first_drain_without_index() {
   out="$dir/drain.out"
 
   printf 'done: uncovered completion with no index\n' > "$state/fresh.status"
-  printf '%s\n' '{"seq":1,"epoch":1,"task":"other","wake":"","verdict":"captain","summary":"unrelated"}' \
+  printf '%s\n' '{"seq":1,"epoch":1,"task":"other","wake":"","verdict":"wizard","summary":"unrelated"}' \
     > "$state/branch-outcomes.jsonl"
 
   FM_STATE_OVERRIDE="$state" "$DRAIN" > "$out" \
@@ -394,7 +394,7 @@ test_held_lock_mode_rejects_an_unlocked_caller() {
   state="$dir/state"
   out="$dir/processed-init.out"
 
-  printf '%s\n' '{"seq":1,"epoch":1,"task":"other","wake":"","verdict":"captain","summary":"unrelated"}' \
+  printf '%s\n' '{"seq":1,"epoch":1,"task":"other","wake":"","verdict":"wizard","summary":"unrelated"}' \
     > "$state/branch-outcomes.jsonl"
 
   if FM_STATE_OVERRIDE="$state" "$OUTCOMES" processed-init --held-lock > "$out" 2>&1; then
@@ -412,7 +412,7 @@ test_held_lock_mode_accepts_a_lock_owner_descendant() {
   dir=$(make_case index-selfheal-held-lock-descendant)
   state="$dir/state"
 
-  printf '%s\n' '{"seq":1,"epoch":1,"task":"other","wake":"","verdict":"captain","summary":"unrelated"}' \
+  printf '%s\n' '{"seq":1,"epoch":1,"task":"other","wake":"","verdict":"wizard","summary":"unrelated"}' \
     > "$state/branch-outcomes.jsonl"
 
   FM_STATE_OVERRIDE="$state" bash -c '
@@ -436,7 +436,7 @@ test_index_self_heal_runs_under_the_outcome_lock() {
   healed_out="$dir/healed.out"
 
   printf 'done: uncovered while the outcome lock is contested\n' > "$state/locked.status"
-  printf '%s\n' '{"seq":1,"epoch":1,"task":"other","wake":"","verdict":"captain","summary":"unrelated"}' \
+  printf '%s\n' '{"seq":1,"epoch":1,"task":"other","wake":"","verdict":"wizard","summary":"unrelated"}' \
     > "$state/branch-outcomes.jsonl"
 
   FM_STATE_OVERRIDE="$state" bash -c '
@@ -513,9 +513,9 @@ test_backstop_output_is_bounded() {
   pass "the outcome backstop caps each item and its total task output deterministically"
 }
 
-test_uncovered_keyless_captain_events_surface_on_the_next_main_drain
+test_uncovered_keyless_wizard_events_surface_on_the_next_main_drain
 test_newer_task_outcome_and_routine_latest_events_stay_silent
-test_older_or_other_task_outcome_cannot_hide_a_new_captain_event
+test_older_or_other_task_outcome_cannot_hide_a_new_wizard_event
 test_branch_annotation_cannot_consume_the_main_resurfacing_backstop
 test_same_second_outcome_uses_status_causal_position
 test_drain_does_not_scan_append_only_outcome_history

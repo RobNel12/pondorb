@@ -280,18 +280,18 @@ SH
 
 
 # Close the confirmed handling watcher after the engine has acknowledged its
-# wake but before its captain outcome returns to the host.
+# wake but before its wizard outcome returns to the host.
 test_claude_stop_hook_restores_handoff_when_successor_closed_before_exit_to_main() {
   local home
   home=$(make_primary_home hook-successor-closed-before-return)
   ln -s "$ROOT/.agents" "$home/.agents"
-  echo captain-close-before-return > "$home/stub-mode"
+  echo wizard-close-before-return > "$home/stub-mode"
   start_hook_session "$home"
   turn_end "$home"
   wait_until 150 watcher_live "$home" || fail "closed successor: the Stop hook never started a watcher cycle"
   append_status "$home" 'first actionable wake'
   wait_until_deadline 60 hook_exited "$home" || fail "closed successor: the Stop hook did not finish: $(cat "$home/state/.supervision-host.log")"
-  assert_re '^supervision-host: branch-outcome: ' "$home/hook.err" "the host must hand its captain outcome to main"
+  assert_re '^supervision-host: branch-outcome: ' "$home/hook.err" "the host must hand its wizard outcome to main"
   expect_code 2 "$(cat "$home/hook.rc")" "the Stop hook must rewake main after the successor closed"
   assert_re '^(pending|announced):downtime:' "$home/state/.watcher-down" \
     "the closed handling successor must leave a deliverable downtime episode"
@@ -303,7 +303,7 @@ test_claude_stop_hook_restores_handoff_when_successor_closed_mid_engine_turn() {
   local home successor
   home=$(make_primary_home hook-successor-closed-before-outcome)
   ln -s "$ROOT/.agents" "$home/.agents"
-  echo captain-held > "$home/stub-mode"
+  echo wizard-held > "$home/stub-mode"
   mkfifo "$home/stub-release"
   start_hook_session "$home"
   turn_end "$home"
@@ -321,7 +321,7 @@ test_claude_stop_hook_restores_handoff_when_successor_closed_mid_engine_turn() {
     "fixture: the closed handling successor must leave the marker in handling before the host hands back"
   printf 'continue\n' > "$home/stub-release"
   wait_until_deadline 60 hook_exited "$home" || fail "closed successor: the Stop hook did not finish: $(cat "$home/state/.supervision-host.log")"
-  assert_re '^supervision-host: branch-outcome: ' "$home/hook.err" "the host must hand its captain outcome to main"
+  assert_re '^supervision-host: branch-outcome: ' "$home/hook.err" "the host must hand its wizard outcome to main"
   expect_code 2 "$(cat "$home/hook.rc")" "the Stop hook must rewake main after the successor closed"
   assert_re '^epoch=[0-9]+ owner_pid=[0-9]+ outcome=rewake ' "$home/state/.claude-autoarm-epoch" \
     "the hand-back must commit the rewake"
@@ -365,7 +365,7 @@ test_claude_stop_hook_delivers_a_main_only_pass_through() {
 
 # The live failure (2026-10-17): after the engine handled a routine wake, the
 # host parked on the handling successor it started for that wake, and that
-# successor never resurfaced a durable row appended later. Five captain inbox
+# successor never resurfaced a durable row appended later. Five wizard inbox
 # notes queued over half an hour reached the queue but woke no one until a
 # stale close four hours later. A note queued while the host is parked on a
 # handled wake's successor must rewake main.
@@ -382,31 +382,31 @@ test_claude_stop_hook_rewakes_main_for_an_inbox_note_after_a_handled_wake() {
   wait_until 150 watcher_live "$home" || fail "inbox after handled: the host is not parked on a live successor"
   sleep 2
   hook_exited "$home" && fail "fixture: the handled routine wake reached main: $(cat "$home/hook.err")"
-  FM_HOME="$home" "$ROOT/bin/fm-inbox.sh" note "the captain sent this from Basecamp" >/dev/null \
+  FM_HOME="$home" "$ROOT/bin/fm-inbox.sh" note "the wizard sent this from Basecamp" >/dev/null \
     || fail "fixture: the inbox note was not saved and announced"
-  assert_grep 'check: captain inbox note' "$home/state/.wake-queue" "fixture: the note queued no wake row"
+  assert_grep 'check: wizard inbox note' "$home/state/.wake-queue" "fixture: the note queued no wake row"
   wait_until_deadline 60 hook_exited "$home" \
     || fail "inbox after handled: the queued inbox note never woke main: $(cat "$home/state/.supervision-host.log"; cat "$home/state/.watcher-down")"
   assert_rewoke_main "$home" "inbox after handled"
   assert_re '^check: rearm-resurface' "$home/hook.err" "the rewake must carry the recovery close for the queued note"
   [ "$(handled_count "$home")" -eq 1 ] || fail "inbox after handled: the engine took the main-only inbox close"
   drained=$(main_drain "$home")
-  assert_contains "$drained" 'check: captain inbox note' "main's drain must present the queued inbox note"
+  assert_contains "$drained" 'check: wizard inbox note' "main's drain must present the queued inbox note"
   pass "host+hook: an inbox note queued while the host is parked on a handled wake's successor rewakes main"
 }
 
 
 # The live repro (2026-09-28): a quiet record live with no daemon flag parked a
-# present Claude captain, whose worker's captain outcomes waited for a return.
+# present Claude wizard, whose worker's wizard outcomes waited for a return.
 # Through the real Stop hook the outcome now rewakes main, with no away note.
-test_claude_stop_hook_rewakes_a_present_captain_beside_a_quiet_record() {
+test_claude_stop_hook_rewakes_a_present_wizard_beside_a_quiet_record() {
   local home drained
   home=$(make_primary_home hook-quiet-record)
   # This case runs an engine turn from the primary root, whose prompt reads the skills.
   ln -s "$ROOT/.agents" "$home/.agents"
   FM_HOME="$home" FM_AFK_MODE=quiet "$CONTRACT" enter --words 'keep routine wakes off my main' >/dev/null 2>&1 \
     || fail "fixture: could not record quiet mode"
-  echo captain > "$home/stub-mode"
+  echo wizard > "$home/stub-mode"
   start_hook_session "$home"
   turn_end "$home"
   wait_until 150 watcher_live "$home" || fail "hook quiet: the Stop hook never started a watcher cycle: $(cat "$home/hook.err" 2>/dev/null)"
@@ -414,48 +414,48 @@ test_claude_stop_hook_rewakes_a_present_captain_beside_a_quiet_record() {
   wait_until_deadline 60 hook_exited "$home" || fail "hook quiet: the Stop hook never closed: $(cat "$home/state/.supervision-host.log")"
   assert_re '	handled	turn=[^	]*	posture=attended	' "$home/state/.supervision-host.log" "a quiet record must leave the host's turn attended"
   assert_rewoke_main "$home" "hook quiet"
-  assert_re '^supervision-host: branch-outcome: ' "$home/hook.err" "the rewake must carry the captain outcome"
-  assert_no_grep 'not a return' "$home/hook.err" "a present captain's rewake must not call itself away-posture supervision"
+  assert_re '^supervision-host: branch-outcome: ' "$home/hook.err" "the rewake must carry the wizard outcome"
+  assert_no_grep 'not a return' "$home/hook.err" "a present wizard's rewake must not call itself away-posture supervision"
   drained=$(main_drain "$home")
-  assert_contains "$drained" " ago] demo: stub escalated: " "main's drain must present the captain outcome beside a quiet record"
-  pass "host+hook: a captain outcome beside a quiet record rewakes the present captain with no away note"
+  assert_contains "$drained" " ago] demo: stub escalated: " "main's drain must present the wizard outcome beside a quiet record"
+  pass "host+hook: a wizard outcome beside a quiet record rewakes the present wizard with no away note"
 }
 
 
 # The live failure (2026-11-17): an attended branch turn handled a finished
-# scout's wake, recorded a captain outcome, and cleaned up that scout, the last
+# scout's wake, recorded a wizard outcome, and cleaned up that scout, the last
 # task in flight. The host handed the outcome back, but the Stop hook read the
 # vanished supervision need as nothing left to deliver and closed clean, so
-# main heard of the outcome only when the captain asked.
-test_claude_stop_hook_rewakes_main_once_for_an_outcome_that_ended_the_fleet() {
+# main heard of the outcome only when the wizard asked.
+test_claude_stop_hook_rewakes_main_once_for_an_outcome_that_ended_the_tower() {
   local home
   home=$(make_primary_home hook-outcome-last-task)
   ln -s "$ROOT/.agents" "$home/.agents"
-  echo captain-last > "$home/stub-mode"
+  echo wizard-last > "$home/stub-mode"
   start_hook_session "$home"
   turn_end "$home"
-  wait_until 150 watcher_live "$home" || fail "outcome ended the fleet: the Stop hook never started a watcher cycle: $(cat "$home/hook.err" 2>/dev/null)"
+  wait_until 150 watcher_live "$home" || fail "outcome ended the tower: the Stop hook never started a watcher cycle: $(cat "$home/hook.err" 2>/dev/null)"
   append_status "$home" 'report ready'
-  wait_until_deadline 60 hook_exited "$home" || fail "outcome ended the fleet: the Stop hook never closed: $(cat "$home/state/.supervision-host.log")"
+  wait_until_deadline 60 hook_exited "$home" || fail "outcome ended the tower: the Stop hook never closed: $(cat "$home/state/.supervision-host.log")"
   assert_absent "$home/state/demo.meta" "fixture: the branch turn left the task in flight"
-  assert_re '^supervision-host: branch-outcome: ' "$home/hook.err" "the host must hand its captain outcome to main"
-  assert_rewoke_main "$home" "outcome ended the fleet"
+  assert_re '^supervision-host: branch-outcome: ' "$home/hook.err" "the host must hand its wizard outcome to main"
+  assert_rewoke_main "$home" "outcome ended the tower"
   main_drain "$home" > "$home/main-drain.out"
-  assert_grep ' ago] demo: stub escalated: ' "$home/main-drain.out" "main's drain must present the captain outcome"
+  assert_grep ' ago] demo: stub escalated: ' "$home/main-drain.out" "main's drain must present the wizard outcome"
   # shellcheck disable=SC2086 # the printed acknowledgement arguments
   [ -z "$MAIN_ACK" ] || FM_HOME="$home" "$FAKE_CLAUDE" -c '"$0" "$@" >/dev/null 2>&1' "$ROOT/bin/fm-wake-drain.sh" $MAIN_ACK \
-    || fail "outcome ended the fleet: main's acknowledgement failed: $MAIN_ACK"
+    || fail "outcome ended the tower: main's acknowledgement failed: $MAIN_ACK"
   turn_end "$home"
-  wait_until_deadline 60 hook_exited "$home" || fail "outcome ended the fleet: main's next Stop hook never finished"
+  wait_until_deadline 60 hook_exited "$home" || fail "outcome ended the tower: main's next Stop hook never finished"
   expect_code 0 "$(cat "$home/hook.rc")" "main's next turn end must not rewake it for the same outcome: $(cat "$home/hook.err")"
-  pass "host+hook: a captain outcome whose turn ended the last task in flight rewakes main once"
+  pass "host+hook: a wizard outcome whose turn ended the last task in flight rewakes main once"
 }
 
 
 # Default-on for Claude (docs/configuration.md "Supervision host"): through the
 # real Stop hook and mirror writer, a Claude primary home with no
 # config/supervision-host runs the host at the default engine, mirrors the
-# captain's dialog, and keeps a routine attended wake off main; a home with
+# wizard's dialog, and keeps a routine attended wake off main; a home with
 # config/supervision-host-off runs the plain watcher arm, mirrors nothing, and every wake
 # reaches main as the arm printed it.
 test_claude_stop_hook_runs_the_host_without_the_file_and_off_opts_out() {
@@ -466,7 +466,7 @@ test_claude_stop_hook_runs_the_host_without_the_file_and_off_opts_out() {
   start_hook_session "$home"
   turn_end "$home"
   wait_until 150 watcher_live "$home" || fail "default-on: the Stop hook never started a watcher cycle: $(cat "$home/hook.err" 2>/dev/null)"
-  assert_grep 'watch the fleet for me' "$home/state/.host-mirror.jsonl" "a Claude home without the file must mirror the captain's dialog"
+  assert_grep 'watch the tower for me' "$home/state/.host-mirror.jsonl" "a Claude home without the file must mirror the wizard's dialog"
   append_status "$home" 'step one'
   wait_until 250 handled_at_least "$home" 1 \
     || fail "default-on: the wake was not handled on the engine: $(cat "$home/hook.err" 2>/dev/null; cat "$home/state/.supervision-host.log" 2>/dev/null)"
@@ -569,7 +569,7 @@ SH
   assert_re 'pass-through[[:space:]]+downtime-unrestored' "$home/state/.supervision-host.log" "fixture: downtime publication did not fail"
   assert_re '^(pending|announced):handling:' "$home/state/.watcher-down" "fixture: the marker unexpectedly became downtime"
   expect_code 2 "$(cat "$home/hook.rc")" "the Stop hook must notify main instead of dropping the close"
-  assert_grep 'firstmate watcher auto-arm FAILED' "$home/hook.err" "main must receive the failure notification"
+  assert_grep 'pondorb watcher auto-arm FAILED' "$home/hook.err" "main must receive the failure notification"
   assert_re 'outcome=failed ' "$home/state/.claude-autoarm-epoch" "the failure must be committed"
   pass "host+hook: failed at-turn downtime write notifies main despite a healthy successor"
 }
@@ -881,8 +881,8 @@ fm_test_run \
   test_claude_stop_hook_notifies_when_closed_announced_successor_downtime_restore_fails \
   test_claude_stop_hook_delivers_a_main_only_pass_through \
   test_claude_stop_hook_rewakes_main_for_an_inbox_note_after_a_handled_wake \
-  test_claude_stop_hook_rewakes_a_present_captain_beside_a_quiet_record \
-  test_claude_stop_hook_rewakes_main_once_for_an_outcome_that_ended_the_fleet \
+  test_claude_stop_hook_rewakes_a_present_wizard_beside_a_quiet_record \
+  test_claude_stop_hook_rewakes_main_once_for_an_outcome_that_ended_the_tower \
   test_claude_stop_hook_runs_the_host_without_the_file_and_off_opts_out \
   test_claude_stop_hook_delivers_a_close_that_turns_main_only_at_its_turn \
   test_successor_left_at_the_turn_survives_the_hook_process_group_teardown \

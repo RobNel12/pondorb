@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Behavior tests for the firstmate-repository publication boundary
+# Behavior tests for the pondorb-repository publication boundary
 # (bin/fm-role-lib.sh, bin/fm-role.sh, and its consumers).
 #
 # Every home runs as a user/operator by default: a ship task whose project is
-# firstmate's own repository may carry a publishing contract (no-mistakes or
+# pondorb's own repository may carry a publishing contract (no-mistakes or
 # direct-PR) only under an explicit grant - the maintainer scope written by
-# the operator into config/firstmate-role, or a bounded per-task
+# the operator into config/pondorb-role, or a bounded per-task
 # --upstream-consent recorded in the delivery contract. Role is never inferred
-# from remotes, credentials, or repository ownership. In a secondmate home the
+# from remotes, credentials, or repository ownership. In an apprentice home the
 # grant is honored only when the inheritance receipt matches the exact bytes
 # the parent published; the receipt guards supported propagation, not forged
 # local records. local-only publishes nothing and never reaches the
@@ -45,14 +45,14 @@ ORIGIN_URL=$(git -C "$ROOT" remote get-url upstream 2>/dev/null) \
   || ORIGIN_URL=
 
 # make_role_home <name> [<role-file-content>]: a bare home whose only contents
-# are config/ (optionally holding firstmate-role) plus the state/ and data/
+# are config/ (optionally holding pondorb-role) plus the state/ and data/
 # dirs the other consumers expect. Echoes the home path.
 make_role_home() {
   local name=$1 content=${2-} home
   home="$TMP_ROOT/$name"
   mkdir -p "$home/config" "$home/state" "$home/data"
   if [ $# -ge 2 ]; then
-    printf '%s\n' "$content" > "$home/config/firstmate-role"
+    printf '%s\n' "$content" > "$home/config/pondorb-role"
   fi
   printf '%s\n' "$home"
 }
@@ -63,7 +63,7 @@ git_commit() {
     commit -q --allow-empty -m "$2" || fail "could not commit in $1"
 }
 
-# make_lineage_root <name> <origin-url> - a fixture firstmate code root with
+# make_lineage_root <name> <origin-url> - a fixture pondorb code root with
 # two commits and the given origin. Echoes its path.
 make_lineage_root() {
   local root="$TMP_ROOT/$1"
@@ -142,7 +142,7 @@ test_report_fails_closed_on_unsafe_input() {
 
   home=$(make_role_home report-symlink)
   printf 'maintainer github.com/a/b\n' > "$TMP_ROOT/report-symlink-target"
-  ln -s "$TMP_ROOT/report-symlink-target" "$home/config/firstmate-role"
+  ln -s "$TMP_ROOT/report-symlink-target" "$home/config/pondorb-role"
   out=$(run_role "$home" report)
   assert_contains "$out" "fm-role: user" "a symlinked role file must resolve to user"
   assert_contains "$out" "must not be a symlink" "a symlinked role file must report the narrow problem"
@@ -152,7 +152,7 @@ test_report_fails_closed_on_unsafe_input() {
   assert_contains "$out" "fm-role: user" "a later directive must make the whole file malformed, not be ignored"
   assert_contains "$out" "exactly one directive line" "a second directive must name the narrow problem"
 
-  home=$(make_role_home report-two-scopes 'maintainer github.com/kunchenguid/firstmate github.com/other/firstmate')
+  home=$(make_role_home report-two-scopes 'maintainer github.com/kunchenguid/firstmate github.com/other/pondorb')
   out=$(run_role "$home" report)
   assert_contains "$out" "fm-role: user" "a maintainer directive naming two scopes must resolve to user"
   assert_contains "$out" "exactly one repository scope" "a multi-scope directive must name the narrow problem"
@@ -165,10 +165,10 @@ test_check_user_home_refused_on_self_repo() {
   local home out rc
   home=$(make_role_home check-user)
   out=$(run_role "$home" check "$ROOT"); rc=$?
-  expect_code 1 "$rc" "a user/operator home must be refused a publishing contract on firstmate itself"
+  expect_code 1 "$rc" "a user/operator home must be refused a publishing contract on pondorb itself"
   assert_contains "$out" "user/operator" "the refusal must name the role"
   assert_contains "$out" "no publication authority" "the refusal must name the missing grant"
-  pass "fm-role.sh check: the default user/operator home cannot publish to firstmate upstream"
+  pass "fm-role.sh check: the default user/operator home cannot publish to pondorb upstream"
 }
 
 test_check_foreign_project_passes_through() {
@@ -209,20 +209,20 @@ test_check_wrong_scope_and_remote_presence_do_not_authorize() {
   # A maintainer grant for a different repository is no authority here, even
   # though the project's own remote IS the real upstream: role is never
   # inferred from the remote itself.
-  home=$(make_role_home check-other 'maintainer github.com/other/firstmate')
+  home=$(make_role_home check-other 'maintainer github.com/other/pondorb')
   out=$(run_role "$home" check "$ROOT"); rc=$?
   expect_code 1 "$rc" "a non-matching maintainer scope must be refused"
   assert_contains "$out" "no publication authority for $PUB_TARGET" \
     "the refusal must name the target the grant did not cover"
 
   # A second clone of the same upstream (shared history, different git dir)
-  # is still firstmate's repository: the boundary follows lineage, not the
+  # is still pondorb's repository: the boundary follows lineage, not the
   # checkout path.
   home=$(make_role_home check-clone)
   clone=$(clone_with_origin "$ROOT" second-clone "$ORIGIN_URL")
   out=$(run_role "$home" check "$clone"); rc=$?
   expect_code 1 "$rc" "a second clone of the same upstream must still be gated"
-  assert_contains "$out" "user/operator" "a second clone must be treated as firstmate's own repository"
+  assert_contains "$out" "user/operator" "a second clone must be treated as pondorb's own repository"
   pass "fm-role.sh check: scope mismatch and mere upstream remote presence never authorize"
 }
 
@@ -241,15 +241,15 @@ test_check_equivalent_remote_spellings_are_one_repo() {
     n=$((n + 1))
     clone=$(clone_with_origin "$root" "spelling-clone-$n" "$url")
     out=$(check_as "$root" "$user_home" "$clone"); rc=$?
-    expect_code 1 "$rc" "a clone of $url must be gated as firstmate (got: $out)"
+    expect_code 1 "$rc" "a clone of $url must be gated as pondorb (got: $out)"
     out=$(check_as "$root" "$maint_home" "$clone"); rc=$?
     expect_code 0 "$rc" "the maintainer scope must cover a clone of $url (got: $out)"
   done
   pass "fm-role.sh check: equivalent remote spellings resolve to one publication target"
 }
 
-# Firstmate run from a fork, dispatching to a separate clone of the parent:
-# their origins and git dirs differ, but they share firstmate's root commit,
+# Pondorb run from a fork, dispatching to a separate clone of the parent:
+# their origins and git dirs differ, but they share pondorb's root commit,
 # so the task still meets the role/consent gate. A fork's maintainer scope
 # does not cover the parent; one-task consent for the parent does.
 test_check_fork_lineage_reaches_the_gate() {
@@ -273,8 +273,8 @@ test_check_fork_lineage_reaches_the_gate() {
   git_commit "$TMP_ROOT/fork-unrelated" unrelated
   git -C "$TMP_ROOT/fork-unrelated" remote add origin https://github.com/kunchenguid/firstmate
   out=$(check_as "$fork" "$user_home" "$TMP_ROOT/fork-unrelated"); rc=$?
-  expect_code 2 "$rc" "an unrelated history is not firstmate even with a firstmate remote (got: $out)"
-  pass "fm-role.sh check: repository lineage, not remotes, identifies firstmate across forks"
+  expect_code 2 "$rc" "an unrelated history is not pondorb even with a pondorb remote (got: $out)"
+  pass "fm-role.sh check: repository lineage, not remotes, identifies pondorb across forks"
 }
 
 # A fetch-only parent remote must not override gh's explicitly selected fork.
@@ -320,7 +320,7 @@ test_check_gh_resolved_base_selects_fork() {
   pass "fm-role.sh check: gh-resolved base selects the exact fork target, otherwise legacy precedence holds"
 }
 
-# Lineage that cannot be determined refuses, and a firstmate-lineage project
+# Lineage that cannot be determined refuses, and a pondorb-lineage project
 # with no determinable publication target is refused even under consent.
 test_check_undeterminable_lineage_and_target_refuse() {
   local root shallow bare home out rc
@@ -359,41 +359,41 @@ test_check_task_consent_authorizes_one_task() {
   pass "fm-role.sh check: recorded one-task consent authorizes its named repository only"
 }
 
-# --- secondmate homes: receipt-proven grants only ---------------------------
+# --- apprentice homes: receipt-proven grants only ---------------------------
 
-# In a secondmate home (its .fm-secondmate-home marker) a role file without a
+# In an apprentice home (its .fm-apprentice-home marker) a role file without a
 # propagation receipt resolves to user.
-test_secondmate_cannot_self_grant() {
+test_apprentice_cannot_self_grant() {
   local home out rc
   home=$(make_role_home sm-selfgrant "maintainer ${PUB_TARGET:-github.com/a/b}")
-  : > "$home/.fm-secondmate-home"
+  : > "$home/.fm-apprentice-home"
   out=$(run_role "$home" report)
-  assert_contains "$out" "fm-role: user" "a self-planted role file must not grant a secondmate anything"
+  assert_contains "$out" "fm-role: user" "a self-planted role file must not grant an apprentice anything"
   assert_contains "$out" "no propagation receipt" "the report must name the missing receipt"
   if [ -n "$PUB_TARGET" ]; then
     out=$(run_role "$home" check "$ROOT"); rc=$?
-    expect_code 1 "$rc" "a self-granted secondmate must be refused at the gate"
+    expect_code 1 "$rc" "a self-granted apprentice must be refused at the gate"
   fi
-  pass "secondmate home: a role file without an inheritance receipt grants nothing"
+  pass "apprentice home: a role file without an inheritance receipt grants nothing"
 }
 
 # The real propagation path (fm-config-inherit-lib.sh) both carries the file
 # and writes the exact-byte receipt; the resolved role then reads as
 # inherited, revocation mirrors the parent's removal, and any local edit
 # invalidates the proof.
-test_secondmate_inheritance_receipt_lifecycle() {
+test_apprentice_inheritance_receipt_lifecycle() {
   local src dst_config sm_home out rc receipt
   src="$TMP_ROOT/inherit-src-config"
   dst_config="$TMP_ROOT/inherit-sm/config"
   sm_home="$TMP_ROOT/inherit-sm"
   mkdir -p "$src" "$dst_config" "$sm_home/state" "$sm_home/data"
-  : > "$sm_home/.fm-secondmate-home"
-  receipt="$dst_config/.fm-inherit-firstmate-role.generation"
+  : > "$sm_home/.fm-apprentice-home"
+  receipt="$dst_config/.fm-inherit-pondorb-role.generation"
 
-  printf 'maintainer %s\n' "${PUB_TARGET:-github.com/kunchenguid/firstmate}" > "$src/firstmate-role"
-  FM_INHERITABLE_CONFIG=firstmate-role propagate_inheritable_config "$src" "$dst_config" \
-    || fail "local propagation of firstmate-role failed"
-  assert_present "$dst_config/firstmate-role" "propagation did not copy the role file"
+  printf 'maintainer %s\n' "${PUB_TARGET:-github.com/kunchenguid/firstmate}" > "$src/pondorb-role"
+  FM_INHERITABLE_CONFIG=pondorb-role propagate_inheritable_config "$src" "$dst_config" \
+    || fail "local propagation of pondorb-role failed"
+  assert_present "$dst_config/pondorb-role" "propagation did not copy the role file"
   assert_present "$receipt" "propagation did not commit the role receipt"
   out=$(run_role "$sm_home" report)
   assert_equals "fm-role: maintainer ${PUB_TARGET:-github.com/kunchenguid/firstmate} (inherited)" "$out" \
@@ -404,7 +404,7 @@ test_secondmate_inheritance_receipt_lifecycle() {
   fi
 
   # Local drift after propagation invalidates the exact-byte proof.
-  printf 'maintainer github.com/evil/scope\n' > "$dst_config/firstmate-role"
+  printf 'maintainer github.com/evil/scope\n' > "$dst_config/pondorb-role"
   out=$(run_role "$sm_home" report)
   assert_contains "$out" "fm-role: user" "a locally edited inherited grant must die"
   assert_contains "$out" "unverified inherited grant" "a diverged grant must name the unverified state"
@@ -415,11 +415,11 @@ test_secondmate_inheritance_receipt_lifecycle() {
   # how an inherited file with a second directive parses: it is malformed as
   # a whole even when its receipt matches the exact bytes.
   gen=$(sed -n '1p' "$receipt")
-  printf 'maintainer %s\nuser\n' "${PUB_TARGET:-github.com/kunchenguid/firstmate}" > "$dst_config/firstmate-role"
+  printf 'maintainer %s\nuser\n' "${PUB_TARGET:-github.com/kunchenguid/firstmate}" > "$dst_config/pondorb-role"
   {
     printf '%s\n' "$((gen + 1))"
-    wc -c <"$dst_config/firstmate-role" | tr -d '[:space:]' | awk '{printf "%s\n", $1}'
-    fm_role_sha256_stdin <"$dst_config/firstmate-role"
+    wc -c <"$dst_config/pondorb-role" | tr -d '[:space:]' | awk '{printf "%s\n", $1}'
+    fm_role_sha256_stdin <"$dst_config/pondorb-role"
     printf 'put\n'
   } > "$receipt"
   out=$(run_role "$sm_home" report)
@@ -428,11 +428,11 @@ test_secondmate_inheritance_receipt_lifecycle() {
 
   # Revocation: the parent's role file disappears, so propagation removes the
   # destination file and records the absence in the receipt.
-  printf 'maintainer %s\n' "${PUB_TARGET:-github.com/kunchenguid/firstmate}" > "$dst_config/firstmate-role"
-  rm "$src/firstmate-role"
-  FM_INHERITABLE_CONFIG=firstmate-role propagate_inheritable_config "$src" "$dst_config" \
-    || fail "revocation propagation of firstmate-role failed"
-  assert_absent "$dst_config/firstmate-role" "revocation did not remove the inherited role file"
+  printf 'maintainer %s\n' "${PUB_TARGET:-github.com/kunchenguid/firstmate}" > "$dst_config/pondorb-role"
+  rm "$src/pondorb-role"
+  FM_INHERITABLE_CONFIG=pondorb-role propagate_inheritable_config "$src" "$dst_config" \
+    || fail "revocation propagation of pondorb-role failed"
+  assert_absent "$dst_config/pondorb-role" "revocation did not remove the inherited role file"
   assert_present "$receipt" "revocation dropped the receipt that proves absence"
   [ "$(sed -n '4p' "$receipt")" = absent ] || fail "revocation did not record an absent receipt"
   out=$(run_role "$sm_home" report)
@@ -440,54 +440,54 @@ test_secondmate_inheritance_receipt_lifecycle() {
 
   # Once revoked, a role file planted locally still has only the absent
   # receipt to its name and grants nothing.
-  printf 'maintainer %s\n' "${PUB_TARGET:-github.com/kunchenguid/firstmate}" > "$dst_config/firstmate-role"
+  printf 'maintainer %s\n' "${PUB_TARGET:-github.com/kunchenguid/firstmate}" > "$dst_config/pondorb-role"
   out=$(run_role "$sm_home" report)
   assert_contains "$out" "fm-role: user" "a post-revocation self-plant must grant nothing"
   assert_contains "$out" "unverified inherited grant" "a self-plant after revocation must be named unverified"
-  pass "secondmate home: inherited grants need a matching receipt; receipt-less and revoked grants are dead"
+  pass "apprentice home: inherited grants need a matching receipt; receipt-less and revoked grants are dead"
 }
 
 # The parent publishes its resolved role, not its raw file: a primary role
 # file the primary's own resolver rejects (symlinked or malformed) propagates
 # as revocation, never as a copied grant.
-test_secondmate_inherits_only_resolved_primary_role() {
+test_apprentice_inherits_only_resolved_primary_role() {
   local src dst_config sm_home out receipt scope bad
   scope=${PUB_TARGET:-github.com/kunchenguid/firstmate}
   src="$TMP_ROOT/resolved-src-home/config"
   sm_home="$TMP_ROOT/resolved-sm"
   dst_config="$sm_home/config"
   mkdir -p "$src" "$dst_config" "$sm_home/state" "$sm_home/data"
-  : > "$sm_home/.fm-secondmate-home"
-  receipt="$dst_config/.fm-inherit-firstmate-role.generation"
+  : > "$sm_home/.fm-apprentice-home"
+  receipt="$dst_config/.fm-inherit-pondorb-role.generation"
 
   for bad in symlink two-directives; do
-    rm -f "$src/firstmate-role"
-    printf '# operator note\nmaintainer %s\n' "$scope" > "$src/firstmate-role"
-    FM_INHERITABLE_CONFIG=firstmate-role propagate_inheritable_config "$src" "$dst_config" \
+    rm -f "$src/pondorb-role"
+    printf '# operator note\nmaintainer %s\n' "$scope" > "$src/pondorb-role"
+    FM_INHERITABLE_CONFIG=pondorb-role propagate_inheritable_config "$src" "$dst_config" \
       || fail "propagation of a valid primary grant failed"
     out=$(run_role "$sm_home" report)
     assert_equals "fm-role: maintainer $scope (inherited)" "$out" "a valid primary grant must be inherited"
 
-    rm -f "$src/firstmate-role"
+    rm -f "$src/pondorb-role"
     case $bad in
     symlink)
       printf 'maintainer %s\n' "$scope" > "$TMP_ROOT/resolved-symlink-target"
-      ln -s "$TMP_ROOT/resolved-symlink-target" "$src/firstmate-role"
+      ln -s "$TMP_ROOT/resolved-symlink-target" "$src/pondorb-role"
       ;;
     two-directives)
-      printf 'maintainer %s\nuser\n' "$scope" > "$src/firstmate-role"
+      printf 'maintainer %s\nuser\n' "$scope" > "$src/pondorb-role"
       ;;
     esac
     out=$(FM_HOME="$TMP_ROOT/resolved-src-home" FM_CONFIG_OVERRIDE="$src" "$ROLE" report 2>&1)
     assert_contains "$out" "fm-role: user" "the $bad primary role file must resolve to user on the primary"
-    FM_INHERITABLE_CONFIG=firstmate-role propagate_inheritable_config "$src" "$dst_config" \
+    FM_INHERITABLE_CONFIG=pondorb-role propagate_inheritable_config "$src" "$dst_config" \
       || fail "propagation of a rejected $bad primary role failed"
-    assert_absent "$dst_config/firstmate-role" "a rejected $bad primary role must not be copied downstream"
+    assert_absent "$dst_config/pondorb-role" "a rejected $bad primary role must not be copied downstream"
     [ "$(sed -n '4p' "$receipt")" = absent ] || fail "a rejected $bad primary role must record an absent receipt"
     out=$(run_role "$sm_home" report)
-    assert_equals "fm-role: user (inherited)" "$out" "a rejected $bad primary role must revoke the secondmate grant"
+    assert_equals "fm-role: user (inherited)" "$out" "a rejected $bad primary role must revoke the apprentice grant"
   done
-  pass "secondmate home: a primary role its own resolver rejects propagates as revocation"
+  pass "apprentice home: a primary role its own resolver rejects propagates as revocation"
 }
 
 # --- delivery contract rendering --------------------------------------------
@@ -541,7 +541,7 @@ test_brief_self_repo_pre_gate() {
   home=$(make_role_home brief-selfrepo)
   out=$(FM_HOME="$home" FM_CONFIG_OVERRIDE="$home/config" FM_DATA_OVERRIDE="$home/data" \
     "$BRIEF" brief-selfrefuse some-proj --mode direct-PR --project "$ROOT" 2>&1); rc=$?
-  expect_code 1 "$rc" "a user home must be refused a publishing brief for firstmate itself"
+  expect_code 1 "$rc" "a user home must be refused a publishing brief for pondorb itself"
   assert_contains "$out" "user/operator" "the refusal must name the role"
   assert_contains "$out" "no publication authority" "the refusal must name the missing grant"
 
@@ -577,7 +577,7 @@ write_ship_brief() {  # <home> <id> [<contract-extras>]
   local home=$1 id=$2 extras=${3:-}
   mkdir -p "$home/data/$id"
   {
-    printf 'You are a crewmate.\n\n# Task\n## Captain'\''s intent\nExercise the role gate.\n\n## Firstmate spec\nVerify the boundary.\n\n# Definition of done\n'
+    printf 'You are a homunculus.\n\n# Task\n## Wizard'\''s intent\nExercise the role gate.\n\n## Pondorb spec\nVerify the boundary.\n\n# Definition of done\n'
     printf 'Delivery contract: mode=no-mistakes%s\nShip branch: fm/%s\n' "$extras" "$id"
   } > "$home/data/$id/brief.md"
 }
@@ -598,7 +598,7 @@ test_spawn_gate_on_self_repo() {
   home=$(make_role_home spawn-user)
   write_ship_brief "$home" spawn-self-a1
   out=$(run_spawn "$home" spawn-self-a1 "$ROOT" claude --mode no-mistakes --yolo off); rc=$?
-  [ "$rc" -ne 0 ] || fail "a user home must not launch a publishing task on firstmate itself"
+  [ "$rc" -ne 0 ] || fail "a user home must not launch a publishing task on pondorb itself"
   assert_contains "$out" "spawn refused for spawn-self-a1" "the refusal must name the task"
   assert_contains "$out" "user/operator" "the refusal must name the role"
   assert_absent "$home/state/spawn-self-a1.meta" "a refused spawn must write no task metadata"
@@ -706,7 +706,7 @@ test_promote_gate_on_self_repo() {
   meta="$home/state/promote-r1.meta"
   printf 'window=fm-promote-r1\nkind=scout\nproject=%s\nworktree=/tmp/wt\n' "$ROOT" > "$meta"
   mkdir -p "$home/data/promote-r1"
-  printf 'You are a crewmate.\n\n# Task\n## Captain'\''s intent\nInvestigate a firstmate bug.\n\n## Firstmate spec\nReport findings.\n' \
+  printf 'You are a homunculus.\n\n# Task\n## Wizard'\''s intent\nInvestigate a pondorb bug.\n\n## Pondorb spec\nReport findings.\n' \
     > "$home/data/promote-r1/brief.md"
 
   out=$(FM_HOME="$home" FM_STATE_OVERRIDE="$home/state" FM_DATA_OVERRIDE="$home/data" \
@@ -730,17 +730,17 @@ test_promote_gate_on_self_repo() {
   pass "fm-promote.sh: the self-repository gate governs promotion identically to spawn"
 }
 
-test_secondmate_spawn_refuses_consent_flag() {
+test_apprentice_spawn_refuses_consent_flag() {
   local home out
   home=$(make_role_home spawn-sm)
   mkdir -p "$home/data/spawn-sm-c1"
-  printf 'You are a secondmate.\n' > "$home/data/spawn-sm-c1/brief.md"
+  printf 'You are an apprentice.\n' > "$home/data/spawn-sm-c1/brief.md"
   rc=0
-  out=$(run_spawn "$home" spawn-sm-c1 "$home" --secondmate --mode no-mistakes --yolo off \
+  out=$(run_spawn "$home" spawn-sm-c1 "$home" --apprentice --mode no-mistakes --yolo off \
     --upstream-consent github.com/a/b 2>&1) || rc=$?
-  [ "$rc" -ne 0 ] || fail "a secondmate charter must refuse a consent flag"
-  assert_contains "$out" "applies only to ship spawns" "a secondmate charter must refuse a consent flag"
-  pass "fm-spawn.sh: --upstream-consent is refused on secondmate charters"
+  [ "$rc" -ne 0 ] || fail "an apprentice charter must refuse a consent flag"
+  assert_contains "$out" "applies only to ship spawns" "an apprentice charter must refuse a consent flag"
+  pass "fm-spawn.sh: --upstream-consent is refused on apprentice charters"
 }
 
 # --- run --------------------------------------------------------------------
@@ -756,9 +756,9 @@ test_check_fork_lineage_reaches_the_gate
 test_check_gh_resolved_base_selects_fork
 test_check_undeterminable_lineage_and_target_refuse
 test_check_task_consent_authorizes_one_task
-test_secondmate_cannot_self_grant
-test_secondmate_inheritance_receipt_lifecycle
-test_secondmate_inherits_only_resolved_primary_role
+test_apprentice_cannot_self_grant
+test_apprentice_inheritance_receipt_lifecycle
+test_apprentice_inherits_only_resolved_primary_role
 test_dod_block_renders_and_bounds_consent
 test_brief_consent_flag_bounds
 test_brief_self_repo_pre_gate
@@ -766,6 +766,6 @@ test_spawn_gate_on_self_repo
 test_spawn_consent_agreement
 test_spawn_closes_agreement
 test_promote_gate_on_self_repo
-test_secondmate_spawn_refuses_consent_flag
+test_apprentice_spawn_refuses_consent_flag
 
 echo "# all fm-self-repo-role tests passed"

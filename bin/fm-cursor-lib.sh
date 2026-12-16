@@ -10,7 +10,7 @@
 # caller has to agree on the same narrowed rule or an unrelated `/opt/agent`,
 # an unrelated `agent` on PATH, or a path that merely contains an `agent/`
 # directory component silently classifies as this harness. That widening would
-# let firstmate launch an unrelated executable with Cursor flags.
+# let pondorb launch an unrelated executable with Cursor flags.
 #
 # Two independent kinds of Cursor evidence are accepted, so no single vendor
 # string is load-bearing:
@@ -43,7 +43,7 @@
 # close.
 #
 # Cursor's composer shape is deliberately NOT here. Its reverse-video
-# placeholder remnant is taught to the ONE fleet-wide screen classifier in
+# placeholder remnant is taught to the ONE tower-wide screen classifier in
 # bin/fm-composer-lib.sh, which every backend already delegates to; an
 # adapter-local composer normalizer would be the second copy that owner exists
 # to prevent.

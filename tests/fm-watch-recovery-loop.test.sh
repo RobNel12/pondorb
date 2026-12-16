@@ -223,7 +223,7 @@ const pi = {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const read = (name) => existsSync(`${state}/${name}`) ? readFileSync(`${state}/${name}`, "utf8").trim() : "";
 const rows = () => read(".wake-queue").split("\n").filter(Boolean).map((row) => row.split("\t"));
-const deliveries = () => prompts.filter((message) => message.includes("FIRSTMATE WATCHER WAKE:"));
+const deliveries = () => prompts.filter((message) => message.includes("PONDORB WATCHER WAKE:"));
 async function waitFor(predicate, description) {
   for (let i = 0; i < 200; i++) {
     if (predicate()) return;
@@ -304,7 +304,7 @@ test_repeated_rearm_with_empty_queue_announces_once() {
   run_repeated_rearm_case empty
 }
 
-# T2: a handling successor must enter its poll loop and surface a real crew
+# T2: a handling successor must enter its poll loop and surface a real coven
 # event within a bounded startup-and-poll budget instead of sitting in a
 # pre-loop wait that refreshes the liveness beacon and then exits with a
 # synthetic rearm-resurface.
@@ -315,7 +315,7 @@ test_handling_successor_does_not_go_blind() {
   state="$dir/state"
   fakebin="$dir/fakebin"
   mkdir -p "$home/data"
-  : > "$state/crew.meta"
+  : > "$state/coven.meta"
   printf 'pending:downtime:gap.1.aaa\n' > "$state/.watcher-down"
   chmod 600 "$state/.watcher-down"
   out="$dir/watch.out"
@@ -332,7 +332,7 @@ test_handling_successor_does_not_go_blind() {
   [ "$(cat "$state/.watch.lock/pid" 2>/dev/null || true)" = "$child" ] \
     || { kill -TERM "$child" 2>/dev/null || true; fail "handling successor did not take the watcher lock"; }
   sleep 0.4
-  printf 'done: crew finished its task\n' >> "$state/crew.status"
+  printf 'done: coven finished its task\n' >> "$state/coven.status"
   event_start=$(date +%s)
   now=0
   while [ "$now" -lt 20 ]; do
@@ -345,17 +345,17 @@ test_handling_successor_does_not_go_blind() {
   if ! grep -q '^signal:' "$out" 2>/dev/null; then
     kill -TERM "$child" 2>/dev/null || true
     wait "$child" 2>/dev/null || true
-    fail "handling successor did not surface the crew event within the bounded startup-and-poll budget (waited $(( $(date +%s) - event_start ))s): $(cat "$out")"
+    fail "handling successor did not surface the coven event within the bounded startup-and-poll budget (waited $(( $(date +%s) - event_start ))s): $(cat "$out")"
   fi
-  grep -F 'crew.status' "$out" >/dev/null \
-    || { kill -TERM "$child" 2>/dev/null || true; fail "handling successor did not name the crew status file: $(cat "$out")"; }
-  grep "$(printf '\tsignal\tcrew.status\t')" "$state/.wake-queue" >/dev/null \
-    || { kill -TERM "$child" 2>/dev/null || true; fail "handling successor did not enqueue a durable row for the crew event"; }
+  grep -F 'coven.status' "$out" >/dev/null \
+    || { kill -TERM "$child" 2>/dev/null || true; fail "handling successor did not name the coven status file: $(cat "$out")"; }
+  grep "$(printf '\tsignal\tcoven.status\t')" "$state/.wake-queue" >/dev/null \
+    || { kill -TERM "$child" 2>/dev/null || true; fail "handling successor did not enqueue a durable row for the coven event"; }
   ! grep -F 'check: rearm-resurface' "$out" >/dev/null \
     || { kill -TERM "$child" 2>/dev/null || true; fail "handling successor emitted synthetic recovery instead of supervising: $(cat "$out")"; }
   if [ "${FM_TEST_EVIDENCE:-0}" = 1 ]; then
     printf 'T2_WATCH_OUTPUT=%s\n' "$(tr '\n' ' ' < "$out")"
-    printf 'T2_QUEUE_ROW=%s\n' "$(grep "$(printf '\tsignal\tcrew.status\t')" "$state/.wake-queue" | tail -1)"
+    printf 'T2_QUEUE_ROW=%s\n' "$(grep "$(printf '\tsignal\tcoven.status\t')" "$state/.wake-queue" | tail -1)"
   fi
   kill -TERM "$child" 2>/dev/null || true
   wait "$child" 2>/dev/null || true
@@ -382,7 +382,7 @@ test_handling_successor_resurfaces_a_row_appended_during_startup() {
     fm_lock_acquire_wait "$FM_WAKE_QUEUE_LOCK" || exit 1
     : > "$2/queue-held"
     while [ ! -e "$2/append-now" ]; do sleep 0.02; done
-    fm_wake_append_locked check inbox:n1 "check: captain inbox note n1 - from Basecamp" || exit 1
+    fm_wake_append_locked check inbox:n1 "check: wizard inbox note n1 - from Basecamp" || exit 1
     fm_lock_release "$FM_WAKE_QUEUE_LOCK"
   ' _ "$ROOT/bin/fm-wake-lib.sh" "$state" &
   blocker=$!

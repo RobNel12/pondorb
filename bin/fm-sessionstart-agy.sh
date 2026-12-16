@@ -6,8 +6,8 @@
 # single owner of source routing, eligibility, and the digest itself.
 #
 # Antigravity injects a hook's `injectSteps[].systemMessage.systemMessage`
-# straight into model context before the first turn. In a linked crewmate
-# worktree without .fm-secondmate-home, fm-sessionstart-run.sh stands down
+# straight into model context before the first turn. In a linked homunculus
+# worktree without .fm-apprentice-home, fm-sessionstart-run.sh stands down
 # silently and this wrapper prints empty JSON ({}).
 #
 # Every path exits 0 and prints valid JSON.

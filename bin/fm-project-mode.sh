@@ -12,12 +12,12 @@
 # With --pr it prints one word: the project's registered PR-text posture,
 # auto|manual, "auto" when the project registers none.
 #
-# MECHANICAL CONSUMERS ONLY. This answers "what posture did the captain register
+# MECHANICAL CONSUMERS ONLY. This answers "what posture did the wizard register
 # for this project", never "how does this task ship". A task's delivery mode,
-# yolo, and ship-branch prefix are resolved by firstmate at intake and passed
+# yolo, and ship-branch prefix are resolved by pondorb at intake and passed
 # explicitly to bin/fm-brief.sh, bin/fm-spawn.sh, and bin/fm-promote.sh (AGENTS.md
 # section 7; bin/fm-brief.sh's own header owns the --branch-prefix flag it accepts).
-# The consumers are bin/fm-fleet-sync.sh (skip local-only clones),
+# The consumers are bin/fm-tower-sync.sh (skip local-only clones),
 # bin/fm-home-seed.sh and bin/fm-remote-home-seed.sh (refuse local-only seeding,
 # run no-mistakes init), bin/fm-spawn.sh's advisory registry-deviation notice,
 # and --forge for bin/fm-spawn.sh's forge agreement and yolo refusal and for
@@ -45,16 +45,16 @@
 #   no-mistakes            full pipeline -> PR -> configured merge authority (default)
 #   direct-PR              push + PR via gh-axi, no pipeline
 #   local-only             local branch, no remote/PR, guarded local merge
-#   no-mistakes-prod-only  a conditional policy, not a task mode: firstmate
+#   no-mistakes-prod-only  a conditional policy, not a task mode: pondorb
 #                          classifies each task's surface at intake (the
 #                          project-management skill owns that classification).
 #                          Mechanical output maps it to its most rigorous leg,
 #                          no-mistakes, so sync, seeding, and init treat such a
 #                          project as the remote-backed pipeline project it is.
-# yolo (orthogonal) = merge authority only: when on, firstmate merges green,
+# yolo (orthogonal) = merge authority only: when on, pondorb merges green,
 #   in-scope work itself (AGENTS.md section 7).
 # branch=<prefix> (orthogonal) = overrides the "fm/" ship-branch prefix so a
-#   project's branch and PR do not read as firstmate-authored, e.g. for a
+#   project's branch and PR do not read as pondorb-authored, e.g. for a
 #   third-party repo that does not use this tooling. Query it with
 #   --branch-prefix; it never appears in the default "<mode> <yolo>" output, so
 #   existing mechanical callers are unaffected by its presence.
@@ -67,16 +67,16 @@
 #   gh-axi, and `external` means the project's reviews are created by a review
 #   tool that uploads its own snapshot of the worker's local commits: the
 #   worker never needs to push a branch, and must never push a task branch to
-#   the project's shared origin. Firstmate cannot observe, approve, or merge
+#   the project's shared origin. Pondorb cannot observe, approve, or merge
 #   such a review, so that rail always escalates (bin/fm-dod-lib.sh owns what
 #   each changes for a worker in each publishing mode;
 #   docs/forgejo-tea-integration.md holds the tea evidence and
 #   docs/external-review-forge.md the external design).
 #   The binding is EXPLICIT because a provider family must never be guessed;
 #   bin/fm-forge-detect.sh proposes gerrit from a protocol fact at project-add
-#   intake, forgejo has no such fact and is proposed from the captain's own
+#   intake, forgejo has no such fact and is proposed from the wizard's own
 #   account of the host, external is never detected or proposed because no
-#   protocol fact identifies a snapshot-uploading review tool, and the captain's
+#   protocol fact identifies a snapshot-uploading review tool, and the wizard's
 #   confirmation is what this record holds.
 #   A forge describes what a mode publishes, so it composes with no-mistakes and
 #   direct-PR and is REFUSED on local-only, which publishes nothing: that mode
@@ -100,10 +100,10 @@
 #   --forge do not make these checks.
 #
 # A registered `forge=gerrit` project reports yolo=off with an explicit stderr
-# refusal, on the captain's decision of 2026-09-15: a Gerrit Code-Review+2 is a
+# refusal, on the wizard's decision of 2026-09-15: a Gerrit Code-Review+2 is a
 # positive attributed claim that a named human approved, read by colleagues and
-# by any audit, and firstmate must not manufacture one. A registered
-# `forge=external` project reports yolo=off the same way, because firstmate can
+# by any audit, and pondorb must not manufacture one. A registered
+# `forge=external` project reports yolo=off the same way, because pondorb can
 # neither observe nor perform the review tool's approval or merge.
 #
 # --raw prints the registered mode annotation unmapped, so a caller that must
@@ -300,11 +300,11 @@ if [ "$WANT_PR" -eq 1 ]; then
   exit 0
 fi
 if [ "$forge" = gerrit ] && [ "$yolo" = on ]; then
-  echo "refused: +yolo is registered for $NAME but yolo is inactive for forge=gerrit, so this reports yolo=off: a Gerrit Code-Review+2 is a positive attributed claim that a named human approved, and firstmate must not manufacture one (captain's decision 2026-09-15)" >&2
+  echo "refused: +yolo is registered for $NAME but yolo is inactive for forge=gerrit, so this reports yolo=off: a Gerrit Code-Review+2 is a positive attributed claim that a named human approved, and pondorb must not manufacture one (wizard's decision 2026-09-15)" >&2
   yolo=off
 fi
 if [ "$forge" = external ] && [ "$yolo" = on ]; then
-  echo "refused: +yolo is registered for $NAME but yolo is inactive for forge=external, so this reports yolo=off: firstmate can neither observe nor perform the review tool's approval or merge, so every review escalates" >&2
+  echo "refused: +yolo is registered for $NAME but yolo is inactive for forge=external, so this reports yolo=off: pondorb can neither observe nor perform the review tool's approval or merge, so every review escalates" >&2
   yolo=off
 fi
 # A conditional policy is not a task mode. Mechanical callers get its most

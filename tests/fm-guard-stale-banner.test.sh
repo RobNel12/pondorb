@@ -18,7 +18,7 @@ make_guard_case() {
   home="$dir/home"
   root="$dir/root"
   mkdir -p "$home/state" "$home/config" "$root"
-  fm_write_meta "$home/state/task.meta" "window=firstmate:fm-task" "kind=ship"
+  fm_write_meta "$home/state/task.meta" "window=pondorb:fm-task" "kind=ship"
   printf '%s\n' "$dir"
 }
 
@@ -207,7 +207,7 @@ test_first_stale_call_prints_full_banner() {
 
 test_full_banner_names_quiet_mode_when_active() {
   # kunchenguid/firstmate#2356: the banner's repair line must not misdirect a
-  # captain in quiet mode to /afk - fm-guard.sh threads the flag's declared
+  # wizard in quiet mode to /afk - fm-guard.sh threads the flag's declared
   # mode through to fm-supervision-instructions.sh's --afk-mode.
   local dir home out
   dir=$(make_guard_case quiet-mode-banner)
@@ -217,7 +217,7 @@ test_full_banner_names_quiet_mode_when_active() {
   assert_contains "$out" "Quiet mode owns watcher supervision; load /quiet" \
     "full banner did not name /quiet for an active quiet-mode flag"
   assert_not_contains "$out" "Away mode owns watcher supervision" \
-    "full banner misdirected a quiet-mode captain to /afk"
+    "full banner misdirected a quiet-mode wizard to /afk"
   pass "fm-guard stale banner: repair line is quiet-mode-aware, not hardcoded to away mode"
 }
 
@@ -892,7 +892,7 @@ test_extension_handoff_keeps_queued_wake_warning() {
   pid=$!
   record_pi_extension_session "$dir" "$pid" || fail "could not record the Pi extension session"
   touch "$home/state/.last-watcher-beat"
-  printf '%s\n' "1700000000	1	signal	task	signal: crewmate needs a decision" > "$home/state/.wake-queue"
+  printf '%s\n' "1700000000	1	signal	task	signal: homunculus needs a decision" > "$home/state/.wake-queue"
   out=$(run_guard_case_extension "$dir")
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
@@ -906,7 +906,7 @@ test_extension_handoff_keeps_queued_wake_warning() {
 # The tolerance is scoped to the extension model alone. Every persistent-watcher
 # primary (codex, opencode, grok, kimi, tmux, unknown) must keep alarming on the
 # same state, even when Pi extension markers happen to be present on disk.
-# The supervision branch runs guarded commands (fm-peek, fm-crew-state) while
+# The supervision branch runs guarded commands (fm-peek, fm-coven-state) while
 # handling the very rows that are queued. For that actor the drain warning is
 # not advice, it is the misreading that re-ran a previous acknowledgement in a
 # loop, so the guard stays silent about queued rows for that actor.
@@ -919,7 +919,7 @@ test_branch_actor_is_not_told_to_drain_queued_wakes() {
   record_pi_extension_session "$dir" "$pid" || fail "could not record the Pi extension session"
   touch "$home/state/.last-watcher-beat"
   printf '%s\n' \
-    "1700000000	7	stale	firstmate:fm-task	stale: firstmate:fm-task (idle 378s, possible wedge)" \
+    "1700000000	7	stale	pondorb:fm-task	stale: pondorb:fm-task (idle 378s, possible wedge)" \
     "1700000001	8	check	merge-poll	check: merge-poll: merged" > "$home/state/.wake-queue"
   printf '7\n' > "$home/state/.branch-eligible-rows"
   out=$(run_guard_case_extension_as_branch "$dir")

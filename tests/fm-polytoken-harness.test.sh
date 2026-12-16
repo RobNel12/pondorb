@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Behavior tests for the verified Polytoken CLI crewmate/scout adapter.
+# Behavior tests for the verified Polytoken CLI homunculus/scout adapter.
 #
 # The facts pinned here are the ones a polytoken release could silently change
 # and the ones a wrong guess would make dangerous:
@@ -7,13 +7,13 @@
 #      ancestry alone on the anchored process name `polytoken` (a shell tool
 #      subprocess's parent IS the session daemon, verified live on 0.8.19),
 #      and a structural polytoken ancestor outranks a retained CLAUDECODE.
-#   2. The launch is the captain-approved TUI-pane-plus-REST hybrid: the brief
+#   2. The launch is the wizard-approved TUI-pane-plus-REST hybrid: the brief
 #      rides `--prompt`, the worker role contract rides the generated facet,
 #      the unattended permission posture rides the generated config dir's
 #      enforced `default_permission_matcher: bypass` (a project config.yaml
 #      fully replaces the global config, so nothing else can carry it), and
 #      `--accept-license-terms` is NEVER passed - the license dialog is a
-#      blocker the readiness gate fails loudly on, not something the fleet
+#      blocker the readiness gate fails loudly on, not something the tower
 #      answers.
 #   3. Hook handlers receive no argv (verified live), so the busy wiring is a
 #      generated self-contained script; a failing hook breaks the turn
@@ -32,7 +32,7 @@
 #      conversion applies, and the composer is the verified separated shape:
 #      an idle polytoken proves an empty composer and a working one keeps the
 #      strict unknown through the identity conjunction.
-#   7. polytoken is a crewmate/scout adapter only: a secondmate launch is
+#   7. polytoken is a homunculus/scout adapter only: an apprentice launch is
 #      refused, and a worktree that already carries a project polytoken hook
 #      layer is refused rather than clobbered.
 #
@@ -147,8 +147,8 @@ test_polytoken_control_mechanics_are_the_verified_ones() {
   [ "$(fm_control_harness_family polytoken)" = polytoken ] || fail "polytoken must map to its own family"
   fm_control_harness_supports_kind polytoken scout || fail "polytoken must run scouts"
   fm_control_harness_supports_kind polytoken ship || fail "polytoken must run ships"
-  fm_control_harness_supports_kind polytoken secondmate \
-    && fail "polytoken must refuse secondmates" || true
+  fm_control_harness_supports_kind polytoken apprentice \
+    && fail "polytoken must refuse apprentices" || true
   [ "$(fm_control_interrupt_transport polytoken)" = rest ] \
     || fail "polytoken's interrupt must ride the REST transport"
   [ "$(fm_control_interrupt_transport claude)" = key ] \
@@ -163,7 +163,7 @@ test_polytoken_control_mechanics_are_the_verified_ones() {
     || fail "polytoken must have no interrupt hazard surface"
   [ "$(fm_control_exit_command polytoken)" = /quit ] \
     || fail "polytoken must exit on /quit"
-  pass "fm-control-lib: polytoken mechanics are REST interrupt, /quit exit, no secondmates"
+  pass "fm-control-lib: polytoken mechanics are REST interrupt, /quit exit, no apprentices"
 }
 
 test_polytoken_wiring_tables_cover_every_generated_artifact() {
@@ -176,20 +176,20 @@ test_polytoken_wiring_tables_cover_every_generated_artifact() {
   files=$(fm_control_harness_wiring_paths polytoken "$wt" "$state" "$id")
   dirs=$(fm_control_harness_wiring_dirs polytoken "$state" "$id")
   assert_contains "$files" "$wt/.polytoken/hooks.json" "the worktree hook layer must be retired on relaunch"
-  assert_contains "$files" "$wt/.polytoken/facets/firstmate-worker.md" "the worker facet must be retired on relaunch"
+  assert_contains "$files" "$wt/.polytoken/facets/pondorb-worker.md" "the worker facet must be retired on relaunch"
   assert_contains "$files" "$state/$id.polytoken-busy.sh" "the generated busy writer must be retired on relaunch"
   assert_contains "$dirs" "$state/$id.polytoken-config" "the per-task config dir must be retired on relaunch"
   assert_contains "$dirs" "$state/$id.polytoken-sessions" "the per-task sessions root must be retired on relaunch"
   assert_contains "$dirs" "$state/$id.polytoken-sessions-v1" "the versioned sessions sibling must be retired on relaunch"
   printf '[{"name":"project-own","event":"stop","handler":{"bash":"/bin/true"}}]\n' \
     > "$wt/.polytoken/hooks.json"
-  printf -- '---\nname: firstmate-worker\n---\nproject facet\n' \
-    > "$wt/.polytoken/facets/firstmate-worker.md"
+  printf -- '---\nname: pondorb-worker\n---\nproject facet\n' \
+    > "$wt/.polytoken/facets/pondorb-worker.md"
   files=$(fm_control_harness_wiring_paths polytoken "$wt" "$state" "$id")
   assert_not_contains "$files" "$wt/.polytoken/hooks.json" \
     "a project's own hook layer must never be named for retirement"
-  assert_not_contains "$files" "$wt/.polytoken/facets/firstmate-worker.md" \
-    "a facet firstmate did not generate for this task must never be named for retirement"
+  assert_not_contains "$files" "$wt/.polytoken/facets/pondorb-worker.md" \
+    "a facet pondorb did not generate for this task must never be named for retirement"
   assert_contains "$files" "$state/$id.polytoken-busy.sh" "the busy writer stays retirable"
   pass "fm-control-lib: polytoken wiring tables name every generated artifact and no project file"
 }
@@ -249,7 +249,7 @@ test_polytoken_composer_is_the_verified_separated_shape() {
   local pair typed footer poly_idle poly_working
   pair=$(printf '%s\n%s\n%s' "$RULE" '' "$RULE")
   typed=$(printf '%s\n%s\n%s' "$RULE" 'typed but not submitted' "$RULE")
-  footer=$(printf '\n /w  facet: firstmate-worker   model: zai/glm-5.3-flash(high)   perms: bypass   97%% context left')
+  footer=$(printf '\n /w  facet: pondorb-worker   model: zai/glm-5.3-flash(high)   perms: bypass   97%% context left')
   poly_idle=$(printf 'polytoken\tidle')
   poly_working=$(printf 'polytoken\tworking')
   out=$(fm_composer_classify_screen "$CAPS_TMUX" "$transcript$pair$footer" 2 "$poly_idle")
@@ -287,7 +287,7 @@ test_polytoken_busy_queued_enter_converts_like_opencode() {
 make_polytoken_submit_pane() {  # <dir> <pane-command>
   local dir=$1 comm=$2 footer
   mkdir -p "$dir/bin"
-  footer=' /w  facet: firstmate-worker   model: zai/glm-5.3-flash(high)   perms: bypass'
+  footer=' /w  facet: pondorb-worker   model: zai/glm-5.3-flash(high)   perms: bypass'
   printf 'conversation line\n%s\n\n%s\n\n%s\n' "$RULE" "$RULE" "$footer" > "$dir/screen"
   printf 'conversation line\n%s\n%s\n%s\n\n%s\n' "$RULE" 'hello' "$RULE" "$footer" > "$dir/typed"
   printf ' Running for 1.02s\n%s\n\n%s\n\n%s\n' "$RULE" "$RULE" "$footer" > "$dir/running"
@@ -406,16 +406,16 @@ test_polytoken_write_facet_carries_the_role_contract_without_a_model_pin() {
   case_dir=$rec
   fm_polytoken_write_facet "$case_dir/wt" "$case_dir/state/task.inbox" \
     || fail "the worker facet must be generated"
-  facet="$case_dir/wt/.polytoken/facets/firstmate-worker.md"
+  facet="$case_dir/wt/.polytoken/facets/pondorb-worker.md"
   [ -f "$facet" ] || fail "the facet must exist at the project facet layer path"
   body=$(cat "$facet")
-  assert_contains "$body" "name: firstmate-worker" "the facet must be the firstmate-worker facet"
+  assert_contains "$body" "name: pondorb-worker" "the facet must be the pondorb-worker facet"
   assert_contains "$body" "tools_deny: [switch_facet, handoff_plan, subagent, message_subagent]" \
     "the facet must deny facet switching and delegation at the tool-registry level"
   assert_contains "$body" 'transclude("polytoken://system_prompts/facet.md")' \
     "the facet must transclude the shipped base prompt to keep the tool-use framing"
-  assert_contains "$body" "You are a crewmate" "the facet must carry the crewmate identity"
-  assert_contains "$body" "The tool_flow tool cannot read the Firstmate task directory" \
+  assert_contains "$body" "You are a homunculus" "the facet must carry the homunculus identity"
+  assert_contains "$body" "The tool_flow tool cannot read the Pondorb task directory" \
     "the facet must warn that tool_flow cannot reach the task directory"
   assert_contains "$body" "call file_read and file_write directly or use the shell" \
     "the facet must point the model at the direct file tools or the shell for the task directory"
@@ -489,7 +489,7 @@ console.log("ok")' "$hooks" >/dev/null \
   out=$(fm_polytoken_write_hooks "$case_dir/wt" "$script" 2>&1)
   rc=$?
   [ "$rc" -ne 0 ] || fail "an existing project hook layer must refuse the arm"
-  assert_contains "$out" "not firstmate's to clobber" "the refusal must name the ownership boundary"
+  assert_contains "$out" "not pondorb's to clobber" "the refusal must name the ownership boundary"
   # A whitespace-bearing writer path would be split by the handler, so it is
   # refused rather than written.
   rm -f "$hooks"
@@ -789,13 +789,13 @@ make_polytoken_spawn_case() {
     "$home/.config/polytoken"
   cat > "$home/data/$id/brief.md" <<'EOF'
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise Polytoken dispatch.
 
-## Firstmate spec
+## Pondorb spec
 Verify launch and delivery behavior.
 EOF
-  printf 'polytoken\n' > "$home/config/crew-harness"
+  printf 'polytoken\n' > "$home/config/coven-harness"
   printf 'version: 4\nproviders:\n  zai:\n    auth:\n      type: static_key\n      key: k\nmodels:\n  zai/glm-5.3-flash:\n    enabled: true\ndefault_permission_matcher: standard\n' \
     > "$home/.config/polytoken/config.yaml"
   fm_git_worktree "$proj" "$wt" "wt-$name"
@@ -812,7 +812,7 @@ esac
 # while it lives and lose it once it is closed.
 window_file="$(dirname "$0")/.spawn-window"
 case "${1:-}" in
-  display-message) printf 'firstmate\n'; exit 0 ;;
+  display-message) printf 'pondorb\n'; exit 0 ;;
   list-windows)
     [ ! -s "$window_file" ] || cat "$window_file"
     exit 0
@@ -939,7 +939,7 @@ test_polytoken_launch_carries_the_hybrid_contract() {
   assert_contains "$launch" "$HOME_DIR/state/$id.polytoken-sessions" \
     "the launch must name this task's sessions root"
   assert_contains "$launch" "new" "the launch must spawn a new daemon session"
-  assert_contains "$launch" "--facet firstmate-worker" "the launch must select the worker facet"
+  assert_contains "$launch" "--facet pondorb-worker" "the launch must select the worker facet"
   assert_contains "$launch" "--facets-dir" "the launch must name the worktree facets dir"
   assert_contains "$launch" "$WT_DIR/.polytoken/facets" "the facets dir must be the worktree's project layer"
   assert_contains "$launch" "--model zai/glm-5.3-flash(low)" \
@@ -973,7 +973,7 @@ test_polytoken_launch_carries_the_hybrid_contract() {
     || fail "the port binding must be the exact port"
   # The generated wiring landed where the launch says it did.
   [ -f "$WT_DIR/.polytoken/hooks.json" ] || fail "the worktree hook layer was not written"
-  [ -f "$WT_DIR/.polytoken/facets/firstmate-worker.md" ] || fail "the worker facet was not written"
+  [ -f "$WT_DIR/.polytoken/facets/pondorb-worker.md" ] || fail "the worker facet was not written"
   [ -f "$HOME_DIR/state/$id.polytoken-busy.sh" ] || fail "the busy writer was not written"
   cfg=$(cat "$HOME_DIR/state/$id.polytoken-config/config.yaml")
   assert_contains "$cfg" "default_permission_matcher: bypass" \
@@ -1033,21 +1033,21 @@ test_polytoken_unlisted_model_refuses_before_pane_creation() {
   pass "fm-spawn: an unlisted polytoken model refuses before pane creation"
 }
 
-test_polytoken_secondmate_is_refused() {
+test_polytoken_apprentice_is_refused() {
   local id rec out rc
-  id="pt-secondmate-z4-$$"
-  rec=$(make_polytoken_spawn_case secondmate-refuse "$id")
+  id="pt-apprentice-z4-$$"
+  rec=$(make_polytoken_spawn_case apprentice-refuse "$id")
   read_polytoken_spawn_record "$rec"
   rc=0
   out=$(HOME="$HOME_DIR" XDG_CONFIG_HOME="$HOME_DIR/.config" FM_ROOT_OVERRIDE='' FM_HOME="$HOME_DIR" \
     FM_STATE_OVERRIDE="$HOME_DIR/state" FM_DATA_OVERRIDE="$HOME_DIR/data" \
     FM_PROJECTS_OVERRIDE="$HOME_DIR/projects" FM_CONFIG_OVERRIDE="$HOME_DIR/config" \
     FM_SPAWN_NO_GUARD=1 PATH="$FAKEBIN_DIR:$BASE_PATH" \
-    "$SPAWN" "$id" --secondmate polytoken 2>&1) || rc=$?
-  [ "$rc" -ne 0 ] || fail "a polytoken secondmate spawn should be refused"
-  assert_contains "$out" "polytoken is a verified crewmate/scout adapter only" \
-    "the secondmate refusal lacked its concrete reason"
-  pass "fm-spawn: polytoken cannot be launched as a secondmate"
+    "$SPAWN" "$id" --apprentice polytoken 2>&1) || rc=$?
+  [ "$rc" -ne 0 ] || fail "a polytoken apprentice spawn should be refused"
+  assert_contains "$out" "polytoken is a verified homunculus/scout adapter only" \
+    "the apprentice refusal lacked its concrete reason"
+  pass "fm-spawn: polytoken cannot be launched as an apprentice"
 }
 
 test_polytoken_existing_project_hook_layer_refuses() {
@@ -1064,17 +1064,17 @@ test_polytoken_existing_project_hook_layer_refuses() {
   printf '[{"name":"project-own","event":"stop","handler":{"bash":"/bin/true"}}]\n' \
     > "$PROJ_DIR/.polytoken/hooks.json"
   git -C "$PROJ_DIR" add .polytoken/hooks.json
-  git -C "$PROJ_DIR" -c user.email=fixture@firstmate.test -c user.name=fixture \
+  git -C "$PROJ_DIR" -c user.email=fixture@pondorb.test -c user.name=fixture \
     commit -q -m "fixture: project polytoken hook layer"
   git -C "$PROJ_DIR" push -q origin main
   rc=0
   out=$(run_polytoken_spawn "$CASE_DIR" "$HOME_DIR" "$PROJ_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$id") || rc=$?
   [ "$rc" -ne 0 ] || fail "a spawn into a worktree with its own hook layer should refuse"
-  assert_contains "$out" "not firstmate's to clobber" \
+  assert_contains "$out" "not pondorb's to clobber" \
     "the refusal must name the project's own hook layer"
   assert_contains "$(cat "$WT_DIR/.polytoken/hooks.json")" "project-own" \
     "the refusal must leave the project's own hook layer untouched"
-  assert_absent "$WT_DIR/.polytoken/facets/firstmate-worker.md" \
+  assert_absent "$WT_DIR/.polytoken/facets/pondorb-worker.md" \
     "the refusal must not leave a generated worker facet in the worktree"
   assert_absent "$HOME_DIR/state/$id.polytoken-busy.sh" \
     "the refusal must not leave a generated busy writer in state"
@@ -1103,7 +1103,7 @@ test_polytoken_whitespace_state_dir_refuses() {
     "the refusal must name the whitespace in the busy writer path"
   assert_absent "$WT_DIR/.polytoken/hooks.json" \
     "the refusal must not leave a hook layer in the worktree"
-  assert_absent "$WT_DIR/.polytoken/facets/firstmate-worker.md" \
+  assert_absent "$WT_DIR/.polytoken/facets/pondorb-worker.md" \
     "the refusal must not leave a generated worker facet in the worktree"
   assert_absent "$spaced/$id.polytoken-busy.sh" \
     "the refusal must not leave a generated busy writer in state"
@@ -1215,7 +1215,7 @@ test_polytoken_launch_carries_the_hybrid_contract
 test_polytoken_effort_maps_to_nearest_listed_level
 test_polytoken_missing_axes_refuse_before_pane_creation
 test_polytoken_unlisted_model_refuses_before_pane_creation
-test_polytoken_secondmate_is_refused
+test_polytoken_apprentice_is_refused
 test_polytoken_existing_project_hook_layer_refuses
 test_polytoken_whitespace_state_dir_refuses
 test_polytoken_readiness_failure_fails_loudly_and_cleans_up

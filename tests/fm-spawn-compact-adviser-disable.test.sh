@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tests/fm-spawn-compact-adviser-disable.test.sh - every agent this fleet
+# tests/fm-spawn-compact-adviser-disable.test.sh - every agent this tower
 # launches must start with COMPACT_ADVISER_DISABLE=1 in its environment.
 #
 # The assertions never read bin/fm-spawn.sh's source. They drive the real spawn
@@ -8,7 +8,7 @@
 # the harness binary replaced by a probe that prints the environment it was
 # started with. What the probe prints is what a real agent would have received.
 #
-# The remote second-mate route never reaches this path; its coverage lives in
+# The remote apprentice route never reaches this path; its coverage lives in
 # tests/fm-spawn-compact-adviser-disable-remote.test.sh.
 set -u
 
@@ -123,7 +123,7 @@ test_ship_allowlist_enabled() {
   local rec out status seen launch
   rec=$(make_case ship-filtered codex ship-filtered-a1)
   read_case "$rec"
-  # An empty file is the strictest opt-in: the launch keeps Firstmate's own
+  # An empty file is the strictest opt-in: the launch keeps Pondorb's own
   # operational floor and nothing else, so it is where a floor either holds or
   # is lost.
   : > "$HOME_DIR/config/launch-env-allowlist"
@@ -166,39 +166,39 @@ test_launch_command_carries_the_switch_without_the_pane_export() {
   pass "the launch command sets the switch on its own, whichever allowlist posture is in force"
 }
 
-test_secondmate_launch() {
+test_apprentice_launch() {
   local setting rec sm out status seen
   for setting in absent enabled; do
-    rec=$(make_case "secondmate-$setting" codex "sm-$setting")
+    rec=$(make_case "apprentice-$setting" codex "sm-$setting")
     read_case "$rec"
     [ "$setting" = absent ] || : > "$HOME_DIR/config/launch-env-allowlist"
-    sm="$CASE_DIR/secondmate-home"
+    sm="$CASE_DIR/apprentice-home"
     mkdir -p "$sm/bin" "$sm/data"
-    printf '# Firstmate\n' > "$sm/AGENTS.md"
-    printf '%s\n' "sm-$setting" > "$sm/.fm-secondmate-home"
+    printf '# Pondorb\n' > "$sm/AGENTS.md"
+    printf '%s\n' "sm-$setting" > "$sm/.fm-apprentice-home"
     printf 'charter for sm-%s\n' "$setting" > "$sm/data/charter.md"
     printf '%s\n' 'projects/' 'state/' 'data/' 'config/' '.no-mistakes/' > "$sm/.gitignore"
     git -C "$sm" init -q -b main
-    out=$(run_case_spawn "sm-$setting" "$sm" --secondmate)
+    out=$(run_case_spawn "sm-$setting" "$sm" --apprentice)
     status=$?
-    expect_code 0 "$status" "secondmate spawn with allowlist=$setting should succeed: $out"
-    assert_pane_export_precedes_launch "$PANE_LOG" "secondmate, allowlist $setting"
+    expect_code 0 "$status" "apprentice spawn with allowlist=$setting should succeed: $out"
+    assert_pane_export_precedes_launch "$PANE_LOG" "apprentice, allowlist $setting"
     install_env_probe "$FAKEBIN_DIR" codex
     seen=$(emitted_launch_env "$FAKEBIN_DIR" "$LAUNCH_LOG" "$PANE_LOG") \
-      || fail "secondmate, allowlist $setting: the emitted launch failed to run"
+      || fail "apprentice, allowlist $setting: the emitted launch failed to run"
     assert_equals 1 "$seen" \
-      "a secondmate launched with allowlist=$setting must start with the compact adviser disabled"
+      "an apprentice launched with allowlist=$setting must start with the compact adviser disabled"
   done
-  pass "a secondmate launch carries the compact-adviser switch in both allowlist postures"
+  pass "an apprentice launch carries the compact-adviser switch in both allowlist postures"
 }
 
 # The steering doorbell names "$FM_TASK_INBOX" rather than a path, so every
 # launch must hand its agent the absolute path of the task's own inbox. For a
-# secondmate that inbox lives in the launching home's state, not its own. The
+# apprentice that inbox lives in the launching home's state, not its own. The
 # cleared allowlist environment is where an ambient forward would be lost.
 test_launch_exports_task_inbox() {
   local kind rec id sm out status seen want
-  for kind in ship secondmate; do
+  for kind in ship apprentice; do
     id="inbox-$kind-a1"
     rec=$(make_case "inbox-$kind" codex "$id")
     read_case "$rec"
@@ -206,14 +206,14 @@ test_launch_exports_task_inbox() {
     if [ "$kind" = ship ]; then
       out=$(run_case_spawn "$id" "$PROJ_DIR" --mode no-mistakes --yolo off)
     else
-      sm="$CASE_DIR/secondmate-home"
+      sm="$CASE_DIR/apprentice-home"
       mkdir -p "$sm/bin" "$sm/data"
-      printf '# Firstmate\n' > "$sm/AGENTS.md"
-      printf '%s\n' "$id" > "$sm/.fm-secondmate-home"
+      printf '# Pondorb\n' > "$sm/AGENTS.md"
+      printf '%s\n' "$id" > "$sm/.fm-apprentice-home"
       printf 'charter for %s\n' "$id" > "$sm/data/charter.md"
       printf '%s\n' 'projects/' 'state/' 'data/' 'config/' '.no-mistakes/' > "$sm/.gitignore"
       git -C "$sm" init -q -b main
-      out=$(run_case_spawn "$id" "$sm" --secondmate)
+      out=$(run_case_spawn "$id" "$sm" --apprentice)
     fi
     status=$?
     expect_code 0 "$status" "$kind spawn should succeed: $out"
@@ -224,19 +224,19 @@ test_launch_exports_task_inbox() {
     assert_equals "$want" "$seen" \
       "a $kind agent must start with FM_TASK_INBOX set to its absolute steering inbox"
   done
-  pass "ship and secondmate launches export their absolute steering inbox as FM_TASK_INBOX"
+  pass "ship and apprentice launches export their absolute steering inbox as FM_TASK_INBOX"
 }
 
 # A shared tmux session or pane-owning daemon may carry another home's FM_HOME
 # (or none at all), so every launch must export FM_HOME into both the pane shell
 # and the launch command: ships and scouts get the spawner's active home, which
-# here differs from both the code root and FOREIGN_HOME, and a secondmate gets
+# here differs from both the code root and FOREIGN_HOME, and an apprentice gets
 # its own home. Without it a worker's pane or bin/*.sh scripts would inherit a
 # foreign home or fall back to their code root.
 test_launch_exports_active_home() {
   local setting kind rec id sm out status seen pane_seen nopane_seen want gotmp fmhome launch preamble
   for setting in absent enabled; do
-    for kind in ship scout secondmate; do
+    for kind in ship scout apprentice; do
       id="home-$setting-$kind-a1"
       rec=$(make_case "home-$setting-$kind" codex "$id")
       read_case "$rec"
@@ -245,16 +245,16 @@ test_launch_exports_active_home() {
       case "$kind" in
       ship) out=$(run_case_spawn "$id" "$PROJ_DIR" --mode no-mistakes --yolo off) ;;
       scout) out=$(run_case_spawn "$id" "$PROJ_DIR" --scout) ;;
-      secondmate)
-        sm="$CASE_DIR/secondmate-home"
+      apprentice)
+        sm="$CASE_DIR/apprentice-home"
         mkdir -p "$sm/bin" "$sm/data"
-        printf '# Firstmate\n' > "$sm/AGENTS.md"
-        printf '%s\n' "$id" > "$sm/.fm-secondmate-home"
+        printf '# Pondorb\n' > "$sm/AGENTS.md"
+        printf '%s\n' "$id" > "$sm/.fm-apprentice-home"
         printf 'charter for %s\n' "$id" > "$sm/data/charter.md"
         printf '%s\n' 'projects/' 'state/' 'data/' 'config/' '.no-mistakes/' > "$sm/.gitignore"
         git -C "$sm" init -q -b main
         want=$sm
-        out=$(run_case_spawn "$id" "$sm" --secondmate)
+        out=$(run_case_spawn "$id" "$sm" --apprentice)
         ;;
       esac
       status=$?
@@ -287,7 +287,7 @@ printf '%s\n' \"\${FM_HOME-unset}\"") \
         "a $kind launch alone (allowlist=$setting) must still override an inherited foreign FM_HOME"
     done
   done
-  pass "ship, scout, and secondmate launches export FM_HOME into the pane and launch environment, overriding any inherited value"
+  pass "ship, scout, and apprentice launches export FM_HOME into the pane and launch environment, overriding any inherited value"
 }
 
 # --- relaunch ---------------------------------------------------------------
@@ -429,7 +429,7 @@ test_raw_compound_launch_command_carries_the_switch() {
   rec=$(make_case raw-compound claude raw-compound-a1)
   read_case "$rec"
   printf '%s\n' '{"rules":[{"when":"current events","use":{"harness":"grok","model":"grok-4","effort":"high"}}],"default":{"harness":"codex","model":"gpt-5","effort":"medium"}}' \
-    > "$HOME_DIR/config/crew-dispatch.json"
+    > "$HOME_DIR/config/coven-dispatch.json"
   mkdir -p "$HOME_DIR/data/raw-compound-a1"
   printf '%s\n' '{"task":"raw-compound-a1","status":"off","profile":null}' > "$HOME_DIR/data/raw-compound-a1/dispatch-resolution.json"
 
@@ -492,7 +492,7 @@ test_launch_preserves_literal_home_and_brief_paths
 test_ship_allowlist_absent
 test_ship_allowlist_enabled
 test_launch_command_carries_the_switch_without_the_pane_export
-test_secondmate_launch
+test_apprentice_launch
 test_launch_exports_task_inbox
 test_launch_exports_active_home
 test_relaunch_rebuilds_the_switch

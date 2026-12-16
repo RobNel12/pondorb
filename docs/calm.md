@@ -1,6 +1,6 @@
 # Calm mode
 
-Calm is Firstmate's conversation-only transcript presentation toggle.
+Calm is Pondorb's conversation-only transcript presentation toggle.
 This page is for operators who turn Calm on and need to know what it hides and keeps visible on Pi and on Claude Code, and which file owns each part of that behavior.
 
 ## Harness support and default
@@ -11,7 +11,7 @@ This page is for operators who turn Calm on and need to know what it hides and k
 | Claude Code | Available behind that harness's default-off early-access function-hooks flag, as the [Claude Code](#claude-code) section below describes. |
 
 Calm is off by default.
-The last `/calm` choice persists for the effective Firstmate home across session starts and resumes on either harness.
+The last `/calm` choice persists for the effective Pondorb home across session starts and resumes on either harness.
 Both harnesses keep that choice in the one shared preference file that [`configuration.md`](configuration.md#calm-preference-configcalm) owns.
 
 ## Shared preservation rule for assistant text
@@ -22,7 +22,7 @@ Calm hides such a block only in the first case below:
 | Settled block | Result |
 | --- | --- |
 | Raw text contains no newline, and trimmed length is below `CALM_PRESERVE_MIN_CHARS` (240) | Hidden. |
-| Raw text contains a newline, or trimmed length is at least 240 | Preserved as substantive captain-facing content. |
+| Raw text contains a newline, or trimmed length is at least 240 | Preserved as substantive wizard-facing content. |
 
 Streaming text and the genuine reply that ends a response remain visible.
 
@@ -32,14 +32,14 @@ Streaming text and the genuine reply that ends a response remain visible.
 
 While Calm is active and an agent run is under way, Calm hides Pi's built-in `Working...` row and shows a small two-row animated boat in its place, unless `config/calm-ship` selects the [spaceship variant](#spaceship-variant-configcalm-ship) below.
 No separate Calm status row is added.
-Calm's working presentation claims the same Pi working-row widget slot as the standalone Pi Calm extension, so a session that loads both Calms shows one working animation rather than two, and turning Firstmate Calm off does not clear the standalone boat.
+Calm's working presentation claims the same Pi working-row widget slot as the standalone Pi Calm extension, so a session that loads both Calms shows one working animation rather than two, and turning Pondorb Calm off does not clear the standalone boat.
 While Calm is off, Pi's stock working row is left exactly as Pi renders it.
 
 The boat looks like this:
 
 - The water fills the usable width with low one-cell Unicode bars, all in standard ANSI blue, so the swell shows through bar height alone.
-- The asymmetric three-cell `◿│◣` sail is centered over the five-cell `╲▁▁▁╱` hull.
-- The whole boat is one standard ANSI yellow, including both sail halves, the mast, and the hull.
+- A three-cell `◢✦◣` wizard's hat, the star between its brims, rides as the sail centered over the five-cell `╲▁▁▁╱` hull: the wizard's barge drifting across the pond.
+- The whole barge is one standard ANSI yellow, including both hat halves, the star, and the hull.
 - The hull's zero-height interior keeps the swell continuous beneath the boat.
 - Very narrow terminals fall back to a smaller deterministic sprite.
 
@@ -62,7 +62,7 @@ A fresh Pi session or new Calm extension lifetime starts at the normal initial p
 
 ### Spaceship variant (config/calm-ship)
 
-Calm's Pi working presentation has one selectable variant, chosen by the gitignored `config/calm-ship` file under the effective Firstmate home (the same home and `FM_CONFIG_OVERRIDE` rules `config/calm` uses).
+Calm's Pi working presentation has one selectable variant, chosen by the gitignored `config/calm-ship` file under the effective Pondorb home (the same home and `FM_CONFIG_OVERRIDE` rules `config/calm` uses).
 Anything other than `spaceship` - including an absent file - keeps the boat as the default.
 With `spaceship`, Calm replaces the boat with a saucer banner that is ambient rather than run-scoped: while Calm is active and the file selects the spaceship, the banner is present for the whole session, so Pi's stock working row is replaced for that whole time and the saucer is on screen to glance at while idle.
 While idle the saucer drifts slowly and continuously left to right across the banner in the two-row resting pose, the three-cell `(|)` saucer directly over the three-cell `|^|` hull, one column every ~1.5 seconds, wrapping marquee-style back to the left edge when it crosses the right edge, while the hull row's asymmetric `*`/`.` starfield streams one column every ~1.3 seconds, so the stars visibly move left past the chasing ship instead of just twinkling in place.
@@ -75,7 +75,7 @@ When the terminal is too narrow for a mode's sprite, that mode falls back to a s
 
 The spaceship claims that same shared Pi working-row widget slot, so the shared-slot rule above applies to whichever presentation `config/calm-ship` selects.
 The two lifetimes differ: the boat appears while an agent run is under way, and the spaceship, when selected, is an ambient presentation present for the session.
-In a home that loads both Firstmate Calm and the standalone Pi Calm extension, the shared working-row slot belongs to whichever extension is active during a run.
+In a home that loads both Pondorb Calm and the standalone Pi Calm extension, the shared working-row slot belongs to whichever extension is active during a run.
 The standalone boat takes the row during an agent run, so a selected spaceship returns at the next session start, or when Calm is turned back on.
 The banner is absent from that run's settle until the next session start or a Calm toggle.
 
@@ -86,8 +86,8 @@ Calm hides these rows:
 - Collapsed thinking labels.
 - The mid-turn assistant working-note blocks governed by the [shared preservation rule](#shared-preservation-rule-for-assistant-text) above.
 - The shells for the Pi built-in tool names Calm owns.
-- Firstmate-owned tool shells listed in the [Pi tool audit](calm-mode-feasibility.md#firstmate-pi-tool-audit).
-- Canonically classified Firstmate operational user rows.
+- Pondorb-owned tool shells listed in the [Pi tool audit](calm-mode-feasibility.md#pondorb-pi-tool-audit).
+- Canonically classified Pondorb operational user rows.
 
 Pi applies the preservation rule independently to each text block.
 A short working note can therefore hide beside preserved substantive content in the same message.
@@ -100,14 +100,14 @@ The operational inputs Calm classifies remain ordinary user-role messages.
 Pi's transcript layout renders their complete rows at zero height.
 The session-start nudge remains on its existing non-displayed custom-message path.
 
-### Queued Firstmate inputs on Pi
+### Queued Pondorb inputs on Pi
 
-While a turn runs, Calm also keeps those Firstmate inputs out of Pi's queued-message listing.
-The captain's own queued messages stay listed.
-Escape and the dequeue key return only the captain's queued messages to the editor.
-Hidden Firstmate inputs stay queued in their original order and are never shown as raw text or dropped.
-When Escape, or navigating the session tree, stops a run with Firstmate inputs still queued, Pi either drains them itself or Calm starts one new turn to deliver them.
-When Calm starts that turn, it shows the one-line notice `Firstmate supervision continues in a new turn.`
+While a turn runs, Calm also keeps those Pondorb inputs out of Pi's queued-message listing.
+The wizard's own queued messages stay listed.
+Escape and the dequeue key return only the wizard's queued messages to the editor.
+Hidden Pondorb inputs stay queued in their original order and are never shown as raw text or dropped.
+When Escape, or navigating the session tree, stops a run with Pondorb inputs still queued, Pi either drains them itself or Calm starts one new turn to deliver them.
+When Calm starts that turn, it shows the one-line notice `Pondorb supervision continues in a new turn.`
 Inputs held behind a running compaction stay there until Pi sends them after compaction, so they start and announce no turn of their own.
 
 ### What stays unchanged on Pi
@@ -115,7 +115,7 @@ Inputs held behind a running compaction stay there until Pi sends them after com
 Outside Pi's same-name built-in override collision described in [Pi compatibility](#pi-compatibility) below, Calm changes presentation only.
 Calm's built-in wrappers preserve Pi's execution behavior.
 Input delivery, ordering, model context, session storage, diagnostics, and `/export` and `/share` operation remain unchanged.
-Every hidden Firstmate input remains available to the model and in serialized session data and exported artifacts.
+Every hidden Pondorb input remains available to the model and in serialized session data and exported artifacts.
 Legacy operational custom messages remain in session data and Pi's sidebar tree; depending on the Pi version, the main HTML transcript either omits them or includes them as rows hidden by default.
 Toggling Calm off restores ordinary rendering, and `Ctrl+O` expansion state is preserved.
 
@@ -176,10 +176,10 @@ How Calm handles that shared slot depends on whether Calm was already on when th
 - [`calm-mode-feasibility.md`](calm-mode-feasibility.md) owns the version-scoped renderer taxonomy, built-in override constraints, and empirical evidence.
 - [`configuration.md`](configuration.md#calm-preference-configcalm) owns the persisted preference file and resolution rules.
 - `.pi/extensions/lib/fm-calm-visibility.ts` owns the visibility policy.
-- `.claude/mods/firstmate-calm/lib/fm-calm-preservation.ts` owns the shared substantive mid-turn text rule, which Pi imports through its tracked symlink.
+- `.claude/mods/pondorb-calm/lib/fm-calm-preservation.ts` owns the shared substantive mid-turn text rule, which Pi imports through its tracked symlink.
 - `.pi/extensions/lib/fm-calm-operational-user-layout.ts` owns the zero-height operational-user row adapter.
 - `.pi/extensions/lib/fm-calm-pending-operational-layout.ts` owns the queued-row adapter and its session capability check.
-- `.pi/extensions/lib/fm-calm-working-ship.ts` owns the default boat's animated working presentation over the sprite geometry both harnesses share in `.claude/mods/firstmate-calm/lib/fm-calm-working-ship-sprite.ts`.
+- `.pi/extensions/lib/fm-calm-working-ship.ts` owns the default boat's animated working presentation over the sprite geometry both harnesses share in `.claude/mods/pondorb-calm/lib/fm-calm-working-ship-sprite.ts`.
 - `.pi/extensions/lib/fm-calm-working-spaceship.ts` owns the selectable ambient spaceship banner, its idle drift and settle, and its own warp geometry.
 
 ### Pi regression entry points
@@ -196,17 +196,17 @@ FM_PI_LIVE_E2E=1 tests/fm-pi-primary-live-e2e.test.sh
 
 ### The Calm mod
 
-Calm on Claude Code is the mod under `.claude/mods/firstmate-calm`, whose plugin name is `fm`.
+Calm on Claude Code is the mod under `.claude/mods/pondorb-calm`, whose plugin name is `fm`.
 The mod is a Claude Code plugin whose whole behavior lives in one function-hooks module.
-The trusted project auto-loads the mod through the `.claude/skills/firstmate-calm` entry (a symlink into `.claude/mods`), so no `--plugin-dir` or marketplace install is needed.
+The trusted project auto-loads the mod through the `.claude/skills/pondorb-calm` entry (a symlink into `.claude/mods`), so no `--plugin-dir` or marketplace install is needed.
 
 ### Enabling function hooks
 
 Claude Code's early-access function-hooks surface is off by default.
 Claude Code can load modules through its rollout flag, or per session with `CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1`.
 The mod independently requires that environment variable to equal `1` before doing anything.
-Firstmate never sets that flag in any project or user settings.
-Enabling it is each captain's own explicit opt-in.
+Pondorb never sets that flag in any project or user settings.
+Enabling it is each wizard's own explicit opt-in.
 
 Without that exact value, the mod is a complete no-op, even if Claude Code's rollout flag loads the module:
 
@@ -249,21 +249,21 @@ Each note is appended to the transcript as its own system-notice row, which Clau
 
 | Line | When |
 | --- | --- |
-| `⛵ <task>: <summary>` | The supervision session recorded a routine outcome that is not silent. |
-| `⚓ [seq N] <task>: <summary>` | It recorded a captain outcome; main still receives and processes it as [`supervision-host.md`](supervision-host.md#captain-outcomes) describes. |
-| `⚓ <summary>` | A PR the captain explicitly asked to follow changed state; see [Explicit PR follows](configuration.md#explicit-pr-follows-configpr-follow). |
-| `⛵ Supervision session paused after repeated engine errors; main will handle wakes while it cools down.` | The host's broken-session latch trips. |
-| `⛵ Supervision session recovered after a successful cooldown probe.` | That latch clears. |
+| `🔮 <task>: <summary>` | The supervision session recorded a routine outcome that is not silent. |
+| `📜 [seq N] <task>: <summary>` | It recorded a wizard outcome; main still receives and processes it as [`supervision-host.md`](supervision-host.md#wizard-outcomes) describes. |
+| `📜 <summary>` | A PR the wizard explicitly asked to follow changed state; see [Explicit PR follows](configuration.md#explicit-pr-follows-configpr-follow). |
+| `🔮 Supervision session paused after repeated engine errors; main will handle wakes while it cools down.` | The host's broken-session latch trips. |
+| `🔮 Supervision session recovered after a successful cooldown probe.` | That latch clears. |
 
 Silent routine outcomes show nothing.
 The mod checks the outcome store's display tail copy and the host's latch file every 3 seconds, so a note can land a few seconds after its outcome.
-On the first tail read in a session, it replays unprocessed captain outcomes and unread visible routine outcomes from the bounded copy, showing at most the newest 20 notes with a count of older due notes within that copy.
+On the first tail read in a session, it replays unprocessed wizard outcomes and unread visible routine outcomes from the bounded copy, showing at most the newest 20 notes with a count of older due notes within that copy.
 A home whose outcome store predates the copy gains one at its next locked session start, even while away; if the copy first appears after the mod starts, the replay still uses the read and processed markers captured when the session started.
 On later reads, if the copy skips sequence numbers since the last seen outcome, one line counts the missing outcomes.
 The display copy's row and byte bounds are owned by [`fm-branch-outcome.sh`](../bin/fm-branch-outcome.sh); older outcomes and oversized rows cannot always be displayed by the mod, while the outcome store and main's delivery remain authoritative.
 Claude Code keeps each note in the session as a display-only entry and restores it on `claude --continue`, so the mod remembers in its own plugin store how far each session has followed the outcomes, and a resumed session replays only outcomes it has not shown.
-Claude Code keys that store by plugin name, so a session that showed notes before the plugin was renamed from `firstmate-calm` to `fm` and is resumed afterwards replays its still-due notes once.
-The mod never advances the read cursor or the processed marker: the drain owns off-Pi read-cursor advancement, and main explicitly acknowledges captain outcomes as processed.
+Claude Code keys that store by plugin name, so a session that showed notes before the plugin was renamed from `pondorb-calm` to `fm` and is resumed afterwards replays its still-due notes once.
+The mod never advances the read cursor or the processed marker: the drain owns off-Pi read-cursor advancement, and main explicitly acknowledges wizard outcomes as processed.
 With `config/pr-follow` present, the mod writes only the notice cursor and readiness heartbeat that [`fm-branch-outcome.sh`](../bin/fm-branch-outcome.sh) and [`fm-pr-follow.sh`](../bin/fm-pr-follow.sh) describe.
 Only a home that runs the supervision host or follows a PR has outcomes to show.
 
@@ -273,8 +273,8 @@ Tool rows, tool result blocks, and folded tool groups draw at zero height, so a 
 
 A user row draws at zero height when the canonical operational-input parser recognizes its text as one of these:
 
-- A Firstmate session-start, watcher, turn-end guard, away-supervisor, launch-brief, or branch-outcome envelope.
-- A from-firstmate routed message.
+- A Pondorb session-start, watcher, turn-end guard, away-supervisor, launch-brief, or branch-outcome envelope.
+- A from-pondorb routed message.
 - One of the narrow pre-protocol shapes kept for old transcripts.
 
 Other user rows, including near misses such as a quoted or ASCII-only marker, stay visible unless backed by an operational record as the next section describes.
@@ -284,12 +284,12 @@ Assistant text follows the [shared per-block preservation rule](#shared-preserva
 ### Record-backed operational doorbell
 
 Claude Code removes the U+2063 that starts those envelopes from every submitted prompt.
-Because of that, Firstmate delivers its away-mode escalations to a Claude Code primary as the record-backed doorbell `bin/fm-operational-input.sh` owns.
+Because of that, Pondorb delivers its away-mode escalations to a Claude Code primary as the record-backed doorbell `bin/fm-operational-input.sh` owns.
 The doorbell is a plain line naming a record under the home's `state/operational-inbox` that holds the envelope.
 
 Calm reads that record through the mod's file API and hides the doorbell row only when the record holds a current envelope.
 A doorbell-shaped line naming no such record therefore stays visible.
-A verbatim copy of a live doorbell line, pasted back while its record still exists, is treated as Firstmate's and hides.
+A verbatim copy of a live doorbell line, pasted back while its record still exists, is treated as Pondorb's and hides.
 Record verdicts are cached until a drawing invalidation (including a `/calm` toggle), which rechecks pruned records on redraw.
 
 ### What stays unchanged on Claude Code
@@ -306,13 +306,13 @@ Evidence for 2.1.280 and the record-backed doorbell is also in its [2026-09-25 r
 - The function-hooks surface is early access and default-off.
   Claude Code states that its API may change between releases without notice.
   The mod is verified on Claude Code 2.1.272, 2.1.280, 2.1.282, 2.1.283, and 2.1.284 and refuses nothing newer.
-- Firstmate's typed producers bound for a Claude Code pane ride the record-backed doorbell, so they hide like any operational row.
-  Those producers are the away-mode daemon's escalations and a worker's launch brief.
+- Pondorb's typed producers bound for a Claude Code pane ride the record-backed doorbell, so they hide like any operational row.
+  Those producers are the away-mode daemon's escalations and a homunculus's launch brief.
   Only an envelope that reaches Claude Code some other way, as bare typed or launch-prompt text, arrives without its U+2063 and stays visible.
 - Every record write prunes operational-inbox records once they reach about seven days of elapsed age (the boundary is approximate).
   Age alone does not remove a record without a later write.
   Once its record is gone, a doorbell is no longer recognized.
-  It draws as a visible user row after Calm rechecks it (for example on `/calm` toggle or `claude --continue`), and `/ahoy` treats it as a captain boundary.
+  It draws as a visible user row after Calm rechecks it (for example on `/calm` toggle or `claude --continue`), and `/hark` treats it as a wizard boundary.
 - On the main-screen layout (not the fullscreen alternate screen), a toggle redraws the live screen by clearing and reprinting it.
   The terminal's own scrollback keeps the earlier rendering above it.
   The fullscreen layout has no such stale copy.
@@ -320,7 +320,7 @@ Evidence for 2.1.280 and the record-backed doorbell is also in its [2026-09-25 r
 - The detailed transcript view (`ctrl+o`) keeps its per-message timestamp and model headers where hidden assistant rows sat, because those headers are not a hookable drawing.
 - Collapsed thinking never appears in Claude Code's default view.
 - Supervision notes are system-notice rows rather than Pi's rendered entries: Claude Code draws them in one gray with its own bullet and the plugin's name, so the glyph cannot take its own color as on Pi.
-- A captain outcome still wakes main through a `Stop hook feedback` row, which fires no hookable drawing, so its anchor line appears beside that row rather than replacing it.
+- A wizard outcome still wakes main through a `Stop hook feedback` row, which fires no hookable drawing, so its anchor line appears beside that row rather than replacing it.
 - The mod has no thinking drawing to hide in other views.
 
 ### Claude Code regression entry points

@@ -183,7 +183,7 @@ wait_for_state "$SESSION:agent" alive \
 pass "tmux liveness: a harness-named foreground process classifies alive"
 
 # --- muse's version-suffixed binary name ------------------------------------
-# A muse crewmate pane misclassified here reads as a dead endpoint, so a healthy
+# A muse homunculus pane misclassified here reads as a dead endpoint, so a healthy
 # worker would be torn down or relaunched. The decoys below are what keep the
 # fix from being a substring match that claims unrelated programs.
 
@@ -499,11 +499,11 @@ open_dimrun_pane cursor-dim-typed "$LAB/bin/cursor-agent" 'Add a follow-up' type
   || fail "typed text that matches the placeholder must stay pending"
 pass "cursor composer: bright text matching the placeholder stays pending"
 
-open_composer_pane cursor-typed "$LAB/bin/cursor-agent" 'half typed captain text' 0
+open_composer_pane cursor-typed "$LAB/bin/cursor-agent" 'half typed wizard text' 0
 [ "$(cursor_anchored_verdict "$SESSION:cursor-typed")" = unknown ] \
   || fail "the cursor-anchored source must be blind here too"
 [ "$(fm_tmux_composer_state "$SESSION:cursor-typed")" = pending ] \
-  || fail "real unsubmitted text in a Cursor composer must read pending, never empty; otherwise an escalation would merge with the captain's own half-typed line"
+  || fail "real unsubmitted text in a Cursor composer must read pending, never empty; otherwise an escalation would merge with the wizard's own half-typed line"
 pass "cursor composer: real typed text still reads pending, so the injection guard holds"
 
 # The SAME rendered screen, with only the foreground process identity changed.
@@ -534,7 +534,7 @@ pass "cursor composer: a stale Cursor screen over a dead shell never reads empty
 
 # Command Code parks its terminal cursor below its footer and draws its own
 # reverse-video cursor cell, with its placeholder in a truecolor too bright for
-# the fleet-wide ghost ceiling (verified live, Command Code 1.74.1).
+# the tower-wide ghost ceiling (verified live, Command Code 1.74.1).
 commandcode_screen() {  # <composer-row-kind idle|typed>
   local rule e
   e=$(printf '\033')
@@ -543,7 +543,7 @@ commandcode_screen() {  # <composer-row-kind idle|typed>
   if [ "$1" = idle ]; then
     printf '%s[39m\342\235\257 %s[7mA%s[0m%s[38;2;138;148;168msk your question...%s[39m\n' "$e" "$e" "$e" "$e" "$e"
   else
-    printf '%s[39m\342\235\257 half typed captain text%s[7m %s[0m\n' "$e" "$e" "$e"
+    printf '%s[39m\342\235\257 half typed wizard text%s[7m %s[0m\n' "$e" "$e" "$e"
   fi
   printf '%s[38;2;138;148;168m%s\n%s[39m  ? for shortcuts\n\n\n' "$e" "$rule" "$e"
 }

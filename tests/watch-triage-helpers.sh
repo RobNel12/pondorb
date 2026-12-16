@@ -37,16 +37,16 @@ ack_stopped_cycle() {  # <state>
 }
 
 # Common watcher knobs: tight poll/grace, no check or heartbeat cadence unless a
-# test overrides them, so a test only exercises the path it targets. FM_CREW_STATE_BIN
-# points at the case's hermetic fake fm-crew-state.sh (installed by make_case) so the
+# test overrides them, so a test only exercises the path it targets. FM_COVEN_STATE_BIN
+# points at the case's hermetic fake fm-coven-state.sh (installed by make_case) so the
 # absorb-only-when-provably-working triage reads a canned verdict; a test fixes that
-# verdict via FM_FAKE_CREW_STATE in its environment before calling watch_bg.
+# verdict via FM_FAKE_COVEN_STATE in its environment before calling watch_bg.
 watch_bg() {  # <state> <fakebin> <out> [extra env assignments...]
   local state=$1 fakebin=$2 out=$3
   shift 3
-  PATH="$fakebin:$PATH" FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+  PATH="$fakebin:$PATH" FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_POLL=1 FM_SIGNAL_GRACE=1 FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 \
-    FM_SECONDMATE_LIVENESS_SECS=99999999 "$@" "$WATCH" > "$out" &
+    FM_APPRENTICE_LIVENESS_SECS=99999999 "$@" "$WATCH" > "$out" &
 }
 
 # Wait until <pid>'s watcher has completed a whole poll cycle, or exited first.
@@ -187,9 +187,9 @@ wedge_threshold_round() {  # <state> <fakebin> <out> <capture> <window> <verdict
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture" \
     FM_CONFIG_OVERRIDE="$(dirname "$state")/config" \
     FM_FAKE_TMUX_CURRENT_COMMAND="${FM_TEST_PANE_COMMAND-grok}" \
-    FM_FAKE_TMUX_WINDOWS="${FM_TEST_TMUX_WINDOWS-}" FM_FAKE_CREW_STATE="$verdict" \
+    FM_FAKE_TMUX_WINDOWS="${FM_TEST_TMUX_WINDOWS-}" FM_FAKE_COVEN_STATE="$verdict" \
     FM_WATCH_HANDLING_SUCCESSOR=1 \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" \
+    FM_STATE_OVERRIDE="$state" FM_COVEN_STATE_BIN="$fakebin/fm-coven-state.sh" \
     FM_PAUSE_RESURFACE_SECS="${FM_TEST_PAUSE_RESURFACE:-999}" FM_STALE_ESCALATE_SECS="${FM_TEST_STALE_ESCALATE:-1}" \
     FM_POLL=1 FM_SIGNAL_GRACE=1 \
     FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" >> "$out" &
@@ -211,7 +211,7 @@ wedge_threshold_round() {  # <state> <fakebin> <out> <capture> <window> <verdict
 # supply the multi-line history a decision fold actually reads; <status-age>
 # backdates the file so a case can put the bounded recheck cadence in or out of
 # reach. <wedge-timer-age>, when given, pre-arms this key's wedge timer at that
-# age: a log whose last line is captain-relevant (a `needs-decision:` escalation
+# age: a log whose last line is wizard-relevant (a `needs-decision:` escalation
 # is) routes through the overridden-terminal-status branch, which reaches
 # wedge_timer_check only for a hash whose timer is already running, so a case on
 # that path must arm it rather than assume the plain non-terminal route.
@@ -248,17 +248,17 @@ wedge_stale_wakes() {  # <state> <window>
     "$1/.wake-queue" 2>/dev/null || echo 0
 }
 
-# bin/fm-captain-hold.sh against a hold fixture's own home.
+# bin/fm-wizard-hold.sh against a hold fixture's own home.
 run_hold() {  # <dir> <args...>
   local dir=$1
   shift
   FM_HOME="$dir" FM_STATE_OVERRIDE="$dir/state" FM_DATA_OVERRIDE="$dir/data" \
-    FM_CONFIG_OVERRIDE="$dir/config" "$ROOT/bin/fm-captain-hold.sh" "$@" >/dev/null 2>&1
+    FM_CONFIG_OVERRIDE="$dir/config" "$ROOT/bin/fm-wizard-hold.sh" "$@" >/dev/null 2>&1
 }
 
-# --- the away-posture record: captain-held items are never rechecked ----------
+# --- the away-posture record: wizard-held items are never rechecked ----------
 # While state/.afk-contract exists (bin/fm-afk-contract.sh) nobody is there to
-# answer a captain-held item and the return brief lists it, so every stale path
+# answer a wizard-held item and the return brief lists it, so every stale path
 # absorbs such a pane silently: the declared-wait cadence, the live-agent first
 # sight, the backlog-hold bound, and the daemon-owned one-shot handoff. Archiving
 # the record restores the ordinary bounded recheck, so the rule is the record's,

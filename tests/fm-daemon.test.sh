@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tests/fm-daemon.test.sh - supervise-daemon classifiers, the captain-relevant
+# tests/fm-daemon.test.sh - supervise-daemon classifiers, the wizard-relevant
 # status-phrase matrix (a product contract), escalation batching/dedupe,
 # decision-owned queued-row suppression, afk presence-gating, and the
 # injection-hardening units that an e2e cannot deterministically reach
@@ -117,7 +117,7 @@ test_afk_start_reclaims_stale_daemon_lock_reused_pid() {
 test_daemon_state_root_uses_fm_home() {
   local dir home override out
   dir=$(make_supercase daemon-fm-home)
-  home="$dir/firstmate-home"
+  home="$dir/pondorb-home"
   override="$dir/override-state"
   mkdir -p "$home" "$override"
 
@@ -142,10 +142,10 @@ seen_through() {  # <state> <task>
   printf '%s@%s' "$(log_size "$state/$task.status")" "$ident" > "$state/.subsuper-seen-status-$key"
 }
 
-# The reported bug in away mode: the captain is away, a worker reports something
-# the captain must hear, then keeps appending routine progress. Classifying only
+# The reported bug in away mode: the wizard is away, a worker reports something
+# the wizard must hear, then keeps appending routine progress. Classifying only
 # the last line self-handles the wake and the work stalls silently until the
-# captain returns.
+# wizard returns.
 test_classify_signal_skips_turn_end_markers() {
   local dir state reader turn status out
   dir=$(make_supercase signal-turn-end); state="$dir/state"
@@ -182,8 +182,8 @@ test_classify_signal_survives_a_later_routine_append() {
     *) fail "the escalation did not report every actionable event before its endpoint: $out" ;;
   esac
 
-  # The captain-reported shape: a finished release/install followed by routine
-  # cleanup chatter must still reach an away captain.
+  # The wizard-reported shape: a finished release/install followed by routine
+  # cleanup chatter must still reach an away wizard.
   printf 'working: publishing\ndone: release 1.4.0 published and installed\nworking: cleaning the build dir\n' \
     > "$state/mask-r1.status"
   out=$(FM_STATE_OVERRIDE="$state" classify_signal "$state/mask-r1.status" "$state")
@@ -205,7 +205,7 @@ test_classify_signal_survives_a_later_routine_append() {
     self\|*) ;;
     *) fail "a routine append after the blocker was escalated re-escalated it: $out" ;;
   esac
-  pass "an actionable event is escalated to an away captain despite later routine appends"
+  pass "an actionable event is escalated to an away wizard despite later routine appends"
 }
 
 # The away-mode backstop must reach the same event when the per-wake path never
@@ -278,14 +278,14 @@ EOF
     status_span_first_actionable_record "$state/reused-r4.status" 0)
   endpoint=${record%%$'\t'*}; rest=${record#*$'\t'}; ident=${rest%%$'\t'*}
   rm -f "$state/reused-r4.status"
-  printf 'blocked: replacement task needs captain\nworking: routine padding after replacement\n' \
+  printf 'blocked: replacement task needs wizard\nworking: routine padding after replacement\n' \
     > "$state/reused-r4.status"
   printf '1:2:new-birth' > "$dir/identity-value"
   FM_STATUS_IDENTITY_READER="$reader" mark_status_seen "$state" reused-r4 "$endpoint" "$ident"
   [ ! -e "$state/.subsuper-seen-status-reused-r4" ] \
     || fail "a stale captured identity advanced the replacement task marker"
   out=$(FM_STATUS_IDENTITY_READER="$reader" classify_signal "$state/reused-r4.status" "$state")
-  case "$out" in escalate\|*"blocked: replacement task needs captain"*) ;;
+  case "$out" in escalate\|*"blocked: replacement task needs wizard"*) ;;
     *) fail "the replacement task blocker did not surface after identity rejection: $out" ;;
   esac
   pass "a recreated status rejects the old captured identity"
@@ -398,7 +398,7 @@ test_busy_inbox_escalation_reaches_supervision() {
     stale_window_is_busy "$win" "$state" || fail "inbox consumer fixture is not busy"
   case "$variant" in
     stuck)
-      detail="unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; $state/$task.inbox/001.msg stays unhandled and no doorbell was typed; inspect the worker"
+      detail="unread pondorb instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; $state/$task.inbox/001.msg stays unhandled and no doorbell was typed; inspect the worker"
       ;;
     write)
       detail="steering-inbox busy bookkeeping unwritable: $state/$task.inbox/.busy-state cannot be written while $state/$task.inbox/001.msg stays unhandled; inspect the inbox directory"
@@ -455,7 +455,7 @@ test_busy_inbox_dispatch_preserves_other_stale_reasons() {
   for detail in \
     '' \
     'busy for 4000s without a turn boundary' \
-    "unread firstmate instruction: $state/ordinary.inbox/001.msg still unhandled after 3 doorbell delivery attempts with an idle pane; inspect the worker" \
+    "unread pondorb instruction: $state/ordinary.inbox/001.msg still unhandled after 3 doorbell delivery attempts with an idle pane; inspect the worker" \
     'steering-inbox ladder bookkeeping unwritable: .ring-state cannot be written' \
     'steering-inbox retry mark unremovable: .retry-ring cannot be removed'; do
     FM_ESCALATE_BATCH_SECS=999999 handle_wake "stale: sess:fm-ordinary${detail:+ ($detail)}" "$state" \
@@ -709,9 +709,9 @@ test_classify_terminal_signal_escalates() {
             "ready in branch fm/t1" "merged"; do
     printf 'working\n%s\n' "$kw" > "$state/t.status"
     out=$(FM_STATE_OVERRIDE="$state" classify_signal "$state/t.status" "$state")
-    case "$out" in escalate\|*) ;; *) fail "captain verb did not escalate ($kw): $out" ;; esac
+    case "$out" in escalate\|*) ;; *) fail "wizard verb did not escalate ($kw): $out" ;; esac
   done
-  pass "captain-relevant status verbs escalate"
+  pass "wizard-relevant status verbs escalate"
 }
 
 test_classify_check_and_unknown_escalate() {
@@ -885,8 +885,8 @@ test_stale_diagnostic_wedge_survives_busy_housekeeping() {
 
 # The second half of issue #3149. The watcher's wedge timer emits an enriched
 # "idle Ns, possible wedge, escalation N" reason for any pane it reads as frozen -
-# including one whose crew has a CURRENT declared wait, because the watcher's own
-# provably-working classification and the crew's status line can disagree (a crew
+# including one whose coven has a CURRENT declared wait, because the watcher's own
+# provably-working classification and the coven's status line can disagree (a coven
 # that declares `paused:` while its no-mistakes run is still attributed to its code
 # reads `working` to pause_state_class and takes the wedge timer). handle_wake's
 # enriched-wedge override force-escalated every such reason, discarding the `pause`
@@ -959,7 +959,7 @@ test_enriched_wedge_under_declared_wait_uses_pause_cadence() {
     FM_STATE_OVERRIDE="$state" FM_ESCALATE_BATCH_SECS=999999 FM_PAUSE_RESURFACE_SECS=3600 \
     housekeeping "$state"
   grep -F "${reason#stale: }" "$state/.subsuper-escalations" >/dev/null \
-    || fail "wedge escalation was not restored after the crew left its declared wait"
+    || fail "wedge escalation was not restored after the coven left its declared wait"
   [ ! -e "$state/.subsuper-paused-$key" ] \
     || fail "pause tracking survived a status append that no longer declares the wait"
   pass "an enriched wedge under a declared wait uses the pause cadence and restores wedge detection on resume"
@@ -1018,17 +1018,17 @@ test_stale_actionable_wait_escalates_and_keeps_pause_cadence() {
   local dir state win key out reason resumed_win resumed_key
   dir=$(make_supercase stale-actionable-wait); state="$dir/state"
   win="sess:fm-waiting-r10"; key=$(printf '%s' waiting-r10 | tr ':/.' '___')
-  printf 'blocked [key=release]: need captain approval\npaused: waiting for release access\n' \
+  printf 'blocked [key=release]: need wizard approval\npaused: waiting for release access\n' \
     > "$state/waiting-r10.status"
 
   out=$(FM_STATE_OVERRIDE="$state" classify_stale "$win" "$state")
-  case "$out" in escalate\|*"blocked [key=release]: need captain approval"*) ;;
+  case "$out" in escalate\|*"blocked [key=release]: need wizard approval"*) ;;
     *) fail "a current wait hid an unreported blocker from stale classification: $out" ;;
   esac
   reason="stale: $win (idle 250s, possible wedge, escalation 3, demand-deep-inspection: inspect the repeated wedge)"
   FM_ESCALATE_BATCH_SECS=999 handle_wake "$reason" "$state"
   out=$(cat "$state/.subsuper-escalations" 2>/dev/null || true)
-  case "$out" in *"blocked [key=release]: need captain approval"*) ;;
+  case "$out" in *"blocked [key=release]: need wizard approval"*) ;;
     *) fail "the stale escalation did not name the blocker behind the current wait: $out" ;;
   esac
   [ -e "$state/.subsuper-paused-$key" ] \
@@ -1041,9 +1041,9 @@ test_stale_actionable_wait_escalates_and_keeps_pause_cadence() {
   printf '1' > "$state/.subsuper-paused-$resumed_key"
   FM_ESCALATE_BATCH_SECS=999 handle_wake "stale: $resumed_win" "$state"
   [ ! -e "$state/.subsuper-paused-$resumed_key" ] \
-    || fail "an older pause declaration kept a resumed crew on pause cadence"
+    || fail "an older pause declaration kept a resumed coven on pause cadence"
   [ -e "$state/.subsuper-stale-$resumed_key" ] \
-    || fail "a resumed crew did not return to ordinary stale aging"
+    || fail "a resumed coven did not return to ordinary stale aging"
   pass "stale escalation and current wait cadence remain independent"
 }
 
@@ -1055,11 +1055,11 @@ test_stale_paused_classifies_pause() {
   dir=$(make_supercase stale-paused)
   state="$dir/state"
   pause_reason='paused: waiting for upstream checks green, merged, and blocked state to clear'
-  status_is_captain_relevant "$pause_reason" && fail "pause reason phrases made the status captain-relevant"
+  status_is_wizard_relevant "$pause_reason" && fail "pause reason phrases made the status wizard-relevant"
   printf '%s\n' "$pause_reason" > "$state/held-w9.status"
   out=$(FM_STATE_OVERRIDE="$state" classify_stale "sess:fm-held-w9" "$state")
   case "$out" in pause\|*) ;; *) fail "declared pause did not classify as pause: $out" ;; esac
-  pass "paused reasons with captain phrases remain pause-classified"
+  pass "paused reasons with wizard phrases remain pause-classified"
 }
 
 # A resolved line for another phase key, including the stated default key that
@@ -1079,25 +1079,25 @@ test_stale_pause_survives_a_foreign_resolved_line() {
   printf 'paused: waiting on the vendor release\nresolved: the vendor shipped\n' > "$state/held-w9r.status"
   out=$(FM_STATE_OVERRIDE="$state" classify_stale "sess:fm-held-w9r" "$state" '' 1)
   case "$out" in pause\|*) fail "the worker's own keyless resolved line did not retract the pause: $out" ;; esac
-  printf 'captain-held [key=route]: tracked by task-decision-route\nresolved [key=default]: answered: blue\n' > "$state/held-w9r.status"
+  printf 'wizard-held [key=route]: tracked by task-decision-route\nresolved [key=default]: answered: blue\n' > "$state/held-w9r.status"
   out=$(FM_STATE_OVERRIDE="$state" classify_stale "sess:fm-held-w9r" "$state" '' 1)
-  case "$out" in pause\|*) fail "a later resolved line no longer retracted a captain-held declaration: $out" ;; esac
+  case "$out" in pause\|*) fail "a later resolved line no longer retracted a wizard-held declaration: $out" ;; esac
   pass "a foreign resolved line keeps a pause, while the worker's own resolved line retracts it"
 }
 
-# A verified captain-held transfer is the other declaration that leaves an idle pane
+# A verified wizard-held transfer is the other declaration that leaves an idle pane
 # EXPECTED, so it earns the same pause action as paused: rather than being aged as a
-# wedge. The wait itself is already durable in the captain-held backlog task.
-test_stale_captain_held_classifies_pause() {
+# wedge. The wait itself is already durable in the wizard-held backlog task.
+test_stale_wizard_held_classifies_pause() {
   local dir state out held_reason
-  dir=$(make_supercase stale-captain-held)
+  dir=$(make_supercase stale-wizard-held)
   state="$dir/state"
-  held_reason='captain-held [key=route]: tracked by task-decision-route'
-  status_is_captain_relevant "$held_reason" && fail "a captain-held transfer line was treated as captain-relevant"
+  held_reason='wizard-held [key=route]: tracked by task-decision-route'
+  status_is_wizard_relevant "$held_reason" && fail "a wizard-held transfer line was treated as wizard-relevant"
   printf '%s\n' "$held_reason" > "$state/held-w9h.status"
   out=$(FM_STATE_OVERRIDE="$state" classify_stale "sess:fm-held-w9h" "$state")
-  case "$out" in pause\|*) ;; *) fail "captain-held transfer did not classify as pause: $out" ;; esac
-  pass "a captain-held transfer classifies as pause, not as a wedge candidate"
+  case "$out" in pause\|*) ;; *) fail "wizard-held transfer did not classify as pause: $out" ;; esac
+  pass "a wizard-held transfer classifies as pause, not as a wedge candidate"
 }
 
 # handle_wake on a paused stale records a pause marker, drops any pre-existing wedge
@@ -1113,7 +1113,7 @@ test_handle_wake_paused_records_pause_marker() {
   date +%s > "$state/.subsuper-stale-$key"
   FM_STATE_OVERRIDE="$state" handle_wake "stale: $win" "$state"
   [ -e "$state/.subsuper-paused-$key" ] || fail "pause marker not recorded by handle_wake"
-  [ ! -e "$state/.subsuper-stale-$key" ] || fail "wedge marker not cleared when the crew declared a pause"
+  [ ! -e "$state/.subsuper-stale-$key" ] || fail "wedge marker not cleared when the coven declared a pause"
   [ ! -s "$state/.subsuper-escalations" ] || fail "a declared pause escalated on the wake itself (should defer to the long recheck)"
   pass "handle_wake on a paused stale records a pause marker, drops the wedge marker, and does not escalate"
 }
@@ -1222,7 +1222,7 @@ test_housekeeping_paused_resurfaces_and_resets() {
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$win" FM_FAKE_TMUX_CAPTURE="$pane" \
     FM_STATE_OVERRIDE="$state" FM_PAUSE_RESURFACE_SECS=240 housekeeping "$state"
   grep -F "awaiting external" "$state/.subsuper-escalations" >/dev/null 2>&1 || fail "declared pause was not re-surfaced as an awaiting-external recheck"
-  grep -F "awaiting the captain" "$state/.subsuper-escalations" >/dev/null 2>&1 && fail "declared pause named the captain instead of its external dependency"
+  grep -F "awaiting the wizard" "$state/.subsuper-escalations" >/dev/null 2>&1 && fail "declared pause named the wizard instead of its external dependency"
   grep -F "possible wedge" "$state/.subsuper-escalations" >/dev/null 2>&1 && fail "declared pause was mislabeled a possible wedge"
   [ -e "$state/.subsuper-paused-$key" ] || fail "pause marker cleared instead of reset for the next window"
   age=$(( $(date +%s) - $(cat "$state/.subsuper-paused-$key" 2>/dev/null || echo 0) ))
@@ -1230,44 +1230,44 @@ test_housekeeping_paused_resurfaces_and_resets() {
   pass "housekeeping re-surfaces a stale declared pause on the long cadence and resets its window"
 }
 
-# The other half of quieting a captain-held task: it must NOT be silenced outright.
+# The other half of quieting a wizard-held task: it must NOT be silenced outright.
 # fm-classify-lib.sh's cadence comment is explicit that a forgotten hold cannot rot
 # invisibly, so a held task re-surfaces on the same bounded window as a pause, with
 # its marker reset so the window repeats instead of firing once. The digest the
-# captain reads must also name the captain rather than an external dependency: the
+# wizard reads must also name the wizard rather than an external dependency: the
 # hold is waiting on the one person reading the digest, so borrowing the pause verb's
 # awaiting-external wording would point them away from being the blocker.
-test_housekeeping_captain_held_resurfaces_and_resets() {
+test_housekeeping_wizard_held_resurfaces_and_resets() {
   local dir state fakebin win pane key age
-  dir=$(make_supercase captain-held-resurface)
+  dir=$(make_supercase wizard-held-resurface)
   state="$dir/state"; fakebin="$dir/fakebin"
   win="sess:fm-held-w11h"; pane="$dir/pane.txt"
-  printf 'captain-held [key=route]: tracked by task-decision-route\n' > "$state/held-w11h.status"
+  printf 'wizard-held [key=route]: tracked by task-decision-route\n' > "$state/held-w11h.status"
   printf 'idle prompt $\n' > "$pane"
   key=$(printf '%s' "held-w11h" | tr ':/.' '___')
   echo $(( $(date +%s) - 5000 )) > "$state/.subsuper-paused-$key"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$win" FM_FAKE_TMUX_CAPTURE="$pane" \
     FM_STATE_OVERRIDE="$state" FM_PAUSE_RESURFACE_SECS=240 housekeeping "$state"
-  grep -F "awaiting the captain" "$state/.subsuper-escalations" >/dev/null 2>&1 || fail "a captain hold was silenced entirely instead of re-surfacing as a captain-owned recheck: $(cat "$state/.subsuper-escalations" 2>/dev/null || true)"
-  grep -F "awaiting external" "$state/.subsuper-escalations" >/dev/null 2>&1 && fail "a captain hold was re-surfaced as an external wait, hiding that the captain is the blocker"
-  grep -F "possible wedge" "$state/.subsuper-escalations" >/dev/null 2>&1 && fail "a captain hold was re-surfaced as a possible wedge"
-  [ -e "$state/.subsuper-paused-$key" ] || fail "captain-held marker cleared instead of reset for the next window"
+  grep -F "awaiting the wizard" "$state/.subsuper-escalations" >/dev/null 2>&1 || fail "a wizard hold was silenced entirely instead of re-surfacing as a wizard-owned recheck: $(cat "$state/.subsuper-escalations" 2>/dev/null || true)"
+  grep -F "awaiting external" "$state/.subsuper-escalations" >/dev/null 2>&1 && fail "a wizard hold was re-surfaced as an external wait, hiding that the wizard is the blocker"
+  grep -F "possible wedge" "$state/.subsuper-escalations" >/dev/null 2>&1 && fail "a wizard hold was re-surfaced as a possible wedge"
+  [ -e "$state/.subsuper-paused-$key" ] || fail "wizard-held marker cleared instead of reset for the next window"
   age=$(( $(date +%s) - $(cat "$state/.subsuper-paused-$key" 2>/dev/null || echo 0) ))
-  [ "$age" -lt 60 ] || fail "captain-held marker was not reset to now on re-surface (age ${age}s)"
-  pass "housekeeping re-surfaces a forgotten captain hold on the long cadence and resets its window"
+  [ "$age" -lt 60 ] || fail "wizard-held marker was not reset to now on re-surface (age ${age}s)"
+  pass "housekeeping re-surfaces a forgotten wizard hold on the long cadence and resets its window"
 }
 
-# The away record owns the one exception: nobody is there to answer a captain
-# hold, so it is never rechecked. Quiet mode's record is a present captain
+# The away record owns the one exception: nobody is there to answer a wizard
+# hold, so it is never rechecked. Quiet mode's record is a present wizard
 # (bin/fm-afk-contract.sh AWAY OR QUIET), so a quiet daemon rechecks the same
 # hold on the same cadence.
-test_housekeeping_captain_held_silenced_only_by_an_away_record() {
+test_housekeeping_wizard_held_silenced_only_by_an_away_record() {
   local mode dir state fakebin win pane key
   for mode in away quiet; do
-    dir=$(make_supercase "captain-held-$mode-record")
+    dir=$(make_supercase "wizard-held-$mode-record")
     state="$dir/state"; fakebin="$dir/fakebin"
     win="sess:fm-held-w11r"; pane="$dir/pane.txt"
-    printf 'captain-held [key=route]: tracked by task-decision-route\n' > "$state/held-w11r.status"
+    printf 'wizard-held [key=route]: tracked by task-decision-route\n' > "$state/held-w11r.status"
     printf 'idle prompt $\n' > "$pane"
     key=$(printf '%s' "held-w11r" | tr ':/.' '___')
     echo $(( $(date +%s) - 5000 )) > "$state/.subsuper-paused-$key"
@@ -1277,21 +1277,21 @@ test_housekeeping_captain_held_silenced_only_by_an_away_record() {
     PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$win" FM_FAKE_TMUX_CAPTURE="$pane" \
       FM_STATE_OVERRIDE="$state" FM_PAUSE_RESURFACE_SECS=240 housekeeping "$state"
     if [ "$mode" = away ]; then
-      ! grep -F "awaiting the captain" "$state/.subsuper-escalations" >/dev/null 2>&1 \
-        || fail "a captain hold was rechecked while the away record exists: $(cat "$state/.subsuper-escalations")"
+      ! grep -F "awaiting the wizard" "$state/.subsuper-escalations" >/dev/null 2>&1 \
+        || fail "a wizard hold was rechecked while the away record exists: $(cat "$state/.subsuper-escalations")"
     else
-      grep -F "awaiting the captain" "$state/.subsuper-escalations" >/dev/null 2>&1 \
-        || fail "quiet mode's record silenced a captain hold as if the captain were away: $(cat "$state/.subsuper-escalations" 2>/dev/null || true)"
+      grep -F "awaiting the wizard" "$state/.subsuper-escalations" >/dev/null 2>&1 \
+        || fail "quiet mode's record silenced a wizard hold as if the wizard were away: $(cat "$state/.subsuper-escalations" 2>/dev/null || true)"
     fi
   done
-  pass "housekeeping silences a captain hold only under an away record, never under quiet mode's"
+  pass "housekeeping silences a wizard hold only under an away record, never under quiet mode's"
 }
 
-# A crew that RESUMED - whose latest status line no longer declares the wait - drops
+# A coven that RESUMED - whose latest status line no longer declares the wait - drops
 # its pause tracking without escalating. The dimension pinned here is that pane busy
 # state does not GATE that clear: the status append alone ends the wait, on the
 # reconcile path the loop head runs before the pause recheck ever reads a pane, so a
-# crew that resumed into a genuinely busy pane cannot hold a stale window open. The
+# coven that resumed into a genuinely busy pane cannot hold a stale window open. The
 # fixture asserts its own busy verdict first, so it cannot silently decay into an
 # idle-pane case (already covered by test_housekeeping_paused_unpaused_cleared) and
 # keep claiming that dimension. The inverse - a busy pane that is STILL declaring the
@@ -1317,13 +1317,13 @@ test_housekeeping_paused_resumed_cleared() {
     FM_STATE_OVERRIDE="$state" FM_PAUSE_RESURFACE_SECS=240 housekeeping "$state"
   [ -e "$state/.subsuper-paused-$key" ] && fail "resumed (busy, no longer declaring) pause marker was not cleared"
   [ ! -s "$state/.subsuper-escalations" ] || fail "a resumed pause was escalated"
-  pass "a busy pane cannot gate the pause clear once its crew's status no longer declares the wait"
+  pass "a busy pane cannot gate the pause clear once its coven's status no longer declares the wait"
 }
 
 # The inverse of test_housekeeping_paused_resumed_cleared, and the first half of
 # issue #3149. A declared wait can legitimately hold a pane BUSY - a worker parked on
 # a long foreground call it keeps live for as long as the wait lasts - so a busy
-# verdict is not evidence that the crew resumed. Reading it as one dropped the marker
+# verdict is not evidence that the coven resumed. Reading it as one dropped the marker
 # un-escalated, and migrate_watcher_pause_markers recreated it with a fresh timestamp
 # on the very next tick, so the window restarted forever and the wait never matured
 # into its one recheck. Away mode makes that terminal: the watcher hands a busy
@@ -1332,15 +1332,15 @@ test_housekeeping_paused_resumed_cleared() {
 # the pane at all. Both declaration forms take the same 2b arm, so both are pinned.
 test_housekeeping_busy_declared_wait_matures_its_window() {
   local case_name dir state fakebin task win pane key gen tick age escalations digest
-  for case_name in paused captain-held; do
+  for case_name in paused wizard-held; do
     dir=$(make_supercase "busy-declared-wait-$case_name")
     state="$dir/state"; fakebin="$dir/fakebin"
     task="held-w12b-$case_name"; win="sess:fm-$task"; pane="$dir/pane.txt"
     case "$case_name" in
       paused) printf 'paused: the audit engine is running to completion\n' > "$state/$task.status"
               digest="awaiting external" ;;
-      captain-held) printf 'captain-held [key=route]: tracked by task-decision-route\n' > "$state/$task.status"
-              digest="awaiting the captain" ;;
+      wizard-held) printf 'wizard-held [key=route]: tracked by task-decision-route\n' > "$state/$task.status"
+              digest="awaiting the wizard" ;;
     esac
     printf 'Working...\n' > "$pane"
     fm_write_meta "$state/$task.meta" "window=$win" "worktree=$dir/wt" "kind=ship" "harness=pi"
@@ -1462,7 +1462,7 @@ test_housekeeping_overdue_pause_opens_one_decision_in_away_mode() {
   status_open_decisions "$statusf" | grep -F "paused-overdue-$task" >/dev/null \
     || fail "unrelated resolution closed the overdue decision"
 
-  printf 'needs-decision: dependency needs captain input\n' >> "$statusf"
+  printf 'needs-decision: dependency needs wizard input\n' >> "$statusf"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$win" FM_FAKE_TMUX_CAPTURE="$pane" \
     FM_HOME="$dir" FM_STATE_OVERRIDE="$state" housekeeping "$state"
   rc=$?
@@ -1816,7 +1816,7 @@ test_housekeeping_declared_time_controls_pause_recheck() {
   pass "housekeeping bounds a distant declared time, defers to a near one, and rechecks a passed one at once"
 }
 
-# A pane still idle but whose status is no longer a pause (the crew changed state
+# A pane still idle but whose status is no longer a pause (the coven changed state
 # without becoming busy) drops the marker - the signal path owns the new state, so
 # the pause recheck must not re-surface a stale pause reason.
 test_housekeeping_paused_unpaused_cleared() {
@@ -1831,27 +1831,27 @@ test_housekeeping_paused_unpaused_cleared() {
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$win" FM_FAKE_TMUX_CAPTURE="$pane" \
     FM_STATE_OVERRIDE="$state" FM_PAUSE_RESURFACE_SECS=240 housekeeping "$state"
   [ -e "$state/.subsuper-paused-$key" ] && fail "no-longer-paused marker was not cleared"
-  [ ! -s "$state/.subsuper-escalations" ] || fail "a crew that left its pause was re-surfaced as a pause"
-  pass "housekeeping clears a paused marker once the crew is no longer declaring the pause"
+  [ ! -s "$state/.subsuper-escalations" ] || fail "a coven that left its pause was re-surfaced as a pause"
+  pass "housekeeping clears a paused marker once the coven is no longer declaring the pause"
 }
 
-# Once the captain answers, the hold is no longer a declared wait: the resolved line
+# Once the wizard answers, the hold is no longer a declared wait: the resolved line
 # takes over the last-line read, so the pause cadence must stop claiming the task
 # rather than keep re-surfacing a settled decision.
-test_housekeeping_captain_held_resolved_cleared() {
+test_housekeeping_wizard_held_resolved_cleared() {
   local dir state fakebin win pane key
-  dir=$(make_supercase captain-held-resolved)
+  dir=$(make_supercase wizard-held-resolved)
   state="$dir/state"; fakebin="$dir/fakebin"
   win="sess:fm-held-w13h"; pane="$dir/pane.txt"
-  printf 'captain-held [key=route]: tracked by task-decision-route\nresolved [key=route]: captain chose the direct path\n' > "$state/held-w13h.status"
+  printf 'wizard-held [key=route]: tracked by task-decision-route\nresolved [key=route]: wizard chose the direct path\n' > "$state/held-w13h.status"
   printf 'idle prompt $\n' > "$pane"
   key=$(printf '%s' "held-w13h" | tr ':/.' '___')
   echo $(( $(date +%s) - 5000 )) > "$state/.subsuper-paused-$key"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$win" FM_FAKE_TMUX_CAPTURE="$pane" \
     FM_STATE_OVERRIDE="$state" FM_PAUSE_RESURFACE_SECS=240 housekeeping "$state"
-  [ -e "$state/.subsuper-paused-$key" ] && fail "an answered captain hold kept its pause marker"
-  [ ! -s "$state/.subsuper-escalations" ] || fail "an answered captain hold was re-surfaced as a declared wait"
-  pass "housekeeping clears the pause marker once a captain hold is answered"
+  [ -e "$state/.subsuper-paused-$key" ] && fail "an answered wizard hold kept its pause marker"
+  [ ! -s "$state/.subsuper-escalations" ] || fail "an answered wizard hold was re-surfaced as a declared wait"
+  pass "housekeeping clears the pause marker once a wizard hold is answered"
 }
 
 test_housekeeping_stale_marker_transitions_to_pause() {
@@ -1870,23 +1870,23 @@ test_housekeeping_stale_marker_transitions_to_pause() {
   pass "housekeeping moves an existing stale marker to pause before wedge escalation"
 }
 
-# The quieting half for a captain hold. A finished task marked captain-held is idle by
+# The quieting half for a wizard hold. A finished task marked wizard-held is idle by
 # design, so an already-aged wedge marker converts to pause tracking on the next sweep
 # instead of firing the possible-wedge escalation.
-test_housekeeping_captain_held_stale_marker_transitions_to_pause() {
+test_housekeeping_wizard_held_stale_marker_transitions_to_pause() {
   local dir state fakebin win pane key
-  dir=$(make_supercase stale-to-captain-held)
+  dir=$(make_supercase stale-to-wizard-held)
   state="$dir/state"; fakebin="$dir/fakebin"; win="sess:fm-held-w14h"; pane="$dir/pane.txt"
-  printf 'captain-held [key=route]: tracked by task-decision-route\n' > "$state/held-w14h.status"
+  printf 'wizard-held [key=route]: tracked by task-decision-route\n' > "$state/held-w14h.status"
   printf 'idle prompt $\n' > "$pane"
   key=$(printf '%s' "held-w14h" | tr ':/.' '___')
   echo $(( $(date +%s) - 5000 )) > "$state/.subsuper-stale-$key"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$win" FM_FAKE_TMUX_CAPTURE="$pane" \
     FM_STATE_OVERRIDE="$state" FM_STALE_ESCALATE_SECS=240 housekeeping "$state"
-  [ -e "$state/.subsuper-paused-$key" ] || fail "a captain hold did not move its stale marker to pause tracking"
-  [ ! -e "$state/.subsuper-stale-$key" ] || fail "a captain hold remained wedge-aged"
-  [ ! -s "$state/.subsuper-escalations" ] || fail "a captain hold was escalated as a possible wedge"
-  pass "housekeeping moves a captain hold's existing stale marker to pause before wedge escalation"
+  [ -e "$state/.subsuper-paused-$key" ] || fail "a wizard hold did not move its stale marker to pause tracking"
+  [ ! -e "$state/.subsuper-stale-$key" ] || fail "a wizard hold remained wedge-aged"
+  [ ! -s "$state/.subsuper-escalations" ] || fail "a wizard hold was escalated as a possible wedge"
+  pass "housekeeping moves a wizard hold's existing stale marker to pause before wedge escalation"
 }
 
 test_housekeeping_pause_marker_transitions_to_clear() {
@@ -1899,10 +1899,10 @@ test_housekeeping_pause_marker_transitions_to_clear() {
   date +%s > "$state/.subsuper-paused-$key"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$win" FM_FAKE_TMUX_CAPTURE="$pane" \
     FM_STATE_OVERRIDE="$state" FM_PAUSE_RESURFACE_SECS=999999 housekeeping "$state"
-  [ ! -e "$state/.subsuper-paused-$key" ] || fail "pause marker remained after the crew resumed"
+  [ ! -e "$state/.subsuper-paused-$key" ] || fail "pause marker remained after the coven resumed"
   [ ! -e "$state/.subsuper-stale-$key" ] || fail "resume retained normal stale tracking"
   [ ! -s "$state/.subsuper-escalations" ] || fail "resuming from pause escalated immediately"
-  pass "housekeeping clears tracking when a crew leaves pause"
+  pass "housekeeping clears tracking when a coven leaves pause"
 }
 
 test_housekeeping_persistent_stale_escalates() {
@@ -1932,7 +1932,7 @@ test_housekeeping_resumed_stale_cleared() {
   pane="$dir/pane.txt"
   printf 'working\n' > "$state/res-w6.status"
   printf 'Working...\n' > "$pane"
-  # A resumed crew proves it is working through its own semantic busy-state
+  # A resumed coven proves it is working through its own semantic busy-state
   # record (bin/fm-busy-lib.sh), not through the pane's rendered footer.
   fm_write_meta "$state/res-w6.meta" "window=$win" "worktree=$dir/wt" "kind=ship" "harness=pi"
   local gen; gen=$("$ROOT/bin/fm-busy-event.sh" arm "$state" res-w6)
@@ -1975,7 +1975,7 @@ test_housekeeping_herdr_persistent_stale_resolves_meta() {
   pass "persistent herdr stale resolves the target from metadata and escalates"
 }
 
-# A herdr crew whose native agent.get reads idle (generation state) but whose
+# A herdr coven whose native agent.get reads idle (generation state) but whose
 # own semantic busy-state record says busy is still working, so its stale
 # marker clears without escalating. The record - not the pane's rendered
 # footer - is what proves it.
@@ -2081,7 +2081,7 @@ test_escalate_batches_into_one_digest() {
     || fail "escalate_flush failed"
   # A Claude Code primary strips U+2063 from submitted prompts, so the digest
   # travels as a record in this home's operational inbox behind a plain doorbell.
-  record=$(sed -n "s/.*: Firstmate operational input waiting: read '\([^']*\)'.*/\1/p" "$sent" | head -1)
+  record=$(sed -n "s/.*: Pondorb operational input waiting: read '\([^']*\)'.*/\1/p" "$sent" | head -1)
   [ -n "$record" ] || fail "batch digest was not typed as a record-backed doorbell for the claude primary: $(cat "$sent")"
   grep -F "$FM_OPERATIONAL_MARK" "$sent" >/dev/null \
     && fail "the claude primary was typed the invisible marker it strips"
@@ -2115,7 +2115,7 @@ test_escalate_marker_preserving_primary_types_envelope() {
   grep -F "${FM_OPERATIONAL_PREFIX}v1 away-supervisor: " "$sent" >/dev/null \
     || fail "a marker-preserving primary lost the typed away-supervisor envelope"
   grep -F 'event C: done: PR 3' "$sent" >/dev/null || fail "typed digest missing event C"
-  grep -F 'Firstmate operational input waiting' "$sent" >/dev/null \
+  grep -F 'Pondorb operational input waiting' "$sent" >/dev/null \
     && fail "a marker-preserving primary was sent a record-backed doorbell"
   [ ! -e "$state/operational-inbox" ] || fail "a marker-preserving primary published an operational record"
   pass "a marker-preserving primary still receives the typed U+2063 away-supervisor envelope and no record"
@@ -2141,8 +2141,8 @@ test_record_doorbell_detection() {
   missing=${doorbell%.msg\'*}-gone.msg${doorbell##*.msg}
   should_exit_afk "$state" "$missing" \
     || fail "a doorbell naming no record kept afk"
-  should_exit_afk "$state" "FIRSTMATE_OP: v1 away-supervisor: Supervisor escalate: done" \
-    || fail "a typed ASCII FIRSTMATE_OP label kept afk"
+  should_exit_afk "$state" "PONDORB_OP: v1 away-supervisor: Supervisor escalate: done" \
+    || fail "a typed ASCII PONDORB_OP label kept afk"
   rm -f "$state"/operational-inbox/*.msg
   should_exit_afk "$state" "$doorbell" \
     || fail "a doorbell whose record was pruned kept afk"
@@ -2194,8 +2194,8 @@ test_handle_wake_routes_self_and_escalate() {
   [ -s "$state/.subsuper-escalations" ] && fail "routine signal was escalated by handle_wake"
   printf 'done: PR 1\n' > "$state/h-done.status"
   FM_STATE_OVERRIDE="$state" handle_wake "signal: $state/h-done.status" "$state"
-  [ -s "$state/.subsuper-escalations" ] || fail "captain signal was not buffered by handle_wake"
-  pass "handle_wake routes routine->self and captain->escalate"
+  [ -s "$state/.subsuper-escalations" ] || fail "wizard signal was not buffered by handle_wake"
+  pass "handle_wake routes routine->self and wizard->escalate"
 }
 
 # Decision-owned queued rows are marked needs-decision:<files> by the watcher.
@@ -2270,7 +2270,7 @@ EOF
   out=$(cat "$state/.subsuper-escalations" 2>/dev/null || true)
   case "$out" in
     *"done: PR https://example.test/pull/1"*) ;;
-    *) fail "an ordinary captain-relevant signal lost its escalate behaviour: $out" ;;
+    *) fail "an ordinary wizard-relevant signal lost its escalate behaviour: $out" ;;
   esac
   case "$out" in
     *"unknown wake:"*) fail "an ordinary signal was labelled unknown: $out" ;;
@@ -2280,17 +2280,17 @@ EOF
 }
 
 # The watcher also marks a row decision-owned when its only new line is a
-# captain-held transfer. fm-captain-hold.sh complete writes that line through the
+# wizard-held transfer. fm-wizard-hold.sh complete writes that line through the
 # self-announced append and the hold stays durable in the backlog, so the daemon
-# self-handles the row like any other captain-held line, now and on repeat.
-test_captain_held_decision_owned_row_is_self_handled() {
+# self-handles the row like any other wizard-held line, now and on repeat.
+test_wizard_held_decision_owned_row_is_self_handled() {
   local dir state fakebin status_file
-  dir=$(make_supercase captain-held-decision-owned-row)
+  dir=$(make_supercase wizard-held-decision-owned-row)
   state="$dir/state"
   fakebin="$dir/daemon-bin"
   mkdir -p "$fakebin"
   status_file="$state/held-task.status"
-  printf 'captain-held [key=route]: tracked by task-decision-route\n' > "$status_file"
+  printf 'wizard-held [key=route]: tracked by task-decision-route\n' > "$status_file"
   cat > "$fakebin/fm-wake-drain.sh" <<EOF
 #!/usr/bin/env bash
 if [ "\${1:-}" = --ack-through ]; then exit 0; fi
@@ -2301,17 +2301,17 @@ EOF
 
   FM_DAEMON_DIR="$fakebin" FM_STATE_OVERRIDE="$state" FM_ESCALATE_BATCH_SECS=999 \
     handle_durable_wakes fallback "$state" \
-    || fail "the captain-held decision-owned row was not handled"
+    || fail "the wizard-held decision-owned row was not handled"
   [ ! -s "$state/.subsuper-escalations" ] \
-    || fail "a captain-held decision-owned row escalated: $(cat "$state/.subsuper-escalations")"
+    || fail "a wizard-held decision-owned row escalated: $(cat "$state/.subsuper-escalations")"
 
   FM_DAEMON_DIR="$fakebin" FM_STATE_OVERRIDE="$state" FM_ESCALATE_BATCH_SECS=999 \
     handle_durable_wakes fallback "$state" \
-    || fail "an unchanged captain-held decision-owned repeat was not handled"
+    || fail "an unchanged wizard-held decision-owned repeat was not handled"
   [ ! -s "$state/.subsuper-escalations" ] \
-    || fail "an unchanged captain-held decision-owned repeat escalated: $(cat "$state/.subsuper-escalations")"
+    || fail "an unchanged wizard-held decision-owned repeat escalated: $(cat "$state/.subsuper-escalations")"
 
-  pass "a captain-held decision-owned row is self-handled without escalation, now and on repeat"
+  pass "a wizard-held decision-owned row is self-handled without escalation, now and on repeat"
 }
 
 test_inject_skip_forces_self() {
@@ -2321,7 +2321,7 @@ test_inject_skip_forces_self() {
   printf 'done: PR 1\n' > "$state/s1.status"
   FM_STATE_OVERRIDE="$state" FM_INJECT_SKIP="signal" handle_wake "signal: $state/s1.status" "$state"
   [ -s "$state/.subsuper-escalations" ] && fail "INJECT_SKIP=signal did not force self-handle"
-  pass "INJECT_SKIP forces self-handle, bypassing captain-relevant classification"
+  pass "INJECT_SKIP forces self-handle, bypassing wizard-relevant classification"
 }
 
 test_is_wake_reason_distinguishes_status_stdout() {
@@ -2360,15 +2360,15 @@ test_signal_escalate_marks_seen_no_catchall_refire() {
   state="$dir/state"
   printf 'done: PR https://x/y/pull/8\n' > "$state/sig-t8.status"
   FM_STATE_OVERRIDE="$state" handle_wake "signal: $state/sig-t8.status" "$state"
-  [ -s "$state/.subsuper-escalations" ] || fail "captain signal was not escalated"
+  [ -s "$state/.subsuper-escalations" ] || fail "wizard signal was not escalated"
   key=$(printf '%s' "sig-t8" | tr ':/.' '___')
   [ "$(status_seen_offset "$state" sig-t8)" = "$(log_size "$state/sig-t8.status")" ] \
-    || fail "captain signal escalate did not record the escalated-through offset"
+    || fail "wizard signal escalate did not record the escalated-through offset"
   : > "$state/.subsuper-escalations"
   rm -f "$state/.subsuper-last-scan"
   FM_STATE_OVERRIDE="$state" housekeeping "$state"
   [ ! -s "$state/.subsuper-escalations" ] || fail "catch-all scan re-fired an already-escalated signal"
-  pass "captain signal escalate marks seen so the catch-all scan does not re-fire"
+  pass "wizard signal escalate marks seen so the catch-all scan does not re-fire"
 }
 
 test_collapse_newlines_pure() {
@@ -2424,8 +2424,8 @@ test_marker_detection() {
   marker_hex=$(printf '%s' "$FM_INJECT_MARK" | od -An -tx1 | tr -d ' \n')
   [ "$marker_hex" = e281a3 ] \
     || fail "FM_INJECT_MARK must use terminal-safe U+2063 bytes, got $marker_hex"
-  [ "$FM_OPERATIONAL_PREFIX" = "${FM_INJECT_MARK}FIRSTMATE_OP: " ] \
-    || fail "away-mode operational prefix drifted from the shared captain-boundary marker"
+  [ "$FM_OPERATIONAL_PREFIX" = "${FM_INJECT_MARK}PONDORB_OP: " ] \
+    || fail "away-mode operational prefix drifted from the shared wizard-boundary marker"
   # message_is_injection: marker present -> injection; absent -> real message
   message_is_injection "${FM_OPERATIONAL_PREFIX}Supervisor escalate: done" \
     || fail "operationally-prefixed message not detected as injection"
@@ -2442,7 +2442,7 @@ test_marker_detection() {
   should_exit_afk "$state" "${FM_INJECT_MARK}escalate" \
     && fail "marker message should not exit afk (internal escalation)"
   should_exit_afk "$state" "status update please" \
-    || fail "plain message should exit afk (captain is back)"
+    || fail "plain message should exit afk (wizard is back)"
   pass "marker detection: marker -> stay afk, no marker -> exit afk"
 }
 
@@ -2456,7 +2456,7 @@ test_afk_turn_exemption() {
     && fail "bare /afk should not exit afk"
   should_exit_afk "$state" "/afk back in an hour" \
     && fail "/afk with args should not exit afk"
-  # a non-/afk skill invocation DOES exit (the captain is actively working)
+  # a non-/afk skill invocation DOES exit (the wizard is actively working)
   should_exit_afk "$state" "/no-mistakes" \
     || fail "non-afk skill should exit afk"
   pass "/afk invocation is exempt from afk exit (no self-cancel)"
@@ -2515,7 +2515,7 @@ test_pane_input_pending_detects_partial_input() {
 }
 
 test_pane_input_pending_blank_defers_strict() {
-  # THE STRICT BLANK-ROW RULE (captain decision blank-row-injection-posture,
+  # THE STRICT BLANK-ROW RULE (wizard decision blank-row-injection-posture,
   # 2026-08-09): a blank cursor row with no positive container proof is
   # `unknown` and the injector DEFERS. The permissive rule this replaced read
   # the same row as `empty` and injected - into whatever the blank row really
@@ -2708,7 +2708,7 @@ test_afk_genuine_done_still_terminal_stale() {
   local dir state out
   dir=$(make_supercase afk-genuine-done-stale)
   state="$dir/state"
-  printf 'done: PR https://example.com/pull/76 checks green; stage 1 of 4 ready for firstmate merge\n' \
+  printf 'done: PR https://example.com/pull/76 checks green; stage 1 of 4 ready for pondorb merge\n' \
     > "$state/stage1-w2.status"
   out=$(FM_STATE_OVERRIDE="$state" classify_stale "sess:fm-stage1-w2" "$state")
   case "$out" in escalate\|*) ;; *) fail "genuine done: stale did not escalate: $out" ;; esac
@@ -2740,7 +2740,7 @@ test_pane_input_pending_bordered_idle_not_pending() {
 
 test_pane_input_pending_bordered_with_text_is_pending() {
   # Guard against over-broadening: real unsubmitted text inside the box must
-  # still read as pending so the daemon defers (and the captain-return race is
+  # still read as pending so the daemon defers (and the wizard-return race is
   # still protected).
   local dir state fakebin capture
   dir=$(make_supercase pending-bordered-text)
@@ -2895,11 +2895,11 @@ test_oversized_digest_is_bounded_and_kept_durable() {
   state="$dir/state"; fakebin="$dir/fakebin"
   sent="$dir/sent.log"; : > "$sent"
   for i in a b c; do
-    item="secondmate-$i.status: "
+    item="apprentice-$i.status: "
     while [ "${#item}" -lt 60000 ]; do item+="done: café fix shipped, PR https://x/y/pull/1 ; "; done
     escalate_add "$state" "$item (catch-all scan)"
   done
-  escalate_add "$state" "secondmate-a.status: needs-decision [key=pick]: pick A or B"
+  escalate_add "$state" "apprentice-a.status: needs-decision [key=pick]: pick A or B"
   cp "$state/.subsuper-escalations" "$dir/buffer.orig"
   raw=$(LC_ALL=C wc -c < "$dir/buffer.orig" | tr -d ' ')
   [ "$raw" -gt 131071 ] || fail "fixture buffer is only $raw bytes; it must exceed one argument's 131,071-byte ceiling"
@@ -2911,8 +2911,8 @@ test_oversized_digest_is_bounded_and_kept_durable() {
   [ "$(printf '%s\n' "$digest" | wc -l | tr -d ' ')" -eq 1 ] || fail "expected exactly one typed digest"
   [ "$(printf '%s' "$digest" | LC_ALL=C wc -c | tr -d ' ')" -le 16384 ] \
     || fail "delivered digest is not bounded well below the transport ceilings"
-  assert_contains "$digest" 'Supervisor escalate (4 event(s)): secondmate-a.status: done:' "digest lost its header or first event"
-  assert_contains "$digest" 'secondmate-a.status: needs-decision [key=pick]: pick A or B' "a short event did not survive whole"
+  assert_contains "$digest" 'Supervisor escalate (4 event(s)): apprentice-a.status: done:' "digest lost its header or first event"
+  assert_contains "$digest" 'apprentice-a.status: needs-decision [key=pick]: pick A or B' "a short event did not survive whole"
   printf '%s' "$digest" | grep -E '\[\+[0-9]+ bytes\]' >/dev/null || fail "truncated items carry no omitted-bytes marker"
   if command -v iconv >/dev/null 2>&1; then
     printf '%s' "$digest" | iconv -f UTF-8 -t UTF-8 >/dev/null 2>&1 || fail "truncation split a UTF-8 sequence"
@@ -2952,7 +2952,7 @@ test_inject_send_failure_logs_stage_stderr_and_bytes() {
   dir=$(make_bordered_case digest-send-failure)
   state="$dir/state"; fakebin="$dir/fakebin"; log="$dir/daemon.log"
   sent="$dir/sent.log"; : > "$sent"
-  item="secondmate-b.status: "
+  item="apprentice-b.status: "
   while [ "${#item}" -lt 5000 ]; do item+="blocked: waiting on review ; "; done
   escalate_add "$state" "$item"
   cp "$state/.subsuper-escalations" "$dir/buffer.orig"
@@ -3010,7 +3010,7 @@ test_bounded_digest_full_text_kept_after_typing() {
   state="$dir/state"; fakebin="$dir/fakebin"; log="$dir/daemon.log"
   sent="$dir/sent.log"; : > "$sent"
   touch "$dir/.swallow"
-  item="secondmate-c.status: "
+  item="apprentice-c.status: "
   while [ "${#item}" -lt 5000 ]; do item+="blocked: waiting on review ; "; done
   escalate_add "$state" "$item"
   cp "$state/.subsuper-escalations" "$dir/buffer.orig"
@@ -3075,7 +3075,7 @@ test_max_defer_afk_inactive_does_not_flush_or_alarm() {
 
 # --- backend-independent active wedge alert ---------------------------------
 # These cover the 2026-07-10 overnight-incident fix: the max-defer wedge alarm's
-# ACTIVE alert channel must reach the captain even when the wedged pane and its
+# ACTIVE alert channel must reach the wizard even when the wedged pane and its
 # backend status-line are unreadable (a claude-on-herdr primary that night).
 #
 # NO test here EVER posts a real notification. Every notifier routes through
@@ -3189,7 +3189,7 @@ SH
       FM_WEDGE_ALARM_EXEC='' FM_WEDGE_ALARM_REAL_LOG="$dir/real.log" \
       wedge_alarm_notify 'same summary "quoted"' '/s/.marker'
     assert_grep 'same summary "quoted"' "$dir/real.log" "sound preference preserves summary"
-    assert_grep 'firstmate: away-mode escalations WEDGED' "$dir/real.log" "sound preference preserves title"
+    assert_grep 'pondorb: away-mode escalations WEDGED' "$dir/real.log" "sound preference preserves title"
     if [ "$mode" = off ]; then
       # macOS treats an empty `sound name ""` as sounding, so silence means no clause.
       grep -q 'sound name' "$dir/real.log" && fail "silent wedge banner passed a sound name clause"
@@ -3283,7 +3283,7 @@ test_wedge_alarm_command_channel_receives_summary() {
     wedge_alarm_notify "away-mode WEDGED 900s" "/s/.marker"
   [ "$(cat "$out_argv" 2>/dev/null)" = "away-mode WEDGED 900s" ] || fail "command channel did not receive the summary on \$1"
   grep -F 'away-mode WEDGED 900s' "$out_stdin" >/dev/null || fail "command channel did not receive the summary on stdin"
-  pass "command channel runs the captain command with the summary on \$1 and on stdin"
+  pass "command channel runs the wizard command with the summary on \$1 and on stdin"
 }
 
 test_wedge_alarm_command_failure_hides_configured_command() {
@@ -3595,16 +3595,16 @@ test_discover_supervisor_target_herdr() {
   if out=$(FM_SUPERVISOR_TARGET='' TMUX_PANE='' HERDR_ENV='' HERDR_PANE_ID='' FM_BACKEND_CONFIG_DIR="$TMP_ROOT/no-t3" discover_supervisor_target); then
     fail "bare fallback should return non-zero"
   fi
-  [ "$out" = "firstmate:0" ] || fail "bare fallback should still print firstmate:0: $out"
+  [ "$out" = "pondorb:0" ] || fail "bare fallback should still print pondorb:0: $out"
 
-  pass "discover_supervisor_target: override > TMUX_PANE > herdr '<session>:<pane-id>' composition > firstmate:0 fallback"
+  pass "discover_supervisor_target: override > TMUX_PANE > herdr '<session>:<pane-id>' composition > pondorb:0 fallback"
 }
 
 # --- hc supervisor discovery (fm-herdr-core-s3-app) --------------------------
-# A firstmate inside an hc terminal - including a Herdr.app terminal, which
+# A pondorb inside an hc terminal - including a Herdr.app terminal, which
 # carries the same core markers - must resolve its own terminal as the
 # supervisor target and hc as the backend, so the away daemon's supported-
-# backend check refuses loudly instead of silently steering firstmate:0 tmux.
+# backend check refuses loudly instead of silently steering pondorb:0 tmux.
 test_discover_supervisor_hc() {
   local out
   out=$(FM_SUPERVISOR_TARGET='' TMUX_PANE='' HERDR_ENV='' HERDR_PANE_ID='' \
@@ -3629,7 +3629,7 @@ test_discover_supervisor_hc() {
     FM_BACKEND_CONFIG_DIR="$TMP_ROOT/no-t3" discover_supervisor_target); then
     fail "a bare HC_TERMINAL_ID must not resolve a supervisor target"
   fi
-  [ "$out" = "firstmate:0" ] || fail "a bare HC_TERMINAL_ID must keep the tmux fallback: $out"
+  [ "$out" = "pondorb:0" ] || fail "a bare HC_TERMINAL_ID must keep the tmux fallback: $out"
 
   out=$(FM_SUPERVISOR_TARGET='' TMUX_PANE='%3' HERDR_ENV='' HERDR_PANE_ID='' \
     HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET=/tmp/fm-test.sock discover_supervisor_target)
@@ -3662,7 +3662,7 @@ t3_discovery_stub() {
     printf '%s\n' "$1" >> "${FM_FAKE_T3_CALLS:?}"
     case "${FM_FAKE_T3_THREAD:-}" in
       '') return 1 ;;
-      ambiguous) echo "error: 2 live T3 threads run in $1 (t-a, t-b); set FM_SUPERVISOR_TARGET to the captain thread id" >&2; return 2 ;;
+      ambiguous) echo "error: 2 live T3 threads run in $1 (t-a, t-b); set FM_SUPERVISOR_TARGET to the wizard thread id" >&2; return 2 ;;
       *) printf '%s' "$FM_FAKE_T3_THREAD" ;;
     esac
   }
@@ -3675,23 +3675,23 @@ test_discover_supervisor_t3code_after_env_tmux_and_herdr() {
   printf 'tok\n' > "$dir/config/t3code-token"
   (
     t3_discovery_stub
-    export FM_FAKE_T3_CALLS="$dir/calls" FM_FAKE_T3_THREAD=thread-captain
+    export FM_FAKE_T3_CALLS="$dir/calls" FM_FAKE_T3_THREAD=thread-wizard
     export FM_HOME="$dir" FM_BACKEND_CONFIG_DIR="$dir/config" FM_T3CODE_ORIGIN=http://127.0.0.1:9 FM_BACKEND=
     local out
     if out=$(FM_SUPERVISOR_TARGET='' FM_SUPERVISOR_BACKEND='' TMUX_PANE='' HERDR_ENV='' HERDR_PANE_ID='' discover_supervisor_target); then
       fail "T3 supervisor discovery must require explicit backend selection"
     fi
-    [ "$out" = firstmate:0 ] || fail "without explicit T3 selection the tmux fallback must stand"
+    [ "$out" = pondorb:0 ] || fail "without explicit T3 selection the tmux fallback must stand"
     [ ! -s "$dir/calls" ] || fail "without explicit T3 selection the adapter must not be consulted"
     printf '\n t3code \n' > "$dir/config/backend"
     [ "$(fm_backend_name)" = t3code ] || fail "spawns must read the padded config/backend as t3code"
     out=$(FM_SUPERVISOR_TARGET='' FM_SUPERVISOR_BACKEND='' TMUX_PANE='' HERDR_ENV='' HERDR_PANE_ID='' discover_supervisor_target) \
       || fail "one live T3 thread in the home must resolve the target cleanly"
-    [ "$out" = thread-captain ] || fail "the target should be the live thread id, got '$out'"
+    [ "$out" = thread-wizard ] || fail "the target should be the live thread id, got '$out'"
     if out=$(FM_BACKEND=tmux FM_SUPERVISOR_TARGET='' FM_SUPERVISOR_BACKEND='' TMUX_PANE='' HERDR_ENV='' HERDR_PANE_ID='' discover_supervisor_target); then
       fail "FM_BACKEND=tmux must override config/backend for T3 supervisor discovery"
     fi
-    [ "$out" = firstmate:0 ] || fail "FM_BACKEND=tmux must leave the tmux fallback, got '$out'"
+    [ "$out" = pondorb:0 ] || fail "FM_BACKEND=tmux must leave the tmux fallback, got '$out'"
     out=$(FM_SUPERVISOR_TARGET='' FM_SUPERVISOR_BACKEND='' TMUX_PANE='' HERDR_ENV='' HERDR_PANE_ID='' discover_supervisor_backend) \
       || fail "one live T3 thread in the home must resolve the backend cleanly"
     [ "$out" = t3code ] || fail "the backend should be t3code, got '$out'"
@@ -3716,7 +3716,7 @@ test_discover_supervisor_t3code_after_env_tmux_and_herdr() {
     if out=$(FM_SUPERVISOR_TARGET='' FM_SUPERVISOR_BACKEND='' TMUX_PANE='' HERDR_ENV='' HERDR_PANE_ID='' discover_supervisor_target); then
       fail "no live T3 thread must fall through to the default with a non-zero status"
     fi
-    [ "$out" = firstmate:0 ] || fail "no live T3 thread should still print the tmux default target: $out"
+    [ "$out" = pondorb:0 ] || fail "no live T3 thread should still print the tmux default target: $out"
     if out=$(FM_SUPERVISOR_TARGET='' FM_SUPERVISOR_BACKEND='' TMUX_PANE='' HERDR_ENV='' HERDR_PANE_ID='' discover_supervisor_backend); then
       fail "no live T3 thread must fall through to the default backend with a non-zero status"
     fi
@@ -3726,16 +3726,16 @@ test_discover_supervisor_t3code_after_env_tmux_and_herdr() {
     if out=$(FM_SUPERVISOR_TARGET='' FM_SUPERVISOR_BACKEND='' TMUX_PANE='' HERDR_ENV='' HERDR_PANE_ID='' discover_supervisor_target 2>"$dir/ambiguous.err"); then
       fail "two live T3 threads must not resolve a target"
     fi
-    [ "$out" = firstmate:0 ] || fail "an ambiguous home falls through to the default target: $out"
+    [ "$out" = pondorb:0 ] || fail "an ambiguous home falls through to the default target: $out"
     assert_contains "$(cat "$dir/ambiguous.err")" "error: 2 live T3 threads run in $dir (t-a, t-b)" "discovery must pass the adapter's ambiguity error through to stderr"
 
     : > "$dir/calls"
-    export FM_FAKE_T3_THREAD=thread-captain
+    export FM_FAKE_T3_THREAD=thread-wizard
     rm -f "$dir/config/t3code-token"
     if out=$(FM_SUPERVISOR_TARGET='' FM_SUPERVISOR_BACKEND='' TMUX_PANE='' HERDR_ENV='' HERDR_PANE_ID='' discover_supervisor_target); then
       fail "without a bearer the t3code rule must stay closed"
     fi
-    [ "$out" = firstmate:0 ] || fail "without a bearer the default target stands: $out"
+    [ "$out" = pondorb:0 ] || fail "without a bearer the default target stands: $out"
     [ ! -s "$dir/calls" ] || fail "without a bearer the adapter must not be consulted"
   ) || fail "t3code discovery subshell failed"
   pass "discover_supervisor_*: t3code resolves from the home's live thread after env, TMUX_PANE, and herdr; zero, ambiguous, and no-bearer fall through"
@@ -3748,15 +3748,15 @@ test_pane_is_busy_t3code_trusts_native_verdict_without_capture() {
     fm_backend_source t3code || fail "could not source the t3code adapter"
     fm_backend_capture() { : > "$dir/capture-called"; }
     fm_backend_t3code_probe() {
-      [ "$1" = thread-captain ] || : > "$dir/unexpected-probe"
+      [ "$1" = thread-wizard ] || : > "$dir/unexpected-probe"
       printf '%s' "${FM_FAKE_T3_ROW:?}"
     }
     for row in running starting blocked error http-failure http-404 archived closing; do
-      FM_FAKE_T3_ROW=$row FM_STATE_OVERRIDE="$dir/state" FM_DAEMON_PRIMARY_HARNESS=claude pane_is_busy thread-captain t3code \
+      FM_FAKE_T3_ROW=$row FM_STATE_OVERRIDE="$dir/state" FM_DAEMON_PRIMARY_HARNESS=claude pane_is_busy thread-wizard t3code \
         || fail "a T3 supervisor thread reading $row must defer injection"
     done
     for row in idle ready interrupted; do
-      if FM_FAKE_T3_ROW=$row FM_STATE_OVERRIDE="$dir/state" FM_DAEMON_PRIMARY_HARNESS=claude pane_is_busy thread-captain t3code; then
+      if FM_FAKE_T3_ROW=$row FM_STATE_OVERRIDE="$dir/state" FM_DAEMON_PRIMARY_HARNESS=claude pane_is_busy thread-wizard t3code; then
         fail "a settled T3 supervisor thread reading $row must accept injection without a rendered-tail fallback"
       fi
     done
@@ -3954,7 +3954,7 @@ test_stale_terminal_escalates
 test_stale_actionable_wait_escalates_and_keeps_pause_cadence
 test_stale_paused_classifies_pause
 test_stale_pause_survives_a_foreign_resolved_line
-test_stale_captain_held_classifies_pause
+test_stale_wizard_held_classifies_pause
 test_handle_wake_paused_records_pause_marker
 test_handle_wake_paused_signal_records_pause_marker
 test_handle_wake_terminal_signal_clears_pause_tracking
@@ -3964,8 +3964,8 @@ test_housekeeping_seeds_pause_marker_from_status
 test_housekeeping_persistent_stale_escalates
 test_housekeeping_resumed_stale_cleared
 test_housekeeping_paused_resurfaces_and_resets
-test_housekeeping_captain_held_resurfaces_and_resets
-test_housekeeping_captain_held_silenced_only_by_an_away_record
+test_housekeeping_wizard_held_resurfaces_and_resets
+test_housekeeping_wizard_held_silenced_only_by_an_away_record
 test_housekeeping_paused_resumed_cleared
 test_housekeeping_busy_declared_wait_matures_its_window
 test_housekeeping_overdue_pause_opens_one_decision_in_away_mode
@@ -3980,9 +3980,9 @@ test_housekeeping_overdue_pause_preserves_prior_actionable_event
 test_housekeeping_quiet_overdue_pause_opens_decision
 test_housekeeping_declared_time_controls_pause_recheck
 test_housekeeping_paused_unpaused_cleared
-test_housekeeping_captain_held_resolved_cleared
+test_housekeeping_wizard_held_resolved_cleared
 test_housekeeping_stale_marker_transitions_to_pause
-test_housekeeping_captain_held_stale_marker_transitions_to_pause
+test_housekeeping_wizard_held_stale_marker_transitions_to_pause
 test_housekeeping_pause_marker_transitions_to_clear
 test_housekeeping_herdr_persistent_stale_resolves_meta
 test_housekeeping_herdr_idle_busy_record_clears_stale
@@ -3993,7 +3993,7 @@ test_escalate_batch_age_uses_first_append
 test_heartbeat_scan_dedup
 test_handle_wake_routes_self_and_escalate
 test_needs_decision_queued_row_escalates_once_as_the_decision
-test_captain_held_decision_owned_row_is_self_handled
+test_wizard_held_decision_owned_row_is_self_handled
 test_inject_skip_forces_self
 test_is_wake_reason_distinguishes_status_stdout
 test_terminal_stale_escalate_leaves_no_marker
@@ -4196,7 +4196,7 @@ test_seen_terminal_dialog_stale_clears_like_a_plain_stale() {
 }
 
 # The first stale wake after a new `done:` escalates from the status log, and
-# that one line is all the captain gets, so it has to carry the name too.
+# that one line is all the wizard gets, so it has to carry the name too.
 test_dialog_name_joins_unseen_status_escalation() {
   local dir state win
   dir=$(make_supercase dialog-name-unseen)

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Tear down a finished task: return the treehouse worktree, release the Orca
-# worktree, or retire a secondmate home; kill the recorded runtime endpoint,
+# worktree, or retire an apprentice home; kill the recorded runtime endpoint,
 # clear volatile state, and transition this home's backlog item for ship and
-# scout tasks before reporting success (a secondmate teardown transitions none,
-# since secondmates are not backlog items), then refresh/prune the project's
+# scout tasks before reporting success (an apprentice teardown transitions none,
+# since apprentices are not backlog items), then refresh/prune the project's
 # clone for PR-based ship tasks.
 # An endpoint whose close could not do its job REFUSES before any record naming
 # it is removed: those records are the only thing that names what survived, so
@@ -28,10 +28,10 @@
 # None of this loosens the landed-work gates below: the transition runs only on
 # the paths that already proceed to remove the record.
 # The close - and only the close - is replaced by `tasks-axi reopen` with the
-# deliverable recorded while the backlog item is still an open captain call
-# (bin/fm-captain-hold.sh `open` owns that predicate), because the policy holds
+# deliverable recorded while the backlog item is still an open wizard call
+# (bin/fm-wizard-hold.sh `open` owns that predicate), because the policy holds
 # the very work item a question gates and cleanup must never retire the
-# captain's own question.
+# wizard's own question.
 # NOTE: this uses `open`'s silent default and depends only on its unchanged
 # 0/1/2 exit-code contract. The optional `--identity` output that bin/fm-watch.sh
 # asks for prints only on an exit 0 and changes nothing read here.
@@ -39,7 +39,7 @@
 # `mode=retain`, so an interrupted cleanup replays the retention rather than a
 # close. "Cannot tell" refuses before any destructive step, --force does not
 # lift the deferral (it authorizes discarding unlanded WORK, never the
-# captain's question), and bin/fm-captain-hold.sh answer stays the only act
+# wizard's question), and bin/fm-wizard-hold.sh answer stays the only act
 # that closes the call.
 # REFUSES if the worktree holds work that has not LANDED, because cleanup
 # hard-resets/removes the worktree and kills its processes. Work has landed when it is
@@ -82,7 +82,7 @@
 # at most ten non-exempt untracked paths. tests/fm-teardown.test.sh covers hidden
 # untracked work and the clean return control.
 # local-only projects additionally accept work merged into the local default
-# branch, or into the task's recorded base branch when it has one (firstmate
+# branch, or into the task's recorded base branch when it has one (pondorb
 # performs that merge after configured approval), as a fallback for the common
 # case where there is no remote at all.
 # Safety is proved again after task processes are reaped, before backlog-close
@@ -90,12 +90,12 @@
 # Scout tasks (kind=scout in meta) carve out of that check: their worktree is
 # declared scratch and the report at data/<task-id>/report.md is the work
 # product. Teardown proceeds only once the report exists and the shared
-# unresolved-decision completion gate verifies its captain-held inventory.
+# unresolved-decision completion gate verifies its wizard-held inventory.
 # A scratch copy (kind=scout) and a --force run discard untracked content.
 # Treehouse's return resets with `git clean -fd`, which never deletes a nested
 # git repository, so the pool slot stays dirty and later checkouts skip it.
 # Before that return, teardown runs `git clean -ffdq` in the copy, and a forced
-# secondmate teardown does the same in each child copy it returns.
+# apprentice teardown does the same in each child copy it returns.
 # The second -f removes nested repositories, and -x stays off so ignored files remain.
 # A ship teardown without --force does not run that clean: it refuses untracked
 # entries, except those under the .claude/ allowance, so a nested repository
@@ -106,7 +106,7 @@
 # what remains. Teardown then finishes every cleanup step, reports the lost slot
 # instead of a clean return, and exits 4. Exit 4 means only "cleaned up, but a
 # returned pool slot was lost"; refusals and errors exit 1, and an invalid
-# request exits 2. A local retirement of a remote secondmate whose remote run
+# request exits 2. A local retirement of a remote apprentice whose remote run
 # exits 4 still completes locally, forwards only the remote lost-slot warning
 # to stderr, and then exits 4.
 # Before destructive cleanup, teardown validates task check artifacts as
@@ -132,7 +132,7 @@
 # that path and hard-resets it before returning it, so releasing a slot that is
 # not genuinely this task's destroys another worker's live work. Before the first
 # cleanup step, teardown verifies record exclusivity: no OTHER task record in
-# this home or any locally registered Firstmate home may name the same live path
+# this home or any locally registered Pondorb home may name the same live path
 # in its worktree= or home=. One live path with two task records is the reuse
 # collision itself, whichever record is stale. The one exception is a slot whose
 # owner claim (below) names another task: this teardown is then records-only and
@@ -162,7 +162,7 @@
 # absent claim - a slot taken before claims existed, or already returned - keeps
 # exactly the record-scan protection it had before, because refusing it would
 # strand every task in flight across that change on no evidence at all.
-# Why Treehouse's own state cannot answer this for crewmate slots, and why the
+# Why Treehouse's own state cannot answer this for homunculus slots, and why the
 # claim file sits on top of it, is owned by bin/fm-wake-lib.sh's slot-owner
 # claim comment.
 # The recorded endpoint's exact task identity and the record's spawn incarnation
@@ -171,13 +171,13 @@
 # state: the same worker remains the owner after changing directory, so cwd can
 # never veto teardown of that exact recorded endpoint.
 # The scan and destructive return hold a project-identity lock in the local root
-# Firstmate home's state directory, as resolved by bin/fm-wake-lib.sh's
-# fm_firstmate_root_home; a home seeded from another machine is its own local
+# Pondorb home's state directory, as resolved by bin/fm-wake-lib.sh's
+# fm_pondorb_root_home; a home seeded from another machine is its own local
 # root, since a lock on this filesystem cannot be held or observed across that
 # boundary. Fresh Treehouse spawns for that project in
-# every local Firstmate home hold the same lock from before slot allocation
+# every local Pondorb home hold the same lock from before slot allocation
 # through metadata publication, closing the publication
-# gap; forced secondmate teardown takes it and runs the same checks for every
+# gap; forced apprentice teardown takes it and runs the same checks for every
 # descendant Treehouse slot before touching any child.
 # These refusals are not relaxed by --force: --force authorizes discarding THIS
 # task's unlanded work, never another task's live work. Nothing of this task's
@@ -193,10 +193,10 @@
 # read-only token correlation agrees with that endpoint and pane closure is
 # confirmed. Otherwise the journal stays quarantined for manual inspection.
 # Projected closes share the presentation-order lock, refuse to close the
-# captain's active tab, and restore the exact response-derived pre-close tab
+# wizard's active tab, and restore the exact response-derived pre-close tab
 # if Herdr's last-pane cleanup focuses an unrelated neighboring workspace.
-# Secondmates (kind=secondmate in meta) are retired explicitly. Normal
-# teardown refuses while their home has in-flight crewmate meta files; --force
+# Apprentices (kind=apprentice in meta) are retired explicitly. Normal
+# teardown refuses while their home has in-flight homunculus meta files; --force
 # is the approved discard path that prevalidates child removal targets, locks each
 # descendant home's task set before enumeration, and holds those locks through
 # child cleanup. Contention refuses the complete forced teardown before child
@@ -204,7 +204,7 @@
 # that mate's backlog-handoff lock under the registry lock. Pending handoff wake
 # state is retired with the home, and local removal failure restores that state
 # before preserving the route for retry. After a successful local or remote
-# secondmate retirement, every parent pending-reply record for that id (resolved
+# apprentice retirement, every parent pending-reply record for that id (resolved
 # leftovers included) and its delivery confirmation is removed so retired mates
 # cannot leave durable reply expectations behind. Non-forced retirement refuses
 # while any of those records is still unresolved. Teardown then discards child
@@ -215,8 +215,8 @@
 # Usage: fm-teardown.sh <task-id> [--force] [--legacy-record]
 #   --force skips ordinary-task dirty and landed-work checks, skips scout report
 #   checks and closes the scout as discarded with no report recorded, and
-#   discards secondmate child work for kind=secondmate. Only use it when the
-#   captain has explicitly said to discard the work.
+#   discards apprentice child work for kind=apprentice. Only use it when the
+#   wizard has explicitly said to discard the work.
 #   --legacy-record accepts a task record that predates the spawn_gen field:
 #   teardown then proceeds only when the recorded endpoint is confirmed dead or
 #   agent-less (bin/fm-backend.sh's recovery-grade classifier), and without
@@ -244,7 +244,7 @@
 #   spawn_gen, a non-tmux backend, or an ambiguous field, still faces the
 #   validator and refuses.
 #
-# Transient / stale worktree git lock recovery (teardown-lock-race): a crew process
+# Transient / stale worktree git lock recovery (teardown-lock-race): a coven process
 # killed mid-git-operation can leave a .git/worktrees/<wt>/index.lock (or, for a
 # non-linked worktree, .git/index.lock) that makes `treehouse return --force` fail
 # with Unable to create '...index.lock': File exists. That lock is usually transient
@@ -281,12 +281,12 @@
 #   Fix 1 - conclude the task's own no-mistakes run. A ship task's worktree can
 #     be torn down while its no-mistakes pipeline run is still PARKED at a gate
 #     (awaiting_approval/fix_review/any awaiting_agent field), with no worker
-#     left to ever answer it - the run then sits there holding a fleet slot
+#     left to ever answer it - the run then sits there holding a tower slot
 #     indefinitely (observed 2026-08-03: runs parked 7h39m and parked at a
 #     post-CI approval gate after the worker was already cleaned up). A run
 #     with an autonomous step still under way (running/fixing/ci) is left
 #     alone: no-mistakes drives those against its own gate-repo clone, not the
-#     crew's worktree, so they are not orphaned by removing the worktree.
+#     coven's worktree, so they are not orphaned by removing the worktree.
 #     conclude_task_no_mistakes_run attributes the active-or-most-recent run to
 #     THIS task only when its branch AND code identity (bin/fm-nm-run-lib.sh's
 #     strict fm_nm_head_matches_worktree rule) both match this worktree, then
@@ -326,7 +326,7 @@
 #     log in a pruned no-mistakes gate worktree). bin/fm-remote-job-reap-orphans.sh
 #     owns that sweep and its safety rule; it never touches a worker whose code
 #     root still exists, so the account's healthy LaunchAgent worker and every
-#     live remote secondmate worker are out of scope. Best effort: a sweep
+#     live remote apprentice worker are out of scope. Best effort: a sweep
 #     failure never blocks this teardown.
 # After Fix 1 and Fix 2, when config/pipeline-spend opts this home in, a ship
 # task whose local copy this teardown owns has its no-mistakes pipeline spend
@@ -357,9 +357,9 @@ FM_HOME="${FM_HOME:-${FM_ROOT_OVERRIDE:-$FM_ROOT}}"
 STATE="${FM_STATE_OVERRIDE:-$FM_HOME/state}"
 DATA="${FM_DATA_OVERRIDE:-$FM_HOME/data}"
 CONFIG="${FM_CONFIG_OVERRIDE:-$FM_HOME/config}"
-SECONDMATE_REG="$DATA/secondmates.md"
-SUB_HOME_MARKER=".fm-secondmate-home"
-SUB_HOME_PARENT_MARKER=".fm-secondmate-parent"
+APPRENTICE_REG="$DATA/apprentices.md"
+SUB_HOME_MARKER=".fm-apprentice-home"
+SUB_HOME_PARENT_MARKER=".fm-apprentice-parent"
 # A missing `.` target is not a teardown result. Stock Bash 3.2 can abort it
 # into an EXIT trap whose status is 0, and a newer Bash can print the
 # diagnostic and continue into cleanup. Refuse by name before sourcing.
@@ -378,11 +378,11 @@ teardown_require_backend_prerequisites() {  # <backend> <task-id>
   fi
 }
 
-# Retiring a T3 secondmate home needs lsof to prove its provider processes
-# have left it (t3code_secondmate_home_shutdown_barrier).
-t3code_secondmate_lsof_check() {  # <task-id> <home>
+# Retiring a T3 apprentice home needs lsof to prove its provider processes
+# have left it (t3code_apprentice_home_shutdown_barrier).
+t3code_apprentice_lsof_check() {  # <task-id> <home>
   command -v lsof >/dev/null 2>&1 && return 0
-  echo "REFUSED: cannot prove T3 secondmate $1's provider processes have left ${2:-its home} (lsof is unavailable); preserving the home and its records for retry" >&2
+  echo "REFUSED: cannot prove T3 apprentice $1's provider processes have left ${2:-its home} (lsof is unavailable); preserving the home and its records for retry" >&2
   return 1
 }
 for _teardown_source in \
@@ -398,8 +398,8 @@ for _teardown_source in \
   fm-public-followup-lib.sh \
   fm-x-lib.sh \
   fm-env-lib.sh \
-  fm-secondmate-registry-lib.sh \
-  fm-secondmate-parent-lib.sh \
+  fm-apprentice-registry-lib.sh \
+  fm-apprentice-parent-lib.sh \
   fm-pending-reply-lib.sh \
   fm-operational-input.sh \
   fm-marker-lib.sh \
@@ -433,10 +433,10 @@ unset _teardown_source
 . "$SCRIPT_DIR/fm-pr-lib.sh"
 # shellcheck source=bin/fm-public-followup-lib.sh
 . "$SCRIPT_DIR/fm-public-followup-lib.sh"
-# shellcheck source=bin/fm-secondmate-registry-lib.sh
-. "$SCRIPT_DIR/fm-secondmate-registry-lib.sh"
-# shellcheck source=bin/fm-secondmate-parent-lib.sh
-. "$SCRIPT_DIR/fm-secondmate-parent-lib.sh"
+# shellcheck source=bin/fm-apprentice-registry-lib.sh
+. "$SCRIPT_DIR/fm-apprentice-registry-lib.sh"
+# shellcheck source=bin/fm-apprentice-parent-lib.sh
+. "$SCRIPT_DIR/fm-apprentice-parent-lib.sh"
 # shellcheck source=bin/fm-nm-run-lib.sh
 . "$SCRIPT_DIR/fm-nm-run-lib.sh"
 # The bounded remote-ref refresh is shared with the done-claim gate.
@@ -590,7 +590,7 @@ if [ -f "$META" ] && [ ! -L "$META" ]; then
   [ -n "$TEARDOWN_LOCK_BACKEND" ] || TEARDOWN_LOCK_BACKEND=tmux
   TEARDOWN_LOCK_WT=$(fm_meta_get "$META" worktree)
   TEARDOWN_LOCK_PROJECT=$(fm_meta_get "$META" project)
-  if [ "$TEARDOWN_LOCK_KIND" != secondmate ] \
+  if [ "$TEARDOWN_LOCK_KIND" != apprentice ] \
      && [ "$TEARDOWN_LOCK_BACKEND" != orca ] \
      && fm_treehouse_pool_slot "$TEARDOWN_LOCK_PROJECT" "$TEARDOWN_LOCK_WT"; then
     TREEHOUSE_SLOT_LOCK_REQUIRED=1
@@ -662,7 +662,7 @@ fm_lock_try_acquire "$CONTROL_LOCK" || {
   exit 1
 }
 CONTROL_LOCK_HELD=1
-# Fail closed before any fleet mutation: a no-mistakes gate agent must never tear
+# Fail closed before any tower mutation: a no-mistakes gate agent must never tear
 # down a worktree (see bin/fm-gate-refuse-lib.sh).
 fm_refuse_if_gate_agent
 FM_LOCK_LOG_PREFIX=teardown
@@ -680,19 +680,19 @@ fm_backlog_record_present "$META" "task record" "$STATE" || {
 }
 TEARDOWN_META_KIND=$(fm_meta_get "$META" kind)
 [ -n "$TEARDOWN_META_KIND" ] || TEARDOWN_META_KIND=ship
-# Retiring a persistent secondmate is main's alone in both postures; the kind
+# Retiring a persistent apprentice is main's alone in both postures; the kind
 # is read under the metadata lock (role partition: bin/fm-lease-lib.sh).
-[ "$TEARDOWN_META_KIND" != secondmate ] || fm_lease_forbid_branch "secondmate retirement (fm-teardown)"
-# A secondmate's endpoint-liveness episodes (bin/fm-secondmate-liveness-lib.sh)
+[ "$TEARDOWN_META_KIND" != apprentice ] || fm_lease_forbid_branch "apprentice retirement (fm-teardown)"
+# An apprentice's endpoint-liveness episodes (bin/fm-apprentice-liveness-lib.sh)
 # serialize on this lock; retirement holds it to the end so no probe or relaunch
 # can act on the route mid-teardown, and its relaunch ledger and park marker are
 # removed with the route instead of surviving for a reused id.
-if [ "$TEARDOWN_META_KIND" = secondmate ]; then
-  fm_lock_try_acquire "$STATE/.secondmate-liveness-$ID.lock" || {
-    echo "error: a secondmate liveness check is in progress for $ID; nothing was changed - retry teardown" >&2
+if [ "$TEARDOWN_META_KIND" = apprentice ]; then
+  fm_lock_try_acquire "$STATE/.apprentice-liveness-$ID.lock" || {
+    echo "error: an apprentice liveness check is in progress for $ID; nothing was changed - retry teardown" >&2
     exit 1
   }
-  SM_LIVENESS_LOCK="$STATE/.secondmate-liveness-$ID.lock"
+  SM_LIVENESS_LOCK="$STATE/.apprentice-liveness-$ID.lock"
 fi
 TEARDOWN_CLEANUP_RECOVERY=$(fm_meta_get "$META" cleanup_recovery)
 TEARDOWN_META_SPAWN_GEN=
@@ -787,20 +787,20 @@ if [ "$TEARDOWN_BACKLOG_APPLIES" = 1 ]; then
   fi
   [ "$TEARDOWN_LEGACY_PENDING" = 1 ] || TEARDOWN_META_SPAWN_GEN=$FM_BACKLOG_META_SPAWN_GEN
 fi
-# Cleanup never closes a captain call (see the header). Asked here, before any
+# Cleanup never closes a wizard call (see the header). Asked here, before any
 # destructive step, so "cannot tell" can refuse while everything is intact.
 TEARDOWN_BACKLOG_TRANSITION=close
 if [ "$TEARDOWN_BACKLOG_APPLIES" = 1 ]; then
-  TEARDOWN_CAPTAIN_OPEN_STATUS=0
-  TEARDOWN_CAPTAIN_OPEN_OUT=$(FM_HOME="$FM_HOME" FM_STATE_OVERRIDE="$STATE" \
+  TEARDOWN_WIZARD_OPEN_STATUS=0
+  TEARDOWN_WIZARD_OPEN_OUT=$(FM_HOME="$FM_HOME" FM_STATE_OVERRIDE="$STATE" \
     FM_DATA_OVERRIDE="$DATA" FM_CONFIG_OVERRIDE="$CONFIG" \
-    "$SCRIPT_DIR/fm-captain-hold.sh" open "$ID" 2>&1) || TEARDOWN_CAPTAIN_OPEN_STATUS=$?
-  case "$TEARDOWN_CAPTAIN_OPEN_STATUS" in
+    "$SCRIPT_DIR/fm-wizard-hold.sh" open "$ID" 2>&1) || TEARDOWN_WIZARD_OPEN_STATUS=$?
+  case "$TEARDOWN_WIZARD_OPEN_STATUS" in
     0) TEARDOWN_BACKLOG_TRANSITION=retain ;;
     1) ;;
     *)
-      echo "error: task $ID cannot be torn down because whether its backlog item is still held for the captain could not be read; fix that read and retry rather than risk closing a captain call with no recorded answer" >&2
-      [ -z "$TEARDOWN_CAPTAIN_OPEN_OUT" ] || printf '%s\n' "$TEARDOWN_CAPTAIN_OPEN_OUT" >&2
+      echo "error: task $ID cannot be torn down because whether its backlog item is still held for the wizard could not be read; fix that read and retry rather than risk closing a wizard call with no recorded answer" >&2
+      [ -z "$TEARDOWN_WIZARD_OPEN_OUT" ] || printf '%s\n' "$TEARDOWN_WIZARD_OPEN_OUT" >&2
       exit 1
       ;;
   esac
@@ -829,7 +829,7 @@ handoff_wake_retire_validate() {
   HANDOFF_WAKE_RETIRE_CORR=
   [ -e "$marker" ] || [ -L "$marker" ] || return 0
   [ -f "$marker" ] && [ ! -L "$marker" ] || {
-    echo "REFUSED: receiver wake state for secondmate $ID is unsafe" >&2
+    echo "REFUSED: receiver wake state for apprentice $ID is unsafe" >&2
     return 1
   }
   value=$(cat "$marker" 2>/dev/null || true)
@@ -839,19 +839,19 @@ handoff_wake_retire_validate() {
       corr=${value#prepared:}
       corr=${corr%%:*}
       printf '%s' "$value" | grep -Eq '^prepared:[a-f0-9]{16}:[a-f0-9]{16}$' || {
-        echo "REFUSED: receiver wake state for secondmate $ID is invalid" >&2
+        echo "REFUSED: receiver wake state for apprentice $ID is invalid" >&2
         return 1
       }
       ;;
     pending:*|confirmed:*)
       corr=${value#*:}
       printf '%s' "$corr" | grep -Eq '^[a-f0-9]{16}$' || {
-        echo "REFUSED: receiver wake state for secondmate $ID is invalid" >&2
+        echo "REFUSED: receiver wake state for apprentice $ID is invalid" >&2
         return 1
       }
       ;;
     *)
-      echo "REFUSED: receiver wake state for secondmate $ID is invalid" >&2
+      echo "REFUSED: receiver wake state for apprentice $ID is invalid" >&2
       return 1
       ;;
   esac
@@ -860,14 +860,14 @@ handoff_wake_retire_validate() {
     if [ -e "$rec" ] || [ -L "$rec" ]; then
       [ -f "$rec" ] && [ ! -L "$rec" ] \
         && [ "$(fm_pending_reply_get "$rec" task_id)" = "$ID" ] || {
-        echo "REFUSED: receiver wake correlation for secondmate $ID is unsafe or belongs to another task" >&2
+        echo "REFUSED: receiver wake correlation for apprentice $ID is unsafe or belongs to another task" >&2
         return 1
       }
     fi
     confirmation=$(fm_pending_reply_delivery_confirmation_path "$STATE" "$corr")
     if [ -e "$confirmation" ] || [ -L "$confirmation" ]; then
       [ -f "$confirmation" ] && [ ! -L "$confirmation" ] || {
-        echo "REFUSED: receiver wake delivery state for secondmate $ID is unsafe" >&2
+        echo "REFUSED: receiver wake delivery state for apprentice $ID is unsafe" >&2
         return 1
       }
     fi
@@ -947,28 +947,28 @@ handoff_wake_retire_stage_recover() {
   local home=$1 stage="$STATE/.backlog-handoff-$ID.wake-retiring" corr
   [ -e "$stage" ] || [ -L "$stage" ] || return 0
   [ -d "$stage" ] && [ ! -L "$stage" ] || {
-    echo "REFUSED: receiver wake retirement state for secondmate $ID is unsafe" >&2
+    echo "REFUSED: receiver wake retirement state for apprentice $ID is unsafe" >&2
     return 1
   }
   if [ ! -e "$stage/corr" ] && [ ! -L "$stage/corr" ]; then
     rmdir -- "$stage" 2>/dev/null && return 0
-    echo "REFUSED: receiver wake retirement state for secondmate $ID is incomplete" >&2
+    echo "REFUSED: receiver wake retirement state for apprentice $ID is incomplete" >&2
     return 1
   fi
   [ -f "$stage/corr" ] && [ ! -L "$stage/corr" ] || {
-    echo "REFUSED: receiver wake retirement state for secondmate $ID is unsafe" >&2
+    echo "REFUSED: receiver wake retirement state for apprentice $ID is unsafe" >&2
     return 1
   }
   corr=$(cat "$stage/corr" 2>/dev/null || true)
   [ -z "$corr" ] || printf '%s' "$corr" | grep -Eq '^[a-f0-9]{16}$' || {
-    echo "REFUSED: receiver wake retirement correlation for secondmate $ID is invalid" >&2
+    echo "REFUSED: receiver wake retirement correlation for apprentice $ID is invalid" >&2
     return 1
   }
   local staged
   for staged in "$stage/marker" "$stage/record" "$stage/confirmation"; do
     [ ! -e "$staged" ] && [ ! -L "$staged" ] && continue
     [ -f "$staged" ] && [ ! -L "$staged" ] || {
-      echo "REFUSED: receiver wake retirement state for secondmate $ID is unsafe" >&2
+      echo "REFUSED: receiver wake retirement state for apprentice $ID is unsafe" >&2
       return 1
     }
   done
@@ -1032,7 +1032,7 @@ remote_teardown_locks_release() {
   fi
 }
 
-# Validate $STATE/pending-replies for local and remote secondmate retirement:
+# Validate $STATE/pending-replies for local and remote apprentice retirement:
 # refuse a symlinked directory, any non-regular entry, and any entry whose
 # basename is not a 16-hex correlation id or whose corr_id disagrees with that
 # basename; pin the realpath so later cleanup cannot follow a swapped link
@@ -1108,7 +1108,7 @@ remote_recovery_paths_validate() {
 }
 
 # Remove every parent pending-reply record for $ID, plus its delivery
-# confirmation when present. Shared by local and remote secondmate retirement
+# confirmation when present. Shared by local and remote apprentice retirement
 # after the home/route is safely gone.
 pending_replies_cleanup_for_task() {
   local pending_dir=$1 expected_real=${2-} rec base corr task_id
@@ -1137,9 +1137,9 @@ remote_pending_replies_cleanup() {
   pending_replies_cleanup_for_task "$STATE/pending-replies" "$PENDING_REPLIES_DIR_REAL"
 }
 
-# Refuse non-forced secondmate retirement while any parent pending-reply for
+# Refuse non-forced apprentice retirement while any parent pending-reply for
 # this id is still unresolved (local and remote share the gate).
-secondmate_unresolved_pending_replies_refuse() {
+apprentice_unresolved_pending_replies_refuse() {
   local rec task_id phase
   [ -d "$STATE/pending-replies" ] || return 0
   for rec in "$STATE/pending-replies"/*; do
@@ -1148,7 +1148,7 @@ secondmate_unresolved_pending_replies_refuse() {
     [ "$task_id" = "$ID" ] || continue
     phase=$(fm_meta_get "$rec" phase)
     [ "$phase" = resolved ] || {
-      echo "REFUSED: secondmate $ID still has an unresolved routed reply" >&2
+      echo "REFUSED: apprentice $ID still has an unresolved routed reply" >&2
       return 1
     }
   done
@@ -1165,40 +1165,40 @@ remote_outbox_cleanup() {
   )
 }
 
-remote_secondmate_teardown() {
+remote_apprentice_teardown() {
   local remote_host remote_root remote_home kind route_host route_root route_home out rc tmp
   remote_host=$(fm_meta_get "$META" remote_host)
   [ -n "$remote_host" ] || return 3
   kind=$(fm_meta_get "$META" kind)
-  [ "$kind" = secondmate ] || { echo "REFUSED: remote placement metadata is valid only for a secondmate" >&2; return 1; }
+  [ "$kind" = apprentice ] || { echo "REFUSED: remote placement metadata is valid only for an apprentice" >&2; return 1; }
   remote_root=$(fm_meta_get "$META" remote_root)
   remote_home=$(fm_meta_get "$META" home)
-  [ -n "$remote_root" ] && [ -n "$remote_home" ] || { echo "REFUSED: remote secondmate metadata is incomplete" >&2; return 1; }
-  secondmate_registry_line_for_id "$SECONDMATE_REG" "$ID" || { echo "REFUSED: remote secondmate route is missing or ambiguous" >&2; return 1; }
-  [ "$SECONDMATE_REGISTRY_REMOTE" -eq 1 ] || { echo "REFUSED: secondmate registry route is not remote" >&2; return 1; }
-  route_host=$SECONDMATE_REGISTRY_HOST
-  route_root=$SECONDMATE_REGISTRY_ROOT
-  route_home=$SECONDMATE_REGISTRY_HOME
+  [ -n "$remote_root" ] && [ -n "$remote_home" ] || { echo "REFUSED: remote apprentice metadata is incomplete" >&2; return 1; }
+  apprentice_registry_line_for_id "$APPRENTICE_REG" "$ID" || { echo "REFUSED: remote apprentice route is missing or ambiguous" >&2; return 1; }
+  [ "$APPRENTICE_REGISTRY_REMOTE" -eq 1 ] || { echo "REFUSED: apprentice registry route is not remote" >&2; return 1; }
+  route_host=$APPRENTICE_REGISTRY_HOST
+  route_root=$APPRENTICE_REGISTRY_ROOT
+  route_home=$APPRENTICE_REGISTRY_HOME
   [ "$route_host" = "$remote_host" ] && [ "$route_root" = "$remote_root" ] && [ "$route_home" = "$remote_home" ] \
-    || { echo "REFUSED: remote secondmate metadata does not match its registry route" >&2; return 1; }
+    || { echo "REFUSED: remote apprentice metadata does not match its registry route" >&2; return 1; }
   handoff_wake_retire_validate || return 1
   remote_recovery_paths_validate initial || return 1
   if [ "$FORCE" != --force ] && [ "$REMOTE_OUTBOX_PRESENT" -eq 1 ]; then
-    echo "REFUSED: remote secondmate $ID still has a pending backlog outbox; deliver it or explicitly discard with --force" >&2
+    echo "REFUSED: remote apprentice $ID still has a pending backlog outbox; deliver it or explicitly discard with --force" >&2
     return 1
   fi
   if [ "$FORCE" != --force ]; then
-    secondmate_unresolved_pending_replies_refuse || return 1
+    apprentice_unresolved_pending_replies_refuse || return 1
   fi
   "$SCRIPT_DIR/fm-procevent-remote-reply.sh" retire-quiesce-locked "$ID" "$FORCE" >/dev/null 2>&1 || {
-    echo "REFUSED: remote secondmate $ID still has an unhandled captured reply" >&2
+    echo "REFUSED: remote apprentice $ID still has an unhandled captured reply" >&2
     return 1
   }
   "$FM_ROOT/bin/fm-guard.sh" || true
   if [ "$FORCE" = --force ]; then
-    if out=$("$SCRIPT_DIR/fm-on.sh" "$ID" fm-remote-secondmate-control.sh retire "$ID" --force < /dev/null 2>&1); then rc=0; else rc=$?; fi
+    if out=$("$SCRIPT_DIR/fm-on.sh" "$ID" fm-remote-apprentice-control.sh retire "$ID" --force < /dev/null 2>&1); then rc=0; else rc=$?; fi
   else
-    if out=$("$SCRIPT_DIR/fm-on.sh" "$ID" fm-remote-secondmate-control.sh retire "$ID" < /dev/null 2>&1); then rc=0; else rc=$?; fi
+    if out=$("$SCRIPT_DIR/fm-on.sh" "$ID" fm-remote-apprentice-control.sh retire "$ID" < /dev/null 2>&1); then rc=0; else rc=$?; fi
   fi
   if [ "$rc" -ne 0 ] && [ "$rc" -ne "$TEARDOWN_LOST_SLOT_EXIT" ]; then
     [ -z "$out" ] || printf '%s\n' "$out" >&2
@@ -1228,40 +1228,40 @@ remote_secondmate_teardown() {
     || { echo "error: remote pending-reply cleanup failed; preserving the local route for retry" >&2; return 1; }
   handoff_wake_retire \
     || { echo "error: remote receiver wake cleanup failed; preserving the local route for retry" >&2; return 1; }
-  tmp="$SECONDMATE_REG.tmp.$$"
-  grep -vE "^- $ID( |$)" "$SECONDMATE_REG" > "$tmp" || true
-  mv -f -- "$tmp" "$SECONDMATE_REG"
-  [ ! -e "$CONFIG/fleet-ledger" ] || FM_HOME=$FM_HOME FM_STATE_OVERRIDE=$STATE FM_CONFIG_OVERRIDE=$CONFIG "$SCRIPT_DIR/fm-fleet-ledger.sh" cleaned_up "$ID" || true
+  tmp="$APPRENTICE_REG.tmp.$$"
+  grep -vE "^- $ID( |$)" "$APPRENTICE_REG" > "$tmp" || true
+  mv -f -- "$tmp" "$APPRENTICE_REG"
+  [ ! -e "$CONFIG/tower-ledger" ] || FM_HOME=$FM_HOME FM_STATE_OVERRIDE=$STATE FM_CONFIG_OVERRIDE=$CONFIG "$SCRIPT_DIR/fm-tower-ledger.sh" cleaned_up "$ID" || true
   teardown_retire_status "$STATE" "$ID" || return 1
   fm_backlog_atomic_transition remove "$STATE/$ID.meta" "task record" "$STATE" || return 1
   rm -f -- "$STATE/$ID.turn-ended" "$STATE/$ID.progress" \
     "$(fm_wake_signal_seen_path "$STATE" "$STATE/$ID.turn-ended")" \
-    "$STATE/.secondmate-relaunch-$ID" "$STATE/.secondmate-relaunch-bound-$ID"
+    "$STATE/.apprentice-relaunch-$ID" "$STATE/.apprentice-relaunch-bound-$ID"
   printf 'teardown %s complete (remote %s:%s)\n' "$ID" "$remote_host" "$remote_home"
   return "$rc"
 }
 
-remote_secondmate_teardown_locked() {
+remote_apprentice_teardown_locked() {
   local rc
   [ -n "$(fm_meta_get "$META" remote_host)" ] || return 3
-  REMOTE_REGISTRY_LOCK=$(secondmate_registry_lock_path "$STATE")
+  REMOTE_REGISTRY_LOCK=$(apprentice_registry_lock_path "$STATE")
   fm_lock_acquire_wait "$REMOTE_REGISTRY_LOCK" || return 1
   REMOTE_HANDOFF_LOCK="$STATE/.backlog-handoff-$ID.lock"
   fm_lock_acquire_wait "$REMOTE_HANDOFF_LOCK" || {
     remote_teardown_locks_release
     return 1
   }
-  REMOTE_REPLY_LIFECYCLE_LOCK=$(secondmate_reply_lifecycle_lock_path "$STATE" "$ID")
+  REMOTE_REPLY_LIFECYCLE_LOCK=$(apprentice_reply_lifecycle_lock_path "$STATE" "$ID")
   fm_lock_acquire_wait "$REMOTE_REPLY_LIFECYCLE_LOCK" || {
     remote_teardown_locks_release
     return 1
   }
-  if remote_secondmate_teardown; then rc=0; else rc=$?; fi
+  if remote_apprentice_teardown; then rc=0; else rc=$?; fi
   remote_teardown_locks_release
   return "$rc"
 }
 
-if remote_secondmate_teardown_locked; then
+if remote_apprentice_teardown_locked; then
   remote_teardown_rc=0
 else
   remote_teardown_rc=$?
@@ -1292,13 +1292,13 @@ else
 fi
 # The recorded backend, including every sibling its adapter sources, has to
 # be readable before the first destructive step. --force does not override
-# this. A forced descendant is proved in validate_firstmate_home_children_removal.
+# this. A forced descendant is proved in validate_pondorb_home_children_removal.
 teardown_require_backend_prerequisites "$BACKEND" "$ID" || exit 1
 # The T3 capability and identity gate must pass before local teardown mutation,
 # even under --force.
 if [ "$BACKEND" = t3code ]; then
   fm_backend_runtime_check t3code || exit 1
-  [ "$TEARDOWN_META_KIND" != secondmate ] || t3code_secondmate_lsof_check "$ID" "$(fm_meta_get "$META" home)" || exit 1
+  [ "$TEARDOWN_META_KIND" != apprentice ] || t3code_apprentice_lsof_check "$ID" "$(fm_meta_get "$META" home)" || exit 1
 fi
 if [ "${FM_TEARDOWN_GUARD_DONE:-0}" != 1 ]; then
   "$FM_ROOT/bin/fm-guard.sh" || true
@@ -1319,7 +1319,7 @@ CLEANUP_RECOVERY=$TEARDOWN_CLEANUP_RECOVERY
 KIND=$TEARDOWN_META_KIND
 TEARDOWN_POOL_SLOT_LOST=0
 EXPECTED_TREEHOUSE_PROJECT_LOCK=
-if [ "$KIND" != secondmate ] && [ "$BACKEND" != orca ] \
+if [ "$KIND" != apprentice ] && [ "$BACKEND" != orca ] \
    && fm_treehouse_pool_slot "$PROJ" "$WT"; then
   EXPECTED_TREEHOUSE_PROJECT_LOCK=$(fm_treehouse_project_lock_path "$PROJ") || {
     echo "REFUSED: cannot resolve the shared Treehouse project lock for ${PROJ:-<missing>}; nothing was changed" >&2
@@ -1357,7 +1357,7 @@ if [ "$TEARDOWN_LEGACY_PENDING" = 1 ]; then
       dead|missing) ;;
       *)
         echo "REFUSED: task $ID's record predates spawn_gen and its recorded endpoint reads '$TEARDOWN_LEGACY_ENDPOINT', not confidently dead or agent-less; --legacy-record teardown is refused while an agent may still be bound to it. Nothing was changed." >&2
-        echo "Reconcile the endpoint first (bin/fm-crew-state.sh $ID), or relaunch the task to publish an unambiguous incarnation, then retry teardown." >&2
+        echo "Reconcile the endpoint first (bin/fm-coven-state.sh $ID), or relaunch the task to publish an unambiguous incarnation, then retry teardown." >&2
         exit 1
         ;;
     esac
@@ -1383,22 +1383,22 @@ public_followup_canonical_home() {
 }
 public_followup_resolve_primary_home() {
   local parent=$1 child=$2 id=$3 parent_meta registry meta_home
-  fm_pf_home_id_valid "secondmate:$id" || return 1
+  fm_pf_home_id_valid "apprentice:$id" || return 1
   parent=$(public_followup_canonical_home "$parent") || return 1
   child=$(public_followup_canonical_home "$child") || return 1
   [ "$parent" != "$child" ] || return 1
   parent_meta="$parent/state/$id.meta"
   [ -f "$parent_meta" ] && [ ! -L "$parent_meta" ] || return 1
-  [ "$(fm_meta_get "$parent_meta" kind)" = secondmate ] || return 1
+  [ "$(fm_meta_get "$parent_meta" kind)" = apprentice ] || return 1
   meta_home=$(fm_meta_get "$parent_meta" home)
   meta_home=$(CDPATH='' cd -- "$meta_home" 2>/dev/null && pwd -P) || return 1
   [ "$meta_home" = "$child" ] || return 1
-  registry="$parent/data/secondmates.md"
-  secondmate_registry_validate_bindings "$registry" secondmate_registry_path_key "$id" "$child" || return 1
+  registry="$parent/data/apprentices.md"
+  apprentice_registry_validate_bindings "$registry" apprentice_registry_path_key "$id" "$child" || return 1
   printf '%s\n' "$parent"
 }
 if [ -f "$FM_HOME/$SUB_HOME_MARKER" ]; then
-  SECOND_MATE_ID=$(sed -n '1p' "$FM_HOME/$SUB_HOME_MARKER")
+  APPRENTICE_ID=$(sed -n '1p' "$FM_HOME/$SUB_HOME_MARKER")
   # The durable parent record (written once at seeding, next to the identity
   # marker) names this home's route to its parent: "local" when they share a
   # filesystem, "remote" when the parent lives on another machine. Absent for
@@ -1410,9 +1410,9 @@ if [ -f "$FM_HOME/$SUB_HOME_MARKER" ]; then
   PARENT_ROUTE_HOME=
   if [ -e "$PARENT_ROUTE_FILE" ] || [ -L "$PARENT_ROUTE_FILE" ]; then
     PARENT_ROUTE_RECORD=invalid
-    if fm_secondmate_parent_record_parse "$PARENT_ROUTE_FILE"; then
-      PARENT_ROUTE=$FM_SECONDMATE_PARENT_ROUTE
-      PARENT_ROUTE_HOME=$FM_SECONDMATE_PARENT_HOME
+    if fm_apprentice_parent_record_parse "$PARENT_ROUTE_FILE"; then
+      PARENT_ROUTE=$FM_APPRENTICE_PARENT_ROUTE
+      PARENT_ROUTE_HOME=$FM_APPRENTICE_PARENT_HOME
       PARENT_ROUTE_RECORD=valid
     fi
   fi
@@ -1453,10 +1453,10 @@ if [ -f "$FM_HOME/$SUB_HOME_MARKER" ]; then
       fi
     fi
     if [ "$PARENT_BINDINGS_MATCH" = 1 ] \
-      && fm_pf_home_id_valid "secondmate:$SECOND_MATE_ID"; then
-      PUBLIC_FOLLOWUP_WORK_HOME="secondmate:$SECOND_MATE_ID"
+      && fm_pf_home_id_valid "apprentice:$APPRENTICE_ID"; then
+      PUBLIC_FOLLOWUP_WORK_HOME="apprentice:$APPRENTICE_ID"
       if PUBLIC_FOLLOWUP_HOME=$(public_followup_resolve_primary_home \
-          "$PRIMARY_HOME_CANDIDATE" "$FM_HOME" "$SECOND_MATE_ID"); then
+          "$PRIMARY_HOME_CANDIDATE" "$FM_HOME" "$APPRENTICE_ID"); then
         PUBLIC_FOLLOWUP_STATE="$PUBLIC_FOLLOWUP_HOME/state"
         PUBLIC_FOLLOWUP_PARENT_UNRESOLVED=0
         if [ "$FORCE" != "--force" ] \
@@ -1481,10 +1481,10 @@ if [ -f "$FM_HOME/$SUB_HOME_MARKER" ]; then
     fi
     if [ "$PUBLIC_FOLLOWUP_PARENT_RELAY_ACTIVE" = 1 ]; then
       PUBLIC_FOLLOWUP_PARENT_UNRESOLVED=1
-      if fm_pf_home_id_valid "secondmate:$SECOND_MATE_ID"; then
-        PUBLIC_FOLLOWUP_WORK_HOME="secondmate:$SECOND_MATE_ID"
+      if fm_pf_home_id_valid "apprentice:$APPRENTICE_ID"; then
+        PUBLIC_FOLLOWUP_WORK_HOME="apprentice:$APPRENTICE_ID"
         if PUBLIC_FOLLOWUP_HOME=$(public_followup_resolve_primary_home \
-            "$PRIMARY_HOME_CANDIDATE" "$FM_HOME" "$SECOND_MATE_ID"); then
+            "$PRIMARY_HOME_CANDIDATE" "$FM_HOME" "$APPRENTICE_ID"); then
           PUBLIC_FOLLOWUP_STATE="$PUBLIC_FOLLOWUP_HOME/state"
           PUBLIC_FOLLOWUP_PARENT_UNRESOLVED=0
           if [ "$FORCE" != "--force" ] \
@@ -1501,8 +1501,8 @@ if [ -f "$FM_HOME/$SUB_HOME_MARKER" ]; then
       PUBLIC_FOLLOWUP_STATE=
     fi
   fi
-elif [ "$KIND" = secondmate ]; then
-  PUBLIC_FOLLOWUP_WORK_HOME="secondmate:$ID"
+elif [ "$KIND" = apprentice ]; then
+  PUBLIC_FOLLOWUP_WORK_HOME="apprentice:$ID"
   if [ "$FORCE" != "--force" ] && fm_pf_relay_active "$FM_HOME"; then
     PUBLIC_FOLLOWUP_RELAY_ACTIVE=1
   fi
@@ -1531,7 +1531,7 @@ meta_value() {
   fm_meta_get "$meta" "$key"
 }
 
-# Remove only Polytoken's firstmate-generated worktree wiring, as named by
+# Remove only Polytoken's pondorb-generated worktree wiring, as named by
 # fm_control_harness_wiring_paths. Its tracked hook and facet layers belong to
 # the project. Other harnesses retain their existing worktree-return cleanup.
 remove_harness_worktree_wiring() {  # <worktree>
@@ -1566,13 +1566,13 @@ require_orca_terminal() {
   printf '%s\n' "$terminal"
 }
 
-if [ "$BACKEND" = orca ] && [ "$KIND" != secondmate ]; then
+if [ "$BACKEND" = orca ] && [ "$KIND" != apprentice ]; then
   ORCA_WORKTREE_ID=$(require_orca_worktree_id "$META") || exit 1
   T_ORCA=$(meta_value "$META" terminal)
   [ -z "$T_ORCA" ] || T=$T_ORCA
 fi
 
-# Where a harness's firstmate-owned global turn-end registry entry lives is
+# Where a harness's pondorb-owned global turn-end registry entry lives is
 # owned by bin/fm-control-lib.sh, so teardown and the control plane's relaunch
 # retire the same artifact rather than each carrying its own copy of the path.
 remove_grok_turnend_auth() {
@@ -1599,7 +1599,7 @@ remove_kimi_turnend_auth() {
 
 retire_busy_state() {
   local state_dir=$1 id=$2 gen=${3:-}
-  # A remote secondmate's host-local route record lives inside the home that
+  # A remote apprentice's host-local route record lives inside the home that
   # teardown has already removed, taking its busy records with it.
   [ -d "$state_dir" ] || return 0
   if [ -n "$gen" ]; then
@@ -1885,7 +1885,7 @@ backlog_done_args() {
 # only where a human still owes the edit.
 backlog_refresh_reminder() {
   local backlog_display root backend=markdown
-  [ "$KIND" = secondmate ] && return 0
+  [ "$KIND" = apprentice ] && return 0
   [ "$CLEANUP_RECOVERY" = orca ] && return 0
   if root=$(fm_backlog_root "$DATA"); then
     backend=$(fm_tasks_axi_backend "$root") || return 2
@@ -1898,7 +1898,7 @@ backlog_refresh_reminder() {
     backlog_display="${DATA%/}/backlog.md"
   fi
   if [ "$BACKLOG_CLOSED" = 1 ] && [ "$BACKLOG_TRANSITION" = retain ]; then
-    printf '%s\n' "Backlog: $ID stays open in $backlog_display, still held for the captain with its deliverable recorded. Relay the question and close it only with bin/fm-captain-hold.sh answer."
+    printf '%s\n' "Backlog: $ID stays open in $backlog_display, still held for the wizard with its deliverable recorded. Relay the question and close it only with bin/fm-wizard-hold.sh answer."
   elif [ "$BACKLOG_CLOSED" = 1 ]; then
     printf '%s\n' "Backlog: $ID is closed in $backlog_display. Run bin/fm-tasks-axi.sh ready for dependency-cleared candidates, check date gates, and dispatch only work whose blockers are gone and date is due."
   else
@@ -1968,7 +1968,7 @@ retry_wait_secs_is_valid() {
 }
 
 STALE_WORKTREE_LOCK_AGE_SECS=${FM_STALE_WORKTREE_LOCK_AGE_SECS:-30}
-# Bounded patience window for transient index.lock after killing a crew process.
+# Bounded patience window for transient index.lock after killing a coven process.
 # New knobs are preferred; FM_STALE_WORKTREE_LOCK_RETRY_WAIT_SECS remains an alias
 # for the per-attempt wait so existing tests and operators keep working.
 TREEHOUSE_RETURN_LOCK_RETRIES=${FM_TREEHOUSE_RETURN_LOCK_RETRIES:-3}
@@ -2043,7 +2043,7 @@ cleanup_stale_lock_for_safety_check() {
 }
 
 # Return a worktree/home via `treehouse return --force`, tolerating a transient or
-# stale git index.lock left by a killed crew process. See the script header.
+# stale git index.lock left by a killed coven process. See the script header.
 teardown_treehouse_return() {
   local dir=$1 cd_dir=$2 label=$3 post_cleanup_check=${4:-}
   local out lock attempt=0 max_retries lock_desc
@@ -2222,7 +2222,7 @@ read_worktree_dirt() {
       return "$TEARDOWN_WORKTREE_SAFETY_LOCK_BLOCKED"
     fi
     echo "REFUSED: cannot inspect worktree $WT for uncommitted changes." >&2
-    echo "Restore the git index state, or get the captain's explicit OK to discard, then --force." >&2
+    echo "Restore the git index state, or get the wizard's explicit OK to discard, then --force." >&2
     return 1
   fi
   dirty=$(printf '%s\n' "$dirty_raw" | grep -vE '^\?\? (\.claude/|\.fm-(grok|kimi)-turnend$)' || true)
@@ -2233,7 +2233,7 @@ validate_worktree_teardown_safety() {
   [ -d "$WT" ] || return 0
   [ "$FORCE" != "--force" ] || return 0
   case "$KIND" in
-    secondmate|scout) return 0 ;;
+    apprentice|scout) return 0 ;;
   esac
 
   read_worktree_dirt || return
@@ -2243,7 +2243,7 @@ validate_worktree_teardown_safety() {
       return "$TEARDOWN_WORKTREE_SAFETY_LOCK_BLOCKED"
     fi
     echo "REFUSED: cannot inspect worktree $WT for commits not on a remote." >&2
-    echo "Restore the git index state, or get the captain's explicit OK to discard, then --force." >&2
+    echo "Restore the git index state, or get the wizard's explicit OK to discard, then --force." >&2
     return 1
   fi
   # Dirty work refuses either way, so only a clean copy is worth the network.
@@ -2257,7 +2257,7 @@ validate_worktree_teardown_safety() {
         return "$TEARDOWN_WORKTREE_SAFETY_LOCK_BLOCKED"
       fi
       echo "REFUSED: cannot inspect worktree $WT for commits not on a remote." >&2
-      echo "Restore the git index state, or get the captain's explicit OK to discard, then --force." >&2
+      echo "Restore the git index state, or get the wizard's explicit OK to discard, then --force." >&2
       return 1
     fi
   fi
@@ -2269,7 +2269,7 @@ validate_worktree_teardown_safety() {
     if [ -n "$BASE_BRANCH" ]; then
       git -C "$PROJ" show-ref --verify --quiet "refs/heads/$BASE_BRANCH" || {
         echo "REFUSED: task $ID recorded base branch '$BASE_BRANCH', but $PROJ has no local branch of that name to judge its work landed against." >&2
-        echo "Restore that branch, or get the captain's explicit OK to discard, then --force." >&2
+        echo "Restore that branch, or get the wizard's explicit OK to discard, then --force." >&2
         return 1
       }
       DEFAULT=$BASE_BRANCH
@@ -2281,7 +2281,7 @@ validate_worktree_teardown_safety() {
         return "$TEARDOWN_WORKTREE_SAFETY_LOCK_BLOCKED"
       fi
       echo "REFUSED: cannot inspect worktree $WT for commits not on $DEFAULT." >&2
-      echo "Restore the git index state, or get the captain's explicit OK to discard, then --force." >&2
+      echo "Restore the git index state, or get the wizard's explicit OK to discard, then --force." >&2
       return 1
     fi
     unmerged=$(printf '%s\n' "$unmerged_raw" | head -5)
@@ -2290,13 +2290,13 @@ validate_worktree_teardown_safety() {
       [ -n "$dirty" ] && report_worktree_dirt "$dirty"
       [ -n "$unmerged" ] && printf 'commits not yet on %s:\n%s\n' "$DEFAULT" "$unmerged" >&2
       report_remote_refresh_failure
-      echo "Merge the branch into local $DEFAULT first (bin/fm-merge-local.sh after the captain approves), or push to a fork/remote, or get the captain's explicit OK to discard, then --force." >&2
+      echo "Merge the branch into local $DEFAULT first (bin/fm-merge-local.sh after the wizard approves), or push to a fork/remote, or get the wizard's explicit OK to discard, then --force." >&2
       return 1
     fi
   elif [ -n "$dirty" ]; then
     echo "REFUSED: worktree $WT has uncommitted changes." >&2
     report_worktree_dirt "$dirty"
-    echo "Commit them (or get the captain's explicit OK to discard, then --force)." >&2
+    echo "Commit them (or get the wizard's explicit OK to discard, then --force)." >&2
     return 1
   elif [ -n "$unpushed" ]; then
     branch=${TEARDOWN_WORKTREE_BRANCH_FOR_SAFETY:-}
@@ -2313,7 +2313,7 @@ validate_worktree_teardown_safety() {
       fi
       printf 'unpushed commits:\n%s\n' "$unpushed" >&2
       report_remote_refresh_failure
-      echo "Push the branch, land its PR, or get the captain's explicit OK to discard, then --force." >&2
+      echo "Push the branch, land its PR, or get the wizard's explicit OK to discard, then --force." >&2
       return 1
     fi
   fi
@@ -2329,7 +2329,7 @@ validate_worktree_teardown_safety() {
 NM_TEARDOWN_TIMEOUT=${FM_TEARDOWN_NM_TIMEOUT:-10}
 case "$NM_TEARDOWN_TIMEOUT" in ''|*[!0-9]*) NM_TEARDOWN_TIMEOUT=10 ;; esac
 # How many of the most recent `no-mistakes runs` rows the parked-run
-# continuation proof may scan, mirroring bin/fm-crew-state.sh's limit posture
+# continuation proof may scan, mirroring bin/fm-coven-state.sh's limit posture
 # (generous: rows of other branches interleave freely in the real ledger).
 NM_TEARDOWN_RUNS_LIMIT=${FM_TEARDOWN_NM_RUNS_LIMIT:-200}
 case "$NM_TEARDOWN_RUNS_LIMIT" in ''|*[!0-9]*) NM_TEARDOWN_RUNS_LIMIT=200 ;; esac
@@ -2410,8 +2410,8 @@ task_status_is_run_not_found() {  # <status-error> <run-id>
 
 # Abort THIS task's own parked no-mistakes run before the worker that would
 # have answered its gate is removed, so no run is left orphaned holding a
-# fleet slot. Only KIND=ship drives a no-mistakes validation of its own
-# worktree (scouts and secondmates never do, mirroring bin/fm-crew-state.sh);
+# tower slot. Only KIND=ship drives a no-mistakes validation of its own
+# worktree (scouts and apprentices never do, mirroring bin/fm-coven-state.sh);
 # a run not attributed to this exact branch+head is left completely alone.
 conclude_task_no_mistakes_run() {  # <worktree>
   local wt=$1 out run_id
@@ -2690,24 +2690,24 @@ require_orca_worktree_path_match_if_present() {
 }
 
 # The task's own live slot, canonicalized, or empty when this record has no slot
-# to release (a secondmate home, a record with no worktree=, or a path that is
+# to release (an apprentice home, a record with no worktree=, or a path that is
 # already gone). Every slot-ownership check below is scoped to that value, so a
 # record with nothing live to return skips them rather than refusing.
 teardown_live_slot_path() {
-  [ "$KIND" != secondmate ] || return 1
+  [ "$KIND" != apprentice ] || return 1
   fm_treehouse_pool_slot "$PROJ" "$WT" || return 1
   canonical_existing_dir "$WT"
 }
 
-# Every local Firstmate state directory whose records can name a pool slot this
-# task's slot might also be; bin/fm-wake-lib.sh's fm_local_firstmate_state_dirs
+# Every local Pondorb state directory whose records can name a pool slot this
+# task's slot might also be; bin/fm-wake-lib.sh's fm_local_pondorb_state_dirs
 # owns the walk and what it refuses.
-collect_local_firstmate_states() {
-  fm_local_firstmate_state_dirs "$1" || {
-    echo "REFUSED: $FM_LOCAL_FIRSTMATE_ERROR; nothing was changed" >&2
+collect_local_pondorb_states() {
+  fm_local_pondorb_state_dirs "$1" || {
+    echo "REFUSED: $FM_LOCAL_PONDORB_ERROR; nothing was changed" >&2
     return 1
   }
-  TREEHOUSE_OWNER_STATES=("${FM_LOCAL_FIRSTMATE_STATES[@]}")
+  TREEHOUSE_OWNER_STATES=("${FM_LOCAL_PONDORB_STATES[@]}")
 }
 
 require_exclusive_worktree_slot_record() {
@@ -2720,7 +2720,7 @@ require_exclusive_worktree_slot_record() {
   # block the claimant's own teardown behind it.
   fm_treehouse_slot_owner_state "$slot" "$record_id"
   [ "$FM_TREEHOUSE_SLOT_OWNER" != other ] || return 0
-  collect_local_firstmate_states "$record_state" || return 1
+  collect_local_pondorb_states "$record_state" || return 1
   for state_dir in "${TREEHOUSE_OWNER_STATES[@]}"; do
     for other in "$state_dir"/*.meta; do
       [ -f "$other" ] && [ ! -L "$other" ] || continue
@@ -2737,7 +2737,7 @@ require_exclusive_worktree_slot_record() {
         [ "$other_slot" = "$slot" ] || continue
         echo "REFUSED: task $record_id's recorded worktree $slot is also task $other_id's recorded $field." >&2
         echo "Returning that pool slot would kill $other_id's processes and reset its copy, so nothing was changed - not even with --force." >&2
-        echo "Reconcile whichever record is wrong (bin/fm-crew-state.sh $record_id; bin/fm-crew-state.sh $other_id), then re-run teardown." >&2
+        echo "Reconcile whichever record is wrong (bin/fm-coven-state.sh $record_id; bin/fm-coven-state.sh $other_id), then re-run teardown." >&2
         return 1
       done
     done
@@ -2816,7 +2816,7 @@ teardown_owns_worktree() {
   [ "$TEARDOWN_SLOT_REASSIGNED" != 1 ]
 }
 
-firstmate_home_has_treehouse_slot() {
+pondorb_home_has_treehouse_slot() {
   local home=$1
   worktree_registered_for_project "$FM_ROOT" "$home"
 }
@@ -2836,27 +2836,27 @@ validate_removal_target() {
     ''|/) echo "REFUSED: unsafe $label removal target $target" >&2; return 1 ;;
   esac
   if [ -n "$abs_home" ] && [ "$abs_target" = "$abs_home" ]; then
-    echo "REFUSED: unsafe $label removal target $target is the active firstmate home" >&2
+    echo "REFUSED: unsafe $label removal target $target is the active pondorb home" >&2
     return 1
   fi
   if [ "$abs_target" = "$abs_root" ]; then
-    echo "REFUSED: unsafe $label removal target $target is the firstmate repo" >&2
+    echo "REFUSED: unsafe $label removal target $target is the pondorb repo" >&2
     return 1
   fi
   if [ -n "$abs_home" ] && path_is_ancestor_of "$abs_target" "$abs_home"; then
-    echo "REFUSED: unsafe $label removal target $target is an ancestor of the active firstmate home" >&2
+    echo "REFUSED: unsafe $label removal target $target is an ancestor of the active pondorb home" >&2
     return 1
   fi
   if path_is_ancestor_of "$abs_target" "$abs_root"; then
-    echo "REFUSED: unsafe $label removal target $target is an ancestor of the firstmate repo" >&2
+    echo "REFUSED: unsafe $label removal target $target is an ancestor of the pondorb repo" >&2
     return 1
   fi
   if [ -n "$abs_home" ] && path_is_ancestor_of "$abs_home" "$abs_target"; then
-    echo "REFUSED: unsafe $label removal target $target is inside the active firstmate home" >&2
+    echo "REFUSED: unsafe $label removal target $target is inside the active pondorb home" >&2
     return 1
   fi
   if path_is_ancestor_of "$abs_root" "$abs_target"; then
-    echo "REFUSED: unsafe $label removal target $target is inside the firstmate repo" >&2
+    echo "REFUSED: unsafe $label removal target $target is inside the pondorb repo" >&2
     return 1
   fi
   printf '%s\n' "$abs_target"
@@ -2865,19 +2865,19 @@ validate_removal_target() {
 registered_descendant_home_for_removal() {
   local reg=$1 target=$2 line id registered_home registered_abs
   [ -f "$reg" ] || return 1
-  if ! secondmate_registry_validate_bindings "$reg" secondmate_registry_path_key; then
-    echo "REFUSED: $SECONDMATE_REGISTRY_ERROR" >&2
+  if ! apprentice_registry_validate_bindings "$reg" apprentice_registry_path_key; then
+    echo "REFUSED: $APPRENTICE_REGISTRY_ERROR" >&2
     return 2
   fi
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
       "- "*)
-        secondmate_registry_parse_line "$line" || {
-          echo "REFUSED: malformed secondmate registry entry: $line" >&2
+        apprentice_registry_parse_line "$line" || {
+          echo "REFUSED: malformed apprentice registry entry: $line" >&2
           return 2
         }
-        id=$SECONDMATE_REGISTRY_ID
-        registered_home=$SECONDMATE_REGISTRY_HOME
+        id=$APPRENTICE_REGISTRY_ID
+        registered_home=$APPRENTICE_REGISTRY_HOME
         registered_abs=$(removal_target_abs_path "$registered_home" 2>/dev/null || true)
         [ -n "$registered_abs" ] || continue
         [ "$registered_abs" = "$target" ] && continue
@@ -2891,14 +2891,14 @@ registered_descendant_home_for_removal() {
   return 1
 }
 
-validate_firstmate_operational_dirs_for_removal() {
+validate_pondorb_operational_dirs_for_removal() {
   local home=$1 label=$2 name dir abs_home abs_dir
   abs_home=$(removal_target_abs_path "$home")
   for name in data state config projects; do
     dir="$home/$name"
     [ -e "$dir" ] || [ -L "$dir" ] || continue
     if [ -L "$dir" ] && [ ! -e "$dir" ]; then
-      echo "REFUSED: unsafe $label $name directory $dir resolves outside the secondmate home" >&2
+      echo "REFUSED: unsafe $label $name directory $dir resolves outside the apprentice home" >&2
       return 1
     fi
     if [ -d "$dir" ]; then
@@ -2910,7 +2910,7 @@ validate_firstmate_operational_dirs_for_removal() {
       abs_dir=
     fi
     if [ -z "$abs_dir" ] || ! path_is_ancestor_of "$abs_home" "$abs_dir"; then
-      echo "REFUSED: unsafe $label $name directory $dir resolves outside the secondmate home" >&2
+      echo "REFUSED: unsafe $label $name directory $dir resolves outside the apprentice home" >&2
       return 1
     fi
   done
@@ -2923,13 +2923,13 @@ validate_child_worktree_for_removal() {
   abs_target=$(validate_removal_target "$target" "child worktree") || return 1
   if abs_home=$(cd "$FM_HOME" 2>/dev/null && pwd -P); then
     if path_is_ancestor_of "$abs_home" "$abs_target"; then
-      echo "REFUSED: unsafe child worktree removal target $target is inside the active firstmate home" >&2
+      echo "REFUSED: unsafe child worktree removal target $target is inside the active pondorb home" >&2
       return 1
     fi
   fi
   abs_root=$(cd "$FM_ROOT" && pwd -P)
   if path_is_ancestor_of "$abs_root" "$abs_target"; then
-    echo "REFUSED: unsafe child worktree removal target $target is inside the firstmate repo" >&2
+    echo "REFUSED: unsafe child worktree removal target $target is inside the pondorb repo" >&2
     return 1
   fi
   if ! worktree_registered_for_project "$project" "$target"; then
@@ -2945,11 +2945,11 @@ safe_rm_rf() {
   rm -rf -- "$target"
 }
 
-# Drop the per-home Treehouse pool root for a secondmate whose home is already
+# Drop the per-home Treehouse pool root for an apprentice whose home is already
 # gone. The path must be the one fm_treehouse_spawn_root printed: an absolute
-# directory sitting directly under an fm-secondmate/ parent. Child task slots
+# directory sitting directly under an fm-apprentice/ parent. Child task slots
 # are returned before this runs; this only removes that leftover root.
-remove_secondmate_treehouse_pool() {  # <pool-root>
+remove_apprentice_treehouse_pool() {  # <pool-root>
   local pool=$1 parent
   [ -n "$pool" ] || return 0
   case "$pool" in
@@ -2958,7 +2958,7 @@ remove_secondmate_treehouse_pool() {  # <pool-root>
   esac
   [ -d "$pool" ] && [ ! -L "$pool" ] || return 0
   parent=$(dirname "$pool")
-  [ "$(basename "$parent")" = fm-secondmate ] || return 0
+  [ "$(basename "$parent")" = fm-apprentice ] || return 0
   [ -d "$parent" ] && [ ! -L "$parent" ] || return 0
   rm -rf -- "$pool"
 }
@@ -2969,43 +2969,43 @@ safe_rm_rf_child_worktree() {
   rm -rf -- "$target"
 }
 
-validate_firstmate_home_for_removal() {
+validate_pondorb_home_for_removal() {
   local home=$1 label=$2 expected_id=${3:-} abs_home_path marker_id conflict child_id child_home
   [ -n "$home" ] || return 0
   [ -e "$home" ] || return 0
   abs_home_path=$(validate_removal_target "$home" "$label") || return 1
   if [ ! -f "$abs_home_path/$SUB_HOME_MARKER" ]; then
-    echo "REFUSED: unsafe $label removal target $home is not a seeded secondmate home" >&2
+    echo "REFUSED: unsafe $label removal target $home is not a seeded apprentice home" >&2
     return 1
   fi
   if [ -n "$expected_id" ]; then
     marker_id=$(cat "$abs_home_path/$SUB_HOME_MARKER" 2>/dev/null || true)
     if [ "$marker_id" != "$expected_id" ]; then
-      echo "REFUSED: unsafe $label removal target $home is marked for secondmate ${marker_id:-unknown}, expected $expected_id" >&2
+      echo "REFUSED: unsafe $label removal target $home is marked for apprentice ${marker_id:-unknown}, expected $expected_id" >&2
       return 1
     fi
-    if [ -e "$SECONDMATE_REG" ] || [ -L "$SECONDMATE_REG" ]; then
-      if ! secondmate_registry_validate_bindings "$SECONDMATE_REG" secondmate_registry_path_key "$expected_id" "$abs_home_path"; then
-        case "$SECONDMATE_REGISTRY_ERROR" in
-          overlapping\ secondmate\ home\ assignment:*)
-            echo "REFUSED: unsafe $label removal target $home contains registered secondmate home; $SECONDMATE_REGISTRY_ERROR" >&2
+    if [ -e "$APPRENTICE_REG" ] || [ -L "$APPRENTICE_REG" ]; then
+      if ! apprentice_registry_validate_bindings "$APPRENTICE_REG" apprentice_registry_path_key "$expected_id" "$abs_home_path"; then
+        case "$APPRENTICE_REGISTRY_ERROR" in
+          overlapping\ apprentice\ home\ assignment:*)
+            echo "REFUSED: unsafe $label removal target $home contains registered apprentice home; $APPRENTICE_REGISTRY_ERROR" >&2
             ;;
-          *) echo "REFUSED: $SECONDMATE_REGISTRY_ERROR" >&2 ;;
+          *) echo "REFUSED: $APPRENTICE_REGISTRY_ERROR" >&2 ;;
         esac
         return 1
       fi
     fi
   fi
-  validate_firstmate_operational_dirs_for_removal "$abs_home_path" "$label" || return 1
+  validate_pondorb_operational_dirs_for_removal "$abs_home_path" "$label" || return 1
   conflict=
-  if conflict=$(registered_descendant_home_for_removal "$SECONDMATE_REG" "$abs_home_path"); then
+  if conflict=$(registered_descendant_home_for_removal "$APPRENTICE_REG" "$abs_home_path"); then
     :
   else
     conflict_rc=$?
     [ "$conflict_rc" -eq 1 ] || return 1
   fi
   if [ -z "$conflict" ]; then
-    if conflict=$(registered_descendant_home_for_removal "$abs_home_path/data/secondmates.md" "$abs_home_path"); then
+    if conflict=$(registered_descendant_home_for_removal "$abs_home_path/data/apprentices.md" "$abs_home_path"); then
       :
     else
       conflict_rc=$?
@@ -3016,81 +3016,81 @@ validate_firstmate_home_for_removal() {
     IFS=$'\t' read -r child_id child_home <<EOF
 $conflict
 EOF
-    echo "REFUSED: unsafe $label removal target $home contains registered secondmate home $child_home for $child_id" >&2
+    echo "REFUSED: unsafe $label removal target $home contains registered apprentice home $child_home for $child_id" >&2
     return 1
   fi
   printf '%s\n' "$abs_home_path"
 }
 
-# t3code_secondmate_home_shutdown_barrier: T3 detaches a provider session as a
-# separate effect after its thread's archive reads back, so the secondmate's
+# t3code_apprentice_home_shutdown_barrier: T3 detaches a provider session as a
+# separate effect after its thread's archive reads back, so the apprentice's
 # Claude or Codex process, and anything it started, can still be running in
 # the home after the proven archive. Worker teardown's worktree reaper never
-# runs for a secondmate, so the same structural reaper runs here, over the
+# runs for an apprentice, so the same structural reaper runs here, over the
 # home, before it is returned or removed; without lsof nothing can prove the
 # home is quiet, and the home and its records are kept.
-t3code_secondmate_home_shutdown_barrier() {  # <home> <task-id>
-  t3code_secondmate_lsof_check "$2" "$1" || return 1
-  reap_task_worktree_processes "secondmate home" "$1"
+t3code_apprentice_home_shutdown_barrier() {  # <home> <task-id>
+  t3code_apprentice_lsof_check "$2" "$1" || return 1
+  reap_task_worktree_processes "apprentice home" "$1"
 }
 
-remove_firstmate_home() {  # <home> <label> <task-id> <backend>
+remove_pondorb_home() {  # <home> <label> <task-id> <backend>
   local home=$1 label=$2 expected_id=${3:-} backend=${4:-} abs_home_path process_event_backup pool_root
   [ -n "$home" ] || return 0
   [ -e "$home" ] || return 0
-  abs_home_path=$(validate_firstmate_home_for_removal "$home" "$label" "$expected_id") || return 1
+  abs_home_path=$(validate_pondorb_home_for_removal "$home" "$label" "$expected_id") || return 1
   [ -n "$abs_home_path" ] || return 0
   pool_root=$(fm_treehouse_spawn_root "$abs_home_path") || pool_root=
-  # A T3 secondmate's home carries the environment its spawn wrote there.
+  # A T3 apprentice's home carries the environment its spawn wrote there.
   # Remove it after home validation and before returning its pooled Git index.
   if [ "$backend" = t3code ]; then
     { fm_backend_source t3code && fm_backend_t3code_home_env_cleanup "$abs_home_path"; } || return 1
   fi
-  process_event_backup=$(snapshot_firstmate_home_process_events "$abs_home_path" "$label") || return 1
-  if ! cleanup_firstmate_home_process_events "$abs_home_path" "$label"; then
-    restore_firstmate_home_process_events "$abs_home_path" "$label" "$process_event_backup" || return $?
+  process_event_backup=$(snapshot_pondorb_home_process_events "$abs_home_path" "$label") || return 1
+  if ! cleanup_pondorb_home_process_events "$abs_home_path" "$label"; then
+    restore_pondorb_home_process_events "$abs_home_path" "$label" "$process_event_backup" || return $?
     return 1
   fi
   if [ "$backend" = t3code ] \
-    && ! t3code_secondmate_home_shutdown_barrier "$abs_home_path" "$expected_id"; then
-    restore_firstmate_home_process_events "$abs_home_path" "$label" "$process_event_backup" || return $?
+    && ! t3code_apprentice_home_shutdown_barrier "$abs_home_path" "$expected_id"; then
+    restore_pondorb_home_process_events "$abs_home_path" "$label" "$process_event_backup" || return $?
     return 1
   fi
-  # Read-only strip dirs sit at state/<id>.git-hooks, and a remote secondmate's
+  # Read-only strip dirs sit at state/<id>.git-hooks, and a remote apprentice's
   # own one under state/parent-route/, so search the whole state tree.
   find "$abs_home_path/state" -type d -name '*.git-hooks' -exec chmod u+w {} + 2>/dev/null || true
-  if firstmate_home_has_treehouse_slot "$abs_home_path"; then
+  if pondorb_home_has_treehouse_slot "$abs_home_path"; then
     command -v treehouse >/dev/null 2>&1 || {
       echo "error: treehouse command not found; cannot return $label $abs_home_path" >&2
-      restore_firstmate_home_process_events "$abs_home_path" "$label" "$process_event_backup" || return $?
+      restore_pondorb_home_process_events "$abs_home_path" "$label" "$process_event_backup" || return $?
       return 1
     }
     teardown_treehouse_return "$abs_home_path" "$FM_ROOT" "$label" || {
       echo "error: treehouse return failed for $label $abs_home_path; lease may still be held" >&2
-      restore_firstmate_home_process_events "$abs_home_path" "$label" "$process_event_backup" || return $?
+      restore_pondorb_home_process_events "$abs_home_path" "$label" "$process_event_backup" || return $?
       return 1
     }
     [ -z "$process_event_backup" ] || rm -rf -- "$process_event_backup"
-    remove_secondmate_treehouse_pool "$pool_root"
+    remove_apprentice_treehouse_pool "$pool_root"
     return 0
   fi
   if safe_rm_rf "$abs_home_path" "$label"; then
     [ -z "$process_event_backup" ] || rm -rf -- "$process_event_backup"
-    remove_secondmate_treehouse_pool "$pool_root"
+    remove_apprentice_treehouse_pool "$pool_root"
     return 0
   fi
-  restore_firstmate_home_process_events "$abs_home_path" "$label" "$process_event_backup" || return $?
+  restore_pondorb_home_process_events "$abs_home_path" "$label" "$process_event_backup" || return $?
   return 1
 }
 
-firstmate_home_has_process_events() {
+pondorb_home_has_process_events() {
   local home=$1 path owner claim_root
   for path in "$home/state/procevent"/*.source "$home/state/procevent"/*.runner; do
     if [ -e "$path" ] || [ -L "$path" ]; then
       return 0
     fi
   done
-  claim_root=${FM_PROCEVENT_CLAIM_ROOT:-${XDG_STATE_HOME:-$HOME/.local/state}/firstmate/procevent-claims}
+  claim_root=${FM_PROCEVENT_CLAIM_ROOT:-${XDG_STATE_HOME:-$HOME/.local/state}/pondorb/procevent-claims}
   for path in "$claim_root"/*.claim; do
     [ -f "$path" ] && [ ! -L "$path" ] || continue
     IFS= read -r owner < "$path" 2>/dev/null || continue
@@ -3099,9 +3099,9 @@ firstmate_home_has_process_events() {
   return 1
 }
 
-snapshot_firstmate_home_process_events() {
+snapshot_pondorb_home_process_events() {
   local home=$1 label=$2 backup path
-  if ! firstmate_home_has_process_events "$home"; then
+  if ! pondorb_home_has_process_events "$home"; then
     printf '\n'
     return 0
   fi
@@ -3120,7 +3120,7 @@ snapshot_firstmate_home_process_events() {
   printf '%s\n' "$backup"
 }
 
-restore_firstmate_home_process_events() {
+restore_pondorb_home_process_events() {
   local home=$1 label=$2 backup=$3 reg source tmp runner
   [ -n "$backup" ] || return 0
   [ -d "$backup" ] && [ ! -L "$backup" ] || {
@@ -3163,9 +3163,9 @@ restore_firstmate_home_process_events() {
   rm -rf -- "$backup"
 }
 
-cleanup_firstmate_home_process_events() {
+cleanup_pondorb_home_process_events() {
   local home=$1 label=$2 runner="$1/bin/fm-procevent.sh"
-  firstmate_home_has_process_events "$home" || return 0
+  pondorb_home_has_process_events "$home" || return 0
   if [ ! -f "$runner" ] || [ -L "$runner" ] || [ ! -x "$runner" ]; then
     echo "REFUSED: $label $home has process-event state but no sweep-capable bin/fm-procevent.sh; restore the home script and rerun teardown" >&2
     return 1
@@ -3174,15 +3174,15 @@ cleanup_firstmate_home_process_events() {
     echo "REFUSED: process-event cleanup is incomplete for $label $home; preserving the home, lease, and retirement records for retry" >&2
     return 1
   fi
-  if firstmate_home_has_process_events "$home"; then
+  if pondorb_home_has_process_events "$home"; then
     echo "REFUSED: process-event state remains for $label $home after its bounded sweep; preserving the home, lease, and retirement records for retry" >&2
     return 1
   fi
 }
 
-preflight_firstmate_home_process_events() {
+preflight_pondorb_home_process_events() {
   local home=$1 label=$2 runner="$1/bin/fm-procevent.sh"
-  firstmate_home_has_process_events "$home" || return 0
+  pondorb_home_has_process_events "$home" || return 0
   if [ ! -f "$runner" ] || [ -L "$runner" ] || [ ! -x "$runner" ]; then
     echo "REFUSED: $label $home has process-event state but no sweep-capable bin/fm-procevent.sh; restore the home script and rerun teardown" >&2
     return 1
@@ -3193,22 +3193,22 @@ preflight_firstmate_home_process_events() {
   fi
 }
 
-preflight_firstmate_home_process_event_tree() {
+preflight_pondorb_home_process_event_tree() {
   local home=$1 label=$2 sub_state child_meta child_kind child_home child_wt child_id
   sub_state="$home/state"
   if [ -d "$sub_state" ]; then
     for child_meta in "$sub_state"/*.meta; do
       [ -e "$child_meta" ] || continue
       child_kind=$(meta_value "$child_meta" kind)
-      [ "$child_kind" = secondmate ] || continue
+      [ "$child_kind" = apprentice ] || continue
       child_id=$(basename "$child_meta" .meta)
       child_wt=$(meta_value "$child_meta" worktree)
       child_home=$(meta_value "$child_meta" home)
       [ -n "$child_home" ] || child_home=$child_wt
-      preflight_firstmate_home_process_event_tree "$child_home" "child firstmate home for $child_id" || return 1
+      preflight_pondorb_home_process_event_tree "$child_home" "child pondorb home for $child_id" || return 1
     done
   fi
-  preflight_firstmate_home_process_events "$home" "$label"
+  preflight_pondorb_home_process_events "$home" "$label"
 }
 
 collect_descendant_task_locks() {
@@ -3216,19 +3216,19 @@ collect_descendant_task_locks() {
   local -a child_ids
   sub_state="$home/state"
   if [ -L "$sub_state" ]; then
-    echo "REFUSED: secondmate home $home has a symbolic-link state path at $sub_state; forced teardown changed nothing" >&2
+    echo "REFUSED: apprentice home $home has a symbolic-link state path at $sub_state; forced teardown changed nothing" >&2
     return 1
   fi
   if [ -e "$sub_state" ] && [ ! -d "$sub_state" ]; then
-    echo "REFUSED: secondmate home $home has a non-directory state path at $sub_state; forced teardown changed nothing" >&2
+    echo "REFUSED: apprentice home $home has a non-directory state path at $sub_state; forced teardown changed nothing" >&2
     return 1
   fi
   if ! mkdir -p -- "$sub_state"; then
-    echo "REFUSED: secondmate home $home state directory could not be established at $sub_state; forced teardown changed nothing" >&2
+    echo "REFUSED: apprentice home $home state directory could not be established at $sub_state; forced teardown changed nothing" >&2
     return 1
   fi
   if [ -L "$sub_state" ] || [ ! -d "$sub_state" ]; then
-    echo "REFUSED: secondmate home $home state path is not a safe directory at $sub_state; forced teardown changed nothing" >&2
+    echo "REFUSED: apprentice home $home state path is not a safe directory at $sub_state; forced teardown changed nothing" >&2
     return 1
   fi
   # Freeze this home's task SET before reading it. Everything below locks the
@@ -3238,16 +3238,16 @@ collect_descendant_task_locks() {
   # fm_task_set_lock_path owns why). Taken per home, parent before child, and
   # held until this teardown exits.
   task_set_lock=$(fm_task_set_lock_path "$sub_state") || {
-    echo "REFUSED: secondmate home $home has an invalid task-set lock path; forced teardown changed nothing" >&2
+    echo "REFUSED: apprentice home $home has an invalid task-set lock path; forced teardown changed nothing" >&2
     return 1
   }
   if ! fm_lock_try_acquire "$task_set_lock"; then
-    echo "REFUSED: secondmate home $home is publishing a task right now (task-set lock is held); forced teardown changed nothing" >&2
+    echo "REFUSED: apprentice home $home is publishing a task right now (task-set lock is held); forced teardown changed nothing" >&2
     return 1
   fi
   if ! fm_lock_set_role "$task_set_lock" forced-teardown; then
     fm_lock_release "$task_set_lock" || true
-    echo "REFUSED: secondmate home $home could not record its task-set lock holder; forced teardown changed nothing" >&2
+    echo "REFUSED: apprentice home $home could not record its task-set lock holder; forced teardown changed nothing" >&2
     return 1
   fi
   DESCENDANT_LOCK_PATHS+=("$task_set_lock")
@@ -3262,7 +3262,7 @@ collect_descendant_task_locks() {
     child_kind=$(meta_value "$child_meta" kind)
     [ -n "$child_kind" ] || child_kind=ship
     child_home=
-    if [ "$child_kind" = secondmate ]; then
+    if [ "$child_kind" = apprentice ]; then
       child_wt=$(meta_value "$child_meta" worktree)
       child_home=$(meta_value "$child_meta" home)
       [ -n "$child_home" ] || child_home=$child_wt
@@ -3271,7 +3271,7 @@ collect_descendant_task_locks() {
     DESCENDANT_TASK_IDS+=("$child_id")
     DESCENDANT_TASK_KINDS+=("$child_kind")
     DESCENDANT_TASK_HOMES+=("$child_home")
-    [ "$child_kind" != secondmate ] \
+    [ "$child_kind" != apprentice ] \
       || collect_descendant_task_locks "$child_home" \
       || return 1
   done < <(printf '%s\n' "${child_ids[@]}" | LC_ALL=C sort)
@@ -3321,7 +3321,7 @@ preflight_descendant_task_locks() {
       echo "REFUSED: descendant task $task_id changed kind while forced teardown acquired its locks; forced teardown changed nothing" >&2
       return 1
     }
-    if [ "$kind" = secondmate ]; then
+    if [ "$kind" = apprentice ]; then
       child_wt=$(meta_value "$meta" worktree)
       child_home=$(meta_value "$meta" home)
       [ -n "$child_home" ] || child_home=$child_wt
@@ -3344,7 +3344,7 @@ preflight_descendant_treehouse_slots() {
     backend=$(fm_backend_of_meta "$meta")
     worktree=$(meta_value "$meta" worktree)
     project=$(meta_value "$meta" project)
-    if [ "$kind" = secondmate ] || [ "$backend" = orca ]; then
+    if [ "$kind" = apprentice ] || [ "$backend" = orca ]; then
       continue
     fi
     if ! fm_treehouse_pool_slot "$project" "$worktree"; then
@@ -3377,7 +3377,7 @@ preflight_descendant_treehouse_slots() {
     backend=$(fm_backend_of_meta "$meta")
     worktree=$(meta_value "$meta" worktree)
     project=$(meta_value "$meta" project)
-    if [ "$kind" = secondmate ] || [ "$backend" = orca ]; then
+    if [ "$kind" = apprentice ] || [ "$backend" = orca ]; then
       continue
     fi
     if ! fm_treehouse_pool_slot "$project" "$worktree"; then
@@ -3394,7 +3394,7 @@ preflight_descendant_treehouse_slots() {
   done
 }
 
-validate_firstmate_home_children_removal() {
+validate_pondorb_home_children_removal() {
   local home=$1 sub_state child_meta child_id child_wt child_proj child_kind child_home child_backend child_orca_worktree_id
   sub_state="$home/state"
   [ -d "$sub_state" ] || return 0
@@ -3408,12 +3408,12 @@ validate_firstmate_home_children_removal() {
     [ -n "$child_kind" ] || child_kind=ship
     child_backend=$(fm_backend_of_meta "$child_meta")
     teardown_require_backend_prerequisites "$child_backend" "$child_id" || return 1
-    if [ "$child_kind" = secondmate ]; then
+    if [ "$child_kind" = apprentice ]; then
       child_home=$(meta_value "$child_meta" home)
       [ -n "$child_home" ] || child_home=$child_wt
-      [ "$child_backend" != t3code ] || t3code_secondmate_lsof_check "$child_id" "$child_home" || return 1
-      validate_firstmate_home_for_removal "$child_home" "child firstmate home" "$child_id" >/dev/null || return 1
-      validate_firstmate_home_children_removal "$child_home" || return 1
+      [ "$child_backend" != t3code ] || t3code_apprentice_lsof_check "$child_id" "$child_home" || return 1
+      validate_pondorb_home_for_removal "$child_home" "child pondorb home" "$child_id" >/dev/null || return 1
+      validate_pondorb_home_children_removal "$child_home" || return 1
     elif [ "$child_backend" = orca ]; then
       child_orca_worktree_id=$(require_orca_worktree_id "$child_meta") || return 1
       if [ -n "$child_wt" ] && [ -e "$child_wt" ]; then
@@ -3536,7 +3536,7 @@ $session	$lock_path"
   return 1
 }
 
-preflight_firstmate_home_herdr_children() {  # <home>
+preflight_pondorb_home_herdr_children() {  # <home>
   local home=$1 sub_state child_meta child_id child_backend child_target child_kind child_home child_wt
   sub_state="$home/state"
   [ -d "$sub_state" ] || return 0
@@ -3551,11 +3551,11 @@ preflight_firstmate_home_herdr_children() {  # <home>
     fi
     child_kind=$(meta_value "$child_meta" kind)
     [ -n "$child_kind" ] || child_kind=ship
-    if [ "$child_kind" = secondmate ]; then
+    if [ "$child_kind" = apprentice ]; then
       child_wt=$(meta_value "$child_meta" worktree)
       child_home=$(meta_value "$child_meta" home)
       [ -n "$child_home" ] || child_home=$child_wt
-      preflight_firstmate_home_herdr_children "$child_home" || return 1
+      preflight_pondorb_home_herdr_children "$child_home" || return 1
     fi
   done
 }
@@ -3582,7 +3582,7 @@ preflight_firstmate_home_herdr_children() {  # <home>
 # its worktree or home can be released (see the native cleanup site below).
 # Kept hc terminals have their own close before the worktree reaper because
 # the core can restore their shells in the leased copy.
-# The two forced secondmate child sites refuse because that path is only ever
+# The two forced apprentice child sites refuse because that path is only ever
 # reached under --force, so honoring force would delete the refusal rather
 # than override it, and would contradict the adjacent Herdr child gate that
 # stops forced cleanup for this same hazard.
@@ -3605,7 +3605,7 @@ endpoint_close_refusal() {  # <subject> <backend> <target> <honors-force>
   return 1
 }
 
-cleanup_firstmate_home_children() {
+cleanup_pondorb_home_children() {
   local home=$1 archive_parent=${2:-$ID} sub_state child_meta child_id child_t child_wt child_proj child_kind child_home child_rex_home child_backend child_orca_worktree_id child_return_rc child_busy_gen child_owner_rc child_pool_slot
   sub_state="$home/state"
   [ -d "$sub_state" ] || return 0
@@ -3622,7 +3622,7 @@ cleanup_firstmate_home_children() {
     else
       child_t=$(fm_backend_target_of_meta "$child_meta")
     fi
-    if [ "$child_backend" = orca ] && [ "$child_kind" != secondmate ]; then
+    if [ "$child_backend" = orca ] && [ "$child_kind" != apprentice ]; then
       child_orca_worktree_id=$(require_orca_worktree_id "$child_meta") || return 1
       if [ -n "$child_wt" ] && [ -e "$child_wt" ]; then
         validate_child_worktree_for_removal "$child_wt" "$child_proj" >/dev/null || return 1
@@ -3641,13 +3641,13 @@ cleanup_firstmate_home_children() {
           return 1
         fi
       elif [ "$child_backend" = zellij ]; then
-        # Zellij titles are scoped by the owning home tag, so forced secondmate
+        # Zellij titles are scoped by the owning home tag, so forced apprentice
         # cleanup must verify child tabs as that child home, not the parent.
         ( unset FM_ROOT_OVERRIDE; FM_HOME=$home FM_ROOT=$home fm_backend_kill "$child_backend" "$child_t" "$(meta_value "$child_meta" zellij_tab_id)" "fm-$child_id" ) \
           || { endpoint_close_refusal "child $child_id" "$child_backend" "$child_t" 0; return 1; }
       elif [ "$child_backend" = rex ]; then
         child_rex_home=$home
-        if [ "$child_kind" = secondmate ]; then
+        if [ "$child_kind" = apprentice ]; then
           child_rex_home=$(meta_value "$child_meta" home)
           [ -n "$child_rex_home" ] || child_rex_home=$child_wt
         fi
@@ -3660,12 +3660,12 @@ cleanup_firstmate_home_children() {
       fi
     fi
     teardown_export_records "$sub_state" "$child_id" || return 1
-    if [ "$child_kind" = secondmate ]; then
+    if [ "$child_kind" = apprentice ]; then
       child_home=$(meta_value "$child_meta" home)
       [ -n "$child_home" ] || child_home=$child_wt
       if [ -n "$child_home" ] && [ -d "$child_home" ]; then
-        cleanup_firstmate_home_children "$child_home" "$archive_parent/children/$child_id" || return $?
-        remove_firstmate_home "$child_home" "child firstmate home" "$child_id" "$child_backend" || return $?
+        cleanup_pondorb_home_children "$child_home" "$archive_parent/children/$child_id" || return $?
+        remove_pondorb_home "$child_home" "child pondorb home" "$child_id" "$child_backend" || return $?
       fi
     elif [ "$child_backend" = orca ]; then
       if [ -n "$child_wt" ] && [ -d "$child_wt" ]; then
@@ -3747,17 +3747,17 @@ cleanup_firstmate_home_children() {
   done
 }
 
-remove_secondmate_registry_entry() {
+remove_apprentice_registry_entry() {
   local id=$1 tmp lock rc=0 acquired=0
-  [ -f "$SECONDMATE_REG" ] || return 0
-  lock=$(secondmate_registry_lock_path "$STATE")
+  [ -f "$APPRENTICE_REG" ] || return 0
+  lock=$(apprentice_registry_lock_path "$STATE")
   if [ "$LOCAL_REGISTRY_LOCK" != "$lock" ]; then
     fm_lock_acquire_wait "$lock" || return 1
     acquired=1
   fi
-  tmp="$SECONDMATE_REG.tmp.$$"
-  grep -vE "^- $id( |$)" "$SECONDMATE_REG" > "$tmp" || true
-  mv "$tmp" "$SECONDMATE_REG" || rc=$?
+  tmp="$APPRENTICE_REG.tmp.$$"
+  grep -vE "^- $id( |$)" "$APPRENTICE_REG" > "$tmp" || true
+  mv "$tmp" "$APPRENTICE_REG" || rc=$?
   [ "$acquired" -eq 0 ] || fm_lock_release "$lock"
   return "$rc"
 }
@@ -3767,8 +3767,8 @@ require_owned_task_worktree_slot || exit 1
 
 validate_pr_poll_cleanup "$STATE" "$ID" || exit 1
 
-if [ "$KIND" = secondmate ]; then
-  LOCAL_REGISTRY_LOCK=$(secondmate_registry_lock_path "$STATE")
+if [ "$KIND" = apprentice ]; then
+  LOCAL_REGISTRY_LOCK=$(apprentice_registry_lock_path "$STATE")
   fm_lock_acquire_wait "$LOCAL_REGISTRY_LOCK" || exit 1
   LOCAL_HANDOFF_LOCK="$STATE/.backlog-handoff-$ID.lock"
   fm_lock_acquire_wait "$LOCAL_HANDOFF_LOCK" || exit 1
@@ -3776,51 +3776,51 @@ if [ "$KIND" = secondmate ]; then
   handoff_wake_retire_stage_recover "$HOME_PATH" || exit 1
   handoff_wake_retire_validate || exit 1
   pending_replies_recovery_validate initial || exit 1
-  validate_firstmate_home_for_removal "$HOME_PATH" "secondmate home" "$ID" >/dev/null || exit 1
+  validate_pondorb_home_for_removal "$HOME_PATH" "apprentice home" "$ID" >/dev/null || exit 1
   if [ "$FORCE" = "--force" ]; then
-    validate_firstmate_home_children_removal "$HOME_PATH" || exit 1
+    validate_pondorb_home_children_removal "$HOME_PATH" || exit 1
     preflight_descendant_task_locks "$HOME_PATH" || exit 1
-    validate_firstmate_home_children_removal "$HOME_PATH" || exit 1
+    validate_pondorb_home_children_removal "$HOME_PATH" || exit 1
     preflight_descendant_treehouse_slots || exit 1
     if [ "$BACKEND" = herdr ]; then
       teardown_herdr_preflight_target "$T" "$ID" || exit 1
     fi
-    preflight_firstmate_home_herdr_children "$HOME_PATH" || exit 1
+    preflight_pondorb_home_herdr_children "$HOME_PATH" || exit 1
   fi
 fi
 
-if [ "$KIND" = secondmate ] && [ "$FORCE" != "--force" ]; then
+if [ "$KIND" = apprentice ] && [ "$FORCE" != "--force" ]; then
   SUB_STATE="$HOME_PATH/state"
   if [ -d "$SUB_STATE" ]; then
     for child_meta in "$SUB_STATE"/*.meta; do
       [ -e "$child_meta" ] || continue
-      echo "REFUSED: secondmate $ID still has in-flight work in $SUB_STATE." >&2
+      echo "REFUSED: apprentice $ID still has in-flight work in $SUB_STATE." >&2
       echo "Found $(basename "$child_meta"). Let that home finish or explicitly discard with --force." >&2
       exit 1
     done
   fi
-  secondmate_unresolved_pending_replies_refuse || exit 1
+  apprentice_unresolved_pending_replies_refuse || exit 1
 fi
 
-if [ "$KIND" = secondmate ]; then
-  preflight_firstmate_home_process_event_tree "$HOME_PATH" "secondmate home" || exit 1
+if [ "$KIND" = apprentice ]; then
+  preflight_pondorb_home_process_event_tree "$HOME_PATH" "apprentice home" || exit 1
 fi
 
-if [ "$KIND" = secondmate ] && [ "$FORCE" = "--force" ]; then
-  cleanup_firstmate_home_children "$HOME_PATH" || exit $?
+if [ "$KIND" = apprentice ] && [ "$FORCE" = "--force" ]; then
+  cleanup_pondorb_home_children "$HOME_PATH" || exit $?
 fi
 
 if [ "$KIND" = scout ] && [ "$FORCE" != "--force" ]; then
   REPORT="$DATA/$ID/report.md"
   if [ ! -f "$REPORT" ]; then
     echo "REFUSED: scout task $ID has no report at $REPORT." >&2
-    echo "The report is the work product. Have the crewmate write it, or use --force after explicit discard approval." >&2
+    echo "The report is the work product. Have the homunculus write it, or use --force after explicit discard approval." >&2
     exit 1
   fi
   if ! FM_HOME="$FM_HOME" FM_STATE_OVERRIDE="$STATE" FM_DATA_OVERRIDE="$DATA" \
-      FM_CONFIG_OVERRIDE="$CONFIG" "$SCRIPT_DIR/fm-captain-hold.sh" verify "$ID" >/dev/null; then
-    echo "REFUSED: scout task $ID has not passed the captain-call completion gate." >&2
-    echo "Inventory its report and any visual review through bin/fm-captain-hold.sh before teardown." >&2
+      FM_CONFIG_OVERRIDE="$CONFIG" "$SCRIPT_DIR/fm-wizard-hold.sh" verify "$ID" >/dev/null; then
+    echo "REFUSED: scout task $ID has not passed the wizard-call completion gate." >&2
+    echo "Inventory its report and any visual review through bin/fm-wizard-hold.sh before teardown." >&2
     exit 1
   fi
 fi
@@ -3829,9 +3829,9 @@ fi
 # thread, and this cleanup removes the task records that make the promise
 # reconcilable. Refuse while this home still owes a public reply for exactly this
 # work. Both gates live in bin/fm-public-followup-lib.sh, so a home that never
-# opted into the myfirstmate relay runs one [ -f ] test and nothing else here.
+# opted into the mypondorb relay runs one [ -f ] test and nothing else here.
 if [ "$FORCE" != "--force" ] && [ "$PUBLIC_FOLLOWUP_PARENT_UNRESOLVED" = 1 ]; then
-  echo "REFUSED: cannot resolve the primary home for marked secondmate $SECOND_MATE_ID; refusing cleanup without its durable parent binding." >&2
+  echo "REFUSED: cannot resolve the primary home for marked apprentice $APPRENTICE_ID; refusing cleanup without its durable parent binding." >&2
   exit 1
 fi
 if [ "$FORCE" != "--force" ] \
@@ -3840,7 +3840,7 @@ if [ "$FORCE" != "--force" ] \
   && fm_pf_has_registrations "$PUBLIC_FOLLOWUP_STATE"; then
   if ! PUBLIC_FOLLOWUP_BLOCKING=$(FM_HOME="$PUBLIC_FOLLOWUP_HOME" FM_STATE_OVERRIDE="$PUBLIC_FOLLOWUP_STATE" \
       "$SCRIPT_DIR/fm-public-followup.sh" guard-work "$PUBLIC_FOLLOWUP_WORK_HOME" "$ID" 2>/dev/null); then
-    echo "REFUSED: task $ID still owes a public reply through the myfirstmate relay." >&2
+    echo "REFUSED: task $ID still owes a public reply through the mypondorb relay." >&2
     printf '%s\n' "$PUBLIC_FOLLOWUP_BLOCKING" >&2
     echo "Deliver it with bin/fm-public-followup.sh deliver <obligation-id>, waive it with bin/fm-tasks-axi.sh public-followup waive, or use --force after explicit discard approval." >&2
     exit 1
@@ -3863,7 +3863,7 @@ if [ -n "$X_REQUEST" ]; then
   echo "warning: task $ID still carries an unreconciled Relay request link ($X_REQUEST) on its task record." >&2
 fi
 
-if [ "$BACKEND" = orca ] && [ "$KIND" != scout ] && [ "$KIND" != secondmate ] && [ "$FORCE" != "--force" ]; then
+if [ "$BACKEND" = orca ] && [ "$KIND" != scout ] && [ "$KIND" != apprentice ] && [ "$FORCE" != "--force" ]; then
   if ! inspectable_git_worktree "$WT"; then
     echo "REFUSED: Orca ship task $ID has no inspectable git worktree at ${WT:-<missing>}." >&2
     echo "Cannot verify dirty or unlanded work; restore the worktree path or get explicit OK to discard, then --force." >&2
@@ -3919,10 +3919,10 @@ fi
 # them). Fix 1 and Fix 2 (see script header) run here, unconditionally on
 # --force, and before branch deletion or worktree return - a still-parked run or a
 # leaked process can own live work in this exact worktree. Not for
-# kind=secondmate: a secondmate home's own runtime lifecycle is owned by the
-# dedicated process-event and firstmate-home removal machinery further below,
+# kind=apprentice: an apprentice home's own runtime lifecycle is owned by the
+# dedicated process-event and pondorb-home removal machinery further below,
 # not by task-worktree cleanup.
-if [ "$KIND" != secondmate ] && teardown_owns_worktree; then
+if [ "$KIND" != apprentice ] && teardown_owns_worktree; then
   conclude_task_no_mistakes_run "$WT"
 fi
 
@@ -4029,9 +4029,9 @@ if [ "$BACKEND" = hc ] && [ "$TEARDOWN_WINDOWLESS" != 1 ] &&
   HC_KEEP_CLOSED=1
 fi
 
-if [ "$KIND" != secondmate ] && teardown_owns_worktree; then
+if [ "$KIND" != apprentice ] && teardown_owns_worktree; then
   reap_task_worktree_processes worktree "$WT" "$TASK_TMP"
-elif [ "$KIND" != secondmate ]; then
+elif [ "$KIND" != apprentice ]; then
   reap_task_worktree_processes tasktmp "$TASK_TMP"
 fi
 
@@ -4122,13 +4122,13 @@ fi
 "$SCRIPT_DIR/fm-remote-job-reap-orphans.sh" >&2 || true
 
 # A t3code thread is stopped and archived BEFORE its slot goes back to the pool
-# or, for a secondmate, before its home is removed: a live thread whose
+# or, for an apprentice, before its home is removed: a live thread whose
 # worktreePath disappears re-creates it on the next turn, so returning the slot
 # first would hand T3 a path another task may take, and the archived transcript
-# is the only record of a secondmate once its home is gone. The kill is
+# is the only record of an apprentice once its home is gone. The kill is
 # idempotent (an archived or deleted thread is already the end state), so a
 # re-run after a failed return converges; an unreachable server refuses rather
-# than returning a slot a live thread still points at. The secondmate's fm-
+# than returning a slot a live thread still points at. The apprentice's fm-
 # T3 project is deliberately left in place: project.delete refuses while the
 # archived thread exists and would take that transcript with it under force.
 if [ "$BACKEND" = t3code ]; then
@@ -4138,7 +4138,7 @@ if [ "$BACKEND" = t3code ]; then
   }
 fi
 # Best-effort: drop the local task branch so the shared repo does not accumulate refs.
-if [ "$BACKEND" = orca ] && [ "$KIND" != secondmate ]; then
+if [ "$BACKEND" = orca ] && [ "$KIND" != apprentice ]; then
   if [ "$ORCA_PATH_MATCH_VERIFIED" != 1 ]; then
     require_orca_worktree_path_match_if_present "$ORCA_WORKTREE_ID" "$WT" || exit 1
     ORCA_PATH_MATCH_VERIFIED=1
@@ -4160,9 +4160,9 @@ if [ "$BACKEND" = orca ] && [ "$KIND" != secondmate ]; then
       || { endpoint_close_refusal "$ID" "$BACKEND" "$T" 0; exit 1; }
   fi
   fm_backend_remove_worktree "$BACKEND" "$ORCA_WORKTREE_ID"
-elif [ "$KIND" != secondmate ] && ! teardown_owns_worktree; then
+elif [ "$KIND" != apprentice ] && ! teardown_owns_worktree; then
   :
-elif [ -d "$WT" ] && [ "$KIND" != secondmate ]; then
+elif [ -d "$WT" ] && [ "$KIND" != apprentice ]; then
   branch=$(git -C "$WT" rev-parse --abbrev-ref HEAD 2>/dev/null || echo HEAD)
   if [ "$branch" != "HEAD" ]; then
     if git -C "$WT" checkout --detach -q 2>/dev/null; then
@@ -4182,9 +4182,9 @@ elif [ -d "$WT" ] && [ "$KIND" != secondmate ]; then
   # Kills remaining processes in the worktree (including the agent), resets, returns
   # to pool. treehouse resolves the pool from the working directory, so run it from
   # the project. teardown_treehouse_return tolerates transient and stale git locks
-  # left by a killed crew process; see the script header for retry and stale-lock proof.
+  # left by a killed coven process; see the script header for retry and stale-lock proof.
   post_lock_cleanup_check=
-  if [ "$FORCE" != "--force" ] && [ "$KIND" != scout ] && [ "$KIND" != secondmate ]; then
+  if [ "$FORCE" != "--force" ] && [ "$KIND" != scout ] && [ "$KIND" != apprentice ]; then
     post_lock_cleanup_check=validate_worktree_teardown_safety
   fi
   if [ "$KIND" = scout ] || [ "$FORCE" = "--force" ]; then
@@ -4207,13 +4207,13 @@ elif [ -d "$WT" ] && [ "$KIND" != secondmate ]; then
   fi
 fi
 
-if [ "$BACKEND" = rex ] && [ "$KIND" = secondmate ] && [ "$TEARDOWN_WINDOWLESS" != 1 ]; then
+if [ "$BACKEND" = rex ] && [ "$KIND" = apprentice ] && [ "$TEARDOWN_WINDOWLESS" != 1 ]; then
   ( unset FM_ROOT_OVERRIDE; FM_HOME="$HOME_PATH" FM_ROOT="$HOME_PATH" STATE="$HOME_PATH/state" \
     fm_backend_kill "$BACKEND" "$T" "" "fm-$ID" ) \
     || endpoint_close_refusal "$ID" "$BACKEND" "$T" 1 || exit 1
 elif [ "$BACKEND" != orca ] && [ "$BACKEND" != t3code ] && [ "$BACKEND" != herdr ] &&
      [ "$TEARDOWN_WINDOWLESS" != 1 ] && [ "$HC_KEEP_CLOSED" = 0 ]; then
-  # Undo Firstmate's own opt-in Rex attention mark, progress, and tint first
+  # Undo Pondorb's own opt-in Rex attention mark, progress, and tint first
   # (bin/fm-rex-marks.sh), so a pane the close cannot reach is not left showing
   # a stale request. A task with no cached record costs nothing.
   if [ "$BACKEND" = rex ] && { [ -e "$STATE/.rex-mark-$ID" ] || [ -e "$STATE/.rex-progress-$ID" ] || [ -e "$STATE/.rex-tint-$ID" ]; }; then
@@ -4222,7 +4222,7 @@ elif [ "$BACKEND" != orca ] && [ "$BACKEND" != t3code ] && [ "$BACKEND" != herdr
   fm_backend_kill "$BACKEND" "$T" "$(meta_value "$META" zellij_tab_id)" "fm-$ID" \
     || endpoint_close_refusal "$ID" "$BACKEND" "$T" 1 || exit 1
 fi
-if [ "$KIND" != secondmate ]; then
+if [ "$KIND" != apprentice ]; then
   if ! FM_HOME="$FM_HOME" FM_STATE_OVERRIDE="$STATE" FM_DATA_OVERRIDE="$DATA" \
       "$SCRIPT_DIR/fm-inactive-reconcile.sh" report "$ID"; then
     echo "error: $ID's final outcome has not reached the parent channel; retaining every durable task record so a rerun can retry the delivery" >&2
@@ -4230,13 +4230,13 @@ if [ "$KIND" != secondmate ]; then
   fi
 fi
 teardown_export_records "$STATE" "$ID" || exit 1
-if [ "$KIND" = secondmate ]; then
+if [ "$KIND" = apprentice ]; then
   [ -n "$HOME_PATH" ] || HOME_PATH=$WT
   handoff_wake_retire_stage \
-    || { echo "error: receiver wake cleanup could not be staged; preserving the secondmate home and route" >&2; exit 1; }
+    || { echo "error: receiver wake cleanup could not be staged; preserving the apprentice home and route" >&2; exit 1; }
   pending_replies_recovery_validate recheck \
-    || { echo "error: local pending-reply recovery paths changed; preserving the secondmate home and route" >&2; exit 1; }
-  if remove_firstmate_home "$HOME_PATH" "secondmate home" "$ID" "$BACKEND"; then
+    || { echo "error: local pending-reply recovery paths changed; preserving the apprentice home and route" >&2; exit 1; }
+  if remove_pondorb_home "$HOME_PATH" "apprentice home" "$ID" "$BACKEND"; then
     :
   else
     rc=$?
@@ -4245,12 +4245,12 @@ if [ "$KIND" = secondmate ]; then
     exit "$rc"
   fi
   handoff_wake_retire_stage_commit \
-    || { echo "error: receiver wake cleanup failed; preserving the secondmate route for retry" >&2; exit 1; }
+    || { echo "error: receiver wake cleanup failed; preserving the apprentice route for retry" >&2; exit 1; }
   if [ "$PENDING_REPLIES_DIR_PRESENT" -eq 1 ]; then
     pending_replies_cleanup_for_task "$STATE/pending-replies" "$PENDING_REPLIES_DIR_REAL" \
-      || { echo "error: local pending-reply cleanup failed; preserving the secondmate route for retry" >&2; exit 1; }
+      || { echo "error: local pending-reply cleanup failed; preserving the apprentice route for retry" >&2; exit 1; }
   fi
-  remove_secondmate_registry_entry "$ID"
+  remove_apprentice_registry_entry "$ID"
 fi
 remove_grok_turnend_auth "$STATE" "$ID" || exit 1
 remove_kimi_turnend_auth "$STATE" "$ID" || exit 1
@@ -4258,7 +4258,7 @@ fm_backend_clear_transition "$BACKEND" "$STATE" "$T" || true
 # Remove the per-task temp root (/tmp/fm-<id>/, incl. its gotmp/) recorded by spawn.
 # Read before the state-file rm below; empty (pre-fix tasks without tasktmp=) is a no-op.
 [ -n "$TASK_TMP" ] && rm -rf "$TASK_TMP"
-# Retire only this Firstmate home's launch namespace. Its never-reused per-spawn
+# Retire only this Pondorb home's launch namespace. Its never-reused per-spawn
 # files leave the equal task-id namespace of every other home untouched.
 teardown_launch_home_token() {
   local home=$1 root hash
@@ -4281,9 +4281,9 @@ if [ -n "$LAUNCH_HOME_TOKEN" ]; then
 fi
 remove_pr_poll_artifacts "$STATE" "$ID" || exit 1
 retire_busy_state "$STATE" "$ID" "$BUSY_GEN" || exit 1
-# Opt-in fleet activity ledger (docs/fleet-ledger.md), before the status log is
+# Opt-in tower activity ledger (docs/tower-ledger.md), before the status log is
 # retired so its last lines are captured; off costs one file test.
-[ ! -e "$CONFIG/fleet-ledger" ] || FM_HOME=$FM_HOME FM_STATE_OVERRIDE=$STATE FM_CONFIG_OVERRIDE=$CONFIG "$SCRIPT_DIR/fm-fleet-ledger.sh" cleaned_up "$ID" || true
+[ ! -e "$CONFIG/tower-ledger" ] || FM_HOME=$FM_HOME FM_STATE_OVERRIDE=$STATE FM_CONFIG_OVERRIDE=$CONFIG "$SCRIPT_DIR/fm-tower-ledger.sh" cleaned_up "$ID" || true
 teardown_retire_status "$STATE" "$ID" || exit 1
 fm_wake_queue_prune_task "$STATE" "$ID" "$T" 2>/dev/null || true
 rm -f "$STATE/$ID.turn-ended" "$STATE/$ID.progress" \
@@ -4300,7 +4300,7 @@ rm -f "$STATE/$ID.turn-ended" "$STATE/$ID.progress" \
   "$STATE/$ID.review-park" "$STATE/.review-park-closed-$ID" \
   "$STATE/$ID.pr-register-timed-out" \
   "$STATE/.$ID.branch-outcome-index" "$STATE/.parked-gate-wake-$ID" \
-  "$STATE/.secondmate-relaunch-$ID" "$STATE/.secondmate-relaunch-bound-$ID"
+  "$STATE/.apprentice-relaunch-$ID" "$STATE/.apprentice-relaunch-bound-$ID"
 # kiro's per-task home is a directory (its relocated KIRO_HOME holds the hook
 # agent config, the trust setting, and this task's sessions), so it needs a
 # recursive removal rather than the file rm above.
@@ -4336,7 +4336,7 @@ if [ -e "$HERDR_PRESENTATION_JOURNAL" ] || [ -L "$HERDR_PRESENTATION_JOURNAL" ];
 fi
 # The record is gone, so the backlog must not still show this task in flight
 # when teardown reports success. Still under this task's meta lock, so a steer
-# racing the same id stays serialized exactly as it was before. A captain-held
+# racing the same id stays serialized exactly as it was before. A wizard-held
 # row takes the retain transition here instead of the close: same record, same
 # ordering, the row returns to Queued with its deliverable recorded.
 if [ "$BACKLOG_CLOSED" = 1 ]; then
@@ -4346,15 +4346,15 @@ if [ "$BACKLOG_CLOSED" = 1 ]; then
     fm_lock_release "$META_LOCK"
     META_LOCK_HELD=0
     if [ "$BACKLOG_TRANSITION" = retain ]; then
-      echo "error: $ID's endpoint and local copy are cleaned up, but its captain-held backlog item could not be returned to Queued atomically ($FM_BACKLOG_TRANSITION_ERROR); the pending retention is recorded and the next session start retries it" >&2
+      echo "error: $ID's endpoint and local copy are cleaned up, but its wizard-held backlog item could not be returned to Queued atomically ($FM_BACKLOG_TRANSITION_ERROR); the pending retention is recorded and the next session start retries it" >&2
     else
       echo "error: $ID's endpoint and local copy are cleaned up, but its backlog item could not be closed atomically ($FM_BACKLOG_TRANSITION_ERROR); the pending close is recorded and the next session start retries it" >&2
     fi
     exit 1
   fi
-elif [ "$KIND" = secondmate ] && [ ! -e "$STATE" ] && [ ! -L "$STATE" ]; then
+elif [ "$KIND" = apprentice ] && [ ! -e "$STATE" ] && [ ! -L "$STATE" ]; then
   # A nested remote retirement can keep its route record inside the home being
-  # removed. remove_firstmate_home above already performed that physical
+  # removed. remove_pondorb_home above already performed that physical
   # deletion; do not turn its confirmed absence into a false cleanup failure.
   :
 else
@@ -4367,10 +4367,10 @@ else
 fi
 fm_lock_release "$META_LOCK"
 META_LOCK_HELD=0
-if [ "$KIND" != scout ] && [ "$KIND" != secondmate ] && [ "$MODE" != local-only ]; then
-  "$FM_ROOT/bin/fm-fleet-sync.sh" "$PROJ" || true
+if [ "$KIND" != scout ] && [ "$KIND" != apprentice ] && [ "$MODE" != local-only ]; then
+  "$FM_ROOT/bin/fm-tower-sync.sh" "$PROJ" || true
 fi
-# A secondmate retirement may remove the home containing an overridden control
+# An apprentice retirement may remove the home containing an overridden control
 # state directory. Do not let the side-band refresh recreate that retired home.
 if [ -d "$STATE" ]; then
   "$SCRIPT_DIR/fm-home-summary-refresh.sh" --best-effort || true

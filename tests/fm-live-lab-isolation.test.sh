@@ -241,7 +241,7 @@ fi
 
 # /tmp is a fresh private tmpfs, so the decoy is a server of this suite's own
 # that no one outside this namespace can reach.
-env -u TMUX -u TMUX_TMPDIR tmux -f /dev/null new-session -d -s firstmate -n main \
+env -u TMUX -u TMUX_TMPDIR tmux -f /dev/null new-session -d -s pondorb -n main \
   "printf 'DECOY-PANE\n'; exec sleep 600" || fail "cannot start the decoy default server"
 DECOY_PID=$(tmux -S "$DEFAULT_SOCKET" display-message -p '#{pid}')
 [ -n "$DECOY_PID" ] || fail "the decoy is not on the default socket"
@@ -281,19 +281,19 @@ mkdir -p "$LAB_ROOT/home/state"
 
 # The divergence this suite exists for: the TMUX_TMPDIR-only form reaches the
 # decoy once the lab directory is gone.
-env -u TMUX TMUX_TMPDIR="$MISSING_DIR" tmux has-session -t firstmate 2>/dev/null \
+env -u TMUX TMUX_TMPDIR="$MISSING_DIR" tmux has-session -t pondorb 2>/dev/null \
   || fail "this tmux no longer falls back to the default socket; the decoy cases would prove nothing"
 
 out=$("$LIVE_LAB" pane "$LAB_ROOT" 2>&1)
 assert_not_contains "$out" DECOY-PANE "pane never reads the default server's window"
 "$LIVE_LAB" say "$LAB_ROOT" "LAB-TYPED-TEXT" >/dev/null 2>&1
 sleep 0.2
-assert_not_contains "$(tmux -S "$DEFAULT_SOCKET" capture-pane -p -t firstmate:=main)" LAB-TYPED-TEXT "say never types into the default server"
+assert_not_contains "$(tmux -S "$DEFAULT_SOCKET" capture-pane -p -t pondorb:=main)" LAB-TYPED-TEXT "say never types into the default server"
 out=$("$LIVE_LAB" check "$LAB_ROOT" 2>&1)
 assert_not_contains "$out" "ok primary" "check never reads the default server as the lab"
 out=$("$LIVE_LAB" down "$LAB_ROOT" 2>&1)
 expect_code 0 "$?" "down cleans a lab whose tmux directory is gone: $out"
 assert_absent "$LAB_ROOT" "down removed the lab root"
 kill -0 "$DECOY_PID" 2>/dev/null || fail "down killed the default tmux server"
-tmux -S "$DEFAULT_SOCKET" has-session -t firstmate 2>/dev/null || fail "the default server lost its session"
+tmux -S "$DEFAULT_SOCKET" has-session -t pondorb 2>/dev/null || fail "the default server lost its session"
 pass "a lab aimed at a missing tmux directory never reaches the default tmux server"

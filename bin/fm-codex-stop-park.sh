@@ -21,7 +21,7 @@
 # no native registration, workers, and foreign session owners retain the
 # existing foreground checkpoint and turn-end guard.
 #
-# state/.codex-park-session binds selection to the native session, fleet
+# state/.codex-park-session binds selection to the native session, tower
 # lock PID and transcript path. state/.codex-park.lock is the shared lock
 # library's single-flight claim. state/.codex-park.json records the claim's PID
 # identity, session, outcome and timestamp, plus a reason for delivery failures.
@@ -172,7 +172,7 @@ fallback() { printf '%s\n' "$SESSION" > "$FALLBACK"; }
 # finished (for example an exhausted-quota alert) still needs its model turn.
 settle_idle() {
   if [ -s "$STATE/.wake-queue" ]; then
-    deliver 'Firstmate watcher wake: a final result is queued. Run bin/fm-wake-drain.sh first. Handle every presented wake, open decision and unread status, then run its exact WAKE_ACK_REQUIRED command. Supervision has ended; do not run a foreground checkpoint.'
+    deliver 'Pondorb watcher wake: a final result is queued. Run bin/fm-wake-drain.sh first. Handle every presented wake, open decision and unread status, then run its exact WAKE_ACK_REQUIRED command. Supervision has ended; do not run a foreground checkpoint.'
     record delivered || exit 1
     exit 0
   fi
@@ -197,7 +197,7 @@ delivery_failed() {
   fi
   echo "$warning" >&2
   if command -v logger >/dev/null 2>&1; then
-    fm_run_timed 2 logger -t firstmate "$warning" 2>/dev/null || true
+    fm_run_timed 2 logger -t pondorb "$warning" 2>/dev/null || true
   fi
   exit 1
 }
@@ -349,7 +349,7 @@ record arming || exit 1
 if [ "$previous_session" = "$SESSION" ] \
   && { [ "$previous" = waiting ] || [ "$previous" = arming ] || [ "$previous" = delivering ] \
     || [ "$previous" = interrupted ]; }; then
-  deliver 'Firstmate Codex park recovered a dead or interrupted owner. Drain the durable wake queue and inspect state/.codex-park.json; automatic supervision is restarting.'
+  deliver 'Pondorb Codex park recovered a dead or interrupted owner. Drain the durable wake queue and inspect state/.codex-park.json; automatic supervision is restarting.'
 fi
 OUT=$(mktemp "$STATE/.codex-park-output.XXXXXX") || exit 1
 attempt=0
@@ -381,13 +381,13 @@ while [ "$attempt" -lt 2 ]; do
   CHILD=
   if [ "$rc" -eq 0 ] && grep -Eq '^(signal:|stale:|check:|heartbeat($|:)|supervision-host:)' "$OUT"; then
     wake=$(grep -E '^(signal:|stale:|check:|heartbeat($|:)|supervision-host:)' "$OUT")
-    deliver "Firstmate watcher wake: $wake
+    deliver "Pondorb watcher wake: $wake
 Run bin/fm-wake-drain.sh first. Handle every presented wake, open decision and unread status, then run its exact WAKE_ACK_REQUIRED command. The next Stop re-arms automatically; do not run a foreground checkpoint."
     record delivered || exit 1
     exit 0
   fi
   attempt=$((attempt + 1))
-  deliver "Firstmate Codex park failed (arm exit $rc, attempt $attempt/2). Drain first and inspect state/.codex-park.json. Automatic recovery retries once; a repeated failure selects the bounded foreground checkpoint protocol."
+  deliver "Pondorb Codex park failed (arm exit $rc, attempt $attempt/2). Drain first and inspect state/.codex-park.json. Automatic recovery retries once; a repeated failure selects the bounded foreground checkpoint protocol."
 done
 record failed
 fallback

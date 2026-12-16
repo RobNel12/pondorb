@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Behavior tests for the verified Kiro CLI crewmate/scout adapter (V2 engine).
+# Behavior tests for the verified Kiro CLI homunculus/scout adapter (V2 engine).
 #
 # The facts pinned here are the ones a kiro release could silently change and
 # the ones a wrong guess would make dangerous:
 #   1. kiro publishes no harness-identity marker of its own (a live 2.21.4 tool
-#      subprocess carries no KIRO_* identity; KIRO_HOME is a firstmate-set
+#      subprocess carries no KIRO_* identity; KIRO_HOME is a pondorb-set
 #      config-relocation path), so detection is ancestry alone on the anchored
 #      process name `kiro-cli`. As a markerless harness, kiro's comm-strength
 #      ancestry outranks an inherited foreign CLAUDECODE (the marker-vs-ancestry
-#      boundary fm-harness-precedence.test.sh owns), so a kiro crewmate is never
+#      boundary fm-harness-precedence.test.sh owns), so a kiro homunculus is never
 #      silently renamed to claude; the spawn still clears the marker as defense
 #      in depth (asserted in the launch test).
 #   2. kiro is claude-shaped: its V2 agent-config hooks (userPromptSubmit opens,
@@ -18,8 +18,8 @@
 #      `Kiro is working` footer is a DELIVERY guard only. The hook commands
 #      themselves are executed end to end in fm-busy-adapter-wiring.test.sh.
 #   3. The turn-end hook config must never land in the worktree's own .kiro/:
-#      the spawn writes a firstmate-owned per-task agent config under
-#      state/<id>.kiro-home/agents/firstmate.json and reaches it by relocating
+#      the spawn writes a pondorb-owned per-task agent config under
+#      state/<id>.kiro-home/agents/pondorb.json and reaches it by relocating
 #      KIRO_HOME (since --agent is name-only), seeding
 #      chat.disableTrustAllConfirmation into that home so --trust-all-tools does
 #      not block on its modal. Teardown removes the whole per-task home.
@@ -28,7 +28,7 @@
 #      a reachable --list-models omits refuses loudly, while a hung, unreachable
 #      or unreadable listing launches unvalidated instead. --effort passes the full
 #      low|medium|high|xhigh|max vocabulary (unlike agy, which omits xhigh).
-#   5. kiro is a crewmate/scout adapter only: a secondmate launch is refused.
+#   5. kiro is a homunculus/scout adapter only: an apprentice launch is refused.
 set -u
 
 # shellcheck source=tests/lib.sh
@@ -113,7 +113,7 @@ exit 1
 SH
   chmod +x "$fakebin/ps"
   # kiro is markerless, so its comm-strength ancestry must outrank an inherited
-  # foreign CLAUDECODE - a kiro crewmate under a claude primary is never renamed
+  # foreign CLAUDECODE - a kiro homunculus under a claude primary is never renamed
   # to claude (the marker-vs-ancestry boundary in fm-harness-precedence.test.sh).
   # The spawn still clears the marker as defense in depth (launch test), but the
   # ancestry signal alone is enough here.
@@ -143,16 +143,16 @@ test_kiro_control_mechanics_are_the_verified_ones() {
   [ -z "$(fm_control_interrupt_clear_key kiro)" ] || fail "kiro needs no composer clear key"
   [ "$(fm_control_interrupt_ack_source kiro)" = none ] || fail "kiro's interrupt ack source is none"
   [ "$(fm_control_exit_command kiro)" = /quit ] || fail "kiro exits with /quit"
-  fm_control_harness_supports_kind kiro crewmate || fail "kiro must run a crewmate"
+  fm_control_harness_supports_kind kiro homunculus || fail "kiro must run a homunculus"
   fm_control_harness_supports_kind kiro scout || fail "kiro must run a scout"
-  fm_control_harness_supports_kind kiro secondmate && fail "kiro must refuse a secondmate" || true
-  pass "fm-control-lib: kiro control mechanics are Escape / single / /quit, crewmate-scout only"
+  fm_control_harness_supports_kind kiro apprentice && fail "kiro must refuse an apprentice" || true
+  pass "fm-control-lib: kiro control mechanics are Escape / single / /quit, homunculus-scout only"
 }
 
 test_kiro_wiring_path_is_the_out_of_tree_hook_config() {
   local out expected
   out=$(fm_control_harness_wiring_paths kiro /wt /state kid)
-  expected="/state/kid.kiro-home/agents/firstmate.json
+  expected="/state/kid.kiro-home/agents/pondorb.json
 /state/kid.kiro-home/hooks/user-prompt-submit
 /state/kid.kiro-home/hooks/stop"
   [ "$out" = "$expected" ] \
@@ -265,7 +265,7 @@ test_kiro_composer_glyph_and_placeholder() {
   # nothing strips it; the `↵` submit hint, which typed input never renders,
   # is what proves the composer idle (verified live, kiro-cli 2.28.0). This
   # row read `pending` and deferred every steer to an idle 2.28.0 worker.
-  screen=$'firstmate · claude-sonnet-5 · ◔ 2%\n'"${esc}[39m›  ask a question or describe a task ↵"$'\n /copy to clipboard'
+  screen=$'pondorb · claude-sonnet-5 · ◔ 2%\n'"${esc}[39m›  ask a question or describe a task ↵"$'\n /copy to clipboard'
   state=$(fm_composer_classify_screen "$caps" "$screen" 1)
   [ "$state" = empty ] \
     || fail "kiro 2.28.0's default-foreground idle row must read empty, got '$state'"
@@ -281,7 +281,7 @@ test_kiro_composer_glyph_and_placeholder() {
   [ "$state" = empty ] \
     || fail "kiro 2.28.0's idle row read cursorlessly must read empty, got '$state'"
   # The placeholder words TYPED into kiro render with no hint and stay pending.
-  screen=$'firstmate · claude-sonnet-5 · ◔ 2%\n'"${esc}[39m› ask a question or describe a task"
+  screen=$'pondorb · claude-sonnet-5 · ◔ 2%\n'"${esc}[39m› ask a question or describe a task"
   state=$(fm_composer_classify_screen "$caps" "$screen" 1)
   [ "$state" = pending ] \
     || fail "the kiro placeholder words typed as input must read pending, got '$state'"
@@ -335,7 +335,7 @@ esac
 # while it lives and lose it once it is closed.
 window_file="$(dirname "$0")/.spawn-window"
 case "${1:-}" in
-  display-message) printf 'firstmate\n'; exit 0 ;;
+  display-message) printf 'pondorb\n'; exit 0 ;;
   list-windows)
     [ ! -s "$window_file" ] || cat "$window_file"
     exit 0
@@ -432,13 +432,13 @@ make_kiro_spawn_case() {
   mkdir -p "$home/data/$id" "$home/projects" "$home/state" "$home/config"
   cat > "$home/data/$id/brief.md" <<'EOF'
 # Task
-## Captain's intent
+## Wizard's intent
 Exercise Kiro dispatch.
 
-## Firstmate spec
+## Pondorb spec
 Verify launch and hook wiring.
 EOF
-  printf 'kiro\n' > "$home/config/crew-harness"
+  printf 'kiro\n' > "$home/config/coven-harness"
   fm_git_worktree "$proj" "$wt" "wt-$name"
   touch "$home/state/.last-watcher-beat"
   : > "$case_dir/launch.log"
@@ -486,7 +486,7 @@ test_kiro_launch_carries_brief_agent_engine_and_clears_markers() {
   launch=$(cat "$CASE_DIR/launch.log")
   assert_contains "$launch" "$FAKEBIN_DIR/kiro-cli" "kiro launch did not pin the resolved absolute binary"
   assert_contains "$launch" "chat --agent-engine v2" "kiro launch did not pin the V2 engine"
-  assert_contains "$launch" "--agent firstmate" "kiro launch did not name the per-task agent"
+  assert_contains "$launch" "--agent pondorb" "kiro launch did not name the per-task agent"
   assert_contains "$launch" "--trust-all-tools" "kiro launch omitted --trust-all-tools"
   assert_contains "$launch" "--model 'claude-opus-5'" "kiro launch did not carry the requested model"
   assert_contains "$launch" "--effort 'high'" "kiro launch did not carry the requested effort"
@@ -513,7 +513,7 @@ test_kiro_per_task_hook_config_is_out_of_tree() {
   rc=$?
   expect_code 0 "$rc" "kiro spawn should succeed: $out"
   home_dir="$HOME_DIR/state/$id.kiro-home"
-  agent="$home_dir/agents/firstmate.json"
+  agent="$home_dir/agents/pondorb.json"
   settings="$home_dir/settings/cli.json"
   [ -f "$agent" ] || fail "kiro spawn did not write the per-task agent config"
   [ -f "$settings" ] || fail "kiro spawn did not seed the per-task trust setting"
@@ -674,21 +674,21 @@ test_kiro_hung_listing_is_cut_off_and_launches() {
   pass "fm-spawn: a hung kiro listing is cut off and launches unvalidated"
 }
 
-test_kiro_secondmate_is_refused() {
+test_kiro_apprentice_is_refused() {
   local id rec out rc
   id="kiro-sm-z7-$$"
-  rec=$(make_kiro_spawn_case secondmate "$id")
+  rec=$(make_kiro_spawn_case apprentice "$id")
   read_kiro_spawn_record "$rec"
   rc=0
   out=$(HOME="$HOME_DIR" FM_ROOT_OVERRIDE='' FM_HOME="$HOME_DIR" \
     FM_STATE_OVERRIDE="$HOME_DIR/state" FM_DATA_OVERRIDE="$HOME_DIR/data" \
     FM_PROJECTS_OVERRIDE="$HOME_DIR/projects" FM_CONFIG_OVERRIDE="$HOME_DIR/config" \
     FM_SPAWN_NO_GUARD=1 PATH="$FAKEBIN_DIR:$BASE_PATH" \
-    "$SPAWN" "$id" --secondmate kiro 2>&1) || rc=$?
-  [ "$rc" -ne 0 ] || fail "a kiro secondmate launch must be refused"
-  assert_contains "$out" "kiro is a verified crewmate/scout adapter only" \
-    "the secondmate refusal did not name the reason"
-  pass "fm-spawn: a kiro secondmate launch is refused"
+    "$SPAWN" "$id" --apprentice kiro 2>&1) || rc=$?
+  [ "$rc" -ne 0 ] || fail "a kiro apprentice launch must be refused"
+  assert_contains "$out" "kiro is a verified homunculus/scout adapter only" \
+    "the apprentice refusal did not name the reason"
+  pass "fm-spawn: a kiro apprentice launch is refused"
 }
 
 test_kiro_teardown_removes_the_per_task_home() {
@@ -759,6 +759,6 @@ test_kiro_pretty_printed_listing_validates_the_model
 test_kiro_unparseable_listing_launches_unvalidated
 test_kiro_unreachable_listing_launches_unvalidated
 test_kiro_hung_listing_is_cut_off_and_launches
-test_kiro_secondmate_is_refused
+test_kiro_apprentice_is_refused
 test_kiro_teardown_removes_the_per_task_home
 test_kiro_live_e2e_does_not_start_kiro_when_gated_off

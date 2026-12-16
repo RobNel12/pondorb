@@ -122,7 +122,7 @@
 #            a replacement generation.
 # sweep-home Retire a bounded snapshot of this home's registrations and owned
 #            claims, then refuse unless no registration, runner record, or owned
-#            claim remains. Used by supported Firstmate home retirement.
+#            claim remains. Used by supported Pondorb home retirement.
 # binding-retirement-preflight
 #            Refuse while an extension registration or unhandled captured result
 #            still owns the exact enabled binding digest. Called by the tracked
@@ -157,7 +157,7 @@
 # no-op needs no change and an unknown or degraded result always reaches its
 # handler. This runner still inspects nothing and still names no adapter-specific
 # condition. For built-ins, silence remains independent of the keyed-answer feed
-# below: suppressing an announcement never suppresses the captain's own answer.
+# below: suppressing an announcement never suppresses the wizard's own answer.
 #
 # Applying a built-in result is adapter-owned through the same kind of seam. Some results
 # carry no judgement at all - they must simply be applied idempotently to the
@@ -193,15 +193,15 @@
 # the claim after that one result, exactly as before. The runner still does not
 # refresh the owner lease, so a home that has gone still ends the poll.
 #
-# Keyed captain answers from built-in adapters use one more seam of the same kind,
+# Keyed wizard answers from built-in adapters use one more seam of the same kind,
 # and this runner still decides nothing about them. Some sources carry the
-# captain's answer to a captain-held task. What such an answer MEANS is owned
-# once, by bin/fm-captain-hold.sh's keyed-answer intake, and reaching it must not
+# wizard's answer to a wizard-held task. What such an answer MEANS is owned
+# once, by bin/fm-wizard-hold.sh's keyed-answer intake, and reaching it must not
 # depend on an agent remembering. So after capture, a bound source
 # has its result passed to
 # `bin/fm-procevent-<adapter>.sh answers <result-file>`, and whatever that prints
 # is piped straight into that one intake. The adapter reports only what the
-# captain chose; the intake owns every rule about what happens next. This runner
+# wizard chose; the intake owns every rule about what happens next. This runner
 # names no adapter, parses no result, and knows no decision rule, so a future
 # built-in source needs nothing here beyond an `answers` command and a binding.
 # Reconcile selections use the parallel `reconciles` adapter command and the
@@ -209,8 +209,8 @@
 # External binding responses never enter either authority-bearing intake.
 #
 # Feeding is deliberately independent of handling: it never acknowledges a result
-# and never suppresses a wake. Recording the captain's answer is transcription,
-# while ACTING on it is firstmate's judgement, so the capture stays unacknowledged
+# and never suppresses a wake. Recording the wizard's answer is transcription,
+# while ACTING on it is pondorb's judgement, so the capture stays unacknowledged
 # and its `check` wake reaches the handler exactly as it would have anyway.
 #
 # A runner is bound to the HOME that owns it, not to the one session that armed
@@ -235,7 +235,7 @@
 # generation, never a script or process name, so a live source in
 # another home is untouched. See bin/fm-procevent-lib.sh for the lease itself.
 #
-# Ownership is machine-wide per canonical source, because separate Firstmate
+# Ownership is machine-wide per canonical source, because separate Pondorb
 # homes can share one underlying source store. A live owner is never displaced;
 # only a claim whose stale owner and independently absent process group prove
 # its whole generation gone is reclaimed. A crashed leader or reused pid whose
@@ -466,11 +466,11 @@ feed_keyed_answers() {  # <adapter> <source-id> <result-file>
   local adapter=$1 id=$2 result=$3 script origin seq
   script=$(adapter_script "$adapter")
   [ -f "$script" ] && [ ! -L "$script" ] || return 1
-  origin=$("$SCRIPT_DIR/fm-captain-hold.sh" binding "$id" 2>/dev/null) || return 1
+  origin=$("$SCRIPT_DIR/fm-wizard-hold.sh" binding "$id" 2>/dev/null) || return 1
   [ -n "$origin" ] || return 1
   seq=$(fm_procevent_result_sequence "$result") || return 1
   "$script" answers "$result" 2>/dev/null \
-    | "$SCRIPT_DIR/fm-captain-hold.sh" answers "$origin" \
+    | "$SCRIPT_DIR/fm-wizard-hold.sh" answers "$origin" \
         --source "the captured result $id sequence $seq" >/dev/null 2>&1
 }
 
@@ -478,12 +478,12 @@ feed_reconcile_requests() {  # <adapter> <source-id> <result-file>
   local adapter=$1 id=$2 result=$3 script origin seq rows
   script=$(adapter_script "$adapter")
   [ -f "$script" ] && [ ! -L "$script" ] || return 1
-  origin=$("$SCRIPT_DIR/fm-captain-hold.sh" binding "$id" 2>/dev/null) || return 1
+  origin=$("$SCRIPT_DIR/fm-wizard-hold.sh" binding "$id" 2>/dev/null) || return 1
   [ -n "$origin" ] || return 1
   seq=$(fm_procevent_result_sequence "$result") || return 1
   rows=$("$script" reconciles "$result" 2>/dev/null) || return 1
   printf '%s\n' "$rows" \
-    | "$SCRIPT_DIR/fm-captain-hold.sh" reconcile-requests \
+    | "$SCRIPT_DIR/fm-wizard-hold.sh" reconcile-requests \
         --source-id "$id" --source "the captured result $id sequence $seq" >/dev/null 2>&1
 }
 
@@ -582,7 +582,7 @@ cmd_register_task() {
   if [ -e "$(source_file "$id")" ] || [ -L "$(source_file "$id")" ]; then
     if [ "$(source_kind "$id" 2>/dev/null || true)" != task-owned ]; then
       fm_procevent_source_lock_release "$id"
-      die "cannot task-own firstmate-registered source $id; firstmate is the holder"
+      die "cannot task-own pondorb-registered source $id; pondorb is the holder"
     fi
     if [ "$(source_owner_task "$id")" != "$task" ]; then
       reply_source=$(source_owner_task "$id")
@@ -599,7 +599,7 @@ cmd_register_task() {
       pending_owner=$(fm_procevent_result_owner_task "$pending" 2>/dev/null || true)
       if [ "$pending_owner" != "$task" ]; then
         fm_procevent_source_lock_release "$id"
-        die "cannot arm source $id while its unacknowledged capture $pending belongs to ${pending_owner:-firstmate}; that owner acknowledges it first"
+        die "cannot arm source $id while its unacknowledged capture $pending belongs to ${pending_owner:-pondorb}; that owner acknowledges it first"
       fi
     fi
     pending_adapter=$(fm_procevent_result_adapter "$pending" 2>/dev/null || true)
@@ -715,10 +715,10 @@ new_extension_registration_token() {
 extension_source_request_id() {  # <adapter> <source-id> <next-sequence> <registration-token> <package-digest>
   local digest
   if command -v shasum >/dev/null 2>&1; then
-    digest=$(printf 'firstmate-process-event-request-v1\n%s\n%s\n%s\n%s\n%s\n' "$@" \
+    digest=$(printf 'pondorb-process-event-request-v1\n%s\n%s\n%s\n%s\n%s\n' "$@" \
       | shasum -a 256 | awk '{print $1}') || return 1
   elif command -v sha256sum >/dev/null 2>&1; then
-    digest=$(printf 'firstmate-process-event-request-v1\n%s\n%s\n%s\n%s\n%s\n' "$@" \
+    digest=$(printf 'pondorb-process-event-request-v1\n%s\n%s\n%s\n%s\n%s\n' "$@" \
       | sha256sum | awk '{print $1}') || return 1
   else
     return 1
@@ -1660,7 +1660,7 @@ detach_runner() {  # <source-id>
 # The supervision cycle runs this command with its output and its exit status
 # both discarded, so a strand that only shows up in `list` as `orphaned` and in
 # this command's `uncertain=` count reaches nobody. A durable `check` wake does
-# reach firstmate through the ordinary queue, and it carries what clears the
+# reach pondorb through the ordinary queue, and it carries what clears the
 # strand so acting on it needs no hunt. The caller supplies that part, because
 # the two strand shapes clear differently and naming the wrong recovery would
 # send someone to a command that reports `already owned` and changes nothing.
@@ -1766,7 +1766,7 @@ cmd_reconcile() {
   local -a launched=()
   # Rejected before anything is launched, and by name. A window this command
   # cannot use makes every launch unconfirmable, so validating it later would
-  # report a fleet of perfectly healthy runners as `failed=` and blame nothing.
+  # report a tower of perfectly healthy runners as `failed=` and blame nothing.
   fm_procevent_launch_confirm_seconds >/dev/null \
     || die "FM_PROCEVENT_LAUNCH_CONFIRM_SECONDS must be whole seconds from $FM_PROCEVENT_LAUNCH_CONFIRM_MIN_SECONDS to $FM_PROCEVENT_LAUNCH_CONFIRM_MAX_SECONDS"
   owner_lease_refresh
@@ -1958,7 +1958,7 @@ launch_entry_listed() {  # <entry> <newline-separated entries>
 # the failure this reports is "not proved within the window" and nothing more.
 #
 # Every launch shares ONE window rather than taking a window each, so a whole
-# fleet of failing sources costs a watcher cycle the same bounded wait as one.
+# tower of failing sources costs a watcher cycle the same bounded wait as one.
 confirm_launched_runners() {  # <source-id><TAB><registration-identity><TAB><launch-stamp-before>...
   local deadline window entry id rest identity before state stamp mark
   local -a pending=("$@") remaining=()
@@ -2329,7 +2329,7 @@ cmd_retire() {
   # A retired source produces no further answer, so drop any decision binding it
   # carried. Generic and idempotent: the binding owner is asked to forget this
   # source id, and an unbound source is unaffected.
-  "$SCRIPT_DIR/fm-captain-hold.sh" unbind "$id" >/dev/null 2>&1 || true
+  "$SCRIPT_DIR/fm-wizard-hold.sh" unbind "$id" >/dev/null 2>&1 || true
   printf 'retired: %s\n' "$id"
 }
 

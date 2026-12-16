@@ -4,9 +4,9 @@
 --   rex --autostart=false do -s <session-id> --for <N>s rex-eventwait.lua \
 --     --args '{"blocks":["block:<uuid>", ...]}'
 -- It streams one TAB-separated line per event on a watched block and leaves
--- every policy decision to the bash caller. A record Firstmate wrote itself
--- (app=firstmate: attention marks, validation progress, the wedge alarm; and
--- app=firstmate-<harness>: the worker-side status bridge) is never streamed,
+-- every policy decision to the bash caller. A record Pondorb wrote itself
+-- (app=pondorb: attention marks, validation progress, the wedge alarm; and
+-- app=pondorb-<harness>: the worker-side status bridge) is never streamed,
 -- so it can never read as the worker's own state.
 --   <block-id>\t<state>\t<kind>\t<app>\t<owner-pid>\t<msg>   program_status_changed
 --   <block-id>\tgone\t\t\t\t<why>                          child_exited, block_closed
@@ -38,7 +38,7 @@ rex.on("terminal.program_status_changed", function(ctx, ev)
   end
   local record = ev.record or {}
   local app = record.app or ""
-  if app == "firstmate" or app:sub(1, 10) == "firstmate-" then
+  if app == "pondorb" or app:sub(1, 10) == "pondorb-" then
     return
   end
   local owner = record.owner or {}

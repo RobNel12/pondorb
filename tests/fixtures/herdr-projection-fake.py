@@ -38,7 +38,7 @@ with (root / "model.lock").open("w") as lock:
     if statefile.exists():
         state = json.loads(statefile.read_text())
     else:
-        state = {"workspaces": [{"workspace_id": "parent", "label": "firstmate",
+        state = {"workspaces": [{"workspace_id": "parent", "label": "pondorb",
                                   "focused": True, "active_tab_id": "parent:t1"}],
                  "tabs": [tab("parent", "parent:t1", "primary", "/", True)],
                  "panes": [pane("parent", "parent:p1", "parent:t1", "/")],
@@ -59,7 +59,7 @@ with (root / "model.lock").open("w") as lock:
         panes.append(pane(ws, pid, tid, cwd))
         fields = dict(version=2, task_id=ident, projection_id=token, home=home,
                       session="default", workspace_id=ws, tab_id=tid, pane_id=pid,
-                      parent_workspace_id="parent", parent_label="firstmate",
+                      parent_workspace_id="parent", parent_label="pondorb",
                       workspace_label=label, task_label="fm-" + ident)
         target = Path(home) / "state"
         (target / (ident + ".herdr-presentation")).write_text(
@@ -121,7 +121,7 @@ with (root / "model.lock").open("w") as lock:
         current = next(item for item in panes if item["pane_id"] == args[2])
         if payload.startswith("cd -- "):
             current["cwd"] = current["foreground_cwd"] = shlex.split(payload)[2]
-        elif "encode launch-brief" in payload or "Firstmate operational input waiting: read" in payload:
+        elif "encode launch-brief" in payload or "Pondorb operational input waiting: read" in payload:
             state["agents"].append(args[2])
     elif command == ("pane", "send-keys") or args[0] == "server" or command[:1] == ("terminal",):
         pass

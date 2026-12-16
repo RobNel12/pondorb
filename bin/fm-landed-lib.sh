@@ -4,25 +4,25 @@
 # program, then select backlog rows with `landed_record`.
 #
 # ONE OWNER for the landed selector. Recently Landed is assembled from two
-# separate jq programs - bin/fm-bearings-snapshot.sh projects this home's own
-# Done rows, and bin/fm-fleet-snapshot.sh projects each secondmate home's Done
+# separate jq programs - bin/fm-scry-snapshot.sh projects this home's own
+# Done rows, and bin/fm-tower-snapshot.sh projects each apprentice home's Done
 # rows into the roll-up that the same section merges in. Both answer the one
-# question "is this closed row a delivery the captain should see", so the rule
+# question "is this closed row a delivery the wizard should see", so the rule
 # lives here and neither program restates it.
 #
 # A closed row is never actively held: tasks-axi clears the held flag when a
 # task closes, but a non-release answer keeps hold-kind and the hold reason.
 # Merge approval removes those annotations through the release contract before
 # cleanup records the merged PR or local-only landing, so either artifact on a
-# Done captain-hold row is not a delivery. A scout's recorded report is its
+# Done wizard-hold row is not a delivery. A scout's recorded report is its
 # delivery regardless of release state or other links in its title.
 #
 # The distinction that decides the section is delivery: Recently Landed is
 # merged PRs, completed scouts, and finished local-only merges. A closed row
 # whose artifact matches its merged or done completion verb is a delivery only
-# when it retains no captain-question provenance. A retained scout is identified
+# when it retains no wizard-question provenance. A retained scout is identified
 # by its kind and recorded report because its title links do not change what it
-# delivers. A captain question remains kind captain when it closes, so it is
+# delivers. A wizard question remains kind wizard when it closes, so it is
 # never rendered as shipped work even when its text names an artifact.
 # A local-only completion is a delivery whether or not its row carries a kind.
 # The retained hold-kind alone keeps answered calls out of the section.
@@ -30,13 +30,13 @@
 #
 # The backlog-selection compatibility fallback keeps a structured Done row
 # whose three parsed artifact fields are absent when it does not retain
-# hold-kind captain.
+# hold-kind wizard.
 # That preserves kindless rows closed before artifact-aware selection without
-# admitting answered captain calls or explicit reportless scouts.
-# Already-selected v1 secondmate landed rows may omit kind. For those rows,
+# admitting answered wizard calls or explicit reportless scouts.
+# Already-selected v1 apprentice landed rows may omit kind. For those rows,
 # landed_artifact preserves a report_path with a reported completion; this
 # display compatibility does not admit kindless reports from raw backlog rows.
-# tests/fm-bearings-snapshot.test.sh covers both fresh and cached v1 summaries.
+# tests/fm-scry-snapshot.test.sh covers both fresh and cached v1 summaries.
 
 # shellcheck disable=SC2034 # Output global, read by the sourcing caller.
 FM_LANDED_JQ_DEFS='
@@ -53,26 +53,26 @@ FM_LANDED_JQ_DEFS='
   # they keep an explicit scout that recorded no report out of Recently Landed.
   # Without them such a row has none of the three artifacts, satisfies the
   # compatibility fallback and renders as shipped work with an empty artifact.
-  # Pinned by tests/fm-captain-hold-lifecycle.test.sh on "released, retained, or
+  # Pinned by tests/fm-wizard-hold-lifecycle.test.sh on "released, retained, or
   # rejected deliveries were misclassified".
   def landed_delivery:
     scout_report
     or (.kind != "scout"
-      and .kind != "captain"
-      and .hold_kind != "captain"
+      and .kind != "wizard"
+      and .hold_kind != "wizard"
       and .completion.verb == "merged"
       and (.pr_url // null) != null)
     or (.kind != "scout"
-      and .kind != "captain"
-      and .hold_kind != "captain"
+      and .kind != "wizard"
+      and .hold_kind != "wizard"
       and .completion.verb == "done"
       and (.local_note // null) != null);
   def landed_record:
     .state == "done" and .structured
     and (landed_delivery
       or (.kind != "scout"
-        and .kind != "captain"
-        and .hold_kind != "captain"
+        and .kind != "wizard"
+        and .hold_kind != "wizard"
         and (.pr_url // null) == null
         and (.report_path // null) == null
         and (.local_note // null) == null));

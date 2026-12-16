@@ -5,7 +5,7 @@
 # workers commonly write the colon first (needs-decision: [key=x] note); that
 # stated key must be honored, never silently folded into the shared "default"
 # bucket where an answer can close the wrong record (issue #2109). Also covers
-# status_line_verb's bracket-tag stripping: a remote secondmate reply prepends
+# status_line_verb's bracket-tag stripping: a remote apprentice reply prepends
 # a "[corr=...]" correlation tag before (or without) "[key=...]", and every
 # such tag before the colon must be stripped so the leading word is the bare
 # verb, regardless of order or count. These tests drive the REAL
@@ -15,7 +15,7 @@
 # stays recorded across a later resolved line for its key. Also covers
 # status_key_closing_verb, which reports how
 # the status side currently reads one key so a consumer can tell a settled key
-# from one handed to a durable captain-held task (bin/fm-captain-hold.sh
+# from one handed to a durable wizard-held task (bin/fm-wizard-hold.sh
 # diverged). Cross-drain cursor persistence and the incremental
 # cost bound live in tests/fm-wake-drain-open-decisions-cursor.test.sh; the
 # drain wiring lives in tests/fm-wake-drain-open-decisions.test.sh.
@@ -157,7 +157,7 @@ test_malformed_stated_key_never_collapses_to_default() {
   pass "a malformed stated key is rejected in both positions, never folded as default"
 }
 
-# A remote secondmate reply routinely prepends a "[corr=<hex>]" correlation
+# A remote apprentice reply routinely prepends a "[corr=<hex>]" correlation
 # tag ahead of "[key=...]" (issue: a remote reply's "needs-decision
 # [corr=d448ea86afa4bf67] [key=x]: ..." folded to no open decision at all,
 # because the verb parser only stripped a leading "[key=...]" token and left
@@ -277,14 +277,14 @@ test_in_memory_fold_matches_the_text_set_fold() {
     printf 'blocked: [key=b%s] note-head blocker %s\n' "$((i % 7))" "$i"
     printf 'working: progress %s\n' "$i"
     [ "$((i % 5))" != 0 ] || printf 'resolved [key=k%s]: answered\n' "$((i % 23))"
-    [ "$((i % 9))" != 0 ] || printf 'captain-held [key=b%s]: held\n' "$((i % 7))"
+    [ "$((i % 9))" != 0 ] || printf 'wizard-held [key=b%s]: held\n' "$((i % 7))"
     [ "$((i % 11))" != 0 ] || printf 'needs-decision: keyless %s\n' "$i"
     [ "$i" != 30 ] || printf 'done: terminal reset for ship kinds\n'
   done > "$f"
-  for kind in ship secondmate; do
+  for kind in ship apprentice; do
     acc=''
     while IFS= read -r line || [ -n "$line" ]; do
-      _fm_decision_fold_line "$acc" "$line" resolved captain-held "$kind" '' acc
+      _fm_decision_fold_line "$acc" "$line" resolved wizard-held "$kind" '' acc
     done < "$f"
     want=$acc
     got=$(status_open_decisions "$f" "$kind")
@@ -311,8 +311,8 @@ test_incremental_agrees_with_full_fold_across_appends
 
 # status_key_closing_verb reports HOW the status side currently reads one key,
 # which is what lets a consumer tell a settled key from a key handed to a
-# durable captain-held task. The two closing verbs must stay distinguishable:
-# `resolved` claims the question is settled outright, while `captain-held` is
+# durable wizard-held task. The two closing verbs must stay distinguishable:
+# `resolved` claims the question is settled outright, while `wizard-held` is
 # the verified transfer to that task, so treating them alike would either lose
 # the record-divergence signal or invent one on every correct transfer.
 test_closing_verb_separates_resolution_from_durable_transfer() {
@@ -324,13 +324,13 @@ working: started
 needs-decision [key=route]: north or south
 resolved [key=route]: answered: north
 needs-decision [key=access]: open or restricted
-captain-held [key=access]: tracked by sample-access-call
+wizard-held [key=access]: tracked by sample-access-call
 blocked [key=creds]: need the deploy token
 done: everything else shipped
 EOF
   [ "$(status_key_closing_verb "$f" route)" = resolved ] \
     || fail "a resolved key did not report the resolve verb: '$(status_key_closing_verb "$f" route)'"
-  [ "$(status_key_closing_verb "$f" access)" = captain-held ] \
+  [ "$(status_key_closing_verb "$f" access)" = wizard-held ] \
     || fail "a durable-transfer close reported the wrong verb: '$(status_key_closing_verb "$f" access)'"
   [ "$(status_key_closing_verb "$f" creds)" = blocked ] \
     || fail "a still-open key must report its opening verb: '$(status_key_closing_verb "$f" creds)'"
@@ -389,8 +389,8 @@ test_closing_verb_honors_overridden_transition_verbs() {
     || fail "an overridden resolve verb stopped closing its key"
   [ "$(status_key_closing_verb "$f" route)" = blocked ] \
     || fail "without the override the same line must leave the key open"
-  printf 'blocked [key=access]: waiting\nawaiting-captain [key=access]: handed off\n' >> "$f"
-  [ "$(FM_CLASSIFY_CAPTAIN_HELD_VERB=awaiting-captain status_key_closing_verb "$f" access)" = awaiting-captain ] \
+  printf 'blocked [key=access]: waiting\nawaiting-wizard [key=access]: handed off\n' >> "$f"
+  [ "$(FM_CLASSIFY_WIZARD_HELD_VERB=awaiting-wizard status_key_closing_verb "$f" access)" = awaiting-wizard ] \
     || fail "an overridden durable-transfer verb stopped closing its key"
   pass "overridden resolve and durable-transfer verbs still close keys behind unrelated history"
 }
@@ -399,7 +399,7 @@ test_closing_verb_filters_unrelated_history_without_subshell_growth() {
   local dir f want tag size i level small large
   dir=$(case_dir closing-verb-processes)
   f="$dir/task.status"
-  printf 'kind=secondmate\n' > "$dir/task.meta"
+  printf 'kind=apprentice\n' > "$dir/task.meta"
   for want in route default; do
     tag="[key=$want]"
     [ "$want" != default ] || tag=''
@@ -432,7 +432,7 @@ test_closing_verb_filter_preserves_terminal_chronology() {
   local dir f kind want tag terminal expected
   dir=$(case_dir closing-verb-terminals)
   f="$dir/task.status"
-  for kind in ship scout secondmate; do
+  for kind in ship scout apprentice; do
     printf 'kind=%s\n' "$kind" > "$dir/task.meta"
     for want in access default; do
       tag="[key=$want]"
@@ -445,14 +445,14 @@ test_closing_verb_filter_preserves_terminal_chronology() {
         esac
         printf 'note: cleanup complete\n' >> "$f"
         expected=$terminal
-        [ "$kind" != secondmate ] || expected=blocked
+        [ "$kind" != apprentice ] || expected=blocked
         [ "$(status_key_closing_verb "$f" "$want")" = "$expected" ] || fail "$kind/$want lost $terminal chronology"
         printf 'needs-decision: [key=%s] reopened\nnote: more cleanup\n' "$want" >> "$f"
         [ "$(status_key_closing_verb "$f" "$want")" = needs-decision ] || fail "$kind/$want lost a post-terminal reopening"
       done
     done
   done
-  pass "per-key filtering retains ship/scout terminals, reopenings, and secondmate blockers"
+  pass "per-key filtering retains ship/scout terminals, reopenings, and apprentice blockers"
 }
 
 test_closing_verb_filters_unrelated_history_without_subshell_growth

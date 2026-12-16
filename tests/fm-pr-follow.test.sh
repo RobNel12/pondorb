@@ -59,7 +59,7 @@ FM_HOME="$home" bash "$ROOT/bin/fm-branch-outcome.sh" mark-read --through 1
 [ -n "$(bash "$ROOT/bin/fm-branch-outcome.sh" notices)" ] || fail 'model cursor consumed an unseen direct notice'
 bash "$ROOT/bin/fm-branch-outcome.sh" mark-notices --through 1
 [ -z "$(bash "$ROOT/bin/fm-branch-outcome.sh" notices)" ] || fail 'displayed notice remains pending'
-seq=$(bash "$ROOT/bin/fm-branch-outcome.sh" append --task fleet --verdict notice \
+seq=$(bash "$ROOT/bin/fm-branch-outcome.sh" append --task tower --verdict notice \
   --wake "$(jq -r .wake "$home/state/branch-outcomes.jsonl")" --summary "MERGED: $url")
 [ "$seq" = 1 ] || fail 'retry after interrupted baseline save duplicated the notice'
 pass 'taskless merge reaches the outcome store once without a processing request'

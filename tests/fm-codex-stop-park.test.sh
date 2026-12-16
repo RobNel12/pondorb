@@ -18,7 +18,7 @@
 # way every hook of a real session shares one Codex process, and that process
 # holds the fixture home's session lock. The arm, session start, and turn-end
 # guard are per-suite fixtures in a fixture checkout, so no real watcher arm,
-# digest, model, or fleet state is touched; the watcher and host cases run the
+# digest, model, or tower state is touched; the watcher and host cases run the
 # real scripts against a private home.
 # shellcheck disable=SC2016 # single quotes are deliberate: $FM_HOME and $PPID expand inside the fake codex's driver
 set -u
@@ -294,7 +294,7 @@ test_single_flight_claim_admits_one_park() {
   assert_contains "$out" "first-rc=0" "the park must deliver its wake and exit cleanly: $out"
   assert_equals delivered "$(outcome "$home")" "the park must record the delivered wake"
   assert_equals 1 "$(queue_count "$home")" "exactly one native queue delivery must be made"
-  assert_contains "$(cat "$home/queue.log")" "queue --thread $SESSION_ID --message Firstmate watcher wake: signal: fixture-task finished" \
+  assert_contains "$(cat "$home/queue.log")" "queue --thread $SESSION_ID --message Pondorb watcher wake: signal: fixture-task finished" \
     "the wake must reach this session's thread"
   assert_absent "$home/state/.codex-park-fallback" "a delivered wake must not latch fallback"
   assert_absent "$home/state/.codex-park.lock" "the park must release its claim on exit"
@@ -457,7 +457,7 @@ test_settle_idle_delivers_a_queued_result_once() {
   assert_contains "$out" "stop=0" "a delivered final result must exit cleanly: $out"
   assert_equals delivered "$(outcome "$home")" "the park must record the delivered queued result"
   assert_equals 1 "$(queue_count "$home")" "exactly one native queue delivery must hand over the queued result"
-  assert_contains "$(cat "$home/queue.log")" "queue --thread $SESSION_ID --message Firstmate watcher wake: a final result is queued" \
+  assert_contains "$(cat "$home/queue.log")" "queue --thread $SESSION_ID --message Pondorb watcher wake: a final result is queued" \
     "the queued result must reach this session's thread"
   assert_absent "$home/state/.codex-park-fallback" "a delivered final result must not latch fallback"
   assert_absent "$home/state/.codex-park.lock" "the settled park must release its claim"
@@ -663,9 +663,9 @@ test_resumed_session_reregisters_under_its_replacement_process() {
   assert_contains "$out" "stop=0" "the park must deliver its wake cleanly: $out"
   assert_equals 1 "$(arm_count "$home")" "exactly one arm must run for the re-registered session"
   assert_equals 2 "$(queue_count "$home")" "the recovery notice and the wake must each be queued once"
-  assert_equals 1 "$(printf '%s\n' "$log" | grep -c "^queue --thread $SESSION_ID --message Firstmate Codex park recovered a dead or interrupted owner")" \
+  assert_equals 1 "$(printf '%s\n' "$log" | grep -c "^queue --thread $SESSION_ID --message Pondorb Codex park recovered a dead or interrupted owner")" \
     "the dead park must be reported once to this session: $log"
-  assert_equals 1 "$(printf '%s\n' "$log" | grep -c "^queue --thread $SESSION_ID --message Firstmate watcher wake: signal: fixture-task finished")" \
+  assert_equals 1 "$(printf '%s\n' "$log" | grep -c "^queue --thread $SESSION_ID --message Pondorb watcher wake: signal: fixture-task finished")" \
     "the real wake must re-enter this session exactly once: $log"
   assert_equals delivered "$(outcome "$home")" "the park must record the delivered wake"
   assert_absent "$home/state/.codex-park-fallback" "a recovered park must not latch fallback"
@@ -793,7 +793,7 @@ test_competing_resume_waits_for_the_lock_claim() {
 # a primary checkout of this tree against a private home: the event lands in
 # that gap, the resumed Codex 0.173 session re-registers, and the first park
 # its Stop arms must queue the event durably, re-enter the owning session once,
-# and present it once as an open captain decision. A re-armed park stays quiet.
+# and present it once as an open wizard decision. A re-armed park stays quiet.
 test_gap_event_after_an_expired_checkpoint_reenters_the_session_once() {
   local real home out log ack status
   real="$TMP_ROOT/real-code"
@@ -816,7 +816,7 @@ test_gap_event_after_an_expired_checkpoint_reenters_the_session_once() {
   [ -z "$ack" ] || (cd "$real" && FM_HOME="$home" bash -c "$ack") >> "$home/drain0.out" 2>&1 \
     || fail "fixture: could not acknowledge the checkpoint's wake: $(cat "$home/drain0.out")"
   [ ! -e "$home/state/.watch.lock/pid" ] || fail "fixture: a watcher outlived the expired checkpoint"
-  printf 'needs-decision [at=%s]: review ready for the captain\n' "$(date +%s)" >> "$home/state/qitt.status"
+  printf 'needs-decision [at=%s]: review ready for the wizard\n' "$(date +%s)" >> "$home/state/qitt.status"
   out=$(under_codex "$home" "$STALE_PARK""$RESUME"'
     printf "%s\n" "$PPID" > "$FM_HOME/state/.lock"
     "$PARK" --capable; echo "capable=$?"
@@ -837,18 +837,18 @@ test_gap_event_after_an_expired_checkpoint_reenters_the_session_once() {
   assert_contains "$out" "session-start=0" "the resumed session start must run: $out"
   assert_contains "$out" "capable=0" "the resumed session must be capable once its digest takes the lock: $out"
   assert_contains "$out" "stop=0" "the first Stop must arm a park that delivers the gap event: $out"
-  assert_equals 1 "$(printf '%s\n' "$log" | grep -c "^queue --thread $SESSION_ID --message Firstmate watcher wake: signal: .*/qitt.status$")" \
+  assert_equals 1 "$(printf '%s\n' "$log" | grep -c "^queue --thread $SESSION_ID --message Pondorb watcher wake: signal: .*/qitt.status$")" \
     "the gap event must re-enter the owning session exactly once: $log"
   assert_equals 0 "$(printf '%s\n' "$log" | grep '^queue --thread ' | grep -vc "^queue --thread $SESSION_ID ")" \
     "no wake may reach another session: $log"
   assert_equals 1 "$(grep -c "	needs-decision: .*/qitt.status$" "$home/drain1.out")" \
     "the durable queue must hold the gap event as one actionable wake: $(cat "$home/drain1.out")"
-  assert_equals 1 "$(grep -c '^qitt \[key=default\] needs-decision: review ready for the captain$' "$home/drain1.out")" \
-    "the drain must present the gap event once as an open captain decision: $(cat "$home/drain1.out")"
+  assert_equals 1 "$(grep -c '^qitt \[key=default\] needs-decision: review ready for the wizard$' "$home/drain1.out")" \
+    "the drain must present the gap event once as an open wizard decision: $(cat "$home/drain1.out")"
   assert_contains "$out" "acked=0" "the presented wake must be acknowledged: $(cat "$home/drain1.out")"
   assert_equals 0 "$(grep -c "	needs-decision: .*/qitt.status$" "$home/drain2.out")" "an acknowledged gap event must not be queued again: $(cat "$home/drain2.out")"
   assert_contains "$out" "rearmed=waiting" "the next Stop must re-arm a quiet park: $out"
-  assert_equals 1 "$(grep -c '^queue --thread .* --message Firstmate watcher wake: ' "$home/queue.log")" \
+  assert_equals 1 "$(grep -c '^queue --thread .* --message Pondorb watcher wake: ' "$home/queue.log")" \
     "the re-armed park must not deliver the acknowledged event again: $(cat "$home/queue.log")"
   pass "a needs-decision written after an expired checkpoint while no watcher ran is queued once, re-enters the resumed session once, and the re-armed park stays quiet"
 }

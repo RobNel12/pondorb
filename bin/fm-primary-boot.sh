@@ -100,7 +100,7 @@ if [ "$backend" = hc ]; then
   # address that might have been reassigned after a core restart.
   home=$(fm_backend_hometag)
   created=$(fm_backend_hc_cli "$session" run --bg --json --no-parent --outlive-parent --no-notify \
-    --cwd "$FM_HOME" --label "firstmate.home=$home" \
+    --cwd "$FM_HOME" --label "pondorb.home=$home" \
     --label "herdr.space=${FM_HC_SPACE:-fm-$home}" --label "herdr.tab=$home-boot" \
     -- "$self" --pane "$FM_HOME" 9>&-)
   pane=$(printf '%s' "$created" | jq -er '.address')
@@ -108,7 +108,7 @@ if [ "$backend" = hc ]; then
   printf 'terminal=%s\n' "$pane" >> "$private/attempt"
 else
   created=$(fm_backend_herdr_cli "$session" workspace create --cwd "$FM_HOME" \
-    --label firstmate-boot --env "FM_HOME=$FM_HOME" --no-focus)
+    --label pondorb-boot --env "FM_HOME=$FM_HOME" --no-focus)
   pane=$(printf '%s' "$created" | jq -er '.result.root_pane.pane_id')
   printf 'pane=%s\n' "$pane" >> "$private/attempt"
   printf -v launch '%q --pane %q' "$self" "$FM_HOME"
