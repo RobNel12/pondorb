@@ -1186,7 +1186,7 @@ test_watcher_nonbusy_reset_failure_escalates_once() {
   block_busy_reset "$dir"
   capture=$(idle_capture "$dir")
   if [ "$mode" = protected ]; then
-    printf '╭──────────────────╮\n│ wizard draft    │\n╰──────────────────╯\n' > "$capture"
+    printf '╭──────────────────╮\n│ wizard draft     │\n╰──────────────────╯\n' > "$capture"
   fi
   for check in 1 2 3; do
     busy_steer_check "$dir" "$capture"
@@ -1285,7 +1285,7 @@ test_watcher_nonbusy_attempt_resets_busy_streak() {
   capture=$(idle_capture "$dir")
   case "$mode" in
     protected)
-      printf '╭──────────────────╮\n│ wizard draft    │\n╰──────────────────╯\n' > "$capture"
+      printf '╭──────────────────╮\n│ wizard draft     │\n╰──────────────────╯\n' > "$capture"
       ;;
     failed) send_fail=1 ;;
   esac

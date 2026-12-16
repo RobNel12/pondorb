@@ -205,7 +205,7 @@ state_agents() {
 capture_ok() { printf '%s' "$3" > "$1/responses/$2.out"; }
 
 screen_empty=$'  ╭────────────────────────╮\n  │ ❯                      │\n  ╰──────── Composer ──────╯\n\n  Enter:send'
-screen_pending=$'  ╭────────────────────────╮\n  │ ❯ hello wizard        │\n  ╰──────── Composer ──────╯\n\n  Enter:send'
+screen_pending=$'  ╭────────────────────────╮\n  │ ❯ hello wizard         │\n  ╰──────── Composer ──────╯\n\n  Enter:send'
 
 # tern_expected_*: bash-only reimplementations of the home tag and scoped tab
 # title, used to build fixtures for the home-scoped names the adapter creates
