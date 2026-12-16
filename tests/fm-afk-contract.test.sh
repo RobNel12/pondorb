@@ -72,7 +72,7 @@ test_readback_renders_words_verbatim_with_the_record_scalars() {
     || fail "entry with words failed: $out"
   assert_contains "$out" 'Away posture (recorded):' 'read-back title'
   assert_contains "$out" 'expected return: 2026-09-08T08:00Z' 'expected return rendered'
-  assert_contains "$out" 'spend cap: 3 concurrent workers' 'spend cap rendered'
+  assert_contains "$out" 'spend cap: 3 concurrent homunculi' 'spend cap rendered'
   assert_contains "$out" 'reach: hold-for-return only. No phone channel is configured; anything that needs you waits for your return.' 'reach rendered'
   assert_contains "$out" '  your words (verbatim):' 'words header'
   assert_contains "$out" '    drive the windows fix to green and merge it,' 'words line 1'
@@ -127,7 +127,7 @@ test_enter_writes_a_v2_record_in_one_step_and_announces_hold_for_return() {
   assert_contains "$out" 'hold-for-return only. No phone channel is configured; anything that needs you waits for your return.' 'announcement says hold-for-return only, aloud'
   assert_contains "$out" 'Your away instructions are recorded verbatim; the away session will carry them out where it can, and anything it is unsure of, or that needs you, waits for your return.' 'announcement says the words will be carried out'
   assert_contains "$out" 'Destructive, irreversible, and security-sensitive actions are never pre-authorizable, whatever the words say.' 'announcement states the never-set'
-  assert_contains "$out" 'Expected return: not given. Spend cap: 4 concurrent workers.' 'announcement carries the defaults'
+  assert_contains "$out" 'Expected return: not given. Spend cap: 4 concurrent homunculi.' 'announcement carries the defaults'
   assert_contains "$out" 'Away posture (recorded):' 'the read-back follows the entry'
   assert_contains "$out" '    merge it when green' 'the read-back carries the words'
   assert_not_contains "$out" 'Say go' 'entry must never ask for a go'
@@ -473,7 +473,7 @@ test_version_1_record_still_validates_reads_and_archives() {
     || fail "words did not read the v1 words block bounded by its clauses section: $(contract "$home" words)"
   out=$(contract "$home" readback) || fail "readback of a version 1 record failed"
   assert_contains "$out" 'Away posture (recorded):' 'v1 read-back title'
-  assert_contains "$out" 'spend cap: 3 concurrent workers' 'v1 read-back spend cap'
+  assert_contains "$out" 'spend cap: 3 concurrent homunculi' 'v1 read-back spend cap'
   assert_contains "$out" 'expected return: 2026-09-20T09:00:00Z' 'v1 read-back expected return'
   assert_contains "$out" '    merge the windows fix when green' 'v1 read-back words'
   assert_not_contains "$out" 'task x1 PR' 'the ignored v1 clauses leaked into the read-back'
@@ -624,7 +624,7 @@ test_away_entry_over_quiet_mode_becomes_away_and_quiet_never_masks_away() {
 
 # The spend cap entry records without --spend is the parallelism already
 # standing in this home, counted exactly the way the later refusal counts it, so
-# away mode never narrows work that is already under way. The earlier default
+# away mode never narrows work that is already afoot. The earlier default
 # stays a floor, and an apprentice is a persistent home rather than spend.
 test_entry_without_spend_records_the_live_worker_count_never_below_the_floor() {
   local home out i
@@ -638,8 +638,8 @@ test_entry_without_spend_records_the_live_worker_count_never_below_the_floor() {
   out=$(contract "$home" enter --words 'keep the lane busy' 2>&1) || fail "entry failed: $out"
   [ "$(contract "$home" field spend_max_concurrent_workers)" = 6 ] \
     || fail "entry did not take the live count as the cap: $(contract "$home" field spend_max_concurrent_workers)"
-  assert_contains "$out" 'Spend cap: 6 concurrent workers.' 'the announcement carries the live count'
-  assert_contains "$out" '  spend cap: 6 concurrent workers' 'the read-back carries the live count'
+  assert_contains "$out" 'Spend cap: 6 concurrent homunculi.' 'the announcement carries the live count'
+  assert_contains "$out" '  spend cap: 6 concurrent homunculi' 'the read-back carries the live count'
 
   home=$(make_home spend-live-below)
   fm_write_meta "$home/state/task-1.meta" "window=fm-task-1" "kind=ship"

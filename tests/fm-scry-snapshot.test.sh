@@ -361,7 +361,7 @@ EOF
 }
 
 # This is the Domain Alpha failure shape exactly: the structured home says Phase 7 is Done
-# and no child is active, so the stale parent event must never become Underway.
+# and no child is active, so the stale parent event must never become Afoot.
 test_domain_alpha_stale_parent_event_does_not_become_current_work() {
   local home mate fakebin json canonical
   home=$(make_home domain-alpha-parent)
@@ -1037,7 +1037,7 @@ test_current_landed_baseline_is_repeatable_and_prior_report_independent() {
 ## Recently Landed
 - fake-old-item
 
-## Underway
+## Afoot
 - Phase 7 started
 EOF
   fakebin=$(make_fakebin "$home")
@@ -1077,7 +1077,7 @@ test_default_is_bounded_and_local_only() {
   printf '%s' "$json" | jq -e '
     .schema == "fm-scry.v1"
       and (.in_flight | any(.id == "ship-task" and .repo == "pondorb"))
-  ' >/dev/null || fail "json schema or main Underway repository wrong: $json"
+  ' >/dev/null || fail "json schema or main Afoot repository wrong: $json"
   pass "default output is bounded, local-only, and marks omitted surfaces"
 }
 
@@ -2115,7 +2115,7 @@ $(printf 'mate-landed-%02d' "$i")"
 # and an open blocker; it must never be converted into a queued `gates` record.
 # The return-catch-up owner prevents this state from reaching ordinary rendering
 # during an away return, while this test pins Scry' own projection boundary.
-test_live_blocker_is_not_charted_queue_work() {
+test_live_blocker_is_not_foreseen_queue_work() {
   local home fakebin json
   home=$(make_home live-blocker); write_fixture "$home"
   printf 'blocked [key=synthetic-dependency]: pondorb can refresh the synthetic token\n' > "$home/state/ship-task.status"
@@ -2159,7 +2159,7 @@ test_wizards_call_anti_leak() {
 
 # R1: main-home orphan in-flight and unstructured current rows must not vanish
 # silently. Meta remains the sole live-work inventory; disclosure is via
-# main_inventory + omitted[] + a Foreseen Next gate line, never fake Underway.
+# main_inventory + omitted[] + a Foreseen Next gate line, never fake Afoot.
 test_main_orphan_in_flight_is_disclosed_not_invented() {
   local home fakebin json canonical
   home=$(make_home main-orphan)
@@ -2191,7 +2191,7 @@ EOF
         and (.title | contains("in-flight backlog item has no child metadata"))))
       and (.omitted | any(.surface == "main in-flight backlog item(s) have no child metadata: 1"))
   ' >/dev/null || fail "orphan in-flight was invented or not disclosed: $json"
-  pass "main orphan in-flight stays out of Underway and is disclosed in omitted/gates"
+  pass "main orphan in-flight stays out of Afoot and is disclosed in omitted/gates"
 }
 
 test_main_unstructured_current_is_disclosed_with_structured_sibling() {
@@ -2370,7 +2370,7 @@ EOF
       and ([.gates[] | select(.id == "working-blocked" and .owner == "working-mate")] | length) == 1
       and ([.gates[] | select(.id == "working-dated" and .owner == "working-mate")] | length) == 1
       and ([.gates[] | select(.id == "working-aged" and .owner == "working-mate")] | length) == 1
-  ' >/dev/null || fail "working wizard holds did not surface in Underway and exactly one default decision bucket: $json"
+  ' >/dev/null || fail "working wizard holds did not surface in Afoot and exactly one default decision bucket: $json"
 
   expanded=$(FM_SNAPSHOT_APPRENTICE_DECISIONS=1 run "$home" "$fakebin" --json --all-decisions --all-queued)
   printf '%s' "$expanded" | jq -e '
@@ -2390,15 +2390,15 @@ EOF
           and (.summary | length) <= 90)] | length) == 2
       and ([.gates[] | select(.id == "working-live" or .id == "working-live-two" or .id == "working-blocked"
           or .id == "working-dated" or .id == "working-aged")] | length) == 0
-  ' >/dev/null || fail "--all-decisions did not keep working holds Underway and reveal each gate-free: $expanded"
+  ' >/dev/null || fail "--all-decisions did not keep working holds Afoot and reveal each gate-free: $expanded"
   pass "working wizard holds retain main and apprentice bucket surfaces"
 }
 
 test_active_children_project_independent_of_home_wizard_hold() {
   local home mate fakebin json
-  home=$(make_home underway-hold-parent)
+  home=$(make_home afoot-hold-parent)
   : > "$home/data/apprentices.md"
-  mate="$TMP_ROOT/underway-hold-home"
+  mate="$TMP_ROOT/afoot-hold-home"
   make_valid_apprentice_home busy-hold "$mate"
   append_apprentice_registry "$home" busy-hold "$mate"
   fakebin=$(make_fakebin "$home")
@@ -2424,7 +2424,7 @@ EOF
       and ([.decisions_open[] | select(.id == "busy-hold/release-call"
         and .verb == "wizard-hold")] | length) == 1
       and (.apprentices | any(.id == "busy-hold" and .state == "wizard_decision"))
-  ' >/dev/null || fail "a wizard hold hid active children from Underway: $json"
+  ' >/dev/null || fail "a wizard hold hid active children from Afoot: $json"
 
   cat > "$mate/data/backlog.md" <<'EOF'
 ## In flight
@@ -2441,7 +2441,7 @@ EOF
     ([.in_flight[] | select(.id | startswith("busy-hold/"))] | length) == 0
       and ([.decisions_open[] | select(.id == "busy-hold/release-call")] | length) == 1
       and (.apprentices | any(.id == "busy-hold" and .state == "wizard_decision"))
-  ' >/dev/null || fail "a hold-only home invented Underway rows: $json"
+  ' >/dev/null || fail "a hold-only home invented Afoot rows: $json"
 
   cat > "$mate/data/backlog.md" <<'EOF'
 ## In flight
@@ -2459,8 +2459,8 @@ EOF
     ([.in_flight[].id] | sort) == ["busy-hold/child-a", "busy-hold/child-b"]
       and ([.decisions_open[] | select(.owner == "busy-hold")] | length) == 0
       and (.apprentices | any(.id == "busy-hold" and .state == "active_child_work"))
-  ' >/dev/null || fail "active-children-only Underway projection changed: $json"
-  pass "active children reach Underway independently of a home wizard hold"
+  ' >/dev/null || fail "active-children-only Afoot projection changed: $json"
+  pass "active children reach Afoot independently of a home wizard hold"
 }
 
 test_nameless_legacy_summary_uses_its_durable_identifier() {
@@ -2535,14 +2535,14 @@ EOF
     [.gates[].id] == ["mate-eligible"]
       and (.decisions_open | any(.id == "bounded-mate/mate-call-one"))
       and (.decisions_open | any(.id == "bounded-mate/mate-call-two"))
-  ' >/dev/null || fail "wizard calls crowded eligible Charted work out of the bound: $json"
+  ' >/dev/null || fail "wizard calls crowded eligible Foreseen work out of the bound: $json"
   pass "newest filed gates are selected before snapshot bounds"
 }
 
-# A wizard scanning Underway must be able to tell WHICH task a row is, and the
+# A wizard scanning Afoot must be able to tell WHICH task a row is, and the
 # board orders Foreseen Next by the durable filed date, so both facts have to come
 # out of tower state rather than being invented at render time.
-test_underway_and_gate_rows_carry_the_durable_name_and_filed_date() {
+test_afoot_and_gate_rows_carry_the_durable_name_and_filed_date() {
   local home mate fakebin json
   home=$(make_home durable-name-filed)
   : > "$home/data/apprentices.md"
@@ -2592,8 +2592,8 @@ EOF
       and (.gates | any(.id == "newer-gate" and .filed == "2026-07-10"))
       and (.gates | any(.id == "older-gate" and .filed == "2026-07-01"))
       and (.gates | any(.id == "undated-gate" and .filed == null))
-  ' >/dev/null || fail "durable Underway names or gate filed dates are missing: $json"
-  pass "Underway rows carry the durable task name and gates carry their filed date"
+  ' >/dev/null || fail "durable Afoot names or gate filed dates are missing: $json"
+  pass "Afoot rows carry the durable task name and gates carry their filed date"
 }
 
 test_gate_text_carries_the_full_gate_title_and_reason() {
@@ -3550,7 +3550,7 @@ fm_test_run \
   test_landed_default_handles_no_landed_items \
   test_all_landed_keeps_complete_global_order \
   test_landed_bounded_and_disclosed \
-  test_live_blocker_is_not_charted_queue_work \
+  test_live_blocker_is_not_foreseen_queue_work \
   test_wizards_call_anti_leak \
   test_main_orphan_in_flight_is_disclosed_not_invented \
   test_main_unstructured_current_is_disclosed_with_structured_sibling \
@@ -3559,7 +3559,7 @@ fm_test_run \
   test_active_children_project_independent_of_home_wizard_hold \
   test_nameless_legacy_summary_uses_its_durable_identifier \
   test_newest_filed_gates_are_selected_before_snapshot_bounds \
-  test_underway_and_gate_rows_carry_the_durable_name_and_filed_date \
+  test_afoot_and_gate_rows_carry_the_durable_name_and_filed_date \
   test_gate_text_carries_the_full_gate_title_and_reason \
   test_mixed_apprentice_roles_partial_state_and_wizard_readiness \
   test_main_wizard_readiness_matches_apprentice_projection \

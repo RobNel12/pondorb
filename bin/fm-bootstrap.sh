@@ -1389,7 +1389,7 @@ backlog_record_reconcile() {
   for meta in "$STATE"/*.meta; do
     [ -e "$meta" ] || [ -L "$meta" ] || continue
     if ! fm_backlog_record_present "$meta" "task record" "$STATE"; then
-      echo "BACKLOG_RECONCILE: unsafe worker record refused: $FM_BACKLOG_TRANSITION_ERROR"
+      echo "BACKLOG_RECONCILE: unsafe homunculus record refused: $FM_BACKLOG_TRANSITION_ERROR"
       return 2
     fi
     has_record=1
@@ -1399,7 +1399,7 @@ backlog_record_reconcile() {
   for meta in "$STATE"/*.meta; do
     [ -e "$meta" ] || [ -L "$meta" ] || continue
     if ! fm_backlog_record_present "$meta" "task record" "$STATE"; then
-      echo "BACKLOG_RECONCILE: unsafe worker record refused: $FM_BACKLOG_TRANSITION_ERROR"
+      echo "BACKLOG_RECONCILE: unsafe homunculus record refused: $FM_BACKLOG_TRANSITION_ERROR"
       return 2
     fi
     id=$(basename "$meta" .meta)
@@ -1410,7 +1410,7 @@ backlog_record_reconcile() {
       continue
     fi
     if ! fm_backlog_record_present "$meta" "task record" "$STATE"; then
-      echo "BACKLOG_RECONCILE: $id: post-lock worker record check refused: $FM_BACKLOG_TRANSITION_ERROR"
+      echo "BACKLOG_RECONCILE: $id: post-lock homunculus record check refused: $FM_BACKLOG_TRANSITION_ERROR"
       fm_lock_release "$meta_lock"
       return 2
     fi
@@ -1420,16 +1420,16 @@ backlog_record_reconcile() {
       if fm_backlog_row_probe "$DATA" "$id"; then
         row=$FM_BACKLOG_ROW_STATE
       elif [ "$FM_BACKLOG_ROW_RESULT" != not_found ]; then
-        echo "BACKLOG_RECONCILE: $id: worker record exists but its backlog item could not be read: $FM_BACKLOG_ROW_ERROR"
+        echo "BACKLOG_RECONCILE: $id: homunculus record exists but its backlog item could not be read: $FM_BACKLOG_ROW_ERROR"
       fi
       # Heal only the unambiguous case: a queued row for a record this home
       # already owns. A held row is the wizard's to move, and a closed row is a
       # contradiction this sweep must not resolve by resurrecting the item.
       if [ "$row" = "queued no no" ]; then
         if fm_backlog_start "$DATA" "$id"; then
-          echo "BOOTSTRAP_INFO: marked $id in flight to match the worker this home already owns"
+          echo "BOOTSTRAP_INFO: marked $id in flight to match the homunculus this home already owns"
         else
-          echo "BACKLOG_RECONCILE: $id: worker record exists but its backlog item could not be moved to In flight: $FM_BACKLOG_TRANSITION_ERROR"
+          echo "BACKLOG_RECONCILE: $id: homunculus record exists but its backlog item could not be moved to In flight: $FM_BACKLOG_TRANSITION_ERROR"
         fi
       fi
     fi
@@ -1500,7 +1500,7 @@ if [ "${FM_BOOTSTRAP_DETECT_ONLY:-0}" != 1 ] && local_phase; then
       for BOOTSTRAP_BACKLOG_META in "$STATE"/*.meta; do
         [ -e "$BOOTSTRAP_BACKLOG_META" ] || [ -L "$BOOTSTRAP_BACKLOG_META" ] || continue
         if ! fm_backlog_record_present "$BOOTSTRAP_BACKLOG_META" "task record" "$STATE"; then
-          echo "error: bootstrap refused unsafe worker record ($FM_BACKLOG_TRANSITION_ERROR)" >&2
+          echo "error: bootstrap refused unsafe homunculus record ($FM_BACKLOG_TRANSITION_ERROR)" >&2
           exit 1
         fi
         if [ "$(fm_meta_get "$BOOTSTRAP_BACKLOG_META" kind)" != apprentice ] \

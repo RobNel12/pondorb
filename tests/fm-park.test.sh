@@ -1325,7 +1325,7 @@ test_land_waits_for_an_action_under_way() {
   case "$out" in "cleaned up lane: "*) ;; *) fail "land-waits: $out" ;; esac
   [ "$(cut -d' ' -f1-2 "$w/order.log" | paste -sd, -)" = "lane relaunch,teardown" ] \
     || fail "land-waits: the teardown did not wait for the relaunch: $(cat "$w/order.log")"
-  pass "a merge-time cleanup waits for a relaunch of the same lane that is under way"
+  pass "a merge-time cleanup waits for a relaunch of the same lane that is afoot"
 }
 
 fm_test_run \

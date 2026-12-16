@@ -2876,7 +2876,7 @@ test_legacy_record_rolls_the_stamp_back_when_the_marker_write_fails() {
   rc=$?
   set -e
   expect_code 1 "$rc" \
-    "legacy-stamp-rollback: the flag-less retry must not sail past the endpoint gate on the rolled-back record"
+    "legacy-stamp-rollback: the flag-less retry must not slip past the endpoint gate on the rolled-back record"
   grep -q -- '--legacy-record' "$case_dir/stderr2" \
     || fail "legacy-stamp-rollback: the retry refusal did not name the flag path"
   [ "$(cksum "$case_dir/state/task-x1.meta" | awk '{print $1, $2}')" = "$before" ] \
@@ -2923,7 +2923,7 @@ test_retained_legacy_stamp_still_faces_the_endpoint_gate() {
   stamped=$(cksum "$case_dir/state/task-x1.meta" | awk '{print $1, $2}')
 
   # The stamp the failed rollback left behind is the whole risk: a retry must
-  # not read it as an incarnation some spawn published and sail past the
+  # not read it as an incarnation some spawn published and slip past the
   # dead-or-agent-less endpoint gate onto a reused endpoint.
   add_unreadable_tmux "$case_dir"
   set +e
@@ -4787,7 +4787,7 @@ run:
   head: "$2"
   pr: ""
 steps[1]{step,status,findings,summary}:
-  test,running,0,"agent under way"
+  test,running,0,"agent afoot"
 EOF
 }
 
@@ -5523,7 +5523,7 @@ test_another_branchs_parked_run_is_never_touched() {
   land_shippable_commit "$case_dir"
 
   local rc=0
-  # A parked run reported for a DIFFERENT branch - e.g. another coven's task
+  # A parked run reported for a DIFFERENT branch - e.g. another homunculus's task
   # still validating on the shared gate - must never be aborted by this task's
   # teardown.
   FM_FAKE_AXI_STATUS="$(parked_axi_status_toon fm/some-other-task deadbeef)" \

@@ -201,7 +201,7 @@ fm_hermes_startup_screen() {
 
 fm_hermes_managed_check() {
   if [ -n "${HERMES_MANAGED_DIR:-}" ] || [ -d /etc/hermes ]; then
-    echo 'error: Hermes workers cannot replace an existing managed scope; use a runtime without HERMES_MANAGED_DIR or /etc/hermes' >&2
+    echo 'error: Hermes homunculi cannot replace an existing managed scope; use a runtime without HERMES_MANAGED_DIR or /etc/hermes' >&2
     return 1
   fi
 }

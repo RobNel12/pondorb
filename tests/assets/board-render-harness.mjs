@@ -4,8 +4,8 @@
 //
 // Usage: node board-render-harness.mjs <built-board.html>
 // Prints one JSON document:
-//   { stats:[{n,label}], wizards_call:[text], underway:[{title,sub,badges}],
-//     charted:[{title,sub,badges,pickable}], empty, more, error }
+//   { stats:[{n,label}], wizards_call:[text], afoot:[{title,sub,badges}],
+//     foreseen:[{title,sub,badges,pickable}], empty, more, error }
 import { readFileSync } from "node:fs";
 
 const html = readFileSync(process.argv[2], "utf8");
@@ -115,14 +115,14 @@ const rowsOf = (container) =>
       };
     });
 
-const uw = byId.get("bb-underway") || new Node("div");
-const underway = rowsOf(uw);
+const uw = byId.get("bb-afoot") || new Node("div");
+const afoot = rowsOf(uw);
 const wizards_call = (byId.get("bb-call") || new Node("div")).children
   .filter((n) => n.className.split(/\s+/).includes("bb-decision"))
   .map((n) => n.textContent);
 
-const ch = byId.get("bb-charted") || new Node("div");
-const charted = rowsOf(ch);
+const ch = byId.get("bb-foreseen") || new Node("div");
+const foreseen = rowsOf(ch);
 // A fail-closed render replaces the page body instead of the board sections, so
 // surface it rather than reporting an empty board as a successful render.
 const errorText = [...byId.entries()]
@@ -133,4 +133,4 @@ const empty = ch.children.filter((c) => c.className.includes("bb-empty")).map((c
 const more = ch.children.filter((c) => c.className.includes("bb-morechip")).map((c) => c.textContent);
 
 process.stdout.write(
-  JSON.stringify({ stats, wizards_call, underway, charted, empty, more, error: errorText }) + "\n");
+  JSON.stringify({ stats, wizards_call, afoot, foreseen, empty, more, error: errorText }) + "\n");

@@ -178,7 +178,7 @@ SESSION=$(tmux -S "$LAB_SOCKET" list-sessions -F '#{session_name}' 2>/dev/null |
 WINDOW="$SESSION:$WINDOW_NAME"
 say "lab tmux server up on $LAB_SOCKET with window $WINDOW"
 
-# Record the window the way pondorb records a spawned coven, so the real
+# Record the window the way pondorb records a spawned homunculus, so the real
 # watcher classifies it through its normal metadata path.
 cat > "$STATE/$TASK.meta" <<META
 window=$WINDOW
@@ -186,7 +186,7 @@ backend=tmux
 harness=claude
 kind=ship
 META
-# A non-terminal status line: the coven said it was working and then went quiet.
+# A non-terminal status line: the homunculus said it was working and then went quiet.
 printf 'working: implementing\n' > "$STATE/$TASK.status"
 # Prime the signal scan through the production signature owner so it does not
 # pre-empt the stale path on the first cycle: without this the first cycle

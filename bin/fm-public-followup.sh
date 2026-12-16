@@ -408,7 +408,7 @@ cmd_brief() {
   generation=$(fm_pf_registry_get "$STATE" "$id" generation)
 
   emit_target=$(brief_emit_target "$work_home" "$work_home_path") \
-    || die "the work home for '$id' is a remote route with no usable code root and home in data/apprentices.md; fix that record before briefing the bound worker" 1
+    || die "the work home for '$id' is a remote route with no usable code root and home in data/apprentices.md; fix that record before briefing the bound homunculus" 1
   emit_script=$(printf '%s\n' "$emit_target" | sed -n '1p')
   emit_home_flag=$(printf '%s\n' "$emit_target" | sed -n '2p')
   # The closing paragraph has to match the destination the command above names,

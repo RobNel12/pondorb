@@ -43,7 +43,7 @@ test_unpushed_ship_done_is_refused() {
   rc=$?
   [ "$rc" -eq 1 ] || fail "unpushed ship done: was accepted (exit $rc)"
   case "$reason" in
-    *"named head $sha is unreachable outside the worker copy") ;;
+    *"named head $sha is unreachable outside the homunculus's copy") ;;
     *) fail "unpushed refusal did not name the commit: $reason" ;;
   esac
   pass "unpushed ship done: is refused"
@@ -76,7 +76,7 @@ test_gate_mirror_only_named_head_is_refused() {
   rc=$?
   [ "$rc" -eq 1 ] || fail "named head only on the no-mistakes gate mirror was accepted (exit $rc)"
   case "$reason" in
-    *"named head $sha is unreachable outside the worker copy") ;;
+    *"named head $sha is unreachable outside the homunculus's copy") ;;
     *) fail "gate-mirror refusal did not name the commit: $reason" ;;
   esac
   # A refresh fetches origin, which does not hold the head, and never counts
@@ -85,7 +85,7 @@ test_gate_mirror_only_named_head_is_refused() {
   rc=$?
   [ "$rc" -eq 1 ] || fail "named head only on the gate mirror was accepted after a refresh (exit $rc)"
   case "$reason" in
-    *"named head $sha is unreachable outside the worker copy") ;;
+    *"named head $sha is unreachable outside the homunculus's copy") ;;
     *) fail "gate-mirror refusal after a refresh changed its reason: $reason" ;;
   esac
   git -C "$wt" update-ref refs/remotes/origin/fm/mirror "$sha"
@@ -114,7 +114,7 @@ test_head_pushed_from_gate_clone_is_accepted_after_refresh() {
   rc=$?
   [ "$rc" -eq 1 ] || fail "a caller that does not refresh accepted an unfetched head (exit $rc)"
   case "$reason" in
-    *"named head $sha is unreachable outside the worker copy") ;;
+    *"named head $sha is unreachable outside the homunculus's copy") ;;
     *) fail "unfetched refusal without a refresh did not name the commit: $reason" ;;
   esac
   ! git -C "$wt" rev-parse -q --verify refs/remotes/origin/fm/gate-push >/dev/null \
@@ -141,7 +141,7 @@ test_passed_refresh_deadline_refuses_with_last_known_refs() {
   rc=$?
   [ "$rc" -eq 1 ] || fail "a head was accepted although the refresh deadline had passed (exit $rc)"
   case "$reason" in
-    *"named head $sha is unreachable outside the worker copy; could not refresh remote: origin, so this verdict used the last-known refs"*) ;;
+    *"named head $sha is unreachable outside the homunculus's copy; could not refresh remote: origin, so this verdict used the last-known refs"*) ;;
     *) fail "a refusal past the refresh deadline did not say it used the last-known refs: $reason" ;;
   esac
   ! git -C "$wt" rev-parse -q --verify refs/remotes/origin/fm/deadline-passed >/dev/null \
@@ -170,7 +170,7 @@ test_separate_project_clone_is_refreshed() {
   rc=$?
   [ "$rc" -eq 1 ] || fail "a caller that does not refresh accepted an unfetched head (exit $rc)"
   case "$reason" in
-    *"named head $sha is unreachable outside the worker copy") ;;
+    *"named head $sha is unreachable outside the homunculus's copy") ;;
     *) fail "unfetched refusal without a refresh did not name the commit: $reason" ;;
   esac
   FM_DOD_REFRESH_REMOTES=1 accept_done ship no-mistakes "$wt" "$repo" "done: PR https://gitlab.example.test/g/r/-/merge_requests/7 checks green" >/dev/null \
@@ -194,7 +194,7 @@ test_failed_refresh_refuses_with_last_known_refs() {
   rc=$?
   [ "$rc" -eq 1 ] || fail "named head was accepted although the refresh failed (exit $rc)"
   case "$reason" in
-    *"named head $sha is unreachable outside the worker copy; could not refresh remote: origin, so this verdict used the last-known refs"*) ;;
+    *"named head $sha is unreachable outside the homunculus's copy; could not refresh remote: origin, so this verdict used the last-known refs"*) ;;
     *) fail "failed-refresh refusal did not say it used the last-known refs: $reason" ;;
   esac
   [ "$(printf '%s\n' "$reason" | wc -l | tr -d ' ')" = 1 ] \
@@ -302,7 +302,7 @@ test_moved_branch_without_named_head_is_refused() {
   rc=$?
   [ "$rc" -eq 1 ] || fail "moved remote branch without the named head was accepted"
   case "$reason" in
-    *"named head $fix_sha is unreachable outside the worker copy") ;;
+    *"named head $fix_sha is unreachable outside the homunculus's copy") ;;
     *) fail "moved-branch refusal did not name the fix commit: $reason" ;;
   esac
   pass "a moved remote branch that lacks the named head is refused"
@@ -379,7 +379,7 @@ test_free_text_sha_is_not_the_named_head() {
   rc=$?
   [ "$rc" -eq 1 ] || fail "free-text SHA on origin/main made an unpushed HEAD accept"
   case "$reason" in
-    *"named head $new is unreachable outside the worker copy") ;;
+    *"named head $new is unreachable outside the homunculus's copy") ;;
     *) fail "free-text SHA scan still selected the old commit: $reason" ;;
   esac
   pass "a 40-hex token in the note is not the named head"
@@ -419,7 +419,7 @@ test_merge_marker_binds_to_the_named_pr() {
   rc=$?
   [ "$rc" -eq 1 ] || fail "merge of recorded PR 7 accepted an unpushed done naming PR 9"
   case "$reason" in
-    *"named head $sha is unreachable outside the worker copy") ;;
+    *"named head $sha is unreachable outside the homunculus's copy") ;;
     *) fail "PR 9 refusal did not name the unpushed head: $reason" ;;
   esac
   write_merge_marker "$state" bind github github.com other/r 7
@@ -472,7 +472,7 @@ test_direct_pr_recorded_head_does_not_cover_unpushed_commit() {
   rc=$?
   [ "$rc" -eq 1 ] || fail "direct-PR recorded pr_head accepted an unpushed later commit"
   case "$reason" in
-    *"named head $later is unreachable outside the worker copy") ;;
+    *"named head $later is unreachable outside the homunculus's copy") ;;
     *) fail "direct-PR refusal did not name the unpushed commit: $reason" ;;
   esac
   pass "a direct-PR recorded head does not cover a later unpushed commit"

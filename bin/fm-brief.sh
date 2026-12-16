@@ -350,7 +350,7 @@ if [ "$KIND" = ship ]; then
       *) echo "error: --shape must be squash (got '$SHAPE')" >&2; exit 1 ;;
     esac
   elif [ "$SHAPE_SET" -eq 1 ]; then
-    echo "error: --shape applies only with --forge gerrit, where the worker publishes the change itself" >&2
+    echo "error: --shape applies only with --forge gerrit, where the homunculus publishes the change itself" >&2
     exit 1
   fi
   # A Forgejo project's pull requests are handled with tea, so the ship brief's
@@ -877,7 +877,7 @@ $RULE1
    turn after it; continue the same stage until a defined \`done:\` gate under Definition of done.
 $HOMUNCULUS_PAUSE_INSTRUCTIONS
 5. If you hit the same obstacle twice, append \`blocked [at=<epoch>]: {why}\` and stop; pondorb will help.
-6. If a decision belongs above the implementation worker (product choices, destructive actions),
+6. If a decision belongs above the implementation homunculus (product choices, destructive actions),
    append \`needs-decision [at=<epoch>]: {summary of options}\` and stop. Pondorb will reply with the decision.
 $ASK_USER_BLOCK
    A decision or blocker you opened stays open until a \`resolved\` line carrying its exact key lands; a later \`done:\` or \`working:\` line never closes it, even when the answer is what started that work.

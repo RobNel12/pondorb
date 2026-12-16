@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Behavior tests for the opt-in per-home worker account pin
+# Behavior tests for the opt-in per-home homunculus account pin
 # (config/claude-account, config/pi-account) and the declared account lists
 # (config/claude-accounts, config/codex-accounts; bin/fm-worker-account-lib.sh).
 #
@@ -199,7 +199,7 @@ test_claude_pin_refuses_a_signed_out_root_despite_an_ambient_login() {
   printf '%s\n' "$CASE/work" > "$HOME_DIR/config/claude-account"
   out=$(spawn_ship "$id"); rc=$?
   expect_code 1 "$rc" "a Claude pin to a signed-out root must refuse"
-  assert_refused_before_launch "$id" "$out" "config/claude-account pins Claude workers to $CASE/work, which is not signed in"
+  assert_refused_before_launch "$id" "$out" "config/claude-account pins Claude homunculi to $CASE/work, which is not signed in"
   assert_absent "$CASE/work/.claude.json" "a refused spawn must not register trust in the pinned root"
   pass "a Claude pin refuses a signed-out root even when the invoking process has a usable login and API key"
 }
@@ -210,7 +210,7 @@ test_claude_ordinary_pin_unsets_the_config_root() {
   printf 'ordinary' > "$HOME_DIR/config/claude-account"
   out=$(spawn_ship "$id"); rc=$?
   expect_code 1 "$rc" "an ordinary pin with no default login must refuse"
-  assert_refused_before_launch "$id" "$out" "pins Claude workers to the ordinary account, which is not signed in"
+  assert_refused_before_launch "$id" "$out" "pins Claude homunculi to the ordinary account, which is not signed in"
   signed_in_claude_root "$HOME_DIR/user-home/.claude"
   : > "$CASE/claude-checks"
   out=$(spawn_ship "$id"); rc=$?
@@ -593,10 +593,10 @@ test_account_list_refusals() {
   [ ! -e "$CASE/claude-checks" ] || assert_no_grep "$CASE/elsewhere" "$CASE/claude-checks" "a newline account must be refused before its sign-in check"
   out=$(spawn_ship "$id-out" --account "$CASE/signed-out"); rc=$?
   expect_code 1 "$rc" "a signed-out declared account must refuse even with an ambient login and key"
-  assert_refused_before_launch "$id-out" "$out" "config/claude-accounts pins Claude workers to $CASE/signed-out, which is not signed in"
+  assert_refused_before_launch "$id-out" "$out" "config/claude-accounts pins Claude homunculi to $CASE/signed-out, which is not signed in"
   out=$(spawn_ship "$id-ordinary" --account ordinary); rc=$?
   expect_code 1 "$rc" "a signed-out ordinary entry must refuse"
-  assert_refused_before_launch "$id-ordinary" "$out" "pins Claude workers to the ordinary account, which is not signed in"
+  assert_refused_before_launch "$id-ordinary" "$out" "pins Claude homunculi to the ordinary account, which is not signed in"
   out=$(spawn_ship "$id-codex" --harness codex --account "$CASE/first"); rc=$?
   expect_code 1 "$rc" "--account for Codex must refuse without config/codex-accounts"
   assert_refused_before_launch "$id-codex" "$out" "needs config/codex-accounts, which this home does not declare"
@@ -722,7 +722,7 @@ test_codex_account_list_refusals() {
   assert_refused_before_launch "$id-newline" "$out" "--account must name one config/codex-accounts entry exactly, with no control characters"
   out=$(CODEX_API_KEY=invoker-key spawn_ship "$id-out" --account "$CASE/signed-out"); rc=$?
   expect_code 1 "$rc" "a signed-out declared Codex account must refuse even with an ambient key"
-  assert_refused_before_launch "$id-out" "$out" "config/codex-accounts pins Codex workers to $CASE/signed-out, which is not signed in"
+  assert_refused_before_launch "$id-out" "$out" "config/codex-accounts pins Codex homunculi to $CASE/signed-out, which is not signed in"
   out=$(spawn_ship "$id-raw" --account "$CASE/first" --harness "CODEX_HOME=$CASE/ambient-codex codex"); rc=$?
   expect_code 1 "$rc" "a raw command overriding the chosen Codex home must refuse"
   assert_refused_before_launch "$id-raw" "$out" "the raw launch command sets CODEX_HOME"

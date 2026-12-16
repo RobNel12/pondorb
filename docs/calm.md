@@ -30,7 +30,7 @@ Streaming text and the genuine reply that ends a response remain visible.
 
 ### Working boat
 
-While Calm is active and an agent run is under way, Calm hides Pi's built-in `Working...` row and shows a small two-row animated boat in its place, unless `config/calm-ship` selects the [spaceship variant](#spaceship-variant-configcalm-ship) below.
+While Calm is active and an agent run is afoot, Calm hides Pi's built-in `Working...` row and shows a small two-row animated boat in its place, unless `config/calm-ship` selects the [spaceship variant](#spaceship-variant-configcalm-ship) below.
 No separate Calm status row is added.
 Calm's working presentation claims the same Pi working-row widget slot as the standalone Pi Calm extension, so a session that loads both Calms shows one working animation rather than two, and turning Pondorb Calm off does not clear the standalone boat.
 While Calm is off, Pi's stock working row is left exactly as Pi renders it.
@@ -74,7 +74,7 @@ When the terminal is too narrow for a mode's sprite, that mode falls back to a s
 [`configuration.md`](configuration.md#working-presentation-variant-configcalm-ship) owns the `config/calm-ship` schema and re-read points.
 
 The spaceship claims that same shared Pi working-row widget slot, so the shared-slot rule above applies to whichever presentation `config/calm-ship` selects.
-The two lifetimes differ: the boat appears while an agent run is under way, and the spaceship, when selected, is an ambient presentation present for the session.
+The two lifetimes differ: the boat appears while an agent run is afoot, and the spaceship, when selected, is an ambient presentation present for the session.
 In a home that loads both Pondorb Calm and the standalone Pi Calm extension, the shared working-row slot belongs to whichever extension is active during a run.
 The standalone boat takes the row during an agent run, so a selected spaceship returns at the next session start, or when Calm is turned back on.
 The banner is absent from that run's settle until the next session start or a Calm toggle.

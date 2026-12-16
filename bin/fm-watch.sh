@@ -3,10 +3,10 @@
 # Classifies supervision wakes in bash. In normal mode it absorbs benign wakes
 # and keeps blocking; it queues and exits only for actionable wakes.
 # The no-verb signal and stale path is absorb-only-on-positive-evidence: a wake
-# is absorbed only when the coven shows it is still working through an actively
+# is absorbed only when the homunculus shows it is still working through an actively
 # running no-mistakes step or a backend busy signal. A home that opts in with
 # config/turnend-churn-absorb lets a bare turn-end also use bounded pane churn
-# since the previous poll. Every other no-verb wake surfaces, so a coven
+# since the previous poll. Every other no-verb wake surfaces, so a homunculus
 # that finishes (or stops and waits) is never silently swallowed. A declared wait,
 # either a paused: external wait or a verified wizard-held transfer, is the
 # separate idle absorb case and re-surfaces only on its long bounded cadence,
@@ -24,7 +24,7 @@
 #   stale: <window>        a provably-working stale is ALWAYS absorbed (with a wedge
 #                          timer) regardless of what the status log says - an active
 #                          run-step or busy pane outranks even a wizard-relevant log
-#                          line, since the coven's own log gets no new entry once
+#                          line, since the homunculus's own log gets no new entry once
 #                          pondorb hands it to a no-mistakes validation. A declared
 #                          external-wait pause or verified wizard-held transfer is
 #                          absorbed instead with its own long re-surface cadence,
@@ -79,7 +79,7 @@
 #                          re-surfaces once per PAUSE_RESURFACE_SECS, and a pane
 #                          that writes nothing keeps the unchanged schedule.
 #                          Where config/wedge-defer-validating arms it, a
-#                          pane whose coven's attributed no-mistakes run is
+#                          pane whose homunculus's attributed no-mistakes run is
 #                          running or fixing is not a wedge candidate: the
 #                          worker is idle behind its own drive call, so it is
 #                          deferred to the same long recheck cadence
@@ -454,7 +454,7 @@ TURNEND_CHURN_ABSORB_SECS=${FM_TURNEND_CHURN_ABSORB_SECS:-900}  # longest a task
 # Every other coven that stopped its turn is SURFACED, so a finish reported
 # only through interactive pane menus (no done: status) is never swallowed. An
 # ACTIONABLE wake (a wizard-relevant signal, a no-verb signal without either
-# eligible proof, any check, a stale pane whose coven is not provably working, a
+# eligible proof, any check, a stale pane whose homunculus is not provably working, a
 # provably-working stale past the threshold, or anything unknown) is written to
 # the durable queue and exits. That wakes the LLM through the background-task
 # completion. The same classifier
@@ -473,7 +473,7 @@ STALE_ESCALATE_SECS=${FM_STALE_ESCALATE_SECS:-240}  # idle secs before a provabl
 # provably-working non-busy stale - so it escalates via the existing stale
 # reason, escalation counter, and demand-deep-inspection marker for human
 # inspection only, never an automatic interrupt, signal, or restart - unless
-# the coven declared the wait itself, which takes the long pause cadence instead.
+# the homunculus declared the wait itself, which takes the long pause cadence instead.
 # Set generously above any legitimate interval without observable progress,
 # including silent long tool calls, builds, or test runs.
 BUSY_TURN_MAX_SECS=${FM_BUSY_TURN_MAX_SECS:-3600}
@@ -509,7 +509,7 @@ APPRENTICE_LIVENESS_MAX_ATTEMPTS=${FM_APPRENTICE_LIVENESS_MAX_ATTEMPTS:-}
 case "$APPRENTICE_LIVENESS_MAX_ATTEMPTS" in ''|*[!0-9]*|0) APPRENTICE_LIVENESS_MAX_ATTEMPTS=3 ;; esac
 APPRENTICE_LIVENESS_WINDOW_SECS=${FM_APPRENTICE_LIVENESS_WINDOW_SECS:-}
 case "$APPRENTICE_LIVENESS_WINDOW_SECS" in ''|*[!0-9]*|0) APPRENTICE_LIVENESS_WINDOW_SECS=3600 ;; esac
-# A coven that declared a pause is idling on a known external wait, so its stale
+# A homunculus that declared a pause is idling on a known external wait, so its stale
 # pane is absorbed rather than wedge-escalated.
 # A wizard-held or paused coven whose agent has confidently exited uses the same
 # bounded cadence, while a live or ambiguously read agent surfaces on first sight
@@ -648,7 +648,7 @@ window_label() {
 
 inbox_steer_escalate_unavailable() {  # <window> <task> <record>
   local w=$1 task=$2 rec=$3 reason
-  reason="stale: $w (unread pondorb instruction: $rec is unhandled and the worker's agent has exited or its endpoint is missing, so the doorbell was not typed; recover the worker)"
+  reason="stale: $w (unread pondorb instruction: $rec is unhandled and the worker's agent has exited or its endpoint is missing, so the doorbell was not typed; recover the homunculus)"
   if [ ! -d "${rec%/*}" ] || [ ! -f "$rec" ]; then
     fm_task_inbox_due_action "$STATE" "$task" >/dev/null || true
     return 0
@@ -723,9 +723,9 @@ inbox_steer_check() {  # <window> <task>
       if [ -f "$CONFIG/task-inbox-busy-bound" ]; then
         busy_age=$(( $(date +%s) - busy_since ))
         if [ "$busy_age" -lt "$BUSY_TURN_MAX_SECS" ]; then return 0; fi
-        reason="stale: $w (unread pondorb instruction: stuck-busy after ${busy_age}s and $count consecutive busy-deferred due doorbells; $rec stays unhandled and no doorbell was typed; inspect the worker)"
+        reason="stale: $w (unread pondorb instruction: stuck-busy after ${busy_age}s and $count consecutive busy-deferred due doorbells; $rec stays unhandled and no doorbell was typed; inspect the homunculus)"
       elif [ "$count" -ge "$(fm_task_inbox_busy_max)" ]; then
-        reason="stale: $w (unread pondorb instruction: stuck-busy after $count consecutive busy-deferred due doorbells; $rec stays unhandled and no doorbell was typed; inspect the worker)"
+        reason="stale: $w (unread pondorb instruction: stuck-busy after $count consecutive busy-deferred due doorbells; $rec stays unhandled and no doorbell was typed; inspect the homunculus)"
       else
         return 0
       fi
@@ -769,7 +769,7 @@ inbox_steer_check() {  # <window> <task>
       triage_log "steer-inbox retry ring: $task ${rec##*/} result=$ring_rc"
       ;;
     escalate)
-      reason=${reason:-"stale: $w (unread pondorb instruction: $rec still unhandled after $count doorbell delivery attempts with an idle pane; inspect the worker)"}
+      reason=${reason:-"stale: $w (unread pondorb instruction: $rec still unhandled after $count doorbell delivery attempts with an idle pane; inspect the homunculus)"}
       if [ ! -d "${rec%/*}" ] || [ ! -f "$rec" ]; then
         fm_task_inbox_due_action "$STATE" "$task" >/dev/null || true
         return 0
@@ -816,7 +816,7 @@ inbox_steer_check() {  # <window> <task>
 # bound a worker that had genuinely stopped behind such a renderer would be
 # deferred here forever with no fallback path left to surface it. Churn and
 # staleness read the same pane, so neither can be the other's only backstop.
-# Within the bound, an ordinary coven that stops renders nothing more, its pane
+# Within the bound, an ordinary homunculus that stops renders nothing more, its pane
 # hash stops moving, and the staleness backbone surfaces it within a couple of
 # polls; any wizard-relevant status verb still surfaces immediately through
 # signal_files_actionable. That is why this widens the proof instead of
@@ -1378,7 +1378,7 @@ _wedge_cap_int() {
 # escalates-every-STALE_ESCALATE_SECS behavior, so this never changes anything
 # unless the wizard sets it. Past the bound the wake is published once and the
 # cap marker silences further wakes for this WINDOW until FM_CAP_HORIZON_SECS
-# elapses, the coven resumes (the marker is per-window wedge bookkeeping and is
+# elapses, the homunculus resumes (the marker is per-window wedge bookkeeping and is
 # cleared with the rest of it), or the operator manually removes it.
 FM_WEDGE_MAX_ESCALATIONS=${FM_WEDGE_MAX_ESCALATIONS:-0}
 _wedge_cap_int FM_WEDGE_MAX_ESCALATIONS "$FM_WEDGE_MAX_ESCALATIONS" 0 0
@@ -1396,7 +1396,7 @@ _wedge_cap_int FM_ROLLBACK_SENTINEL_TTL_SECS "$FM_ROLLBACK_SENTINEL_TTL_SECS" 36
 # _wedge_cap_markers_clear: drop every cap marker a fired cap wrote for one
 # window - the window-scoped cap marker, the terminal-row episode marker, and the
 # rollback-failure sentinel. Owned by wedge_episode_end below, the one call that
-# ends a wedge episode, so a coven that resumes and wedges again escalates from
+# ends a wedge episode, so a homunculus that resumes and wedges again escalates from
 # scratch rather than inheriting a window an earlier episode left silent. The
 # cap-fire route is the one caller that keeps these markers instead of calling it
 # here: they are the ceiling it has just published, so the episode it ends must
@@ -1635,7 +1635,7 @@ resurface_absorbed() {  # <window> <throttle-marker> <age> <reason> [scope] [min
 # and a .writing-since-<key> marker ages the whole deferral chain so the pane
 # still re-surfaces once every PAUSE_RESURFACE_SECS through the shared
 # resurface_absorbed above - literally the same bounded cadence a declared pause
-# uses, throttled by its own .writing-resurfaced-<key> marker - and a coven whose
+# uses, throttled by its own .writing-resurfaced-<key> marker - and a homunculus whose
 # worktree churns without real progress cannot stay invisible. The escalation
 # counter is left alone: it is neither advanced (this is not an escalation) nor
 # reset (a later genuine escalation must still carry the demand-deep-inspection
@@ -1682,7 +1682,7 @@ wait_record() {  # <kind> <subject> <whom> <action> <age-record>
 # read at the one moment it decides anything: when an escalation is about to
 # fire. Two records answer it, and they are independent: the worker's own status
 # line - a declared `paused:` external wait, or a verified `wizard-held`
-# transfer - and, when that line explains nothing, the coven's authoritative
+# transfer - and, when that line explains nothing, the homunculus's authoritative
 # current state. Between them sits the backlog record of the same wizard hold
 # (task_wizard_call_open), which a worker's line never shows once pondorb
 # hands the call to the wizard; it is read only here, at the threshold. That
@@ -1691,7 +1691,7 @@ wait_record() {  # <kind> <subject> <whom> <action> <age-record>
 #
 # The generated brief promises that declaring one buys the long recheck cadence
 # instead of a wedge, and the wedge timer is reachable while that declaration
-# stands: a coven that declares a wait and then has an active run or busy pane
+# stands: a homunculus that declares a wait and then has an active run or busy pane
 # attributed to it is handed to the timer as provably-working, and the timer then
 # escalates on elapsed idle time alone. The declaration is what the worker said
 # about its OWN silence, so it outranks a liveness verdict that only says
@@ -1725,7 +1725,7 @@ wait_record() {  # <kind> <subject> <whom> <action> <age-record>
 # rather than a default every tower inherits - the same reason
 # config/turnend-churn-absorb gates its own widened absorb.
 #
-# The second record takes TWO signals, and needs both. The coven's authoritative
+# The second record takes TWO signals, and needs both. The homunculus's authoritative
 # current state must be a no-mistakes gate whose answer is owed by a HUMAN
 # (coven_gate_awaits_human_decision in fm-classify-lib.sh, minted from the
 # findings table's `action` column by position), AND the task's own decision fold
@@ -1812,7 +1812,7 @@ wedge_wait_evidence() {  # <task> -> one wait_record on stdout
 # without appending needs-decision, or behind an earlier `paused:` line that
 # defers the wedge ladder, so without this the supervisor learns of the gate only
 # from elapsed idle time. The run's own state is the authority instead: for each
-# live ship task, coven_parked_human_gate reads the coven's current state (the
+# live ship task, coven_parked_human_gate reads the homunculus's current state (the
 # run-step source, never the pane or the status tail), and a gate owed a HUMAN
 # queues ONE check wake naming the task, run and step, whatever the worker last
 # declared and on no timer.
@@ -2006,7 +2006,7 @@ clear_write_tracking() {  # <window-key>
     "$STATE/.validating-since-$key" "$STATE/.validating-resurfaced-$key"
 }
 
-# Defer ONE wedge escalation for a pane whose coven's attributed no-mistakes run is
+# Defer ONE wedge escalation for a pane whose homunculus's attributed no-mistakes run is
 # running or fixing (coven_run_is_validating in fm-classify-lib.sh). The worker is
 # correctly idle behind its own drive call while the pipeline executes the round,
 # so the quiet pane is positive liveness rather than a wedge candidate; a parked,
@@ -2461,7 +2461,7 @@ wedge_timer_check() {  # <window> <since-file> <triage-label> <escalation-count-
         # queue flood, and where the rollback itself fails write a transient
         # sentinel so the next polls stay silent for FM_ROLLBACK_SENTINEL_TTL_SECS.
         if [ "$FM_WEDGE_MAX_ESCALATIONS" -gt 0 ] && [ "$n" -ge "$FM_WEDGE_MAX_ESCALATIONS" ]; then
-          _wrb_cap_reason="$reason, PERMANENTLY-WEDGED: FM_WEDGE_MAX_ESCALATIONS=$FM_WEDGE_MAX_ESCALATIONS reached - no further wedge escalations for this WINDOW while its cap marker stands: until FM_CAP_HORIZON_SECS elapses, the coven resumes, or the operator manually removes STATE/.wedge-permanent-<key>"
+          _wrb_cap_reason="$reason, PERMANENTLY-WEDGED: FM_WEDGE_MAX_ESCALATIONS=$FM_WEDGE_MAX_ESCALATIONS reached - no further wedge escalations for this WINDOW while its cap marker stands: until FM_CAP_HORIZON_SECS elapses, the homunculus resumes, or the operator manually removes STATE/.wedge-permanent-<key>"
           _wrb_cap_reason=$(stale_reason_naming_dialog "$_wrb_cap_reason" "$dialog")
           _wrb_cap_status=0
           if [ -n "$stream_snapshot" ]; then
@@ -2810,7 +2810,7 @@ busy_turn_bound_check() {  # <window> <task> <hash> <since-file> <escalation-fil
       # identity the rest of this function's contract promises. Running the wedge
       # timer here instead would decorate the wake as a possible wedge, and that
       # decoration overrides the daemon's own pause verdict for the pane: the
-      # ladder then climbs on every re-arm, escalating a coven that declared the
+      # ladder then climbs on every re-arm, escalating a homunculus that declared the
       # wait itself once per FM_STALE_ESCALATE_SECS for as long as the wait lasts.
       # The one-shot is keyed on the DECLARATION (the status log's signature),
       # never on the pane hash: a busy pane's harness footer ticks on every
@@ -2961,7 +2961,7 @@ pause_overdue_reconcile() {  # <task> <status-file> -> 0 unchanged, 1 cleared or
 $added
 EOF
   [ "$resume" -eq 1 ] || return 0
-  fm_wake_status_append_self_announced "$STATE" "$statusf" "$resolve_verb [key=paused-overdue-$task]: worker pause changed"
+  fm_wake_status_append_self_announced "$STATE" "$statusf" "$resolve_verb [key=paused-overdue-$task]: homunculus pause changed"
   append_rc=$?
   [ "$append_rc" -eq 0 ] || [ "$append_rc" -eq 1 ] || return 0
   rm -f "$marker"
@@ -3048,7 +3048,7 @@ pause_state_class() {  # <window> <task>
   printf '%s' "$class"
 }
 
-# The two records of one ordinary coven wait, and why its stale alarm reads both.
+# The two records of one ordinary homunculus wait, and why its stale alarm reads both.
 #
 # status_is_paused_or_wizard_held reads the status LINE a worker wrote, which is
 # the only record when the worker itself is waiting. It is not the only record
@@ -3307,7 +3307,7 @@ stale_wait_record() {  # <window-key>
   printf '%s' "$STALE_WAIT_DECLARATION" > "$STATE/.paused-resurfaced-$1"
 }
 
-# Bound a due stale alarm for an ordinary coven task held for the wizard.
+# Bound a due stale alarm for an ordinary homunculus task held for the wizard.
 # Backlog-only apprentice holds are outside this guard because the earlier gate
 # preserves their no-backlog-read hot path.
 # While the away-posture record exists the bound is absolute: an open wizard
@@ -3420,7 +3420,7 @@ finished_parked_rearm() {  # <window-key>
 # and the throttle is read BEFORE anything is queued and advanced only by a wake
 # that really fires - a throttle written by the wake it should have prevented, or
 # read after that wake was already appended, bounds nothing.
-# Both records of an ordinary coven wait bound it (see task_wizard_call_open
+# Both records of an ordinary homunculus wait bound it (see task_wizard_call_open
 # above): the status line the worker declared, and the backlog hold pondorb
 # recorded once the wizard took the work in hand.
 surface_nonterminal_stale() {  # <window> <hash> [dialog-name]
@@ -4100,7 +4100,7 @@ EOF
 
 # event_wait_or_sleep: the terminal wait of each supervision cycle. For a home
 # with push-capable windows (herdr, rex), it replaces the blind `sleep POLL` with a
-# bounded wait on the backend's native transition stream, so a coven going
+# bounded wait on the backend's native transition stream, so a homunculus going
 # `blocked` wakes the supervisor sub-second instead of after the stale-pane
 # wedge timer. For every other home - no push-capable window, backend not
 # capable, or the event path proven unreliable this process - it sleeps POLL,
@@ -5255,7 +5255,7 @@ EOF
     #   - any status file gained a wizard-relevant event since it was last
     #     classified (its whole new span, not merely its last line);
     #   - or it is a no-verb wake (a bare turn-end, a working: note) with no
-    #     positive evidence the coven is still executing - the coven stopped its turn
+    #     positive evidence the homunculus is still executing - the homunculus stopped its turn
     #     with no actively-running pipeline and no busy pane, so it may be done
     #     (even via an interactive menu that wrote no done: status), waiting on a
     #     decision, or wedged. Absorbing such a turn-end is exactly the
@@ -5268,7 +5268,7 @@ EOF
     # task's turn-ends forever. Absorb stays evidence-driven: with neither proof the
     # wake surfaces exactly as before.
     # Actionable -> enqueue, advance .seen-* markers, exit. Benign (a no-verb wake
-    # whose coven is still executing) in always-on mode -> advance the markers so it
+    # whose homunculus is still executing) in always-on mode -> advance the markers so it
     # will not re-fire, log, and keep blocking without enqueuing. Both evidence
     # checks are costly (a bounded no-mistakes call, then a pane capture), so the ||
     # ordering evaluates them ONLY for a non-afk signal with no wizard-relevant
@@ -5452,7 +5452,7 @@ EOF
           printf '%s' "$h" > "$sf"
         elif stale_is_terminal "$w" "$STATE"; then
           # The log's latest status event is wizard-relevant - but that alone is not
-          # proof the coven is actually done: a coven's own status log gets no
+          # proof the homunculus is actually done: a homunculus's own status log gets no
           # new entry once pondorb hands it to a no-mistakes validation
           # (AGENTS.md's sparse status-reporting contract), so the log can
           # keep showing a "done:"/needs-decision/blocked leftover from
@@ -5551,7 +5551,7 @@ EOF
           # this same hash - nothing left to do (matches the original,
           # unmodified terminal-status behavior).
         else
-          # Non-terminal stale: a coven gone quiet without a wizard-relevant status.
+          # Non-terminal stale: a homunculus gone quiet without a wizard-relevant status.
           # Decided once per distinct stale hash (the costly state reads run only
           # on first sight, never every poll) via pause_state_class, which returns:
           #   - working: an actively-running pipeline legitimately sits on a static
@@ -5604,7 +5604,7 @@ EOF
         # Pane busy or not yet stably stale: reset pending escalation bookkeeping,
         # unless a genuinely busy pane has gone too long with no completed turn -
         # then route it through busy_turn_bound_check, which hands the crossed
-        # bound to the same wedge timer unless the coven declared the wait itself.
+        # bound to the same wedge timer unless the homunculus declared the wait itself.
         # A pane that leaves the stale path ends the wedge episode it was in, so
         # the cap that episode fired goes with the rest of its bookkeeping.
         paused_bound=1

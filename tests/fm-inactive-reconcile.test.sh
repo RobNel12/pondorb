@@ -1379,11 +1379,11 @@ test_scout_outcome_carries_no_pull_request() {
 }
 
 # The independent wizard protection, for the one source where the two records
-# are comparable: the reader read the coven's own STATUS LOG, and the coven's last
+# are comparable: the reader read the homunculus's own STATUS LOG, and the homunculus's last
 # self-declared word disagrees with what that read reported, so nothing is
 # manufactured for presentation. Ordinary supervision still owns it. Re-pointed
 # from a run-step state: a run-step state is the pipeline's own record and no
-# longer answers to the coven's prose.
+# longer answers to the homunculus's prose.
 test_contradicted_failure_is_not_promoted_for_presentation() {
   make_world outcome-contradicted
   write_child "$MAIN" child 'done: PR https://example.test/owner/repo/pull/1 checks green'
@@ -1391,10 +1391,10 @@ test_contradicted_failure_is_not_promoted_for_presentation() {
     run_reconcile "$MAIN" --startup
   assert_nothing_queued "$MAIN" 'inactive-outcome:' "a contradicted failure was queued for the wizard"
   [ "$(outcome_count "$MAIN" pending)" = 0 ] || fail "a contradicted failure minted a durable record"
-  pass "a failure the coven's own last word contradicts is never presented"
+  pass "a failure the homunculus's own last word contradicts is never presented"
 }
 
-# The mirror direction: a success the coven's own last word calls a failure is
+# The mirror direction: a success the homunculus's own last word calls a failure is
 # equally unsafe to present. Re-pointed to a status-log state for the same
 # reason as its sibling above. This also subsumes the removed
 # test_coven_prose_cannot_forge_the_ordering_field: the ordering field it forged
@@ -1406,14 +1406,14 @@ test_contradicted_success_is_not_promoted_for_presentation() {
   FM_FAKE_COVEN_STATE='done' FM_FAKE_COVEN_SOURCE='status-log' FM_FAKE_COVEN_DETAIL='implementation complete' \
     run_reconcile "$MAIN" --startup
   assert_nothing_queued "$MAIN" 'inactive-outcome:' "a contradicted success was queued for the wizard"
-  pass "a success the coven's own last word contradicts is never presented"
+  pass "a success the homunculus's own last word contradicts is never presented"
 }
 
-# The routine ship shape, and the reason this whole path exists: the coven
+# The routine ship shape, and the reason this whole path exists: the homunculus
 # declares implementation done, pondorb then starts the validation run, the
-# run FAILS, and the coven goes silent without appending `failed:`. The reader
+# run FAILS, and the homunculus goes silent without appending `failed:`. The reader
 # reports that failure from the pipeline's own run step, which outranks the
-# coven's earlier word, so the wizard must still be told - a failure reaching
+# homunculus's earlier word, so the wizard must still be told - a failure reaching
 # nobody is the harm this path exists to remove.
 test_run_step_failure_is_not_suppressed_by_the_homunculi_own_word() {
   local payload
@@ -1422,10 +1422,10 @@ test_run_step_failure_is_not_suppressed_by_the_homunculi_own_word() {
   FM_FAKE_COVEN_STATE='failed' FM_FAKE_COVEN_SOURCE='run-step' FM_FAKE_COVEN_DETAIL='run failed' \
     run_reconcile "$MAIN" --startup
   payload=$(queued_payload "$MAIN" 'inactive-outcome:')
-  [ -n "$payload" ] || fail "a run-step failure behind the coven's own done line was dropped"
+  [ -n "$payload" ] || fail "a run-step failure behind the homunculus's own done line was dropped"
   [ "$(outcome_count "$MAIN" pending)" = 1 ] \
     || fail "no durable terminal outcome was minted for the failure"
-  pass "a run-step failure is not suppressed by the coven's own earlier word"
+  pass "a run-step failure is not suppressed by the homunculus's own earlier word"
 }
 
 # The mirror shape the branch is named for: a stale `paused:` line and a real
@@ -1440,7 +1440,7 @@ test_stale_pause_does_not_suppress_the_failure() {
   pass "a stale pause line does not suppress the failure that followed it"
 }
 
-# Direction guard: a coven that simply stopped mid-work has no self-declared
+# Direction guard: a homunculus that simply stopped mid-work has no self-declared
 # outcome to contradict the reader, so a genuine failure still reaches the
 # wizard. Hiding real failures is equally wrong.
 test_uncontradicted_failure_is_still_presented() {

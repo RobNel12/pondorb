@@ -908,7 +908,7 @@ test_stale_blocked_superseded() {
   pass "stale blocked over active run is superseded"
 }
 
-# A coven whose drive call timed out or was killed by its harness command limit
+# A homunculus whose drive call timed out or was killed by its harness command limit
 # routinely blocks claiming the pipeline died. The daemon accepts `respond`
 # immediately and runs the fix round in the background, so such a claim over a
 # run that is fixing WITH fresh activity is contradicted by the run itself: the
@@ -923,7 +923,7 @@ test_daemon_claim_over_live_run_reads_run_alive() {
     > "$d/state/feat-dl.status"
   FM_FAKE_AXI_STATUS="$(run_fixing_active_recent fm/feat-dl)"
   local out; out=$(run_coven_state "$d" feat-dl)
-  assert_contains "$out" "state: working" "live run beats the coven's death claim"
+  assert_contains "$out" "state: working" "live run beats the homunculus's death claim"
   assert_contains "$out" "source: run-step" "live run -> run-step source"
   assert_contains "$out" "run alive" "daemon claim over a live run is named as run alive"
   assert_contains "$out" "reattach" "the reading names the reattach steer"
@@ -985,7 +985,7 @@ test_socket_refusal_over_terminal_run_reports_blocked() {
 }
 
 # The same override against a POPULATED ledger, the shape rule 2b's precedence
-# block reads. The daemon answers another coven's run, so this coven resolves
+# block reads. The daemon answers another homunculus's run, so this homunculus resolves
 # coarsely from its own newest ledger row at the worktree head - a terminal
 # failed row - while its socket-down blocker is still the log's latest event.
 # An instrument failure must not read as work failure, so the blocker wins.
@@ -1010,7 +1010,7 @@ test_socket_refusal_outranks_a_ledger_resolved_terminal_run() {
 }
 
 # The socket-down override is evidence about the log's CURRENT tip, not a latch:
-# once the coven appends any later event the attributed run is the better witness.
+# once the homunculus appends any later event the attributed run is the better witness.
 test_socket_refusal_override_expires_when_the_coven_moves_on() {
   reset_fakes
   local d out
@@ -1128,7 +1128,7 @@ test_parked_human_decision_comes_from_the_action_column() {
   make_repo_on_branch "$d/wt" fm/ask-user-authority-fix
   make_fakebin "$d" >/dev/null
   fm_write_meta "$d/state/feat-ap.meta" "window=fm:fm-feat-ap" "worktree=$d/wt" "kind=ship"
-  printf 'working: validation under way\n' > "$d/state/feat-ap.status"
+  printf 'working: validation afoot\n' > "$d/state/feat-ap.status"
   FM_FAKE_AXI_STATUS="$(run_parked_homunculus_gate_with_ask_user_prose fm/ask-user-authority-fix)"
   # Guard the counterexample against going vacuous: the payload this gate is read
   # from must really contain the token in a position a substring or unanchored
@@ -1255,7 +1255,7 @@ EOF
   make_repo_on_branch "$d/wt" fm/ask-user-authority-fix
   make_fakebin "$d" >/dev/null
   fm_write_meta "$d/state/feat-fx.meta" "window=fm:fm-feat-fx" "worktree=$d/wt" "kind=ship"
-  printf 'working: validation under way\n' > "$d/state/feat-fx.status"
+  printf 'working: validation afoot\n' > "$d/state/feat-fx.status"
   FM_FAKE_AXI_STATUS="$(run_parked_homunculus_gate_with_ask_user_prose fm/ask-user-authority-fix)"
   out=$(run_coven_state "$d" feat-fx)
   assert_contains "$out" "state: parked" "a homunculus-owed gate still reports parked"
@@ -1314,7 +1314,7 @@ test_ci_ready_done_log_beats_monitoring_run() {
   pass "ci-ready status log beats monitoring run"
 }
 
-# Regression for the PR #252 incident: the coven's own status log never got a
+# Regression for the PR #252 incident: the homunculus's own status log never got a
 # "done: ... checks green" line (log_reports_ci_ready above does not apply),
 # but the ci step's log shows CI is actually green and only waiting on
 # merge/close. fm-coven-state must surface this as done, not "validating
@@ -1325,7 +1325,7 @@ test_ci_monitoring_checks_green_surfaces_done() {
   make_repo_on_branch "$d/wt" fm/feat-cigreen
   make_fakebin "$d" >/dev/null
   fm_write_meta "$d/state/feat-cigreen.meta" "window=fm:fm-feat-cigreen" "worktree=$d/wt" "kind=ship"
-  # No status-log line at all: the coven never reported its own checks-green line.
+  # No status-log line at all: the homunculus never reported its own checks-green line.
   FM_FAKE_AXI_STATUS="$(run_ci_monitoring fm/feat-cigreen)"
   FM_FAKE_CI_LOGS=$(cat <<'EOF'
 CI checks running, waiting for results...
@@ -1371,7 +1371,7 @@ test_ci_monitoring_no_checks_stays_working() {
   pass "a PR with no CI checks reported is not read as checks green"
 }
 
-# The coven's own "done: ... checks green" report must not be promoted by the
+# The homunculus's own "done: ... checks green" report must not be promoted by the
 # status-log override when the ci log says no check ever reported.
 test_ci_no_checks_status_log_override_stays_working() {
   reset_fakes
@@ -2253,7 +2253,7 @@ daemon shutting down"
 }
 
 # (e) cross-branch attribution: `axi status` returns ANOTHER branch's run (the
-# routine case once more than one coven validates the same underlying repo
+# routine case once more than one homunculus validates the same underlying repo
 # concurrently - they share ONE no-mistakes repo registration), so the helper
 # falls back to the real top-level `no-mistakes runs` listing to learn whether
 # THIS branch has an active run of its own. Regression coverage for the
@@ -2261,7 +2261,7 @@ daemon shutting down"
 # (bare) expecting a `runs[N]{...}:` TOON table that the real CLI never emits
 # (verified against the installed v1.32.2 - the `axi` surface has no
 # runs-listing subcommand at all), so attribution silently failed every time
-# the repo-wide answer was not this coven's own branch.
+# the repo-wide answer was not this homunculus's own branch.
 test_cross_branch_attribution_via_runs_list() {
   reset_fakes
   local d short; d=$(new_case crossbranch)
@@ -2269,7 +2269,7 @@ test_cross_branch_attribution_via_runs_list() {
   short=$(git -C "$d/wt" rev-parse --short=7 HEAD)
   make_fakebin "$d" >/dev/null
   fm_write_meta "$d/state/feat-f.meta" "window=fm:fm-feat-f" "worktree=$d/wt" "kind=ship"
-  # The repo-wide active/most-recent run belongs to a different coven's branch.
+  # The repo-wide active/most-recent run belongs to a different homunculus's branch.
   FM_FAKE_AXI_STATUS="$(run_running fm/other-coven)
 current_branch: fm/other-coven
 runs_on_current_branch: 0"
@@ -2326,7 +2326,7 @@ test_coarse_failed_ledger_with_daemon_down_reports_unknown() {
   short=$(git -C "$d/wt" rev-parse --short=7 HEAD)
   make_fakebin "$d" >/dev/null
   fm_write_meta "$d/state/feat-coarsedown.meta" "window=fm:fm-feat-coarsedown" "worktree=$d/wt" "kind=ship"
-  # The primary `axi status` call answers (another coven's run - the shared
+  # The primary `axi status` call answers (another homunculus's run - the shared
   # daemon serves the whole repo), so attribution falls to the coarse runs
   # ledger, whose newest row for this branch is terminal failed at this
   # worktree's own head.
@@ -2402,7 +2402,7 @@ EOF
 }
 
 # The same creation-order rule on the runs-list path itself: `axi status` answers for
-# another coven's branch, and this branch's newest row is terminal while an older
+# another homunculus's branch, and this branch's newest row is terminal while an older
 # row is still live.
 test_runs_list_newer_failure_outranks_older_live_row() {
   reset_fakes
@@ -2612,7 +2612,7 @@ test_unpushed_ship_done_is_blocked() {
   out=$(run_coven_state "$d" unpushed)
   assert_contains "$out" "state: blocked" "unpushed ship done: must not read as done"
   assert_contains "$out" "source: status-log" "preservation refusal stays status-log sourced"
-  assert_contains "$out" "named head $sha is unreachable outside the worker copy" \
+  assert_contains "$out" "named head $sha is unreachable outside the homunculus's copy" \
     "refusal must name the unpushed head"
   assert_not_contains "$out" "state: done" "unpushed ship done: must not remain done"
   pass "unpushed ship done: is current-state blocked"
@@ -2839,7 +2839,7 @@ test_moved_remote_branch_without_named_head_is_blocked() {
   arm_idle_record "$d/state" moved
   out=$(run_coven_state "$d" moved)
   assert_contains "$out" "state: blocked" "a moved remote branch must not count as preserved"
-  assert_contains "$out" "named head $fix_sha is unreachable outside the worker copy" \
+  assert_contains "$out" "named head $fix_sha is unreachable outside the homunculus's copy" \
     "refusal must name the missing fix, not the moved branch"
   pass "moved remote branch without the named head is current-state blocked"
 }
@@ -2872,14 +2872,14 @@ test_external_review_done_reads_ready() {
   pass "forge=external: an uploaded review reads done, and a PR report reads blocked with the gate's reason"
 }
 
-# (f) no run for this coven + a busy pane -> working via pane
+# (f) no run for this homunculus + a busy pane -> working via pane
 test_no_run_busy_pane() {
   reset_fakes
   local d; d=$(new_case busy)
   make_repo_on_branch "$d/wt" fm/feat-h
   make_fakebin "$d" >/dev/null
   fm_write_meta "$d/state/feat-h.meta" "window=fm:fm-feat-h" "worktree=$d/wt" "kind=ship" "harness=claude"
-  # No matching run anywhere. The busy verdict comes from the coven's own
+  # No matching run anywhere. The busy verdict comes from the homunculus's own
   # semantic lifecycle record (bin/fm-busy-lib.sh), not from rendered text.
   FM_FAKE_AXI_STATUS=""
   FM_FAKE_RUNS_LIST=""
@@ -3009,7 +3009,7 @@ test_no_run_footer_text_alone_is_not_working() {
 }
 
 # Grok keeps its isolated temporary rendered-tail fallback until its structured
-# lifecycle is live-verified, so a grok coven still reads working from its own
+# lifecycle is live-verified, so a grok homunculus still reads working from its own
 # verified signature.
 test_no_run_grok_uses_isolated_fallback() {
   reset_fakes
@@ -3185,12 +3185,12 @@ test_no_run_herdr_husk_dead_still_reads_gone() {
 
 # Regression (2026-07 herdr false-surface incident, now solved semantically):
 # herdr's agent.get reports generation state ("working" only while the model is
-# actively streaming - docs/herdr-backend.md "Busy state"), not "this coven's
-# turn is still in progress". A coven blocked on its own long-running foreground
+# actively streaming - docs/herdr-backend.md "Busy state"), not "this homunculus's
+# turn is still in progress". A homunculus blocked on its own long-running foreground
 # `no-mistakes axi run` (no --yes; blocks until a gate or outcome) is not
-# generating for that whole span, so agent.get reads idle. The coven's own
+# generating for that whole span, so agent.get reads idle. The homunculus's own
 # semantic lifecycle record still says busy for the whole turn, and it outranks
-# the narrower native verdict - so the coven is no longer misread as not-working.
+# the narrower native verdict - so the homunculus is no longer misread as not-working.
 test_no_run_herdr_idle_agent_status_outranked_by_record() {
   command -v jq >/dev/null 2>&1 || { pass "herdr idle corroboration skipped without jq"; return; }
   reset_fakes
@@ -3200,7 +3200,7 @@ test_no_run_herdr_idle_agent_status_outranked_by_record() {
   fm_write_meta "$d/state/feat-herdr-idle.meta" "window=default:w1:p3" "worktree=$d/wt" "kind=ship" \
     "backend=herdr" "harness=claude"
   # No run attributable (mirrors a no-mistakes run-step lookup that found no
-  # matching row within the configured runs-list window): the coven's semantic
+  # matching row within the configured runs-list window): the homunculus's semantic
   # busy state is the only remaining signal.
   FM_FAKE_AXI_STATUS=""
   FM_FAKE_RUNS_LIST=""
@@ -3213,7 +3213,7 @@ test_no_run_herdr_idle_agent_status_outranked_by_record() {
   local out; out=$(run_coven_state "$d" feat-herdr-idle)
   assert_contains "$out" "state: working" "a busy record with herdr idle agent_status -> working"
   assert_contains "$out" "claude-hook" "the record's source outranks herdr's narrower native verdict"
-  pass "a mid-tool-call coven stays working because its record outranks herdr's generation state"
+  pass "a mid-tool-call homunculus stays working because its record outranks herdr's generation state"
 }
 
 # The record must not mask a genuinely idle or human-blocked agent: an idle
@@ -3275,7 +3275,7 @@ test_no_run_idle_pane_uses_keyed_log() {
 }
 
 # (g') no run + idle pane on a DECLARED external-wait pause -> state: paused, so a
-# supervisor reading the coven sees a distinct pause (and its reason) rather than a
+# supervisor reading the homunculus sees a distinct pause (and its reason) rather than a
 # wedge-suspect idle. This is the reader half the watcher/daemon build on.
 test_no_run_idle_pane_paused() {
   reset_fakes
@@ -3563,7 +3563,7 @@ test_no_run_tmux_unreadable_reads_unreachable_not_gone() {
 }
 
 # A closed/unreadable pane must NOT mask an authoritative run-step: judge by the
-# run-step, not the shell. The common case is a finished coven whose agent has
+# run-step, not the shell. The common case is a finished homunculus whose agent has
 # exited and closed its window (the normal gap between completion and teardown) -
 # it must still report its terminal run-step state (e.g. done), never unknown.
 test_dead_window_still_reports_terminal_run_step() {
@@ -3574,7 +3574,7 @@ test_dead_window_still_reports_terminal_run_step() {
   fm_write_meta "$d/state/feat-dead-done.meta" "window=fm:fm-feat-dead-done" "worktree=$d/wt" "kind=ship"
   printf 'done: PR https://github.com/o/r/pull/3 checks green\n' > "$d/state/feat-dead-done.status"
   FM_FAKE_AXI_STATUS="$(run_passed fm/feat-dead-done)"
-  FM_FAKE_TMUX_MISSING=1   # the coven's window has closed
+  FM_FAKE_TMUX_MISSING=1   # the homunculus's window has closed
   local out; out=$(run_coven_state "$d" feat-dead-done)
   assert_contains "$out" "state: done" "closed pane still reports terminal run-step done"
   assert_contains "$out" "source: run-step" "closed pane does not mask the run-step"
@@ -3862,9 +3862,9 @@ test_matched_state_override_is_honoured() {
 # (k) coven_is_provably_working end-to-end over the REAL fm-coven-state.sh (not a
 # canned fake verdict, unlike tests/fm-watch-triage.test.sh's classifier
 # coverage). This is the direct regression pair for the 2026-07-02 herdr
-# incident: a validating coven whose bare `axi status` answer belongs to
+# incident: a validating homunculus whose bare `axi status` answer belongs to
 # another branch must still be absorbed by the watcher via the runs-list
-# fallback (working), while a coven with genuinely no run anywhere and an idle
+# fallback (working), while a homunculus with genuinely no run anywhere and an idle
 # pane must still surface (the safety property the fix must never widen away).
 test_provably_working_via_runs_list_fallback() {
   reset_fakes
@@ -3881,7 +3881,7 @@ EOF
 )"
   PATH="$d/fakebin:$PATH" FM_STATE_OVERRIDE="$d/state" coven_is_provably_working feat-provable \
     || fail "cross-branch attribution via the runs list was not treated as provably working"
-  pass "coven_is_provably_working absorbs a validating coven found only via the runs-list fallback"
+  pass "coven_is_provably_working absorbs a validating homunculus found only via the runs-list fallback"
 }
 
 test_not_provably_working_when_stopped() {
@@ -3900,8 +3900,8 @@ EOF
 )"
   FM_FAKE_BUSY=0
   PATH="$d/fakebin:$PATH" FM_STATE_OVERRIDE="$d/state" coven_is_provably_working feat-stopped \
-    && fail "a stopped coven with no run anywhere and an idle pane was treated as provably working"
-  pass "coven_is_provably_working still surfaces a genuinely stopped coven (safety property preserved)"
+    && fail "a stopped homunculus with no run anywhere and an idle pane was treated as provably working"
+  pass "coven_is_provably_working still surfaces a genuinely stopped homunculus (safety property preserved)"
 }
 
 # Usage error (no id) is the one non-zero exit.
@@ -4121,7 +4121,7 @@ EOF
 # The record's second requested case: failed run, then a LATER SUCCESSFUL run.
 # The completed row's head is not an object in this copy, so the strict
 # attribution bar refuses to bind it. It still proves the failed answer is
-# history. Re-pointed from `done`: that verdict came from the coven's own
+# history. Re-pointed from `done`: that verdict came from the homunculus's own
 # terminal line, which the reader no longer orders against the run, so the
 # answer it owes is unknown - the stale failure is still not published, and no
 # unprovable success is published in its place.
@@ -4143,13 +4143,13 @@ EOF
   assert_contains "$out" "state: unknown" "an unbindable completed row leaves the current state unproven"
   assert_not_contains "$out" "state: failed" "the superseded failed run must not surface"
   assert_not_contains "$out" "state: done" "an unbindable completed row is never published as a success"
-  assert_not_contains "$out" "source: status-log" "the coven's own word is never published as the verdict"
+  assert_not_contains "$out" "source: status-log" "the homunculus's own word is never published as the verdict"
   pass "a later unbindable completed run leaves the failure unprovable"
 }
 
 # Same ledger, no status log to explain the coven. An unbindable later run is not
 # proof of any current state, but it IS proof the failed answer is history, so
-# the reader says unknown - which keeps ordinary supervision on the coven and
+# the reader says unknown - which keeps ordinary supervision on the homunculus and
 # never becomes a wizard-facing terminal outcome.
 test_unbindable_later_run_reports_unknown_not_failed() {
   reset_fakes
@@ -4214,7 +4214,7 @@ EOF
   pass "a same-head terminal rerun publishes the newest pull request"
 }
 
-# The ledger is a 200-row window, so a long-inactive coven - exactly what
+# The ledger is a 200-row window, so a long-inactive homunculus - exactly what
 # bin/fm-inactive-reconcile.sh scans - routinely has no row for its branch at
 # all. An absent row is absence of contradicting evidence, not disproof, so the
 # reading keeps the pull request from the same record that supplied its state:
@@ -4446,11 +4446,11 @@ test_contradicted_done_reading_is_never_published_as_success() {
   pass "a contradicted done reading is never published as a success"
 }
 
-# The original title case: the coven declared a bounded external wait after a
+# The original title case: the homunculus declared a bounded external wait after a
 # failed reading the ledger cannot bind to this run, and that stale failure was
-# reported as the coven's current state, so the pane kept producing wedge-suspect
+# reported as the homunculus's current state, so the pane kept producing wedge-suspect
 # wakes for healthy work. The ledger row here sits at a head this worktree does
-# not carry, so the failure is not provably current. Re-pointed from the coven's
+# not carry, so the failure is not provably current. Re-pointed from the homunculus's
 # own word winning: the reader no longer orders the status log against the run
 # at all, so the answer it owes here is an honest unknown - the false failure is
 # still gone, and no coven word is minted as a verdict in its place.
@@ -4466,7 +4466,7 @@ test_later_declared_pause_leaves_the_failure_unprovable() {
   local out; out=$(run_coven_state "$d" feat-s3)
   assert_contains "$out" "state: unknown" "an unbindable failed row is never reported as the current state"
   assert_not_contains "$out" "state: failed" "the stale failure must not be published as current"
-  assert_not_contains "$out" "source: status-log" "the coven's own word is never published as the verdict"
+  assert_not_contains "$out" "source: status-log" "the homunculus's own word is never published as the verdict"
   assert_contains "$out" "current state not provable here" "the reader answers honestly instead of guessing"
   pass "a stale failed reading behind a declared pause reads unknown"
 }
@@ -4484,14 +4484,14 @@ test_later_declared_pause_leaves_the_cancelled_reading_unprovable() {
   FM_FAKE_RUNS_LIST="  cancelled  fm/feat-s4 f0f0f0f0  $(ledger_stamp_minutes_ago 60)"
   local out; out=$(run_coven_state "$d" feat-s4)
   assert_contains "$out" "state: unknown" "an unbindable cancelled row is never reported as the current state"
-  assert_not_contains "$out" "source: status-log" "the coven's own word is never published as the verdict"
+  assert_not_contains "$out" "source: status-log" "the homunculus's own word is never published as the verdict"
   pass "a stale cancelled reading behind a declared pause reads unknown"
 }
 
 # The record's other masked case: an agent that was stopped after its PR merged
 # left a terminal done line the failed run outranked. Re-pointed for the same
 # reason as the pause case - and this direction matters most, because publishing
-# the coven's `done:` over a failed run would be a wizard-facing false success.
+# the homunculus's `done:` over a failed run would be a wizard-facing false success.
 test_later_declared_done_leaves_the_failure_unprovable() {
   reset_fakes
   local d; d=$(new_case stale-failed-later-done)
@@ -4503,12 +4503,12 @@ test_later_declared_done_leaves_the_failure_unprovable() {
   FM_FAKE_RUNS_LIST="  failed     fm/feat-s5 f0f0f0f0  $(ledger_stamp_minutes_ago 60)"
   local out; out=$(run_coven_state "$d" feat-s5)
   assert_contains "$out" "state: unknown" "an unbindable failed row is never reported as the current state"
-  assert_not_contains "$out" "state: done" "a coven's own word is never minted as a terminal success"
+  assert_not_contains "$out" "state: done" "a homunculus's own word is never minted as a terminal success"
   assert_not_contains "$out" "pull/2890" "no pull request is published from a status-log claim"
   pass "a stale failed reading behind a declared done reads unknown"
 }
 
-# A coven's own word must never be minted as a terminal success over a
+# A homunculus's own word must never be minted as a terminal success over a
 # replacement run that is still validating: the ledger carries no run id, so a
 # live row can never be proven current. Retained after the status-log ordering
 # rules were removed, because it pins the answer the reader owes for a live row
@@ -4523,14 +4523,14 @@ test_live_replacement_run_outranks_a_status_log_done() {
   FM_FAKE_AXI_STATUS="$(run_failed fm/feat-s5d)"
   FM_FAKE_RUNS_LIST="  running    fm/feat-s5d f0f0f0f0  $(ledger_stamp_minutes_ago 60)"
   local out; out=$(run_coven_state "$d" feat-s5d)
-  assert_not_contains "$out" "state: done" "a coven's word never outranks a live replacement run"
+  assert_not_contains "$out" "state: done" "a homunculus's word never outranks a live replacement run"
   assert_not_contains "$out" "source: status-log" "no status-log verdict is published against a live row"
   assert_contains "$out" "current state not provable here" "an unbindable live replacement reads unknown"
   pass "a live replacement run outranks a status-log done"
 }
 
 # When the ledger row IS the attributed run, no self-declared pause may outrank
-# its failure, whenever the coven wrote it. The reader no longer orders the log
+# its failure, whenever the homunculus wrote it. The reader no longer orders the log
 # against the run at all, so this holds for a declaration written before, during
 # or after the run.
 test_mid_run_pause_does_not_mask_current_run_failure() {
@@ -4550,7 +4550,7 @@ test_mid_run_pause_does_not_mask_current_run_failure() {
   pass "a mid-run pause does not mask the current run's failure"
 }
 
-# The routine ship shape in the same AGREES=1 shape: the coven reports its
+# The routine ship shape in the same AGREES=1 shape: the homunculus reports its
 # implementation done while the run is still going, the run then fails, and the
 # wizard must still be told the run failed. Its sibling below fixes the same
 # shape with the declaration written before the run; the reader no longer
@@ -4572,9 +4572,9 @@ test_mid_run_done_log_does_not_mask_current_run_failure() {
   pass "a mid-run done line does not mask the current run's failure"
 }
 
-# Opposite direction 1: a done line the coven appended BEFORE its validation run
+# Opposite direction 1: a done line the homunculus appended BEFORE its validation run
 # even started must never convert a real failure into a false success. This is
-# the routine ship shape - the coven reports its implementation done, pondorb
+# the routine ship shape - the homunculus reports its implementation done, pondorb
 # starts the run, the run fails - and the ledger row is that very run.
 test_pre_run_done_log_does_not_mask_failed_run() {
   reset_fakes
@@ -4664,7 +4664,7 @@ test_terminal_run_detail_carries_its_own_pr() {
 
 # The coarse runs-list rows: the branch's newest row is ACTIVE at an
 # unresolvable head and the row immediately before it ended at exactly this
-# worktree's head - the ledger proves this is this coven's own pipeline-owned
+# worktree's head - the ledger proves this is this homunculus's own pipeline-owned
 # fix round (axi status answers another branch here, so attribution can only
 # go through the coarse list). The anchored active run answers via the
 # run-step, and the older failed row never surfaces.
@@ -4721,7 +4721,7 @@ EOF
   local out; out=$(run_coven_state "$d" feat-f10g)
   assert_not_contains "$out" "state: failed" "a mismatched anchor must not fall to the older failed row"
   assert_not_contains "$out" "source: run-step" "unknown attribution must not bind a run"
-  assert_contains "$out" "state: working" "the busy coven still reads working through the pane fallback"
+  assert_contains "$out" "state: working" "the busy homunculus still reads working through the pane fallback"
   assert_contains "$out" "source: pane" "without an exact anchor the pane answers, not the runs rows"
   pass "coarse scan with a mismatched anchor stays unknown and lets the pane answer"
 }
@@ -4799,7 +4799,7 @@ branch_sync:
 # The CLI leaves the top-level `status:` word at `running` while a run WAITS at
 # a gate, so the word alone cannot decide "executing". A gate-parked run at an
 # unresolvable head, on a branch the pipeline has released, must keep the strict
-# head rule in both gate shapes - otherwise the coven reports a stale
+# head rule in both gate shapes - otherwise the homunculus reports a stale
 # `parked at <gate>` from a run whose code identity was never verified.
 test_gate_parked_run_with_live_status_word_not_attributed() {
   local fixture d out
@@ -5696,7 +5696,7 @@ test_live_rebased_run_reads_working_for_every_executing_status() {
 # The LEGACY bare-status surface carries run-level `fixing` and `ci`, which the
 # overview table's vocabulary does not include. The selector never validates a
 # word there (it answers `unavailable` with no table), so those runs are the
-# coven's own live run and must bind at a rebased head like any other.
+# homunculus's own live run and must bind at a rebased head like any other.
 test_legacy_surface_binds_fixing_and_ci_at_a_rebased_head() {
   local status d rebased out
   for status in fixing ci; do
@@ -5771,7 +5771,7 @@ branch_sync:
   arm_idle_record "$d/state" feat-zombie
   out=$(run_coven_state "$d" feat-zombie)
   assert_not_contains "$out" "source: run-step" "a record with neither head nor anchor identity must not bind"
-  assert_contains "$out" "source: status-log" "the coven's own evidence answers instead"
+  assert_contains "$out" "source: status-log" "the homunculus's own evidence answers instead"
   pass "an unproven record at a diverged head does not answer for the coven"
 }
 
@@ -5830,11 +5830,11 @@ runs[1]{id,branch,status,head,pr}:
   arm_idle_record "$d/state" seldiv
   out=$(run_coven_state "$d" seldiv)
   assert_not_contains "$out" "source: run-step" "an unproven record must not bind on the selected route either"
-  assert_contains "$out" "source: status-log" "the coven's own evidence answers instead"
+  assert_contains "$out" "source: status-log" "the homunculus's own evidence answers instead"
   pass "an unproven record at a diverged head does not answer on the selected route"
 }
 
-# The coven observed the refused socket itself. The ledger anchor BINDS a record
+# The homunculus observed the refused socket itself. The ledger anchor BINDS a record
 # here and the dead daemon makes it unverified, so this drives the dead-daemon
 # verdict directly - and the blocker must still outrank it.
 test_socket_refused_log_survives_the_dead_daemon_verdict() {
@@ -5859,7 +5859,7 @@ EOF
   arm_idle_record "$d/state" feat-sockdiv
   out=$(run_coven_state "$d" feat-sockdiv)
   assert_contains "$out" "state: blocked" "a first-hand socket refusal is not demoted to a generic unknown"
-  assert_contains "$out" "socket refused" "the coven's own blocker reaches the supervisor"
+  assert_contains "$out" "socket refused" "the homunculus's own blocker reaches the supervisor"
   assert_not_contains "$out" "state: unknown" "the unverified record must not replace the blocker"
   pass "a socket-refused blocker survives the dead-daemon verdict"
 }
@@ -5892,14 +5892,14 @@ EOF
   arm_idle_record "$d/state" feat-obanch
   out=$(run_coven_state "$d" feat-obanch)
   assert_contains "$out" "state: blocked" "an ordinary blocker stays blocked when the record is unverified"
-  assert_contains "$out" "broken pipe" "the coven's own blocker reaches the supervisor"
+  assert_contains "$out" "broken pipe" "the homunculus's own blocker reaches the supervisor"
   assert_contains "$out" "daemon unreachable" "the unverified record is named as the reason"
   assert_not_contains "$out" "superseded" "an unverified record never supersedes an open blocker"
   pass "an ordinary blocked tip survives the dead-daemon verdict"
 }
 
 
-# A visibly working coven must never be overridden by a stale record that merely
+# A visibly working homunculus must never be overridden by a stale record that merely
 # names its branch. Identity is proven by neither head nor ledger anchor here,
 # so the busy pane answers - the base behaviour before the daemon guard existed.
 test_unproven_record_with_dead_daemon_does_not_override_a_busy_pane() {
@@ -5921,7 +5921,7 @@ branch_sync:
   "$ROOT/bin/fm-busy-event.sh" apply "$d/state" feat-unproven busy --gen "$gen" \
     --source claude-hook --event user-prompt-submit
   out=$(run_coven_state "$d" feat-unproven)
-  assert_contains "$out" "state: working" "a busy coven keeps reading working"
+  assert_contains "$out" "state: working" "a busy homunculus keeps reading working"
   assert_contains "$out" "source: pane" "the live pane answers, not the stale record"
   assert_not_contains "$out" "state: unknown" "an unproven record must not blank out a working coven"
   pass "an unproven record with a dead daemon never overrides a busy pane"
@@ -5948,7 +5948,7 @@ EOF
   out=$(run_coven_state "$d" feat-cob)
   assert_contains "$out" "state: working" "an ordinary blocker over a live coarse row keeps working"
   assert_contains "$out" "superseded by active run" "the generic superseded reading is kept"
-  assert_not_contains "$out" "state: blocked" "a validating coven must not read blocked"
+  assert_not_contains "$out" "state: blocked" "a validating homunculus must not read blocked"
   pass "an ordinary blocked tip over a coarse live row keeps the superseded reading"
 }
 
@@ -6129,7 +6129,7 @@ EOF
   arm_idle_record "$d/state" seldec
   out=$(run_coven_state "$d" seldec)
   assert_contains "$out" "state: parked" "the open decision is not hidden behind the unverified record"
-  assert_contains "$out" "approve the schema change" "the coven's own decision note reaches the supervisor"
+  assert_contains "$out" "approve the schema change" "the homunculus's own decision note reaches the supervisor"
   assert_contains "$out" "daemon unreachable" "the unverified record is named as the reason"
   assert_contains "$out" "run: 01RUN" "the verdict names the run so a human can go look at it"
   assert_not_contains "$out" "superseded" "an unverified record never supersedes an open decision"
@@ -6290,7 +6290,7 @@ EOF
 }
 
 # The coarse ledger word `pending` is not an acceptance: it keeps its unknown
-# reading rather than claiming the coven is validating.
+# reading rather than claiming the homunculus is validating.
 test_coarse_pending_ledger_word_reads_unknown() {
   reset_fakes
   local d local_short out; d=$(new_case coarse-pending)
@@ -6407,7 +6407,7 @@ branch_sync:
     if [ "$expected" = working ]; then
       assert_contains "$out" 'source: run-step' "$probe: live run stays bound"
     else
-      assert_contains "$out" 'source: status-log' "$probe: stale run cannot override the coven log"
+      assert_contains "$out" 'source: status-log' "$probe: stale run cannot override the homunculus log"
     fi
     pass "daemon probe classifies $probe"
   done
@@ -6415,7 +6415,7 @@ branch_sync:
 
 # A probe that does not ANSWER proves nothing about the daemon, so it must not
 # suppress a live rebased run: otherwise a slow `daemon status` on a busy tower
-# drops the coven back to a stale `failed:` log line, and the coven flaps between
+# drops the homunculus back to a stale `failed:` log line, and the homunculus flaps between
 # working and failed on probe latency alone.
 test_unanswered_daemon_probe_does_not_suppress_live_run() {
   reset_fakes
@@ -6463,12 +6463,12 @@ EOF
   out=$(run_coven_state "$d" feat-cldd)
   assert_contains "$out" "state: working" "a head-tied coarse row keeps its working reading"
   assert_not_contains "$out" "daemon unreachable" "the head rule exempts a head-tied record from the dead-instrument verdict"
-  assert_not_contains "$out" "01RUN" "the foreign coven's run id is never offered as this coven's"
+  assert_not_contains "$out" "01RUN" "the foreign homunculus's run id is never offered as this coven's"
   pass "a head-tied coarse live row is exempt from the dead-daemon verdict"
 }
 
 # The coarse route carries no special reading for an open decision: a live row
-# over a needs-decision tip keeps the pre-existing supersede note, and the coven
+# over a needs-decision tip keeps the pre-existing supersede note, and the homunculus
 # reads working rather than awaiting a human.
 test_coarse_live_row_keeps_the_original_supersede_note() {
   reset_fakes
@@ -6487,7 +6487,7 @@ EOF
   FM_FAKE_BUSY=0
   arm_idle_record "$d/state" feat-cg
   out=$(run_coven_state "$d" feat-cg)
-  assert_contains "$out" "state: working" "a genuinely validating coven is not reported as awaiting a human"
+  assert_contains "$out" "state: working" "a genuinely validating homunculus is not reported as awaiting a human"
   assert_contains "$out" "superseded by active run" "the coarse route keeps its original supersede note"
   pass "a coarse live row over an open decision keeps the original supersede note"
 }

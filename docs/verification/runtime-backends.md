@@ -3550,7 +3550,7 @@ Observed output:
 ```text
 ok - real Pi 1.2.0 stream, tool, completion, and background request phases
 ok - real Pi 1.2.0 default-off worker
-Pondorb model-stream observation write failed; inspect worker instrumentation.
+Pondorb model-stream observation write failed; inspect homunculus instrumentation.
 ok - real Pi 1.2.0 instrumentation deadline terminated writer and output-holding descendant
 ok - real Pi 1.2.0 stream, tool, completion, and background request phases
 # pi-signed unavailable: signed executable not exercised

@@ -328,9 +328,9 @@ fm_worker_account_check() {
       return 0
     fi
     if [ -n "$root" ]; then
-      echo "error: $setting pins Claude workers to $root, which is not signed in (claude auth status); sign in with CLAUDE_CONFIG_DIR=$root claude, then /login, or change the pin" >&2
+      echo "error: $setting pins Claude homunculi to $root, which is not signed in (claude auth status); sign in with CLAUDE_CONFIG_DIR=$root claude, then /login, or change the pin" >&2
     else
-      echo "error: $setting pins Claude workers to the ordinary account, which is not signed in (claude auth status); sign in with env -u CLAUDE_CONFIG_DIR claude, then /login, or change the pin" >&2
+      echo "error: $setting pins Claude homunculi to the ordinary account, which is not signed in (claude auth status); sign in with env -u CLAUDE_CONFIG_DIR claude, then /login, or change the pin" >&2
     fi
     return 1
     ;;
@@ -355,7 +355,7 @@ fm_worker_account_check() {
       verdict="no model listed for provider $provider"
       ;;
     esac
-    echo "error: $setting pins Pi workers to $declared, which is not signed in for provider '$provider' ($verdict); sign in with PI_CODING_AGENT_DIR=$root $harness, then /login, or change the pin" >&2
+    echo "error: $setting pins Pi homunculi to $declared, which is not signed in for provider '$provider' ($verdict); sign in with PI_CODING_AGENT_DIR=$root $harness, then /login, or change the pin" >&2
     return 1
     ;;
   codex)
@@ -365,9 +365,9 @@ fm_worker_account_check() {
       return 0
     fi
     if [ -n "$root" ]; then
-      echo "error: $setting pins Codex workers to $root, which is not signed in (codex login status); sign in with CODEX_HOME=$root codex login, or change $setting" >&2
+      echo "error: $setting pins Codex homunculi to $root, which is not signed in (codex login status); sign in with CODEX_HOME=$root codex login, or change $setting" >&2
     else
-      echo "error: $setting pins Codex workers to the ordinary account, which is not signed in (codex login status); sign in with env -u CODEX_HOME codex login, or change $setting" >&2
+      echo "error: $setting pins Codex homunculi to the ordinary account, which is not signed in (codex login status); sign in with env -u CODEX_HOME codex login, or change $setting" >&2
     fi
     return 1
     ;;
@@ -408,7 +408,7 @@ fm_worker_account_select() {
   pin_file=$(fm_worker_account_file "$harness") || pin_file=
   label=$(fm_worker_account_label "$harness")
   if [ -n "$account" ] && [ -z "$list_file" ]; then
-    echo "error: --account names one entry of config/claude-accounts or config/codex-accounts and applies to Claude and Codex workers only, not $harness" >&2
+    echo "error: --account names one entry of config/claude-accounts or config/codex-accounts and applies to Claude and Codex homunculi only, not $harness" >&2
     return 1
   fi
   if [ -n "$account" ] && [ -n "$mate" ]; then
@@ -486,7 +486,7 @@ fm_worker_account_select() {
       [A-Za-z_]*=*)
         case " $root_var $(fm_worker_account_shed_vars "$harness") " in
         *" ${word%%=*} "*)
-          echo "error: $setting pins $label workers, but the raw launch command sets ${word%%=*}, which would override the pinned account; remove ${word%%=*} from the raw command, or change or remove $setting" >&2
+          echo "error: $setting pins $label homunculi, but the raw launch command sets ${word%%=*}, which would override the pinned account; remove ${word%%=*} from the raw command, or change or remove $setting" >&2
           return 1
           ;;
         esac
@@ -497,17 +497,17 @@ fm_worker_account_select() {
     ;;
   *)
     if [ -n "$raw" ]; then
-      echo "error: $setting pins Pi workers, and a raw Pi launch command runs verbatim, so it cannot carry the pinned --provider; launch with --harness $harness and --model <provider>/<id> instead" >&2
+      echo "error: $setting pins Pi homunculi, and a raw Pi launch command runs verbatim, so it cannot carry the pinned --provider; launch with --harness $harness and --model <provider>/<id> instead" >&2
       return 1
     fi
     provider=$(fm_worker_account_pi_provider "$model") || {
-      echo "error: $setting pins Pi workers to providers ($providers), so a Pi launch needs --model <provider>/<id> naming one of them; '${model:-none}' names no provider, and Pondorb does not guess one" >&2
+      echo "error: $setting pins Pi homunculi to providers ($providers), so a Pi launch needs --model <provider>/<id> naming one of them; '${model:-none}' names no provider, and Pondorb does not guess one" >&2
       return 1
     }
     case " $providers " in
     *" $provider "*) ;;
     *)
-      echo "error: $setting pins Pi workers to providers ($providers), but --model '$model' names provider '$provider'" >&2
+      echo "error: $setting pins Pi homunculi to providers ($providers), but --model '$model' names provider '$provider'" >&2
       return 1
       ;;
     esac

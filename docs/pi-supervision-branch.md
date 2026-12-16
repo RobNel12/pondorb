@@ -498,7 +498,7 @@ The branch runs its normal operating procedure for the wake (`bin/fm-branch-prom
 | Review result | Report |
 | --- | --- |
 | Found literally nothing worth reporting | Verdict `routine`, `task=tower`, and `silent=true`, so it is stored without a rendered note. |
-| A tower-wide routine action | Omits `silent` and keeps its rendered sailboat note. |
+| A tower-wide routine action | Omits `silent` and keeps its rendered crystal-ball note. |
 
 Only a wizard-worthy finding reports verdict `wizard` and appends a visible wizard outcome entry.
 

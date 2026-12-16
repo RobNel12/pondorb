@@ -332,7 +332,7 @@ EOF
     --mode no-mistakes --yolo off)
   status=$?
   [ "$status" -ne 0 ] || fail "muse spawn succeeded with no credential available"
-  assert_contains "$out" "no worker-reachable credential" "muse spawn did not name the missing credential"
+  assert_contains "$out" "no homunculus-reachable credential" "muse spawn did not name the missing credential"
   assert_absent "$home/state/$id.meta" "refused muse spawn still published task metadata"
   pass "muse spawn refuses when no credential can reach the provider"
 }
@@ -955,7 +955,7 @@ EOF
     status=$?
     if [ "$setting" = withheld ]; then
       expect_code 1 "$status" "withheld Muse key must not satisfy preflight"
-      assert_contains "$out" "no worker-reachable credential" "missing credential explanation"
+      assert_contains "$out" "no homunculus-reachable credential" "missing credential explanation"
       assert_absent "$home/state/$id.meta" "withheld Muse key still launched a worker"
     else
       expect_code 0 "$status" "Muse $setting credential must remain usable: $out"

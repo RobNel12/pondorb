@@ -10,11 +10,16 @@ This note is for the next agent picking the work up.
 | --- | --- |
 | captain (the user) | wizard |
 | first mate, firstmate (the agent, the distro) | familiar, pondorb |
-| crewmate, worker (markdown prose only) | homunculus, homunculi |
+| crewmate, worker (markdown prose) | homunculus, homunculi |
+| worker in operator-facing script strings (listed literally) | homunculus, homunculi |
 | secondmate, second mate, bare "mate" in prose | apprentice |
-| crew | coven |
+| crew (the group, compounds such as "crew state", CLI verbs) | coven |
+| "a crew", "the crew is", "a stopped crew" (one crewmate) | homunculus |
 | fleet | tower |
 | `/ahoy`, `/bearings`, `/stow`, `/updatefirstmate` | `/hark`, `/scry`, `/inscribe`, `/updatepondorb` |
+| scry board Underway, Charted Next, At Anchor, "the full chart" | Afoot, Foreseen Next, Slumbering, "the full scroll" |
+| under way, voice summary key `workers_on_deck` | afoot, `homunculi_astir` |
+| "Aye" in public-voice examples | "As you will", "Hark", "So it is woven" |
 | ⛵ ⚓ status glyphs, Calm sail `◿│◣` | 🔮 📜, wizard's hat `◢✦◣` |
 
 Task kinds `ship` and `scout`, the `fm-` script prefix ("familiar"), and `FM_*` variables are deliberately unchanged.
@@ -48,8 +53,10 @@ Skipping this makes the next sync deliver the change as an upstream edit.
 ## Open items
 
 - Run the complete suite clean, ideally on GitHub Actions once the owner enables them, and fix real regressions through flavor-script rules.
-- Upstream sometimes uses singular "a crew" for one crewmate; it currently reads "a coven".
-  A guarded rule such as `(a|each|every|any|this|that|one) crew` to homunculus was proposed but not applied.
-- User-visible strings in `bin/*.sh` still say "worker", because the worker mapping is markdown-only; fix them with exact literal pairs if wanted.
-- The Pi Calm spaceship variant and its saucer art are unchanged.
+- Singular crew is a guarded rule (`CREW_ONE`): a singular determiner, optionally followed by listed adjectives, and no following compound noun.
+  When upstream adds a new compound ("crew <noun>") or adjective, extend the lists, and review the rule's matches after every sync.
+- Operator-facing "worker" strings in scripts are mapped by exact phrases in `LITERAL_PHRASES`, so new upstream messages stay "worker" until a phrase is added.
+  Other workers (the remote job worker, lint, test-runner, deferred-check, and voice threads), the `You are a homunculus: an autonomous worker agent` gloss, `worker-dead` progress reasons, and the live lab's `--worker` role are deliberately unchanged.
+- The Pi Calm spaceship variant, its saucer art, and the Claude Calm plugin's "sailboat working animation" description are unchanged.
+- Technical uses of anchor (regex, cursor, lock anchors), `lookout.beat` (an external schema), the board's `--sea-*` CSS colour names, and `wizard-on-deck-line` smoke-test tokens stay as they are.
 - The flavor script warns about one identifier collision (`second_mate`, a test-local variable); it is harmless.

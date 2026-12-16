@@ -840,7 +840,7 @@ test_unpushed_named_head_refuses_registration() {
   sha=$(git -C "$dir/wt" rev-parse HEAD)
   FM_TEST_GH_HEAD=unavailable run_check_entry "$dir" task-a https://github.com/o/r/pull/4 \
     > "$dir/stdout" 2> "$dir/stderr" && fail "unpushed PR head was registered"
-  grep -Fq "named head $sha is unreachable outside the worker copy" "$dir/stderr" \
+  grep -Fq "named head $sha is unreachable outside the homunculus's copy" "$dir/stderr" \
     || fail "refusal did not name the unreachable head: $(cat "$dir/stderr")"
   ! grep -q '^pr=' "$dir/home/state/task-a.meta" || fail "unpushed PR head still recorded pr="
   [ ! -e "$dir/home/state/task-a.check.sh" ] || fail "unpushed PR head still armed a poll"
@@ -861,7 +861,7 @@ test_direct_pr_unpushed_commit_refuses_registration() {
   later=$(git -C "$dir/wt" rev-parse HEAD)
   FM_TEST_GH_HEAD=$pushed run_check_entry "$dir" task-a https://github.com/o/r/pull/4 \
     > "$dir/stdout" 2> "$dir/stderr" && fail "direct-PR head with an unpushed later commit was registered"
-  grep -Fq "named head $later is unreachable outside the worker copy" "$dir/stderr" \
+  grep -Fq "named head $later is unreachable outside the homunculus's copy" "$dir/stderr" \
     || fail "direct-PR refusal did not name the unpushed commit: $(cat "$dir/stderr")"
   [ ! -e "$dir/home/state/task-a.check.sh" ] || fail "direct-PR unpushed commit still armed a poll"
   pass "fm-pr-check refuses a direct-PR registration while a later commit is only in the copy"
@@ -888,7 +888,7 @@ test_merge_rerecord_refreshes_before_refusing() {
 
   FM_PR_CHECK_MERGE=1 run_check_entry "$dir" task-a "$url" > "$dir/stdout" 2> "$dir/stderr" \
     && fail "the merge-time re-record registered an unpushed head"
-  grep -Fq "named head $sha is unreachable outside the worker copy" "$dir/stderr" \
+  grep -Fq "named head $sha is unreachable outside the homunculus's copy" "$dir/stderr" \
     || fail "the merge-time refusal did not name the unpushed head: $(cat "$dir/stderr")"
   ! grep -q '^pr=' "$state/task-a.meta" || fail "the refused merge-time re-record recorded pr="
 
@@ -1033,7 +1033,7 @@ test_scan_bounds_the_remote_refresh_by_its_budget() {
   [ -s "$dir/remote.log" ] || fail "the scan's registration did not refresh the copy's remotes"
   [ "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" = 1 ] || fail "a sweep behind hanging remotes did not report exactly one task: $out"
   case "$out" in
-    "task-a reported https://github.com/o/r/pull/9 in a done line, but it was not recorded: named head $sha is unreachable outside the worker copy; could not refresh remote: "*) ;;
+    "task-a reported https://github.com/o/r/pull/9 in a done line, but it was not recorded: named head $sha is unreachable outside the homunculus's copy; could not refresh remote: "*) ;;
     *) fail "the refusal behind hanging remotes was not reported: $out" ;;
   esac
   [ "$(cat "$state/task-a.pr-register-refused")" = https://github.com/o/r/pull/9 ] \
@@ -1045,7 +1045,7 @@ test_scan_bounds_the_remote_refresh_by_its_budget() {
     run_check_entry "$dir" scan 2> "$dir/stderr") || fail "the second scan failed: $(cat "$dir/stderr")"
   [ -s "$dir/remote.log" ] || fail "the task that opened the next sweep got no refresh"
   case "$out" in
-    "task-b reported https://github.com/o/r/pull/20 in a done line, but it was not recorded: named head $sha is unreachable outside the worker copy; could not refresh remote: "*) ;;
+    "task-b reported https://github.com/o/r/pull/20 in a done line, but it was not recorded: named head $sha is unreachable outside the homunculus's copy; could not refresh remote: "*) ;;
     *) fail "the next sweep did not open with the task the previous one never started: $out" ;;
   esac
   [ "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" = 1 ] || fail "the next sweep reported more than one task: $out"
@@ -1147,7 +1147,7 @@ test_scan_ignores_non_canonical_done_lines() {
 }
 
 # A resolved or wizard-held line is supervisor bookkeeping rather than
-# the coven changing state, so it never withdraws a ready line. Each forge's
+# the homunculus changing state, so it never withdraws a ready line. Each forge's
 # ready shape registers.
 test_scan_reads_the_ready_line_past_supervisor_annotations() {
   local dir state

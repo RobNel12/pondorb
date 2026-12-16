@@ -61,9 +61,9 @@ When any diagnostic needs wizard attention, report the plain consequence and req
   A validation error means the record cannot be trusted, so do not assume cleanup completed or follow any path or argument stored in it.
   Read the named reason, inspect the marker as inert data when validation failed, fix the record or backlog-file problem, and rerun session start so the valid recorded transition replays.
   Never delete `state/<id>.backlog-close` by hand - that can discard a completion link or wizard-call retention the cleanup captured, and the surviving marker prevents the record sweep from starting the item meanwhile.
-- `BACKLOG_RECONCILE: <id>: worker record exists but its backlog item could not be read: <reason>` - this home could not determine whether the item matches its homunculus record.
+- `BACKLOG_RECONCILE: <id>: homunculus record exists but its backlog item could not be read: <reason>` - this home could not determine whether the item matches its homunculus record.
   Resolve the named backlog read problem and rerun session start; never guess by starting or closing an unreadable item.
-- `BACKLOG_RECONCILE: <id>: worker record exists but its backlog item could not be moved to In flight: <reason>` - this home owns a homunculus whose backlog item is still queued, and the reconciliation could not correct it.
+- `BACKLOG_RECONCILE: <id>: homunculus record exists but its backlog item could not be moved to In flight: <reason>` - this home owns a homunculus whose backlog item is still queued, and the reconciliation could not correct it.
   Until it is corrected, the tower view reads that homunculus as work no backlog item owns; resolve the named backlog problem and rerun session start.
 - `BACKLOG_RECONCILE: code-root <file> is not this home's <file>; ...` - a tasks-axi write addressed the code root instead of this home, so the queue has already forked and either copy may hold rows the other lacks; [`docs/configuration.md`](../../../docs/configuration.md) ("Backlog backend") owns why.
   Neither copy is a safe winner: union-merge them into this home's file by task id, resolve each conflicting id to its most recent real transition, check this home's archive before treating a missing Done row as lost, and verify the merged id set equals the union of both inputs before installing it.

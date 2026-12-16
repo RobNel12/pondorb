@@ -89,8 +89,8 @@
 #     main-home current-inventory checks shared with apprentice_home_summary_json
 #     (orphan structured in-flight ids with no state/<id>.meta, and unstructured
 #     current backlog rows). Does not invent live tasks; meta remains truth for
-#     workers. Scry maps failures into omitted[] disclosure (and a Charted
-#     Next gate line) rather than silent empty Underway.
+#     workers. Scry maps failures into omitted[] disclosure (and a Foreseen
+#     Next gate line) rather than silent empty Afoot.
 #   apprentice_current: {records[],total,shown,truncated} - bounded current summaries
 #     for registered apprentices, selected from validated structured state inside
 #     each home with explicit provenance, freshness, endpoint evidence, and unknown
@@ -113,7 +113,7 @@
 #     hold_reason fields stay bounded.
 #     Before that queued bound is applied, non-wizard-actionable rows are selected
 #     ahead of wizard-actionable rows so separately projected live decisions cannot
-#     crowd Charted-Next-eligible work out of the summary. Each group is ordered by
+#     crowd Foreseen-Next-eligible work out of the summary. Each group is ordered by
 #     filed date newest first, with undated rows stable at the end.
 #     A queued title, blocked_reason, or hold_reason crosses untruncated (whitespace
 #     collapsed only), so the lavish board's Foreseen Next text survives the handoff
@@ -893,10 +893,10 @@ task_json_row() {  # <captured-meta> <id>
   # never mask a still-open wizard decision. The set is derived purely from the
   # keyed fold - never from report bodies or decision-like prose - and then
   # reconciled against the coven LIFECYCLE, which only clears a stale decision the
-  # coven has provably moved past. Two lifecycle signals clear it, neither of which
+  # homunculus has provably moved past. Two lifecycle signals clear it, neither of which
   # reads any report content:
   #   - a live activity read (run-step or busy pane) that is working/done, so a
-  #     coven that resumed past a gate is not still reported as parked; and
+  #     homunculus that resumed past a gate is not still reported as parked; and
   #   - a TERMINAL done/failed state on a single-owner task (scout or ship), whose
   #     deliverable is its report or PR, so a COMPLETED scout surfaces only as a
   #     report POINTER, never as a reopened pending decision.

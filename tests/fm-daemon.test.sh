@@ -885,8 +885,8 @@ test_stale_diagnostic_wedge_survives_busy_housekeeping() {
 
 # The second half of issue #3149. The watcher's wedge timer emits an enriched
 # "idle Ns, possible wedge, escalation N" reason for any pane it reads as frozen -
-# including one whose coven has a CURRENT declared wait, because the watcher's own
-# provably-working classification and the coven's status line can disagree (a coven
+# including one whose homunculus has a CURRENT declared wait, because the watcher's own
+# provably-working classification and the homunculus's status line can disagree (a homunculus
 # that declares `paused:` while its no-mistakes run is still attributed to its code
 # reads `working` to pause_state_class and takes the wedge timer). handle_wake's
 # enriched-wedge override force-escalated every such reason, discarding the `pause`
@@ -959,7 +959,7 @@ test_enriched_wedge_under_declared_wait_uses_pause_cadence() {
     FM_STATE_OVERRIDE="$state" FM_ESCALATE_BATCH_SECS=999999 FM_PAUSE_RESURFACE_SECS=3600 \
     housekeeping "$state"
   grep -F "${reason#stale: }" "$state/.subsuper-escalations" >/dev/null \
-    || fail "wedge escalation was not restored after the coven left its declared wait"
+    || fail "wedge escalation was not restored after the homunculus left its declared wait"
   [ ! -e "$state/.subsuper-paused-$key" ] \
     || fail "pause tracking survived a status append that no longer declares the wait"
   pass "an enriched wedge under a declared wait uses the pause cadence and restores wedge detection on resume"
@@ -1041,9 +1041,9 @@ test_stale_actionable_wait_escalates_and_keeps_pause_cadence() {
   printf '1' > "$state/.subsuper-paused-$resumed_key"
   FM_ESCALATE_BATCH_SECS=999 handle_wake "stale: $resumed_win" "$state"
   [ ! -e "$state/.subsuper-paused-$resumed_key" ] \
-    || fail "an older pause declaration kept a resumed coven on pause cadence"
+    || fail "an older pause declaration kept a resumed homunculus on pause cadence"
   [ -e "$state/.subsuper-stale-$resumed_key" ] \
-    || fail "a resumed coven did not return to ordinary stale aging"
+    || fail "a resumed homunculus did not return to ordinary stale aging"
   pass "stale escalation and current wait cadence remain independent"
 }
 
@@ -1113,7 +1113,7 @@ test_handle_wake_paused_records_pause_marker() {
   date +%s > "$state/.subsuper-stale-$key"
   FM_STATE_OVERRIDE="$state" handle_wake "stale: $win" "$state"
   [ -e "$state/.subsuper-paused-$key" ] || fail "pause marker not recorded by handle_wake"
-  [ ! -e "$state/.subsuper-stale-$key" ] || fail "wedge marker not cleared when the coven declared a pause"
+  [ ! -e "$state/.subsuper-stale-$key" ] || fail "wedge marker not cleared when the homunculus declared a pause"
   [ ! -s "$state/.subsuper-escalations" ] || fail "a declared pause escalated on the wake itself (should defer to the long recheck)"
   pass "handle_wake on a paused stale records a pause marker, drops the wedge marker, and does not escalate"
 }
@@ -1287,11 +1287,11 @@ test_housekeeping_wizard_held_silenced_only_by_an_away_record() {
   pass "housekeeping silences a wizard hold only under an away record, never under quiet mode's"
 }
 
-# A coven that RESUMED - whose latest status line no longer declares the wait - drops
+# A homunculus that RESUMED - whose latest status line no longer declares the wait - drops
 # its pause tracking without escalating. The dimension pinned here is that pane busy
 # state does not GATE that clear: the status append alone ends the wait, on the
 # reconcile path the loop head runs before the pause recheck ever reads a pane, so a
-# coven that resumed into a genuinely busy pane cannot hold a stale window open. The
+# homunculus that resumed into a genuinely busy pane cannot hold a stale window open. The
 # fixture asserts its own busy verdict first, so it cannot silently decay into an
 # idle-pane case (already covered by test_housekeeping_paused_unpaused_cleared) and
 # keep claiming that dimension. The inverse - a busy pane that is STILL declaring the
@@ -1317,13 +1317,13 @@ test_housekeeping_paused_resumed_cleared() {
     FM_STATE_OVERRIDE="$state" FM_PAUSE_RESURFACE_SECS=240 housekeeping "$state"
   [ -e "$state/.subsuper-paused-$key" ] && fail "resumed (busy, no longer declaring) pause marker was not cleared"
   [ ! -s "$state/.subsuper-escalations" ] || fail "a resumed pause was escalated"
-  pass "a busy pane cannot gate the pause clear once its coven's status no longer declares the wait"
+  pass "a busy pane cannot gate the pause clear once its homunculus's status no longer declares the wait"
 }
 
 # The inverse of test_housekeeping_paused_resumed_cleared, and the first half of
 # issue #3149. A declared wait can legitimately hold a pane BUSY - a worker parked on
 # a long foreground call it keeps live for as long as the wait lasts - so a busy
-# verdict is not evidence that the coven resumed. Reading it as one dropped the marker
+# verdict is not evidence that the homunculus resumed. Reading it as one dropped the marker
 # un-escalated, and migrate_watcher_pause_markers recreated it with a fresh timestamp
 # on the very next tick, so the window restarted forever and the wait never matured
 # into its one recheck. Away mode makes that terminal: the watcher hands a busy
@@ -1816,7 +1816,7 @@ test_housekeeping_declared_time_controls_pause_recheck() {
   pass "housekeeping bounds a distant declared time, defers to a near one, and rechecks a passed one at once"
 }
 
-# A pane still idle but whose status is no longer a pause (the coven changed state
+# A pane still idle but whose status is no longer a pause (the homunculus changed state
 # without becoming busy) drops the marker - the signal path owns the new state, so
 # the pause recheck must not re-surface a stale pause reason.
 test_housekeeping_paused_unpaused_cleared() {
@@ -1831,8 +1831,8 @@ test_housekeeping_paused_unpaused_cleared() {
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$win" FM_FAKE_TMUX_CAPTURE="$pane" \
     FM_STATE_OVERRIDE="$state" FM_PAUSE_RESURFACE_SECS=240 housekeeping "$state"
   [ -e "$state/.subsuper-paused-$key" ] && fail "no-longer-paused marker was not cleared"
-  [ ! -s "$state/.subsuper-escalations" ] || fail "a coven that left its pause was re-surfaced as a pause"
-  pass "housekeeping clears a paused marker once the coven is no longer declaring the pause"
+  [ ! -s "$state/.subsuper-escalations" ] || fail "a homunculus that left its pause was re-surfaced as a pause"
+  pass "housekeeping clears a paused marker once the homunculus is no longer declaring the pause"
 }
 
 # Once the wizard answers, the hold is no longer a declared wait: the resolved line
@@ -1899,10 +1899,10 @@ test_housekeeping_pause_marker_transitions_to_clear() {
   date +%s > "$state/.subsuper-paused-$key"
   PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$win" FM_FAKE_TMUX_CAPTURE="$pane" \
     FM_STATE_OVERRIDE="$state" FM_PAUSE_RESURFACE_SECS=999999 housekeeping "$state"
-  [ ! -e "$state/.subsuper-paused-$key" ] || fail "pause marker remained after the coven resumed"
+  [ ! -e "$state/.subsuper-paused-$key" ] || fail "pause marker remained after the homunculus resumed"
   [ ! -e "$state/.subsuper-stale-$key" ] || fail "resume retained normal stale tracking"
   [ ! -s "$state/.subsuper-escalations" ] || fail "resuming from pause escalated immediately"
-  pass "housekeeping clears tracking when a coven leaves pause"
+  pass "housekeeping clears tracking when a homunculus leaves pause"
 }
 
 test_housekeeping_persistent_stale_escalates() {
@@ -1932,7 +1932,7 @@ test_housekeeping_resumed_stale_cleared() {
   pane="$dir/pane.txt"
   printf 'working\n' > "$state/res-w6.status"
   printf 'Working...\n' > "$pane"
-  # A resumed coven proves it is working through its own semantic busy-state
+  # A resumed homunculus proves it is working through its own semantic busy-state
   # record (bin/fm-busy-lib.sh), not through the pane's rendered footer.
   fm_write_meta "$state/res-w6.meta" "window=$win" "worktree=$dir/wt" "kind=ship" "harness=pi"
   local gen; gen=$("$ROOT/bin/fm-busy-event.sh" arm "$state" res-w6)
@@ -1975,7 +1975,7 @@ test_housekeeping_herdr_persistent_stale_resolves_meta() {
   pass "persistent herdr stale resolves the target from metadata and escalates"
 }
 
-# A herdr coven whose native agent.get reads idle (generation state) but whose
+# A herdr homunculus whose native agent.get reads idle (generation state) but whose
 # own semantic busy-state record says busy is still working, so its stale
 # marker clears without escalating. The record - not the pane's rendered
 # footer - is what proves it.

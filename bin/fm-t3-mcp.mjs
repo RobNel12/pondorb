@@ -566,7 +566,7 @@ function probeListenerEnv(port) {
 async function login(flags) {
   const access = need(flags, "access");
   if (!ACCESS_CEILINGS.includes(access)) {
-    usage(`--access ${access} is not supported: Pondorb workers write their status outside the worktree, which only the full-access ceiling allows (docs/t3code-backend.md)`);
+    usage(`--access ${access} is not supported: Pondorb homunculi write their status outside the worktree, which only the full-access ceiling allows (docs/t3code-backend.md)`);
   }
   const origin = loginOrigin(flags);
   const file = tokenFile(flags);
@@ -645,7 +645,7 @@ async function status(flags) {
   const { cred, gate: g } = await verifiedSession(flags);
   const telemetry = telemetryState(cred.origin);
   if (telemetry !== "off") {
-    process.stderr.write(`warning: T3 telemetry at ${cred.origin} is ${telemetry === "on" ? "on" : "not confirmed off"}; run the server that hosts Pondorb workers with T3CODE_TELEMETRY_ENABLED=false (docs/t3code-backend.md)\n`);
+    process.stderr.write(`warning: T3 telemetry at ${cred.origin} is ${telemetry === "on" ? "on" : "not confirmed off"}; run the server that hosts Pondorb homunculi with T3CODE_TELEMETRY_ENABLED=false (docs/t3code-backend.md)\n`);
   }
   return {
     ok: true,

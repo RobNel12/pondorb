@@ -97,7 +97,7 @@ fm_apprentice_restart_capable() {  # <meta-file>
   if ! family=$(fm_control_harness_family "$harness") \
     || ! fm_control_harness_supported "$family" \
     || ! fm_control_harness_supports_kind "$family" apprentice; then
-    FM_APPRENTICE_RESTART_REASON="its worker runtime '${harness:-none}' has no verified restart mechanics for an apprentice"
+    FM_APPRENTICE_RESTART_REASON="its homunculus runtime '${harness:-none}' has no verified restart mechanics for an apprentice"
     return 1
   fi
   FM_APPRENTICE_RESTART_HARNESS=$family

@@ -590,7 +590,7 @@ SH
   staged=$(sed -n "s/^[^']*'\([^']*\/launch\.[^'\/]*\.sh\)'.*$/\1/p" "$case_dir/terminal.log" | tail -1)
   [ -n "$staged" ] || fail "Orca did not receive the staged launch path: $out"
   [ ! -e "$staged" ] || fail "the launch file survived the race: $staged"
-  assert_not_contains "$(cat "$home/state/$id.status" 2>/dev/null)" "refused the worker launch" "the spawn refused a launch the pane consumed"
+  assert_not_contains "$(cat "$home/state/$id.status" 2>/dev/null)" "refused the homunculus launch" "the spawn refused a launch the pane consumed"
   pass "an Orca spawn treats a launch file the pane unlinked at the deadline as consumed"
 }
 
@@ -707,7 +707,7 @@ EOF
       expect_code "$want" "$status" "$phase/$sig: interrupted spawn must exit with the signal status: $(cat "$case_dir/spawn.log")"
       [ ! -e "$staged" ] || fail "$phase/$sig: interrupted spawn left credentials in $staged"
       [ ! -e "$case_dir/terminal-closed" ] || fail "$phase/$sig: interrupted spawn closed the Orca terminal"
-      assert_contains "$(cat "$home/state/$id.status" 2>/dev/null)" "refused the worker launch" "$phase/$sig: the reclaim must reach the task status"
+      assert_contains "$(cat "$home/state/$id.status" 2>/dev/null)" "refused the homunculus launch" "$phase/$sig: the reclaim must reach the task status"
       if [ "$phase" = enter ]; then
         [ "$(grep -A1 "/launch\." "$case_dir/terminal.log" | wc -l | tr -d ' ')" = 1 ] || fail "$phase/$sig: spawn sent Enter after the interrupt"
       fi

@@ -20,10 +20,10 @@ FM_COVEN_STATE_BIN=$(make_fake_coven_state "$TMP_ROOT/coven-state-bin")
 export FM_COVEN_STATE_BIN
 
 # --- non-terminal stale, coven NOT provably working: surfaced immediately ------
-# The key requirement: a coven with no running pipeline that has gone quiet (and is
+# The key requirement: a homunculus with no running pipeline that has gone quiet (and is
 # not busy) has stopped - it may be done via interactive menus, waiting, or wedged.
 # It must surface at once, never wait out the wedge timer, so these users (a
-# non-no-mistakes coven, or any coven with no running pipeline) are never left hanging.
+# non-no-mistakes coven, or any homunculus with no running pipeline) are never left hanging.
 
 test_nonterminal_stale_not_working_surfaced() {
   local dir state fakebin out drain_out capture_file window key pane_hash sig pid
@@ -32,7 +32,7 @@ test_nonterminal_stale_not_working_surfaced() {
   window="test:fm-stopped"
   printf 'idle prompt, finished' > "$capture_file"
   printf 'window=%s\nkind=ship\n' "$window" > "$state/stopped.meta"
-  # Non-terminal status (the coven never wrote a wizard-relevant verb), .seen-*
+  # Non-terminal status (the homunculus never wrote a wizard-relevant verb), .seen-*
   # primed so the signal scan does not pre-empt the stale path.
   printf 'working: implementing\n' > "$state/stopped.status"
   sig=$(seen_sig "$state/stopped.status"); printf '%s' "$sig" > "$state/.seen-stopped_status"
@@ -60,9 +60,9 @@ test_nonterminal_stale_not_working_surfaced() {
 
 # --- non-terminal stale, coven DECLARED a pause: absorbed, re-surfaced on a long
 #     cadence, never wedge-escalated ------------------------------------------
-# The live 2026-07-09/10 case: a coven intentionally held awaiting an upstream tool
+# The live 2026-07-09/10 case: a homunculus intentionally held awaiting an upstream tool
 # release (paused: ...) whose idle pane tripped repeated possible-wedge escalations
-# all day. With the paused verb, its stale is absorbed like a working coven but never
+# all day. With the paused verb, its stale is absorbed like a working homunculus but never
 # uses the wedge timer; it re-surfaces once past PAUSE_RESURFACE_SECS (anchored on
 # the pause's own status-file age, so a churny idle pane cannot reset the cadence)
 # for a recheck, so a forgotten pause cannot rot invisibly.
@@ -207,7 +207,7 @@ test_own_work_wait_keeps_first_alert_then_long_cadence() {
   pass "own-work waits keep one first alert, then bounded rechecks without wedges; undeclared idle still alarms"
 }
 
-# A wizard-held coven can leave a stable backend endpoint after its agent exits.
+# A wizard-held homunculus can leave a stable backend endpoint after its agent exits.
 # fm-coven-state then authoritatively reports stopped rather than paused, but the
 # confirmed-dead agent plus the declared wait or wizard-held transfer must retain
 # bounded pause handling.
@@ -283,7 +283,7 @@ test_exited_declared_pause_is_bounded_but_live_gate_surfaces() {
   pid=$!
   wait_for_exit "$pid" 100 || fail "wizard-held dead-agent pane did not re-surface on the bounded cadence"
   grep -F "awaiting the wizard" "$state/.wake-queue" >/dev/null \
-    || fail "wizard-held dead-agent pane surfaced as a stopped coven instead of a wizard-owned recheck: $(cat "$state/.wake-queue")"
+    || fail "wizard-held dead-agent pane surfaced as a stopped homunculus instead of a wizard-owned recheck: $(cat "$state/.wake-queue")"
   grep -F "awaiting external" "$state/.wake-queue" >/dev/null \
     && fail "wizard-held dead-agent pane borrowed the pause verb's external-wait wording"
 
@@ -616,7 +616,7 @@ make_hold_home() {  # <name> <status-line> <hold|nohold>
 }
 
 # Launch one watcher against a hold fixture, armed the way parked_watch_round
-# arms one, plus the home the backlog read resolves against. The coven reads
+# arms one, plus the home the backlog read resolves against. The homunculus reads
 # stopped: a delivered worker's agent has exited, and that is the population
 # whose alarm the call must bound. The pid lands in HOLD_WATCH_PID rather than on
 # stdout: a command substitution would background the watcher inside a subshell,
@@ -993,7 +993,7 @@ test_nonterminal_stale_pause_transitions_reclassify_unchanged_hash() {
   wait_poll_cycle "$state" "$pid" || { reap "$pid"; fail "a stale hash that left pause did not resume wedge tracking: $(cat "$out")"; }
   reap "$pid"
   unset FM_FAKE_COVEN_STATE
-  pass "unchanged stale hashes reclassify when a coven enters or leaves pause"
+  pass "unchanged stale hashes reclassify when a homunculus enters or leaves pause"
 }
 
 test_nonterminal_paused_rechecks_authoritative_state() {
