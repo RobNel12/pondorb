@@ -1,11 +1,10 @@
 name: Upstream sync
 
-# Daily: flavor the newest upstream firstmate commits into pondorb vocabulary
-# with bin/fm-upstream-sync.sh and propose them as a pull request against main.
-# A merge conflict fails the run so the wizard resolves it by hand.
+# Manual only: flavor the newest upstream firstmate commits into pondorb
+# vocabulary with bin/fm-upstream-sync.sh and propose them as a pull request
+# against main. pondorb does not track upstream, so nothing runs on a schedule.
+# A merge conflict fails the run so it can be resolved by hand.
 on:
-  schedule:
-    - cron: '17 6 * * *'
   workflow_dispatch:
 
 permissions:
