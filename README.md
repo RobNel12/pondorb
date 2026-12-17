@@ -15,6 +15,8 @@
 
 <h3 align="center">Speak to one familiar. Command a coven of homunculi.</h3>
 
+<p align="center"><strong>English</strong> · <a href="README.ar.md">العربية</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.ja.md">日本語</a><br /><a href="README.ko.md">한국어</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a></p>
+
 <p align="center">
   <img alt="pondorb - a glowing scrying orb on the wizard's desk, ringed by lantern-bearing homunculi" src="assets/banner.svg" width="100%" />
 </p>
