@@ -233,7 +233,7 @@ a { color: inherit; text-decoration: none; }
   background: var(--surface-card); border: 1.5px solid var(--border-default); border-radius: var(--radius-sm); padding: 8px 11px; }
 .bb-freeform:focus { outline: none; border-color: var(--rust-400); box-shadow: var(--focus-ring); }
 
-/* ---- compact rows (Underway / Landed / Charted) ---- */
+/* ---- compact rows (Afoot / Landed / Foreseen) ---- */
 .bb-rows { display: flex; flex-direction: column; }
 .bb-row {
   display: flex; align-items: center; gap: 12px; padding: 11px 18px;
@@ -245,7 +245,7 @@ a { color: inherit; text-decoration: none; }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bb-row__sub { font-size: var(--fs-xs); color: var(--text-muted); line-height: 1.3; margin-top: 1px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Charted Next rows show the whole title and reason: they wrap instead of
+/* Foreseen Next rows show the whole title and reason: they wrap instead of
    clipping, and the picker and badge stay level with the first title line */
 .bb-row--full { align-items: flex-start; }
 .bb-row--full .bb-row__title,
@@ -266,7 +266,7 @@ a { color: inherit; text-decoration: none; }
 }
 .bb-empty { padding: 18px; font-size: var(--fs-sm); color: var(--text-muted); }
 
-/* ---- Charted Next dispatch picker ---- */
+/* ---- Foreseen Next dispatch picker ---- */
 /* margin:0 kills the UA default checkbox margin so picker rows and spacer rows
    share one text left edge */
 .bb-pick { accent-color: var(--rust-500); width: 16px; height: 16px; flex: none; cursor: pointer; margin: 0; }
@@ -329,7 +329,7 @@ a { color: inherit; text-decoration: none; }
     <div class="bb-callwrap">
       <div class="bb-call" id="bb-call"></div>
       <!-- nav sits under the stack so the active card's top edge aligns with
-           the Charted Next card across the row -->
+           the Foreseen Next card across the row -->
       <div class="bb-stacknav">
         <span class="bb-stacknav__count" id="bb-stack-count">-</span>
         <button type="button" class="bb-stacknav__btn" id="bb-stack-prev" aria-label="Previous card">
@@ -346,12 +346,12 @@ a { color: inherit; text-decoration: none; }
     <div class="bb-section__head">
       <span class="fm-sign fm-sign--eyebrow">
         <svg class="fm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
-        Charted Next
+        Foreseen Next
       </span>
-      <span class="fm-sign fm-sign--muted" id="bb-charted-sub"></span>
+      <span class="fm-sign fm-sign--muted" id="bb-foreseen-sub"></span>
     </div>
     <div class="fm-card fm-card--warm">
-      <div class="bb-rows" id="bb-charted"></div>
+      <div class="bb-rows" id="bb-foreseen"></div>
       <div class="bb-dispatch" id="bb-dispatch" hidden>
         <span class="bb-dispatch__count" id="bb-dispatch-count">nothing picked</span>
         <span class="bb-queued" id="bb-dispatch-queued">
@@ -369,10 +369,10 @@ a { color: inherit; text-decoration: none; }
       <div class="bb-section__head">
         <span class="fm-sign fm-sign--eyebrow">
           <svg class="fm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10.189V14"/><path d="M12 2v3"/><path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-8.188-3.639a2 2 0 0 0-1.624 0L3 14a11.6 11.6 0 0 0 2.81 7.76"/><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>
-          Underway
+          Afoot
         </span>
       </div>
-      <div class="fm-card"><div class="bb-rows" id="bb-underway"></div></div>
+      <div class="fm-card"><div class="bb-rows" id="bb-afoot"></div></div>
     </section>
 
     <section class="bb-section">
@@ -435,7 +435,7 @@ __FM_SCRY_BOARD_DATA__
     renderBoardError("Unsupported board data schema: " + (data && data.schema ? data.schema : "(none)"));
     return;
   }
-  var towerLists = [data.wizards_call, data.underway, data.landed, data.charted];
+  var towerLists = [data.wizards_call, data.afoot, data.landed, data.foreseen];
   var callItemsValid = Array.isArray(data.wizards_call) && data.wizards_call.every(function (item) {
     return item && typeof item === "object" &&
       typeof item.key === "string" && item.key.length > 0 &&
@@ -456,14 +456,14 @@ __FM_SCRY_BOARD_DATA__
     return n;
   }
   function badge(tone, text) { return el("span", "fm-badge fm-badge--" + tone, text); }
-  /* Warnings ride the charted feed for layout only; they are alarms, not work,
+  /* Warnings ride the foreseen feed for layout only; they are alarms, not work,
      so every count of queued work excludes them. */
   function isWarning(t) { return t && t.kind === "warning"; }
-  function chartedQueued(rows) { return (rows || []).filter(function (t) { return !isWarning(t); }); }
-  /* Charted Next reads newest filed first, so the most recently filed upcoming
+  function foreseenQueued(rows) { return (rows || []).filter(function (t) { return !isWarning(t); }); }
+  /* Foreseen Next reads newest filed first, so the most recently filed upcoming
      work is at the top. ISO filed dates compare as text; a row with no
      comparable date keeps its payload order after every dated row. */
-  function chartedOrder(rows) {
+  function foreseenOrder(rows) {
     var dated = [], undated = [];
     (rows || []).forEach(function (t) {
       if (t && typeof t.filed === "string" && t.filed) dated.push(t); else undated.push(t);
@@ -471,8 +471,8 @@ __FM_SCRY_BOARD_DATA__
     dated.sort(function (a, b) { return a.filed < b.filed ? 1 : (a.filed > b.filed ? -1 : 0); });
     return dated.concat(undated);
   }
-  var chartedMoreQueued = data.charted_more || 0;
-  var chartedMoreWarnings = data.charted_warning_more || 0;
+  var foreseenMoreQueued = data.foreseen_more || 0;
+  var foreseenMoreWarnings = data.foreseen_warning_more || 0;
   function utf8ByteLength(text) { return new TextEncoder().encode(text).length; }
   var CHECK_SVG = '<svg class="fm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
 
@@ -482,9 +482,9 @@ __FM_SCRY_BOARD_DATA__
   var callTotal = data.wizards_call.length;
   var stats = [
     { n: callTotal, l: "need you", call: true },
-    { n: data.underway.length, l: "underway" },
+    { n: data.afoot.length, l: "afoot" },
     { n: data.landed.length, l: "landed recently" },
-    { n: chartedQueued(data.charted).length + chartedMoreQueued, l: "charted next" }
+    { n: foreseenQueued(data.foreseen).length + foreseenMoreQueued, l: "foreseen next" }
   ];
   var strip = document.getElementById("bb-stats");
   stats.forEach(function (s) {
@@ -642,10 +642,10 @@ __FM_SCRY_BOARD_DATA__
     stackNav.hidden = true;
   }
 
-  /* Underway */
-  var uw = document.getElementById("bb-underway");
-  if (!data.underway.length) uw.appendChild(el("div", "bb-empty", "Nothing is underway."));
-  data.underway.forEach(function (t) {
+  /* Afoot */
+  var uw = document.getElementById("bb-afoot");
+  if (!data.afoot.length) uw.appendChild(el("div", "bb-empty", "Nothing is afoot."));
+  data.afoot.forEach(function (t) {
     var row = el("div", "bb-row");
     row.appendChild(badge(t.state === "working" ? "online" : "info", t.state));
     var main = el("div", "bb-row__main");
@@ -680,8 +680,8 @@ __FM_SCRY_BOARD_DATA__
     ld.appendChild(row);
   });
 
-  /* Charted Next + dispatch picker */
-  var ch = document.getElementById("bb-charted");
+  /* Foreseen Next + dispatch picker */
+  var ch = document.getElementById("bb-foreseen");
   var bar = document.getElementById("bb-dispatch");
   var barCount = document.getElementById("bb-dispatch-count");
   var barBtn = document.getElementById("bb-dispatch-btn");
@@ -696,10 +696,10 @@ __FM_SCRY_BOARD_DATA__
     barBtn.disabled = !n;
   }
 
-  if (!chartedQueued(data.charted).length && !chartedMoreQueued) {
+  if (!foreseenQueued(data.foreseen).length && !foreseenMoreQueued) {
     ch.appendChild(el("div", "bb-empty", "Nothing is queued."));
   }
-  chartedOrder(data.charted).forEach(function (t) {
+  foreseenOrder(data.foreseen).forEach(function (t) {
     var row = el("div", "bb-row bb-row--full");
     if (t.dispatchable && !isWarning(t)) {
       anyPickable = true;
@@ -728,15 +728,15 @@ __FM_SCRY_BOARD_DATA__
     else if (t.reason) row.appendChild(badge("warn", "waiting"));
     ch.appendChild(row);
   });
-  var chartedShown = chartedQueued(data.charted).length;
-  var chartedTotal = chartedShown + chartedMoreQueued;
-  document.getElementById("bb-charted-sub").textContent =
-    chartedMoreQueued ? "showing " + chartedShown + " of " + chartedTotal : "";
-  if (chartedMoreQueued) {
-    ch.appendChild(el("span", "bb-morechip", "+" + chartedMoreQueued + " more queued - ask pondorb for the full chart"));
+  var foreseenShown = foreseenQueued(data.foreseen).length;
+  var foreseenTotal = foreseenShown + foreseenMoreQueued;
+  document.getElementById("bb-foreseen-sub").textContent =
+    foreseenMoreQueued ? "showing " + foreseenShown + " of " + foreseenTotal : "";
+  if (foreseenMoreQueued) {
+    ch.appendChild(el("span", "bb-morechip", "+" + foreseenMoreQueued + " more queued - ask pondorb for the full scroll"));
   }
-  if (chartedMoreWarnings) {
-    ch.appendChild(el("span", "bb-morechip", "+" + chartedMoreWarnings + " more repair warning" + (chartedMoreWarnings === 1 ? "" : "s") + " - ask pondorb for the full chart"));
+  if (foreseenMoreWarnings) {
+    ch.appendChild(el("span", "bb-morechip", "+" + foreseenMoreWarnings + " more repair warning" + (foreseenMoreWarnings === 1 ? "" : "s") + " - ask pondorb for the full scroll"));
   }
 
   if (anyPickable) {
@@ -754,8 +754,8 @@ __FM_SCRY_BOARD_DATA__
         window.lavish.queuePrompt(
           "Dispatch order - start this queued work now: " + ids.join(", "),
           { tag: "choice", text: "Dispatch: " + ids.join(", "), element: bar,
-            queueKey: "dispatch.charted",
-            data: { question: "dispatch.charted", answer: dispatchAnswer } }
+            queueKey: "dispatch.foreseen",
+            data: { question: "dispatch.foreseen", answer: dispatchAnswer } }
         );
       }
       bar.classList.add("is-queued");

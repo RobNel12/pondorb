@@ -1205,12 +1205,12 @@ test_signed_out_worker_account_pin_refuses_before_stop() {
   cp "$dir/home/state/$id.meta" "$dir/meta-before"
   out=$(run_control "$dir" "$id" relaunch --note "account signed out"); rc=$?
   expect_code 1 "$rc" "a relaunch under a signed-out account pin must refuse"
-  assert_contains "$out" "config/claude-account pins Claude workers to $dir/work, which is not signed in" \
+  assert_contains "$out" "config/claude-account pins Claude homunculi to $dir/work, which is not signed in" \
     "the refusal should name the pin and the signed-out root"
   [ "$(cat "$dir/fake/command")" = claude ] || fail "a signed-out pin must refuse before the running agent stops"
   [ ! -s "$dir/fake/literal" ] || fail "a signed-out pin must refuse before any lifecycle input is sent"
   cmp -s "$dir/meta-before" "$dir/home/state/$id.meta" || fail "a refused relaunch must leave the task record untouched"
-  pass "fm-control relaunch: a signed-out worker account pin refuses before the old agent stops"
+  pass "fm-control relaunch: a signed-out homunculus account pin refuses before the old agent stops"
 }
 
 test_worker_account_pin_follows_the_relaunch() {
@@ -1233,7 +1233,7 @@ test_worker_account_pin_follows_the_relaunch() {
   assert_no_grep "account=" "$dir/home/state/$id.meta" "a relaunch without a pin must drop the previous account from the record"
   assert_not_contains "$(cat "$dir/fake/literal")" "CLAUDE_CONFIG_DIR=" \
     "an unpinned replacement must launch exactly as before"
-  pass "fm-control relaunch: the replacement follows the home's current worker account pin"
+  pass "fm-control relaunch: the replacement follows the home's current homunculus account pin"
 }
 
 # add_listed_task <case-dir> <id> <recorded-account>: a live Claude ship
@@ -1298,7 +1298,7 @@ test_account_list_relaunch_refusals_happen_before_stop() {
         needle="--account must name one config/claude-accounts entry exactly, with no control characters" ;;
       signed-out)
         flag=(--account "$dir/signed-out")
-        needle="config/claude-accounts pins Claude workers to $dir/signed-out, which is not signed in" ;;
+        needle="config/claude-accounts pins Claude homunculi to $dir/signed-out, which is not signed in" ;;
       unrecorded)
         recorded=
         needle="must name one with --account" ;;
@@ -1351,7 +1351,7 @@ test_codex_account_list_relaunch_keeps_or_moves_the_recorded_account() {
   cp "$dir/home/state/$id.meta" "$dir/meta-before"
   out=$(run_control "$dir" "$id" relaunch --account "$dir/signed-out" --note "refuse"); rc=$?
   expect_code 1 "$rc" "a signed-out Codex account must refuse"$'\n'"$out"
-  assert_contains "$out" "config/codex-accounts pins Codex workers to $dir/signed-out, which is not signed in" "the refusal should say why"
+  assert_contains "$out" "config/codex-accounts pins Codex homunculi to $dir/signed-out, which is not signed in" "the refusal should say why"
   [ "$(cat "$dir/fake/command")" = codex ] || fail "the refusal must happen before the running agent stops"
   cmp -s "$dir/meta-before" "$dir/home/state/$id.meta" || fail "the refusal must leave the task record untouched"
   out=$(run_control "$dir" "$id" relaunch --account "$dir/second" --note "first is exhausted"); rc=$?
@@ -1905,7 +1905,7 @@ test_apprentice_relaunch_onto_a_homunculus_only_adapter_refuses_before_stop() {
   printf '%s' "$dir/smhome" > "$dir/fake/cwd"
   out=$(run_control "$dir" sm7 relaunch --harness muse); rc=$?
   expect_code 1 "$rc" "a homunculus-only adapter should refuse an apprentice relaunch"
-  assert_contains "$out" "not verified to run an apprentice task" \
+  assert_contains "$out" "not verified to run apprentice tasks" \
     "the refusal should name the kind the adapter cannot run"
   [ "$(cat "$dir/fake/command")" = claude ] \
     || fail "the refusal must land before the running agent is stopped"

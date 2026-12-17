@@ -149,8 +149,8 @@ test_stale_pane_transient_persistent_resume() {
   [ -s "$state/.subsuper-escalations" ] || fail "persistent stale did not escalate"
   [ ! -e "$state/.subsuper-stale-$key" ] || fail "stale marker not cleared after escalation"
 
-  # Resumed: a fresh transient marker but the coven is provably working again ->
-  # housekeeping clears the marker without escalating. The proof is the coven's
+  # Resumed: a fresh transient marker but the homunculus is provably working again ->
+  # housekeeping clears the marker without escalating. The proof is the homunculus's
   # own semantic busy-state record (bin/fm-busy-lib.sh), not rendered pane text.
   stale_marker_record "$win" "$state"
   echo $(( $(date +%s) - 500 )) > "$state/.subsuper-stale-$key"

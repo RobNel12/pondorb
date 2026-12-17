@@ -132,7 +132,7 @@ run_decisions() {  # <home> <command args...>
 }
 
 # A realistic payload: a cross-origin full-identity decision key past the old
-# 64-char cap, a merge card, a dispatchable charted row, and a string that
+# 64-char cap, a merge card, a dispatchable foreseen row, and a string that
 # tries to terminate the data block early.
 write_valid_payload() {  # <path>
   cat > "$1" <<'EOF'
@@ -172,12 +172,12 @@ write_valid_payload() {  # <path>
       "allow_freeform": true
     }
   ],
-  "underway": [],
+  "afoot": [],
   "landed": [],
-  "charted": [
+  "foreseen": [
     { "id": "sample-queued", "repo": "sample", "title": "Queued work", "reason": "", "dispatchable": true }
   ],
-  "charted_more": 0
+  "foreseen_more": 0
 }
 EOF
 }
@@ -219,22 +219,22 @@ test_build_refuses_malformed_payloads_before_touching_the_board() {
   [ "$rc" -ne 0 ] || fail "a 129-char wizards_call key was accepted"
 
   write_valid_payload "$data"
-  jq 'del(.charted[0].dispatchable)' "$data" > "$data.tmp" && mv "$data.tmp" "$data"
+  jq 'del(.foreseen[0].dispatchable)' "$data" > "$data.tmp" && mv "$data.tmp" "$data"
   set +e; out=$(run_board "$home" build "$data" 2>&1); rc=$?; set -e
-  [ "$rc" -ne 0 ] || fail "a charted row without a dispatchable boolean was accepted"
+  [ "$rc" -ne 0 ] || fail "a foreseen row without a dispatchable boolean was accepted"
 
   write_valid_payload "$data"
-  jq '.charted[0].kind = "alarm"' "$data" > "$data.tmp" && mv "$data.tmp" "$data"
+  jq '.foreseen[0].kind = "alarm"' "$data" > "$data.tmp" && mv "$data.tmp" "$data"
   set +e; out=$(run_board "$home" build "$data" 2>&1); rc=$?; set -e
-  [ "$rc" -ne 0 ] || fail "an unknown charted kind was accepted"
+  [ "$rc" -ne 0 ] || fail "an unknown foreseen kind was accepted"
 
   write_valid_payload "$data"
-  jq '.charted[0].kind = "warning"' "$data" > "$data.tmp" && mv "$data.tmp" "$data"
+  jq '.foreseen[0].kind = "warning"' "$data" > "$data.tmp" && mv "$data.tmp" "$data"
   set +e; out=$(run_board "$home" build "$data" 2>&1); rc=$?; set -e
   [ "$rc" -ne 0 ] || fail "a dispatchable warning row was accepted"
 
   write_valid_payload "$data"
-  jq '.charted_warning_more = -1' "$data" > "$data.tmp" && mv "$data.tmp" "$data"
+  jq '.foreseen_warning_more = -1' "$data" > "$data.tmp" && mv "$data.tmp" "$data"
   set +e; out=$(run_board "$home" build "$data" 2>&1); rc=$?; set -e
   [ "$rc" -ne 0 ] || fail "a negative omitted-warning count was accepted"
 
@@ -260,19 +260,19 @@ test_build_refuses_malformed_payloads_before_touching_the_board() {
   [ "$rc" -ne 0 ] || fail "a wizards_call option with an empty label was accepted"
 
   write_valid_payload "$data"
-  jq 'del(.charted[0].repo)' "$data" > "$data.tmp" && mv "$data.tmp" "$data"
+  jq 'del(.foreseen[0].repo)' "$data" > "$data.tmp" && mv "$data.tmp" "$data"
   set +e; out=$(run_board "$home" build "$data" 2>&1); rc=$?; set -e
   [ "$rc" -ne 0 ] || fail "a tower row without an explicit repo marker was accepted"
 
   write_valid_payload "$data"
-  jq '.underway = [{"id":"sample-task","repo":"sample","state":"working",
+  jq '.afoot = [{"id":"sample-task","repo":"sample","state":"working",
     "kind":"ship","doing":"implementing"}]' "$data" > "$data.tmp" && mv "$data.tmp" "$data"
   set +e; out=$(run_board "$home" build "$data" 2>&1); rc=$?; set -e
-  [ "$rc" -ne 0 ] || fail "an underway row without an explicit name marker was accepted"
+  [ "$rc" -ne 0 ] || fail "an afoot row without an explicit name marker was accepted"
 
   for invalid_filed in "last Tuesday" "2026-13-01" "2026-08-14T99:30:00Z" "2026-02-29"; do
     write_valid_payload "$data"
-    jq --arg filed "$invalid_filed" '.charted[0].filed = $filed' "$data" > "$data.tmp" \
+    jq --arg filed "$invalid_filed" '.foreseen[0].filed = $filed' "$data" > "$data.tmp" \
       && mv "$data.tmp" "$data"
     set +e; out=$(run_board "$home" build "$data" 2>&1); rc=$?; set -e
     [ "$rc" -ne 0 ] || fail "an invalid filed date was accepted: $invalid_filed"
@@ -492,23 +492,23 @@ test_build_refuses_a_template_without_exactly_one_slot() {
   pass "build refuses a template without exactly one data slot"
 }
 
-test_charted_kind_is_optional_and_accepts_both_values() {
+test_foreseen_kind_is_optional_and_accepts_both_values() {
   local home data
-  home=$(make_home chartedkind)
+  home=$(make_home foreseenkind)
   data="$home/payload.json"
   write_valid_payload "$data"
-  jq '.charted = [
+  jq '.foreseen = [
         {"id":"a","repo":"sample","title":"Queued","reason":"","dispatchable":true},
         {"id":"b","repo":"sample","title":"Queued too","reason":"gated","dispatchable":true,"kind":"queued"},
         {"id":"c","repo":"sample","title":"Integrity notice","reason":"main inventory","dispatchable":false,"kind":"warning"}
-      ] | .charted_warning_more = 2' "$data" > "$data.tmp" && mv "$data.tmp" "$data"
+      ] | .foreseen_warning_more = 2' "$data" > "$data.tmp" && mv "$data.tmp" "$data"
   run_board "$home" build "$data" >/dev/null \
-    || fail "an omitted, queued, and warning charted kind was refused"
+    || fail "an omitted, queued, and warning foreseen kind was refused"
   extract_payload "$home/.lavish/scry-board.html" | jq -e '
-    ([.charted[] | .kind // "queued"]) == ["queued", "queued", "warning"]
-      and .charted_warning_more == 2
-  ' >/dev/null || fail "the built board did not carry the charted kinds and omitted-warning count it was given"
-  pass "charted kind is optional and accepts queued and warning"
+    ([.foreseen[] | .kind // "queued"]) == ["queued", "queued", "warning"]
+      and .foreseen_warning_more == 2
+  ' >/dev/null || fail "the built board did not carry the foreseen kinds and omitted-warning count it was given"
+  pass "foreseen kind is optional and accepts queued and warning"
 }
 
 
@@ -771,7 +771,7 @@ test_build_refuses_a_nondecision_reconcile_value() {
 
 test_path_is_stable_and_home_scoped
 test_build_refuses_malformed_payloads_before_touching_the_board
-test_charted_kind_is_optional_and_accepts_both_values
+test_foreseen_kind_is_optional_and_accepts_both_values
 test_build_injects_binds_then_arms
 test_registration_cannot_consume_before_any_origin_binding
 test_build_does_not_bind_or_arm_when_session_start_fails

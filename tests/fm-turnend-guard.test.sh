@@ -1698,7 +1698,7 @@ test_hook_claude_mode_allows_on_fresh_rewake_epoch() {
 
 # The 2026-08-14 lapse: a cycle armed, delivered one rewake, exited, and left its
 # owner lock behind holding a live pid. Both Stop participants read that lock as
-# "recovery is already under way", so with work in flight and a beacon 40 minutes
+# "recovery is already afoot", so with work in flight and a beacon 40 minutes
 # cold every turn ended blind and nothing re-armed. A stale ledger outcome for
 # the lock's own pid is the proof that no decision is in flight any more.
 test_hook_claude_mode_blocks_on_abandoned_autoarm_claim() {
@@ -1714,7 +1714,7 @@ test_hook_claude_mode_blocks_on_abandoned_autoarm_claim() {
   out=$(FM_CLAUDE_AUTOARM_SYNC_WAIT_MS=200 run_hook_claude "$dir" true); status=$?
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
-  expect_code 2 "$status" "an owner lock left behind by a finished claim must not pass for recovery under way"
+  expect_code 2 "$status" "an owner lock left behind by a finished claim must not pass for recovery afoot"
   assert_contains "$out" "TURN WOULD END BLIND" "abandoned-claim block must carry the blind-turn banner"
   assert_contains "$out" "2 task(s) in flight" "abandoned-claim block must name the unsupervised work"
   pass "fm-turnend-guard --claude: an abandoned auto-arm claim no longer allows a blind stop (incident regression)"
@@ -1743,7 +1743,7 @@ test_hook_claude_mode_blocks_on_pid_reused_arming_claim() {
   out=$(FM_CLAUDE_AUTOARM_SYNC_WAIT_MS=200 run_hook_claude "$dir" true); status=$?
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
-  expect_code 2 "$status" "a claim whose recorded identity no longer matches its live pid must not pass for recovery under way"
+  expect_code 2 "$status" "a claim whose recorded identity no longer matches its live pid must not pass for recovery afoot"
   assert_contains "$out" "TURN WOULD END BLIND" "reused-pid claim block must carry the blind-turn banner"
   assert_contains "$out" "2 task(s) in flight" "reused-pid claim block must name the unsupervised work"
   pass "fm-turnend-guard --claude: a claim whose pid was reused stops counting as recovery even while its entry reads arming"
@@ -1751,7 +1751,7 @@ test_hook_claude_mode_blocks_on_pid_reused_arming_claim() {
 
 # The legacy stuck-arming shape (the 2026-08-26 flap): a live identity-matched
 # lock-holding owner frozen at arming past grace with a beacon just as stale
-# must not count as recovery under way.
+# must not count as recovery afoot.
 test_hook_claude_mode_blocks_on_stuck_arming_claim() {
   local dir out status pid identity
   dir=$(make_primary_dir "$TMP_ROOT/hook-claude-stuck-arming-claim")
@@ -1768,7 +1768,7 @@ test_hook_claude_mode_blocks_on_stuck_arming_claim() {
   out=$(FM_CLAUDE_AUTOARM_SYNC_WAIT_MS=200 run_hook_claude "$dir" true); status=$?
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
-  expect_code 2 "$status" "a live owner stuck arming past grace with a stale beacon must not pass for recovery under way"
+  expect_code 2 "$status" "a live owner stuck arming past grace with a stale beacon must not pass for recovery afoot"
   assert_contains "$out" "TURN WOULD END BLIND" "stuck-arming claim block must carry the blind-turn banner"
   assert_contains "$out" "2 task(s) in flight" "stuck-arming claim block must name the unsupervised work"
   pass "fm-turnend-guard --claude: a hung owner frozen at arming with no watcher beat no longer allows a blind stop"
@@ -1815,7 +1815,7 @@ test_hook_claude_mode_blocks_on_stuck_generation_claim() {
   out=$(FM_CLAUDE_AUTOARM_SYNC_WAIT_MS=200 run_hook_claude "$dir" true); status=$?
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
-  expect_code 2 "$status" "a stuck generation claim must not pass for recovery under way"
+  expect_code 2 "$status" "a stuck generation claim must not pass for recovery afoot"
   assert_contains "$out" "TURN WOULD END BLIND" "stuck-generation-claim block must carry the blind-turn banner"
   assert_contains "$out" "2 task(s) in flight" "stuck-generation-claim block must name the unsupervised work"
   pass "fm-turnend-guard --claude: a stuck generation claim no longer allows a blind stop"

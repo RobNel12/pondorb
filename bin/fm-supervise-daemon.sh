@@ -1414,7 +1414,7 @@ reconcile_overdue_pause() {  # <state> <task> -> reconcile worker events after o
 $added
 EOF
   [ "$resume" -eq 1 ] || return 0
-  fm_wake_status_append_self_announced "$state" "$statusf" "$resolve_verb [key=paused-overdue-$task]: worker pause changed"
+  fm_wake_status_append_self_announced "$state" "$statusf" "$resolve_verb [key=paused-overdue-$task]: homunculus pause changed"
   rc=$?
   [ "$rc" -eq 0 ] || [ "$rc" -eq 1 ] || return 2
   rm -f "$marker"
@@ -1524,8 +1524,8 @@ housekeeping() {  # <state>
   # themself for a verified hold transfer.
   # Pane busy state does NOT end the wait. A declared wait can legitimately hold a
   # pane busy - a worker parked on a long foreground call it keeps live for as long
-  # as the wait lasts - so reading busy as "the coven resumed" retires the window of
-  # exactly the declaration that needs it. The coven's own latest status line is the
+  # as the wait lasts - so reading busy as "the homunculus resumed" retires the window of
+  # exactly the declaration that needs it. The homunculus's own latest status line is the
   # authority, and the loop head above already drops the marker the moment that line
   # stops declaring the wait.
   pause_secs=${FM_PAUSE_RESURFACE_SECS:-$FM_PAUSE_RESURFACE_SECS_DEFAULT}
@@ -1919,7 +1919,7 @@ handle_wake() {  # <reason> <state>
               # and its "do not re-absorb on the run-step/pane state alone" demand,
               # so it outranks this daemon's cheaper status-log absorption - EXCEPT
               # under a current declared wait. A `pause` verdict is not run-step or
-              # pane state at all: it is the coven's own declaration that this pane
+              # pane state at all: it is the homunculus's own declaration that this pane
               # waits by design, which is the one question the wedge timer cannot
               # answer for itself. Overriding it escalated healthy declared waits
               # once per STALE_ESCALATE_SECS for as long as the wait lasted.
@@ -1987,7 +1987,7 @@ handle_wake() {  # <reason> <state>
       ;;
     *)
       # Transient (non-terminal) stale: record/refresh the wedge marker so
-      # housekeeping can age it, and drop any pause marker (a coven that left its
+      # housekeeping can age it, and drop any pause marker (a homunculus that left its
       # pause reverts to normal wedge aging). The persistence recheck, not this
       # wake, escalates a wedge.
       if [ "$kind" = "stale" ]; then

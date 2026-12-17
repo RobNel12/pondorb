@@ -144,13 +144,13 @@ test_return_gate_owns_remediation_and_reports_catchup_to_scry() {
 
   # The wizard is back and asking for the picture: Scry reports the
   # catch-up posture as content rather than refusing. The blocked worker still
-  # projects as its own Underway row, and the catch-up posture is a separate
-  # action-free Charted Next gate row that never becomes a Wizard's Call entry.
+  # projects as its own Afoot row, and the catch-up posture is a separate
+  # action-free Foreseen Next gate row that never becomes a Wizard's Call entry.
   out=$(FM_HOME="$dir/home" FM_STATE_OVERRIDE="$dir/home/state" "$ROOT/bin/fm-scry-snapshot.sh" --json 2>&1) \
     || fail "Scry should render behind the return catch-up gate: $out"
   # The live projected state of the blocked worker follows its endpoint, which
   # this fixture deliberately does not stand up; what the gate must no longer
-  # do is stop the tower read, so the worker has to reach Underway at all.
+  # do is stop the tower read, so the worker has to reach Afoot at all.
   printf '%s' "$out" | jq -e '
     (.in_flight | any(.id == "repair-task"))
     and (.gates[0].id == "(return-catchup)" and .gates[0].filed == null)
@@ -640,7 +640,7 @@ test_return_brief_lists_landed_work_awaiting_cleanup() {
   [ -n "$landed_line" ] && [ -n "$failed_line" ] && [ -n "$handled_line" ] || fail "the brief is missing a section: $out"
   [ "$failed_line" -lt "$landed_line" ] && [ "$landed_line" -lt "$handled_line" ] \
     || fail "landed work is out of order (failed $failed_line, landed $landed_line, handled $handled_line)"
-  assert_contains "$out" '  - landed: https://github.com/example/landed/pull/7 is merged and the worker is still up; close it with bin/fm-teardown.sh landed once catch-up clears' "the landed worker was not listed for cleanup"
+  assert_contains "$out" '  - landed: https://github.com/example/landed/pull/7 is merged and the homunculus is still up; close it with bin/fm-teardown.sh landed once catch-up clears' "the landed worker was not listed for cleanup"
   assert_not_contains "$out" '  - open:' "a done worker with no durable merge evidence was listed as landed"
   assert_not_contains "$out" '  - axi-mate:' "a persistent apprentice was listed as landed work"
   assert_not_contains "$out" 'bin/fm-teardown.sh axi-mate' "the brief offered a persistent apprentice for teardown"

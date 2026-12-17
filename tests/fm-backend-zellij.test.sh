@@ -974,7 +974,7 @@ test_send_text_submit_unrelated_change_is_not_delivery() {
   # unrelated to submission - a clock, a spinner, streaming output - must NOT
   # read as delivered while the typed text still sits in the composer. The
   # deleted content-diff heuristic reported `empty` here and let fm-send close
-  # --resolve-key decision records for a message the coven never received.
+  # --resolve-key decision records for a message the homunculus never received.
   local dir fb out
   dir="$TMP_ROOT/submit-false-positive"; mkdir -p "$dir/responses"
   zellij_pane_response "$dir" 1 7 3
@@ -1076,7 +1076,7 @@ test_send_text_submit_accepts_wrapped_boxed_text() {
   printf '%s' $'╭────────────────────╮\n│ > Type a message...│\n╰────────────────────╯' > "$dir/responses/2.out"
   zellij_pane_response "$dir" 3 7 3
   zellij_pane_response "$dir" 5 7 3
-  printf '%s' $'╭────────────────────╮\n│ > hello            │\n│ wizard            │\n╰────────────────────╯' > "$dir/responses/6.out"
+  printf '%s' $'╭────────────────────╮\n│ > hello            │\n│ wizard             │\n╰────────────────────╯' > "$dir/responses/6.out"
   zellij_pane_response "$dir" 7 7 3
   zellij_pane_response "$dir" 9 7 3
   printf '%s' $'╭────────────────────╮\n│ ❯                  │\n╰────────────────────╯' > "$dir/responses/10.out"

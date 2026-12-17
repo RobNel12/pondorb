@@ -88,12 +88,12 @@ test_sync_treats_empty_path_overrides_as_unset() {
   export_root="$TMP_ROOT/export-empty-overrides"
   printf '%s\n' "$export_root" > "$home/config/record-export-root"
   printf 'projects\n' > "$home/data/projects.md"
-  printf 'working: underway\n' > "$home/state/task-a.status"
+  printf 'working: afoot\n' > "$home/state/task-a.status"
   FM_HOME="$home" FM_ROOT_OVERRIDE='' FM_CONFIG_OVERRIDE='' FM_DATA_OVERRIDE='' FM_STATE_OVERRIDE='' \
     "$EXPORTER" sync > "$home/stdout" 2> "$home/stderr" || rc=$?
   expect_code 0 "$rc" "sync with empty path overrides: $(cat "$home/stderr")"
   assert_grep 'projects' "$export_root/live/data/projects.md" "sync with empty overrides skipped the home data tree"
-  assert_grep 'underway' "$export_root/live/state/task-a.status" "sync with empty overrides skipped the home state tree"
+  assert_grep 'afoot' "$export_root/live/state/task-a.status" "sync with empty overrides skipped the home state tree"
   pass "record export sync treats empty FM_*_OVERRIDE variables as unset"
 }
 
@@ -375,7 +375,7 @@ write_archive_fixture() {  # <home> <spawn-gen>
   local home=$1 spawn_gen=$2
   mkdir -p "$home/state/task-a.inbox/handled"
   printf 'task=task-a\nspawn_gen=%s\nkind=ship\n' "$spawn_gen" > "$home/state/task-a.meta"
-  printf 'working: underway\ndone: landed\n' > "$home/state/task-a.status"
+  printf 'working: afoot\ndone: landed\n' > "$home/state/task-a.status"
   printf 'pending wizard text\n' > "$home/state/task-a.inbox/001.msg"
   printf 'handled wizard text\n' > "$home/state/task-a.inbox/handled/002.msg"
 }

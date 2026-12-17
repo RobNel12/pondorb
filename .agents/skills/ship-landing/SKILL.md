@@ -33,4 +33,4 @@ Never force teardown without explicit discard authority.
 After successful teardown, record completion, retain only the configured recent Done history, and re-evaluate queued work whose blockers and time gates have cleared.
 
 An apprentice is persistent and an empty queue is healthy.
-Retire one only on an explicit wizard or main-pondorb decision, after loading `apprentice-provisioning`; its home must contain no work under way, and forced discard still requires explicit wizard authority.
+Retire one only on an explicit wizard or main-pondorb decision, after loading `apprentice-provisioning`; its home must contain no work afoot, and forced discard still requires explicit wizard authority.

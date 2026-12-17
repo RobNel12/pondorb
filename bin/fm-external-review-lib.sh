@@ -95,7 +95,7 @@ fm_external_review_adapter_body() {  # [<config-dir>]
   fm_external_review_file_state "$file" || rc=$?
   case "$rc" in
     0)
-      echo "error: forge=external needs $file, the worker instructions for this home's review tool (docs/configuration.md \"External review tool\"); without it a worker has no way to publish except a push" >&2
+      echo "error: forge=external needs $file, the homunculus instructions for this home's review tool (docs/configuration.md \"External review tool\"); without it a homunculus has no way to publish except a push" >&2
       return 1 ;;
     1) ;;
     *) return 1 ;;
@@ -105,7 +105,7 @@ fm_external_review_adapter_body() {  # [<config-dir>]
     return 1
   }
   if [ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]; then
-    echo "error: $file is empty; it must hold the worker instructions for this home's review tool" >&2
+    echo "error: $file is empty; it must hold the homunculus instructions for this home's review tool" >&2
     return 1
   fi
   if printf '%s\n' "$body" | grep -q '^Delivery contract: mode='; then

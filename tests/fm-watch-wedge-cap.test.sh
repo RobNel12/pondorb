@@ -1101,7 +1101,7 @@ SHIM
   pass "a counter reset the state dir refuses ends the cycle behind the sentinel instead of walking out with a saturated counter"
 }
 
-# 9. The cap is a ceiling on CONSECUTIVE escalations: a coven that genuinely
+# 9. The cap is a ceiling on CONSECUTIVE escalations: a homunculus that genuinely
 # resumes after the cap fired takes the watcher's wedge-bookkeeping reset with
 # it, so the cap marker goes and a pane that wedges again escalates normally
 # instead of staying silent until the horizon elapses.
@@ -1129,7 +1129,7 @@ test_wedge_cap_releases_after_genuine_recovery() {
   grep -F "PERMANENTLY-WEDGED" "$out" >/dev/null || fail "cap round did not fire PERMANENTLY-WEDGED"
   [ -e "$state/.wedge-permanent-$key" ] || fail "window-scoped marker missing after cap fire"
 
-  # The coven genuinely resumes: a busy pane whose completed-turn marker is
+  # The homunculus genuinely resumes: a busy pane whose completed-turn marker is
   # fresh, so it is not over the busy-turn bound and lands on the watcher's
   # reset-the-escalation-bookkeeping branch.
   export FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy'
@@ -1150,7 +1150,7 @@ test_wedge_cap_releases_after_genuine_recovery() {
   [ ! -e "$state/.wedge-permanent-$key" ] \
     || fail "the window-scoped cap marker survived a genuine recovery; a re-wedging pane would stay silent until the horizon"
 
-  # The coven wedges again: the escalation must reach the supervisor as an
+  # The homunculus wedges again: the escalation must reach the supervisor as an
   # ordinary wedge wake off a fresh counter, not as the cap's silence.
   export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   rm -f "$state/fm-wedge-cap-recovery.turn-ended"
@@ -1230,7 +1230,7 @@ test_wedge_cap_publishes_one_terminal_wake_under_persistent_marker_failure() {
 
 # 11. The release boundary is the wedge EPISODE, not one branch of it. Every
 # reset that drops a window's escalation count must drop the cap markers with
-# it, and the sibling routes to that reset are the declared wait: the coven
+# it, and the sibling routes to that reset are the declared wait: the homunculus
 # declares an external pause (absorbed on the long pause cadence) and then
 # lifts it (reconciled on the next poll). A window left silent on either half
 # would keep a recovered pane dark for the rest of FM_CAP_HORIZON_SECS.
@@ -1259,7 +1259,7 @@ test_wedge_cap_releases_after_declared_wait() {
   grep -F "PERMANENTLY-WEDGED" "$out" >/dev/null || fail "cap round did not fire PERMANENTLY-WEDGED"
   [ -e "$state/.wedge-permanent-$key" ] || fail "window-scoped marker missing after cap fire"
 
-  # The coven declares an external wait, so the pane is absorbed on the long
+  # The homunculus declares an external wait, so the pane is absorbed on the long
   # pause cadence - the wedge episode it was in ends there, not on the busy
   # branch the previous case exercises.
   export FM_FAKE_COVEN_STATE='state: paused · source: status-log · holding for the upstream tool release'
@@ -1299,7 +1299,7 @@ test_wedge_cap_releases_after_declared_wait() {
   reap "$pid"
   ack_stopped_cycle "$state" || fail "wait-lift ack failed"
 
-  # The coven wedges again: the escalation must reach the supervisor off a fresh
+  # The homunculus wedges again: the escalation must reach the supervisor off a fresh
   # counter, not as the cap's silence.
   echo $(( $(date +%s) - 500 )) > "$state/.stale-since-$key"
   : > "$out"
@@ -1410,7 +1410,7 @@ test_wedge_cap_new_episode_publishes_its_own_terminal_wake() {
   [ "$(queued_wakes_carrying "$state" "$window" "PERMANENTLY-WEDGED")" -eq 1 ] \
     || fail "the first episode did not queue exactly one terminal wake"
 
-  # The coven genuinely resumes: a busy pane whose completed-turn marker is fresh
+  # The homunculus genuinely resumes: a busy pane whose completed-turn marker is fresh
   # lands on the watcher's reset branch, which releases the cap state - the end
   # of that wedge episode - without consuming the wake still sitting in the queue.
   export FM_FAKE_COVEN_STATE='state: working · source: pane · harness busy'
@@ -1431,7 +1431,7 @@ test_wedge_cap_new_episode_publishes_its_own_terminal_wake() {
   [ ! -e "$state/.wedge-permanent-$key" ] \
     || fail "the window-scoped cap marker survived the recovery that ended the first episode"
 
-  # Episode 2: the coven wedges again on a fresh render, and the cap fires again.
+  # Episode 2: the homunculus wedges again on a fresh render, and the cap fires again.
   export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
   rm -f "$state/wedge-cap-new-episode.turn-ended"
   post_hash=$(hash_text "idle wedged content second episode")
@@ -1606,11 +1606,11 @@ test_wedge_cap_off_ignores_leftover_markers() {
 # The release boundary is a wedge EPISODE, so the first-sight routes have to
 # honour it as strictly as the reset routes do: each ends the episode the cap
 # fired in and opens a new one on the very next render, and a window left capped
-# across that boundary would answer the coven's next genuine wedge with silence
+# across that boundary would answer the homunculus's next genuine wedge with silence
 # for the rest of FM_CAP_HORIZON_SECS. The routes driven here are the ones that
 # need a coven-state verdict to pick between them - a wizard-relevant status log
 # outranked by a live run, that same log with nothing overriding it, a
-# non-terminal pane absorbed because the coven is provably working, and the
+# non-terminal pane absorbed because the homunculus is provably working, and the
 # away-posture one-shot the supervise daemon owns. The reset
 # routes are the ones the recovery and declared-wait cases drive: a pane that
 # leaves the stale path, and a declared wait and its lift.
@@ -1706,11 +1706,11 @@ drive_first_sight_release() {  # <route>
   [ ! -e "$state/.wedge-terminal-queued-$key" ] \
     || fail "the $route first-sight route kept the terminal-wake episode marker, so the next episode's own terminal wake would be suppressed"
 
-  # A later render the recovered coven then goes quiet on opens a fresh wedge
+  # A later render the recovered homunculus then goes quiet on opens a fresh wedge
   # episode, and the wedge behind it has to reach the supervisor - exactly what a
   # cap left standing across the boundary would have swallowed.
-  fresh_hash=$(hash_text 'the render the recovered coven goes quiet on')
-  printf 'the render the recovered coven goes quiet on' > "$capture_file"
+  fresh_hash=$(hash_text 'the render the recovered homunculus goes quiet on')
+  printf 'the render the recovered homunculus goes quiet on' > "$capture_file"
   printf '%s' "$fresh_hash" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
   export FM_FAKE_COVEN_STATE='state: working · source: run-step · validating (running)'
@@ -1727,7 +1727,7 @@ drive_first_sight_release() {  # <route>
   reap "$pid"
   ack_stopped_cycle "$state" || true
   [ -e "$state/.stale-since-$key" ] \
-    || fail "the $route route left no fresh wedge episode for the recovered coven to wedge against: $(cat "$out")"
+    || fail "the $route route left no fresh wedge episode for the recovered homunculus to wedge against: $(cat "$out")"
   poll_wedge_round "$dir" 2 ""
   grep -F "escalation 1" "$out" >/dev/null \
     || fail "the wedge behind the released $route cap stayed silent: $(cat "$out")"
@@ -1864,7 +1864,7 @@ test_wedge_cap_reports_gone_endpoint_on_terminal_override_route() {
   max=1
   prime_and_ack "$dir" "$max" || fail "prime-and-ack failed"
 
-  # The coven is provably working, so this hash is absorbed as an overridden
+  # The homunculus is provably working, so this hash is absorbed as an overridden
   # terminal status with its wedge timer running, and the cap fires there.
   poll_capped_wedge_round "$dir" "$max" "" exit \
     || fail "the terminal-override route never reached its cap: $(cat "$out")"

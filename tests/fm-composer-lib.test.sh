@@ -1233,7 +1233,7 @@ test_matrix_grok_titled_bottom_border() {
 test_matrix_claude_titled_top_rule() {
   # A named Claude Code session draws its title into the composer's TOP rule
   # (issues #5601 and #5558; observed on herdr as
-  # `─── Pondorb operational input 1790546042 ─`). The strict separator
+  # `─── Firstmate operational input 1790546042 ─`). The strict separator
   # predicate rejects that row, so the pair never opened, the closing rule
   # read as a lower unmatched separator, and a visibly empty composer read
   # `unknown` on every cursorless backend, refusing steers, exit, and relaunch.
@@ -1241,7 +1241,7 @@ test_matrix_claude_titled_top_rule() {
   local scrollback short nonascii flush blank
   claude_idle=$(printf 'claude\tidle')
   rule='────────────────────────────────────────────────────────────'
-  title=' Pondorb operational input 1790546042 '
+  title=' Firstmate operational input 1790546042 '
   top="${rule}───${title}─"
   bottom="${rule}────────────────────────────────────────────"
   footer='  ⏵⏵ bypass permissions on (shift+tab to cycle)'
@@ -1269,10 +1269,10 @@ test_matrix_claude_titled_top_rule() {
   short="${rule}${title}─"$'\n❯'"$NBSP"$'\n'"$bottom"
   assert_screen "mismatched titled rule width" unknown "$CAPS_STYLED_NOID" "$short"
   # A non-ASCII title leaves residue and refuses rather than guessing width.
-  nonascii="${rule}─── ✳ Pondorb operational input 179054604 ─"$'\n❯'"$NBSP"$'\n'"$bottom"
+  nonascii="${rule}─── ✳ Firstmate operational input 179054604 ─"$'\n❯'"$NBSP"$'\n'"$bottom"
   assert_screen "non-ASCII titled rule" unknown "$CAPS_STYLED_NOID" "$nonascii"
   # The rule must open with the strict separator's dash run.
-  flush=" Pondorb operational input 1790546042 ${rule}────"$'\n❯'"$NBSP"$'\n'"$bottom"
+  flush=" Firstmate operational input 1790546042 ${rule}────"$'\n❯'"$NBSP"$'\n'"$bottom"
   assert_screen "title flush at the rule's start" unknown "$CAPS_STYLED_NOID" "$flush"
   # The strict blank-row posture is untouched: no glyph row, no proof.
   blank="$top"$'\n\n'"$bottom"

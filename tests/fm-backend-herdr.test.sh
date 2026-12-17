@@ -208,7 +208,7 @@ set -u
 n=$(( $(cat "$FM_HERDR_SLEEP_COUNT" 2>/dev/null || echo 0) + 1 ))
 echo "$n" > "$FM_HERDR_SLEEP_COUNT"
 if [ -n "${FM_HERDR_FLIP_AFTER:-}" ] && [ "$n" -eq "$FM_HERDR_FLIP_AFTER" ]; then
-  rm -f "$FM_HERDR_SESSION_DIR/pondorb-server-replacing"
+  rm -f "$FM_HERDR_SESSION_DIR/firstmate-server-replacing"
   [ "${FM_HERDR_FLIP:-}" != up ] || : > "$FM_HERDR_SERVER_MARKER"
 fi
 SH
@@ -1593,7 +1593,7 @@ test_server_ensure_starts_a_pondorb_owned_server() {
 test_server_ensure_never_starts_an_externally_managed_server() {
   local dir out status
   dir="$TMP_ROOT/server-owned-external"; mkdir -p "$dir/session"
-  printf 'systemd user unit herdr-fmtest.service\n' > "$dir/session/pondorb-server-owner"
+  printf 'systemd user unit herdr-fmtest.service\n' > "$dir/session/firstmate-server-owner"
   out=$(run_owned_server_ensure "$dir")
   status=$?
   [ "$status" -ne 0 ] || fail "server_ensure must fail when an externally managed server stays down"
@@ -1608,7 +1608,7 @@ test_server_ensure_never_starts_an_externally_managed_server() {
 test_server_ensure_uses_a_running_externally_managed_server() {
   local dir out status
   dir="$TMP_ROOT/server-owned-external-up"; mkdir -p "$dir/session"
-  printf 'systemd user unit herdr-fmtest.service\n' > "$dir/session/pondorb-server-owner"
+  printf 'systemd user unit herdr-fmtest.service\n' > "$dir/session/firstmate-server-owner"
   : > "$dir/running"
   out=$(run_owned_server_ensure "$dir")
   status=$?
@@ -1621,7 +1621,7 @@ test_server_ensure_uses_a_running_externally_managed_server() {
 test_server_ensure_waits_out_a_server_replacement() {
   local dir out status
   dir="$TMP_ROOT/server-owned-replacing"; mkdir -p "$dir/session"
-  : > "$dir/session/pondorb-server-replacing"
+  : > "$dir/session/firstmate-server-replacing"
   out=$(run_owned_server_ensure "$dir" FM_HERDR_FLIP_AFTER=3 FM_HERDR_FLIP=up)
   status=$?
   expect_code 0 $status "server_ensure should proceed once the replaced server reports running: $out"
@@ -1633,7 +1633,7 @@ test_server_ensure_waits_out_a_server_replacement() {
 test_server_ensure_holds_callers_off_a_running_server_during_a_replacement() {
   local dir out status
   dir="$TMP_ROOT/server-owned-replacing-running"; mkdir -p "$dir/session"
-  : > "$dir/session/pondorb-server-replacing"
+  : > "$dir/session/firstmate-server-replacing"
   : > "$dir/running"
   out=$(run_owned_server_ensure "$dir" FM_HERDR_FLIP_AFTER=4 FM_HERDR_FLIP=clear)
   status=$?
@@ -1646,7 +1646,7 @@ test_server_ensure_holds_callers_off_a_running_server_during_a_replacement() {
 test_server_ensure_resumes_ownership_after_a_replacement_clears() {
   local dir out status
   dir="$TMP_ROOT/server-owned-replacing-cleared"; mkdir -p "$dir/session"
-  : > "$dir/session/pondorb-server-replacing"
+  : > "$dir/session/firstmate-server-replacing"
   out=$(run_owned_server_ensure "$dir" FM_HERDR_FLIP_AFTER=2 FM_HERDR_FLIP=clear)
   status=$?
   expect_code 0 $status "server_ensure should start its own server once a replacement ends with the server down: $out"
@@ -1657,14 +1657,14 @@ test_server_ensure_resumes_ownership_after_a_replacement_clears() {
 test_server_ensure_reports_a_replacement_that_never_ends() {
   local dir out status
   dir="$TMP_ROOT/server-owned-replacing-stuck"; mkdir -p "$dir/session"
-  : > "$dir/session/pondorb-server-replacing"
+  : > "$dir/session/firstmate-server-replacing"
   : > "$dir/running"
   out=$(run_owned_server_ensure "$dir")
   status=$?
   [ "$status" -ne 0 ] || fail "server_ensure must fail when a replacement never finishes, even with the server running"
   [ ! -e "$dir/starts" ] || fail "server_ensure started a server while the replacement marker remained"
   [ "$(cat "$dir/sleep-count")" = 60 ] || fail "server_ensure should give up after its 60 bounded waits, got $(cat "$dir/sleep-count")"
-  assert_contains "$out" "is being replaced ($dir/session/pondorb-server-replacing)" "the error should name the replacement marker"
+  assert_contains "$out" "is being replaced ($dir/session/firstmate-server-replacing)" "the error should name the replacement marker"
   pass "fm_backend_herdr_server_ensure: a replacement that never ends fails naming its marker instead of starting or using a server"
 }
 
@@ -4404,7 +4404,7 @@ test_composer_state_styled_placeholder_draft_is_pending() {
 test_composer_state_real_text_is_pending() {
   local dir log resp fb out
   dir="$TMP_ROOT/composer-pending"; mkdir -p "$dir/responses"; log="$dir/log"; resp="$dir/responses"; : > "$log"
-  printf '  ╭────────────────────────╮\n  │ ❯ hello wizard        │\n  ╰──────── Composer ──────╯\n\n  Enter:send\n' > "$resp/1.out"
+  printf '  ╭────────────────────────╮\n  │ ❯ hello wizard         │\n  ╰──────── Composer ──────╯\n\n  Enter:send\n' > "$resp/1.out"
   fb=$(make_herdr_fakebin "$dir")
   out=$( PATH="$fb:$PATH" FM_HERDR_LOG="$log" FM_HERDR_RESPONSES="$resp" \
     bash -c '. "$0/bin/backends/herdr.sh"; fm_backend_herdr_composer_state default:w1:p2' "$ROOT" )
@@ -4472,7 +4472,7 @@ test_composer_state_non_cortex_panes_skip_identity_probe() {
     [ "$calls" = 0 ] || fail "$name: a pane with no titled composer box must not probe identity, saw $calls agent get calls"
   done <<'CASES'
 plain-empty|empty|  ╭────────────────────────╮\n  │ ❯                      │\n  ╰────────────────────────╯\n
-plain-draft|pending|  ╭────────────────────────╮\n  │ ❯ hello wizard        │\n  ╰────────────────────────╯\n
+plain-draft|pending|  ╭────────────────────────╮\n  │ ❯ hello wizard         │\n  ╰────────────────────────╯\n
 titled-glyphless|ambiguous|╭────────── Select a model ──╮\n│ ○ Auto                      │\n╰─────────────────────────────╯\n
 titled-nonascii|ambiguous|╭────────────── Nüw Session ──╮\n│ ❯                           │\n╰─────────────────────────────╯\n
 CASES
@@ -5882,7 +5882,7 @@ test_send_text_submit_claude_grey_slash_command_is_proven_and_submitted() {
   head=$(printf '%0.s\xe2\x94\x80' $(seq 1 19))
   {
     printf '  \x1b[0m\x1b[38;2;112;112;112m/\x1b[0m\x1b[1m\x1b[38;2;112;112;112mexit\x1b[0m\x1b[38;2;112;112;112m    Exit the CLI\x1b[0m\n'
-    printf '\x1b[0m\x1b[38;2;121;129;134m%s Pondorb operational input 1790546042 \xe2\x94\x80\x1b[0m\n' "$head"
+    printf '\x1b[0m\x1b[38;2;121;129;134m%s Firstmate operational input 1790546042 \xe2\x94\x80\x1b[0m\n' "$head"
     printf '\xe2\x9d\xaf\xc2\xa0\x1b[0m\x1b[38;2;112;112;112m/exit\x1b[0m\n'
     printf '\x1b[0m\x1b[38;2;121;129;134m%s\x1b[0m\n' "$rule"
     printf '  \x1b[0m\x1b[38;2;86;93;96m\xe2\x8f\xb5\xe2\x8f\xb5 bypass permissions on\x1b[0m\n'

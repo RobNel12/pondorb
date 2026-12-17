@@ -45,7 +45,7 @@ seed_home() {
 - [ ] alpha-one - Fix the sign-in redirect (repo: alpha) (kind: ship) (priority: 0) (since 2026-08-01)
   Long note body written for someone with the whole file open, mentioning
   $NEVER_TOKEN and the rate we agreed.
-- [ ] beta-two - Decide the storage shape (repo: beta) (kind: captain) (priority: 1)
+- [ ] beta-two - Decide the storage shape (repo: beta) (kind: wizard) (priority: 1)
 - [ ] gamma-three - Migrate the $DENY_TOKEN account onto the new plan (repo: gamma) (kind: ship)
 
 ## Queued
@@ -60,7 +60,7 @@ seed_home() {
 # This line is blocked by the section rule alone, and the list of what waits on
 # the wizard is assembled with no section filter at all, so it is the one place
 # where losing that rule would put finished work into a spoken answer.
-- [ ] old-seven - Decide the $NEVER_TOKEN renewal (repo: alpha) (kind: captain)
+- [ ] old-seven - Decide the $NEVER_TOKEN renewal (repo: alpha) (kind: wizard)
 EOF
 
   fm_write_meta "$HOME_FIXTURE/state/alpha-one.meta" \
@@ -1462,7 +1462,7 @@ import threading as thread_lib
 
 
 class CutStream:
-    """A downlink that drops mid-header once the turn is under way.
+    """A downlink that drops mid-header once the turn is afoot.
 
     Held closed until the client has actually opened the turn, so the cut lands
     inside the turn being measured rather than before it, which is the sequence
@@ -3381,14 +3381,14 @@ cat > "$LEAK_HOME/data/backlog.md" <<EOF
 # Backlog
 
 ## In flight
-- [ ] omega-nine - Renew the $TITLE_TOKEN contract (repo: omega) (kind: captain)
+- [ ] omega-nine - Renew the $TITLE_TOKEN contract (repo: omega) (kind: wizard)
 - [ ] sigma-ten - Move the account onto the new tier (repo: sigma) (kind: ship) (hold-kind: captain) (hold: waiting on the $HOLD_TOKEN owner)
 
 ## Queued
 - [ ] zeta-eight - Migrate the $QUEUED_TOKEN estate (repo: zeta) (kind: ship)
 EOF
 fm_write_meta "$LEAK_HOME/state/omega-nine.meta" \
-  kind=captain pr=https://github.com/example/omega/pull/11
+  kind=wizard pr=https://github.com/example/omega/pull/11
 fm_write_meta "$LEAK_HOME/state/sigma-ten.meta" \
   kind=ship pr=https://github.com/example/sigma/pull/12
 fm_write_meta "$LEAK_HOME/state/zeta-eight.meta" \
@@ -3641,10 +3641,10 @@ assert_not_contains "$open_only" "$FINISHED_TOKEN" \
 assert_contains "$open_only" '"withheld_as_confidential": 0' \
   "finished work is left out rather than counted as withheld"
 # The worker count is deliberately NOT open-only: a task keeps its runtime record
-# until teardown removes it, and that record is what "on deck" counts. Asserted in
+# until teardown removes it, and that record is what "astir" counts. Asserted in
 # the same case as the pull request count so the two cannot quietly converge.
-assert_contains "$open_only" '"workers_on_deck": 3' \
-  "every live runtime record is still on deck, finished or not"
+assert_contains "$open_only" '"homunculi_astir": 3' \
+  "every live runtime record is still astir, finished or not"
 pass "a finished task's pull request is neither counted nor named"
 
 # The deny list, observed doing its job on the one list that still carries links.
@@ -3763,7 +3763,7 @@ mkdir -p "$bare"
 bare_out=$(python3 "$ROOT/bin/fm_voice_records.py" status --home "$bare") \
   || fail "an empty home should still answer"
 assert_contains "$bare_out" '"in_flight": 0' "an empty home should report no work"
-assert_contains "$bare_out" '"workers_on_deck": 0' "an empty home should report no workers"
+assert_contains "$bare_out" '"homunculi_astir": 0' "an empty home should report no workers"
 pass "a home with no records answers nothing rather than failing"
 
 # --- the whole round trip ----------------------------------------------------
@@ -3812,7 +3812,7 @@ cat > "$E2E/home/data/backlog.md" <<EOF
 ## In flight
 - [ ] alpha-one - Fix the sign-in redirect (repo: alpha) (kind: ship) (priority: 0)
   A note body, which is never assembled: $NEVER_TOKEN and the rate we agreed.
-- [ ] beta-two - Decide the storage shape (repo: beta) (kind: captain)
+- [ ] beta-two - Decide the storage shape (repo: beta) (kind: wizard)
 
 ## Queued
 - [ ] delta-four - Add the retry (repo: delta) (kind: ship) (hold-kind: captain)

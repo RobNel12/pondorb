@@ -498,7 +498,7 @@ The branch runs its normal operating procedure for the wake (`bin/fm-branch-prom
 | Review result | Report |
 | --- | --- |
 | Found literally nothing worth reporting | Verdict `routine`, `task=tower`, and `silent=true`, so it is stored without a rendered note. |
-| A tower-wide routine action | Omits `silent` and keeps its rendered sailboat note. |
+| A tower-wide routine action | Omits `silent` and keeps its rendered crystal-ball note. |
 
 Only a wizard-worthy finding reports verdict `wizard` and appends a visible wizard outcome entry.
 
@@ -670,7 +670,7 @@ The generated prompt includes the [scout-completion](../.agents/skills/scout-com
 
 `tests/fm-pr-merge.test.sh` covers the branch actor merging a green task under the record, being refused on a red check, an unreported required check, or `--allow-red`/`--allow-missing` under it, and being refused at the partition while attended.
 
-`tests/fm-apprentice-safety.test.sh` covers the branch actor being refused apprentice retirement with the familiar's record, home, route, and endpoint left intact.
+`tests/fm-apprentice-safety.test.sh` covers the branch actor being refused apprentice retirement with the apprentice's record, home, route, and endpoint left intact.
 
 `tests/fm-send-resolve-key.test.sh` covers the decision-answer partition:
 

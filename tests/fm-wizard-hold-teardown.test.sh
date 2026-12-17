@@ -296,7 +296,7 @@ test_retained_row_artifacts_survive_wizard_answers() {
     || fail "released report cleanup failed: $(cat "$home/released-teardown.err")"
 
   answered_id=sample-artifactless-wizard-answer
-  tasks_in "$home" add "$answered_id" "Choose the artifactless route" --kind captain \
+  tasks_in "$home" add "$answered_id" "Choose the artifactless route" --kind wizard \
     --repo sample --start >/dev/null || fail "could not create the artifactless wizard call"
   run_wizard "$home" hold "$answered_id" --reason "wizard route choice pending" \
     >/dev/null || fail "could not hold the artifactless wizard call"
@@ -1658,7 +1658,7 @@ test_complete_refuses_an_entry_held_for_another_origin() {
   assert_not_contains "$out" "no recorded origin" \
     "an entry with a recorded origin was flagged as unrecorded"
 
-  tasks_in "$home" add sample-old-call "Call held before origins were recorded" --kind captain --repo sample >/dev/null \
+  tasks_in "$home" add sample-old-call "Call held before origins were recorded" --kind wizard --repo sample >/dev/null \
     || fail "could not create the older call"
   tasks_in "$home" hold sample-old-call --reason "captain must decide" --kind captain >/dev/null \
     || fail "could not hold the older call"

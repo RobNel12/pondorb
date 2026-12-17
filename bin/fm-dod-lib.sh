@@ -172,7 +172,7 @@ EOF
   cat <<'EOF'
 Never inspect or change any other home's endpoint namespace; this authorization is limited to the exact task paths named by this brief.
 When this task works on Pondorb itself, the repository root `AGENTS.md` (also imported by `CLAUDE.md`) is project content and the supervisor contract for the pondorb managing you: follow this brief instead of that supervisor contract.
-Project instructions still govern the work wherever they do not conflict with this worker identity, including `CONTRIBUTING.md` and `pondorb-coding-guidelines` for Pondorb changes.
+Project instructions still govern the work wherever they do not conflict with this homunculus identity, including `CONTRIBUTING.md` and `pondorb-coding-guidelines` for Pondorb changes.
 EOF
   printf "If the \`pondorb-coding-guidelines\` skill name does not resolve in this session, read \`%s/.agents/skills/pondorb-coding-guidelines/SKILL.md\` instead.\n" "$root"
 }
@@ -231,7 +231,7 @@ fm_pr_text_valid() {  # <pr> <mode> <forge> <caller>
       return 1 ;;
   esac
   if [ "$mode" != no-mistakes ]; then
-    echo "error: $caller: pr=manual ships mode=no-mistakes only - direct-PR already leaves the PR text to the worker and local-only opens no PR" >&2
+    echo "error: $caller: pr=manual ships mode=no-mistakes only - direct-PR already leaves the PR text to the homunculus and local-only opens no PR" >&2
     return 1
   fi
   if [ "$forge" != none ]; then
@@ -446,7 +446,7 @@ fm_brief_intent_address_line() {  # <file>
 
 # The `nm-<run>-<step>` decision key this block mandates is load-bearing beyond
 # the brief itself: the watcher binds an open `needs-decision` to the run a
-# coven's current state reports by matching exactly that shape
+# homunculus's current state reports by matching exactly that shape
 # (wedge_wait_evidence in bin/fm-watch.sh, through
 # status_has_open_needs_decision in bin/fm-classify-lib.sh), which is what buys
 # a lane parked at a human-owed gate the long recheck cadence instead of a
@@ -1236,9 +1236,9 @@ fm_dod_accept_ship_done() {  # <kind> <mode> <worktree> <project> <line> [<state
     return 0
   fi
   if [ -n "$FM_DOD_REFRESH_FAILED" ]; then
-    printf '%s\n' "named head $sha is unreachable outside the worker copy; could not refresh remote: $FM_DOD_REFRESH_FAILED, so this verdict used the last-known refs and the work may be there; retry once the remote is reachable"
+    printf '%s\n' "named head $sha is unreachable outside the homunculus's copy; could not refresh remote: $FM_DOD_REFRESH_FAILED, so this verdict used the last-known refs and the work may be there; retry once the remote is reachable"
     return 1
   fi
-  printf '%s\n' "named head $sha is unreachable outside the worker copy"
+  printf '%s\n' "named head $sha is unreachable outside the homunculus's copy"
   return 1
 }

@@ -526,7 +526,7 @@ fm_backend_zellij_composer_capture() {  # <target> [expected-label]
 # that was the tower's only FALSE-POSITIVE delivery confirmation: a pane
 # whose content changed for any reason (a spinner, streaming output, a
 # clock) read as "submitted", which could close a --resolve-key decision for
-# a message the coven never received. A dead pane still fails safe here: the
+# a message the homunculus never received. A dead pane still fails safe here: the
 # unconditional-exit-0 CLI quirk (file header) yields an empty dump, which
 # classifies unknown - never a confirmation.
 fm_backend_zellij_composer_state() {  # <target> [expected-label] -> empty|pending|pending-unproven|unknown

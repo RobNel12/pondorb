@@ -282,7 +282,7 @@ job_wait_declared() {  # <id>
 # own running job; prints the refusal and returns 1 otherwise.
 agent_quiet() {  # <id>
   if job_wait_declared "$1"; then
-    echo "the worker declared a wait for its own running job (paused [wait=job])"; return 1
+    echo "the homunculus declared a wait for its own running job (paused [wait=job])"; return 1
   fi
   if find "$STATE/$1.inbox" -maxdepth 1 -name '*.msg' 2>/dev/null | grep -q .; then
     echo "an instruction is waiting in the steering inbox"; return 1
@@ -598,7 +598,7 @@ park_preflight() {  # <id>
   coven=$(FM_HOME=$FM_HOME FM_STATE_OVERRIDE=$STATE fm_run_timed "$secs" "$COVEN_STATE_BIN" "$id" 2>/dev/null | head -1 || true)
   case "$coven" in
     'state: done '*|'state: paused '*) ;;
-    *) echo "the worker has not finished at a ready report (${coven:-coven state unreadable})"; return 1 ;;
+    *) echo "the homunculus has not finished at a ready report (${coven:-coven state unreadable})"; return 1 ;;
   esac
 }
 
@@ -750,7 +750,7 @@ cmd_land() {
     return 0
   fi
   pr=$(fm_meta_get "$STATE/$id.meta" pr)
-  # A park or relaunch under way finishes first; each is bounded by the same
+  # A park or relaunch afoot finishes first; each is bounded by the same
   # backstop, so this wait is too.
   if ! fm_lock_acquire_wait_max "$(lane_lock "$id")" "$ACTION_SECS"; then
     printf 'cleanup-refused %s: PR %s merged; another park action still holds the lane\n' "$id" "$pr"

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# fm-coven-state.sh - deterministic read of a coven's CURRENT state.
+# fm-coven-state.sh - deterministic read of a homunculus's CURRENT state.
 #
 # Why this exists: state/<id>.status is an append-only, best-effort EVENT LOG.
-# Covens append only wake-worthy transitions (done/needs-decision/blocked/paused/failed)
+# Homunculi append only wake-worthy transitions (done/needs-decision/blocked/paused/failed)
 # and nothing when they silently resume, so `tail -1` of that log reports the
 # last EVENT, not the current STATE. After pondorb resolves a needs-decision
-# or blocked and the coven resumes (responds to the gate, the pipeline fixes, it
+# or blocked and the homunculus resumes (responds to the gate, the pipeline fixes, it
 # re-validates), the log's last line stays stale. This helper never infers the
 # current state from a tail of the log: it reads the authoritative source (a
 # no-mistakes run-step attributed under bin/fm-nm-run-lib.sh's contract, else
@@ -46,11 +46,11 @@
 #      to the routed status log; dead/missing report the remote verdict; an
 #      unreachable or unreadable remote reports unknown-remote, never a false
 #      gone/dead.
-#   2. Matching no-mistakes run for this coven's branch AND current code identity,
+#   2. Matching no-mistakes run for this homunculus's branch AND current code identity,
 #      active or terminal (from `axi status`, or the coarse `no-mistakes runs`
 #      fallback)? Branch name alone is not enough: a historical run on a reused
 #      branch whose head was rewritten or diverged must not be attributed.
-#      A run EXECUTING on this coven's branch (pending, running, fixing or ci -
+#      A run EXECUTING on this homunculus's branch (pending, running, fixing or ci -
 #      the detail-object vocabulary, which carries all four; the selected route
 #      re-reads it by id and the legacy route passes the same detail SHAPE, and
 #      neither is the overview table's narrower status column)
@@ -60,7 +60,7 @@
 #      branch and
 #      commits its fix rounds in its own checkout, so a live run's head
 #      routinely differs from the local head, and reading an older run that
-#      still matches the local head would report a working coven as failed - but
+#      still matches the local head would report a working homunculus as failed - but
 #      a record still saying `running` because the daemon died under it is
 #      evidence from a dead instrument, exactly as for a terminal record, and
 #      must not answer once the worktree has moved off the run head. Every
@@ -96,7 +96,7 @@
 #      identity is proven by NEITHER head nor ledger anchor is not this
 #      worktree's run to report on: it leaves HAVE_RUN=0 so the pane and status
 #      log answer, because a stale record naming this branch must never override
-#      a coven that is visibly working.
+#      a homunculus that is visibly working.
 #      A run PARKED at a gate is exempt from the dead-instrument verdict: an
 #      open decision stays open when the instrument dies, so it keeps its gate
 #      and findings.
@@ -124,7 +124,7 @@
 #      a check of the full ci-step log overrides working -> done once checks read
 #      green, so a green PR is never silently read as still-validating. A ci log
 #      whose last marker reports no CI checks reads working (no-checks), and the
-#      coven's own checks-green report is not promoted over it. And a
+#      homunculus's own checks-green report is not promoted over it. And a
 #      terminal failed or cancelled run whose only unfinished step is the ci
 #      monitor, after every substantive step completed (an explicitly skipped
 #      rebase is allowed) and the ci log's last marker reads checks green,
@@ -167,7 +167,7 @@
 #      removed after repeated defects: the date column stamps a run's START, so
 #      it can never prove a declaration newer than the moment the run finished,
 #      and every narrowing of the rule left another shape in which a real
-#      failure was hidden or a coven's mid-run word was minted as a terminal
+#      failure was hidden or a homunculus's mid-run word was minted as a terminal
 #      verdict. The reader now claims no ordering between the log and the run:
 #      where a later ledger row leaves the current state unprovable it answers
 #      unknown, and otherwise the failed reading stands.
@@ -176,7 +176,7 @@
 #      offers no row for this branch at all: an absent row is absence of
 #      contradicting evidence, not disproof, and one record cannot be
 #      authoritative for the verdict while being untrusted for the link that
-#      makes it actionable (the long-inactive covens bin/fm-inactive-reconcile.sh
+#      makes it actionable (the long-inactive homunculi bin/fm-inactive-reconcile.sh
 #      scans routinely have runs outside the listing window). A row that EXISTS
 #      and cannot be bound still publishes no PR.
 #      Every answer here is reached only AFTER rule 3 below has reconciled the
@@ -199,15 +199,15 @@
 #      log's latest event; this reconciliation runs BEFORE rule 2b, so that
 #      blocker also outranks rule 2b's supersession and unknown answers. The
 #      same holds for any open decision when the run
-#      record itself is UNVERIFIED (its daemon answered down): the coven saw its
+#      record itself is UNVERIFIED (its daemon answered down): the homunculus saw its
 #      gate or blocker first hand, so needs-decision stays parked and blocked
 #      stays blocked, with the unverified record named as the reason.
 #      Other daemon, timeout, or unreachability
 #      claims are superseded BECAUSE THE RUN IS ALIVE when the run is
 #      running/fixing with recent reported activity: a killed or timed-out drive
-#      call is not daemon death, so that claim is answered by steering the coven
+#      call is not daemon death, so that claim is answered by steering the homunculus
 #      to reattach, not by escalating.
-#   4. No current run for this coven (pre-validation, uninitialized repository,
+#   4. No current run for this homunculus (pre-validation, uninitialized repository,
 #      proven historical head, or kind=scout): fall back to the recorded
 #      backend's pane busy state, then the resolved status declaration
 #      when its verb maps to a recognized run-state. Decision-only events such as
@@ -216,7 +216,7 @@
 #      that a ship `done:` the named-head gate accepts reads done from the
 #      status log and latches a local-only head.
 #   5. Missing meta or torn-down worktree: report unknown · none. If no run is
-#      attributed to this coven, a dead endpoint also reports unknown · none rather
+#      attributed to this homunculus, a dead endpoint also reports unknown · none rather
 #      than trusting a stale status log. On tmux, herdr, and rex, which own a
 #      recovery-grade classifier, only its positive death evidence reads as gone
 #      (the endpoint is authoritatively absent, or its pane holds no agent); an
@@ -341,7 +341,7 @@ fi
 
 # Map a status-log verb onto a canonical state for the fallback path. `paused` is
 # the deliberate-external-wait verb (fm-classify-lib.sh's FM_CLASSIFY_PAUSED_VERB):
-# a coven with no active run and an idle pane that declared a known external wait
+# a homunculus with no active run and an idle pane that declared a known external wait
 # reports `paused` distinctly, so a supervisor reading this sees a declared pause
 # and its reason rather than a wedge-suspect idle.
 # A ship `done:` is not current-state done while bin/fm-dod-lib.sh refuses the
@@ -421,7 +421,7 @@ fi
 
 # pane_readable is consulted ONLY in the no-run fallback below. The run-step path
 # stays authoritative regardless of pane liveness - judge by the run-step, not the
-# shell - so a finished coven whose endpoint has closed still reports its run-step
+# shell - so a finished homunculus whose endpoint has closed still reports its run-step
 # state (e.g. done) instead of being masked as unknown. Backend-aware
 # (fm_backend_of_meta defaults absent backend= to tmux, the P1 contract): a
 # herdr task is read through fm_backend_capture while tmux uses the shared
@@ -435,19 +435,19 @@ pane_readable() {  # <target>
     *) fm_backend_capture "$TASK_BACKEND" "$1" 1 "$EXPECTED_LABEL" >/dev/null 2>&1 ;;
   esac
 }
-# coven_busy_verdict: the coven's semantic busy state from the one contract
+# coven_busy_verdict: the homunculus's semantic busy state from the one contract
 # owner (bin/fm-busy-lib.sh), as "<busy|idle|unknown> <source>". A converted
 # adapter answers from its own lifecycle record; Grok answers from its
-# isolated rendered-tail fallback; a herdr coven's native `busy` is accepted
+# isolated rendered-tail fallback; a herdr homunculus's native `busy` is accepted
 # when no record exists, but its native `idle` is NOT, because agent.get
-# reports generation state (idle while a coven blocks on its own long-running
+# reports generation state (idle while a homunculus blocks on its own long-running
 # foreground tool call) rather than turn state. The tail is captured
 # unconditionally (not just for Grok) so this authoritative read also sees
 # fm_busy_lib's launch-prompt backstop: without it, a launch parked on a
 # recognized interactive prompt would report `working` here while the
 # watcher's own poll (which always captures a tail) already classifies it
 # unknown - the exact split issue #1792 describes for a different cause.
-# A t3code coven's native busy AND idle are both accepted: the T3 server
+# A t3code homunculus's native busy AND idle are both accepted: the T3 server
 # reports its own session status and there is no shell in front of the agent
 # to misread.
 coven_busy_verdict() {  # <target>
@@ -943,7 +943,7 @@ nm_reclassify_failed_run_as_held_green() {
 }
 
 # 0 when an explicit probe proves the shared daemon down: `no-mistakes daemon
-# status` is the canonical down-probe (the same one fm-brief.sh hands covens
+# status` is the canonical down-probe (the same one fm-brief.sh hands homunculi
 # before a blocked append) and exits non-zero when the daemon is not running.
 # Bounded like every other CLI call; a probe that fails for any reason -
 # refused socket, timeout, non-zero answer - means the daemon is not provably
@@ -956,8 +956,8 @@ nm_daemon_probe_down() {
 # 0 only when the probe ANSWERED and that answer was "down". Suppressing a LIVE
 # record needs this stricter question: `not provably up` above is fail-closed,
 # which is safe when it degrades a terminal record to unknown, but on a live
-# record it would drop a working coven back to a possibly-stale status log every
-# time the probe merely ran slow - the coven would flap between working and
+# record it would drop a working homunculus back to a possibly-stale status log every
+# time the probe merely ran slow - the homunculus would flap between working and
 # failed on probe latency alone. 124 is the bounded call's own did-not-answer
 # code (both the timeout and perl arms of fm_nm_run_bounded use it), and proves
 # nothing about the daemon. The no-timeout-tool return of 1 cannot reach here:
@@ -1061,7 +1061,7 @@ nm_ci_checks_state() {
   esac
 }
 # Coarse fallback when the bare `axi status` answer is not this branch's own
-# matching run: either it names another branch (routine once several covens
+# matching run: either it names another branch (routine once several homunculi
 # validate the same underlying repo concurrently - a worktree with its own
 # active run reliably gets that run answered, even under concurrent load), or
 # it names this branch's run but the strict head rule rejected it - a run that
@@ -1096,7 +1096,7 @@ runs_list_once() {
   RUNS_LIST_FETCHED=1
 }
 
-# COVEN_BRANCH is empty at detached HEAD (a just-spawned coven, or a scout's
+# COVEN_BRANCH is empty at detached HEAD (a just-spawned homunculus, or a scout's
 # scratch worktree); with no branch there is no run to attribute to this coven.
 COVEN_BRANCH=$(git -C "$WT" symbolic-ref --quiet --short HEAD 2>/dev/null || true)
 
@@ -1313,7 +1313,7 @@ if [ "$HAVE_RUN" = 1 ]; then
   if [ -n "$RUN_DEAD_DAEMON" ]; then
     # ONE dead-instrument verdict for every route that reaches one. It is set,
     # not emitted, so the status-log reconciliation below still runs: an
-    # unverified record must not silence the coven's own open decision.
+    # unverified record must not silence the homunculus's own open decision.
     RUN_STATE=unknown
     RUN_DETAIL=$RUN_DEAD_DAEMON
   elif [ "$RUN_SOURCE" = coarse ]; then
@@ -1488,13 +1488,13 @@ if [ "$HAVE_RUN" = 1 ]; then
   # A refused or missing daemon socket is positive daemon-down evidence and
   # outranks any attributed run record, including a terminal one left behind
   # after the daemon stopped, but only while that blocker is itself the log's
-  # LATEST recognized event: a later event of any kind means the coven has moved
+  # LATEST recognized event: a later event of any kind means the homunculus has moved
   # on, and the attributed run is the better witness again. The evidence is
   # therefore read off that latest event, not off the reconciled declaration -
   # the two are the same line while the blocker is current, and when they differ
   # the open blocker is by definition no longer the log's tip. Other blocked
   # claims caused by a timed-out drive call are contradicted only when the run
-  # reports recent activity; the answer is then to steer the coven to reattach
+  # reports recent activity; the answer is then to steer the homunculus to reattach
   # without touching the shared daemon.
   case "$LOG_VERB" in
     needs-decision|blocked)
@@ -1504,7 +1504,7 @@ if [ "$HAVE_RUN" = 1 ]; then
         && log_reports_daemon_socket_down "$LOG_LATEST"; then
         emit blocked status-log "$(status_line_note "$LOG_LATEST")${SEP}daemon socket down despite attributed run record"
       fi
-      # An UNVERIFIED record cannot close an open decision. The coven observed
+      # An UNVERIFIED record cannot close an open decision. The homunculus observed
       # its gate or its blocker first hand; a record the dead instrument left
       # behind is the weaker witness, so the log answers and the unverified
       # record is reported as the reason rather than replacing it.
@@ -1567,9 +1567,9 @@ if [ "$HAVE_RUN" = 1 ]; then
   emit_run "$RUN_STATE" "$RUN_DETAIL" "$TERMINAL_PR"
 fi
 
-# --- fallback: no run attributed to this coven ------------------------------
-# The run-step path above already handled any coven with a run, regardless of pane
-# liveness, so a finished-but-pane-closed coven never reaches here. Down here there
+# --- fallback: no run attributed to this homunculus ------------------------------
+# The run-step path above already handled any homunculus with a run, regardless of pane
+# liveness, so a finished-but-pane-closed homunculus never reaches here. Down here there
 # is no run to consult, so only positive evidence that the target is gone may
 # read as death - a backend that failed to answer is unknown, never death, for
 # the classifier-backed backends (tmux, herdr, rex, and t3code) - and every death-class
@@ -1672,7 +1672,7 @@ fi
 # FM_CLASSIFY_RESOLVE_VERB), and any future decision-only sibling - is NOT a state:
 # it exists solely to CLOSE a keyed decision in the durable fold, so a trailing
 # resolved: must never become the current state or leak its resolution prose as the
-# detail. Skipping it lets a just-resolved idle coven (typically an apprentice, which
+# detail. Skipping it lets a just-resolved idle homunculus (typically an apprentice, which
 # has no busy check above) fall through to the idle default instead of rendering
 # `unknown` with the resolution note as `doing`. map_log_state is the single owner of
 # the verb->state mapping (including the configurable paused verb), so reusing its

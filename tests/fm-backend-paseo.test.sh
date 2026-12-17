@@ -241,7 +241,7 @@ test_dispatch_composer_state_routes_paseo() {
   mkdir -p "$dir/responses"
   target="aaaaaaaa-0000-0000-0000-000000000000:wks_bbbbbbbbbbbbbbbb"
   paseo_terminal_ls_response "$dir" 1 "aaaaaaaa-0000-0000-0000-000000000000" "wks_bbbbbbbbbbbbbbbb" "some-name"
-  paseo_capture_response "$dir" 2 "aaaaaaaa-0000-0000-0000-000000000000" $'  ╭────────────────────────╮\n  │ ❯ hello wizard        │\n  ╰──────── Composer ──────╯'
+  paseo_capture_response "$dir" 2 "aaaaaaaa-0000-0000-0000-000000000000" $'  ╭────────────────────────╮\n  │ ❯ hello wizard         │\n  ╰──────── Composer ──────╯'
   fb=$(make_paseo_fakebin "$dir")
   out=$(PATH="$fb:$PATH" FM_PASEO_LOG="$dir/log" FM_PASEO_RESPONSES="$dir/responses" \
     bash -c '. "$0/bin/fm-backend.sh"; fm_backend_composer_state paseo "$1"' "$ROOT" "$target")
@@ -755,7 +755,7 @@ test_composer_state_real_text_is_pending() {
   dir="$TMP_ROOT/composer-pending"
   mkdir -p "$dir/responses"
   paseo_terminal_ls_response "$dir" 1 "aaaaaaaa-0000-0000-0000-000000000000" "wks_bbbbbbbbbbbbbbbb" "some-name"
-  paseo_capture_response "$dir" 2 "aaaaaaaa-0000-0000-0000-000000000000" $'  ╭────────────────────────╮\n  │ ❯ hello wizard        │\n  ╰──────── Composer ──────╯'
+  paseo_capture_response "$dir" 2 "aaaaaaaa-0000-0000-0000-000000000000" $'  ╭────────────────────────╮\n  │ ❯ hello wizard         │\n  ╰──────── Composer ──────╯'
   fb=$(make_paseo_fakebin "$dir")
   out=$(PATH="$fb:$PATH" FM_PASEO_LOG="$dir/log" FM_PASEO_RESPONSES="$dir/responses" \
     bash -c '. "$0/bin/backends/paseo.sh"; fm_backend_paseo_composer_state "aaaaaaaa-0000-0000-0000-000000000000:wks_bbbbbbbbbbbbbbbb"' "$ROOT")

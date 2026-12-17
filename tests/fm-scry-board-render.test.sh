@@ -92,15 +92,15 @@ require_listener_reached_poll() {  # <home>
   fail "the board listener did not reach the Lavish poll (owner: ${owner:-none})"
 }
 
-# Build the board from <underway-json> plus <charted-json> and return what the
+# Build the board from <afoot-json> plus <foreseen-json> and return what the
 # renderer produced.
-render_board() {  # <home> <underway-json> <charted-json> [charted_more] [charted_warning_more] [calls-json]
-  local home=$1 underway=$2 charted=$3 more=${4:-0} warning_more=${5:-0} data="$1/payload.json"
-  jq -n --argjson underway "$underway" --argjson charted "$charted" \
+render_board() {  # <home> <afoot-json> <foreseen-json> [foreseen_more] [foreseen_warning_more] [calls-json]
+  local home=$1 afoot=$2 foreseen=$3 more=${4:-0} warning_more=${5:-0} data="$1/payload.json"
+  jq -n --argjson afoot "$afoot" --argjson foreseen "$foreseen" \
     --argjson more "$more" --argjson warning_more "$warning_more" --argjson calls "${6:-[]}" '{
     schema:"fm-scry-board.v1", home:"render-home", generated:"2026-08-26T00:00Z",
-    prs_live:false, wizards_call:$calls, underway:$underway, landed:[],
-    charted:$charted, charted_more:$more, charted_warning_more:$warning_more}' > "$data"
+    prs_live:false, wizards_call:$calls, afoot:$afoot, landed:[],
+    foreseen:$foreseen, foreseen_more:$more, foreseen_warning_more:$warning_more}' > "$data"
   PATH="$home/fakebin:$PATH" FM_HOME="$home" \
     FM_STATE_OVERRIDE="$home/state" FM_DATA_OVERRIDE="$home/data" \
     FM_PROCEVENT_CLAIM_ROOT="$home/procevent-claims" \
@@ -111,13 +111,13 @@ render_board() {  # <home> <underway-json> <charted-json> [charted_more] [charte
     || fail "the built board could not be rendered"
 }
 
-# Build the board from <charted-json> alone and return what the renderer produced.
-render() {  # <home> <charted-json> [charted_more] [charted_warning_more]
+# Build the board from <foreseen-json> alone and return what the renderer produced.
+render() {  # <home> <foreseen-json> [foreseen_more] [foreseen_warning_more]
   render_board "$1" '[]' "$2" "${3:-0}" "${4:-0}"
 }
 
-charted_next_count() {  # <render-json>
-  printf '%s' "$1" | jq -r '.stats[] | select(.label == "charted next") | .n'
+foreseen_next_count() {  # <render-json>
+  printf '%s' "$1" | jq -r '.stats[] | select(.label == "foreseen next") | .n'
 }
 
 test_a_warning_row_reads_as_a_repair_not_as_queued_work() {
@@ -130,10 +130,10 @@ test_a_warning_row_reads_as_a_repair_not_as_queued_work() {
   printf '%s' "$out" | jq -e '.error == ""' >/dev/null \
     || fail "the board rendered its fail-closed error instead of the tower: $out"
   printf '%s' "$out" | jq -e '
-    (.charted | length) == 2
-      and (.charted[0] | .title == "Queued work"
+    (.foreseen | length) == 2
+      and (.foreseen[0] | .title == "Queued work"
         and [.badges[] | .text] == ["waiting"] and .pickable == true)
-      and (.charted[1] | .title == "Main inventory integrity"
+      and (.foreseen[1] | .title == "Main inventory integrity"
         and [.badges[] | .text] == ["needs repair"]
         and [.badges[] | .tone] == ["danger"]
         and .pickable == false)
@@ -141,7 +141,7 @@ test_a_warning_row_reads_as_a_repair_not_as_queued_work() {
   pass "a warning row badges needs repair while queued work keeps waiting"
 }
 
-test_warnings_are_excluded_from_the_charted_next_count() {
+test_warnings_are_excluded_from_the_foreseen_next_count() {
   local home out
   home=$(make_home warning-count)
   out=$(render "$home" '[
@@ -149,11 +149,11 @@ test_warnings_are_excluded_from_the_charted_next_count() {
     {"id":"warn-one","repo":"sample","title":"Home unreadable","reason":"current home state unavailable","dispatchable":false,"kind":"warning"},
     {"id":"warn-two","repo":"sample","title":"Inventory mismatch","reason":"main inventory","dispatchable":false,"kind":"warning"}
   ]')
-  [ "$(charted_next_count "$out")" = 1 ] \
-    || fail "the charted next tally counted alarms as queued work: $out"
-  printf '%s' "$out" | jq -e '(.charted | length) == 3' >/dev/null \
+  [ "$(foreseen_next_count "$out")" = 1 ] \
+    || fail "the foreseen next tally counted alarms as queued work: $out"
+  printf '%s' "$out" | jq -e '(.foreseen | length) == 3' >/dev/null \
     || fail "excluding warnings from the count also dropped their rows: $out"
-  pass "the charted next count counts queued work only, and still renders warnings"
+  pass "the foreseen next count counts queued work only, and still renders warnings"
 }
 
 test_a_board_of_only_warnings_still_reports_nothing_queued() {
@@ -162,11 +162,11 @@ test_a_board_of_only_warnings_still_reports_nothing_queued() {
   out=$(render "$home" '[
     {"id":"warn-only","repo":"sample","title":"Home unreadable","reason":"current home state unavailable","dispatchable":false,"kind":"warning"}
   ]')
-  [ "$(charted_next_count "$out")" = 0 ] \
+  [ "$(foreseen_next_count "$out")" = 0 ] \
     || fail "a warning-only board claimed queued work: $out"
   printf '%s' "$out" | jq -e '
     (.empty | length) == 1 and (.empty[0] | test("Nothing is queued"))
-      and (.charted | length) == 1
+      and (.foreseen | length) == 1
   ' >/dev/null || fail "a warning-only board hid the warning or the empty state: $out"
   pass "a warning-only board reports nothing queued and still shows the warning"
 }
@@ -177,11 +177,11 @@ test_omitted_warnings_never_count_as_more_queued() {
   out=$(render "$home" '[
     {"id":"warn-visible","repo":"sample","title":"Home unreadable","reason":"current home state unavailable","dispatchable":false,"kind":"warning"}
   ]' 0 1)
-  [ "$(charted_next_count "$out")" = 0 ] \
+  [ "$(foreseen_next_count "$out")" = 0 ] \
     || fail "an omitted warning was counted as queued work: $out"
   printf '%s' "$out" | jq -e '
     (.empty | length) == 1 and (.empty[0] | test("Nothing is queued"))
-      and (.more == ["+1 more repair warning - ask pondorb for the full chart"])
+      and (.more == ["+1 more repair warning - ask pondorb for the full scroll"])
       and ([.more[] | select(test("more queued"))] | length) == 0
   ' >/dev/null || fail "an omitted warning was labeled as more queued: $out"
   pass "omitted warnings remain separate from omitted queued work"
@@ -194,76 +194,76 @@ test_an_omitted_kind_keeps_the_existing_queued_rendering() {
     {"id":"with-reason","repo":"sample","title":"With reason","reason":"blocked on prep","dispatchable":true},
     {"id":"no-reason","repo":"sample","title":"No reason","reason":"","dispatchable":true}
   ]' 2)
-  [ "$(charted_next_count "$out")" = 4 ] \
-    || fail "an omitted kind changed the charted next tally: $out"
+  [ "$(foreseen_next_count "$out")" = 4 ] \
+    || fail "an omitted kind changed the foreseen next tally: $out"
   printf '%s' "$out" | jq -e '
-    ([.charted[0].badges[] | .text] == ["waiting"])
-      and (.charted[1].badges == [])
+    ([.foreseen[0].badges[] | .text] == ["waiting"])
+      and (.foreseen[1].badges == [])
   ' >/dev/null || fail "an omitted kind changed the existing queued badges: $out"
   pass "an omitted kind renders exactly as queued work always did"
 }
 
-test_an_underway_row_leads_with_the_task_name_and_keeps_its_run_status() {
+test_an_afoot_row_leads_with_the_task_name_and_keeps_its_run_status() {
   local home out
-  home=$(make_home underway-name)
+  home=$(make_home afoot-name)
   out=$(render_board "$home" '[
     {"id":"fm-board-name-r1","repo":"pondorb","name":"Show task names on the board",
      "state":"working","kind":"ship","doing":"no-mistakes: review round 2"}
   ]' '[]')
   printf '%s' "$out" | jq -e '
-    (.underway | length) == 1
-      and (.underway[0]
+    (.afoot | length) == 1
+      and (.afoot[0]
         | .title == "Show task names on the board"
           and (.sub | test("no-mistakes: review round 2"))
           and (.sub | test("ship")) and (.sub | test("pondorb"))
           and [.badges[] | .text] == ["working"])
-  ' >/dev/null || fail "an underway row did not lead with the task name: $out"
-  pass "an underway row leads with the task name and still reports its run status"
+  ' >/dev/null || fail "an afoot row did not lead with the task name: $out"
+  pass "an afoot row leads with the task name and still reports its run status"
 }
 
-test_an_underway_identifier_label_is_not_replaced_by_run_status() {
+test_an_afoot_identifier_label_is_not_replaced_by_run_status() {
   local home out
-  home=$(make_home underway-identifier)
+  home=$(make_home afoot-identifier)
   out=$(render_board "$home" '[
     {"id":"mate/child-1","repo":null,"name":"mate/child-1",
      "state":"working","kind":"apprentice","doing":"fixing the failing check"}
   ]' '[]')
   printf '%s' "$out" | jq -e '
-    (.underway | length) == 1
-      and (.underway[0]
+    (.afoot | length) == 1
+      and (.afoot[0]
         | .title == "mate/child-1"
           and (.sub | startswith("fixing the failing check · "))
           and (.title != "fixing the failing check"))
-  ' >/dev/null || fail "an identifier-labelled underway row rendered as status-only: $out"
-  pass "an underway identifier label is not replaced by run status"
+  ' >/dev/null || fail "an identifier-labelled afoot row rendered as status-only: $out"
+  pass "an afoot identifier label is not replaced by run status"
 }
 
-test_charted_next_reads_newest_filed_first() {
+test_foreseen_next_reads_newest_filed_first() {
   local home out
-  home=$(make_home charted-order)
+  home=$(make_home foreseen-order)
   out=$(render_board "$home" '[]' '[
     {"id":"oldest","repo":"sample","title":"Filed in June","reason":"queued","dispatchable":true,"filed":"2026-06-01"},
     {"id":"newest","repo":"sample","title":"Filed in August","reason":"queued","dispatchable":true,"filed":"2026-08-14T09:30:00Z"},
     {"id":"middle","repo":"sample","title":"Filed in July","reason":"queued","dispatchable":true,"filed":"2026-07-22"}
   ]')
   printf '%s' "$out" | jq -e '
-    [.charted[] | .title] == ["Filed in August", "Filed in July", "Filed in June"]
-  ' >/dev/null || fail "charted next was not ordered newest filed first: $out"
-  pass "charted next renders the most recently filed work first"
+    [.foreseen[] | .title] == ["Filed in August", "Filed in July", "Filed in June"]
+  ' >/dev/null || fail "foreseen next was not ordered newest filed first: $out"
+  pass "foreseen next renders the most recently filed work first"
 }
 
-test_charted_rows_without_a_filed_date_follow_the_dated_rows_in_payload_order() {
+test_foreseen_rows_without_a_filed_date_follow_the_dated_rows_in_payload_order() {
   local home out
-  home=$(make_home charted-undated)
+  home=$(make_home foreseen-undated)
   out=$(render_board "$home" '[]' '[
     {"id":"undated-first","repo":"sample","title":"Undated one","reason":"queued","dispatchable":true},
     {"id":"dated","repo":"sample","title":"Dated","reason":"queued","dispatchable":true,"filed":"2026-07-22"},
     {"id":"undated-second","repo":"sample","title":"Undated two","reason":"queued","dispatchable":true,"filed":null}
   ]')
   printf '%s' "$out" | jq -e '
-    [.charted[] | .title] == ["Dated", "Undated one", "Undated two"]
-  ' >/dev/null || fail "undated charted rows did not keep a stable trailing order: $out"
-  pass "charted rows with no filed date follow the dated rows in payload order"
+    [.foreseen[] | .title] == ["Dated", "Undated one", "Undated two"]
+  ' >/dev/null || fail "undated foreseen rows did not keep a stable trailing order: $out"
+  pass "foreseen rows with no filed date follow the dated rows in payload order"
 }
 
 test_full_snapshot_question_reaches_the_rendered_decision() {
@@ -276,7 +276,7 @@ test_full_snapshot_question_reaches_the_rendered_decision() {
 ## In flight
 
 ## Queued
-- [ ] scope-call - Choose rollout scope (repo: sample) (kind: captain) (hold: $reason) (hold-kind: captain)
+- [ ] scope-call - Choose rollout scope (repo: sample) (kind: wizard) (hold: $reason) (hold-kind: captain)
 
 ## Done
 EOF
@@ -298,25 +298,25 @@ EOF
 test_full_snapshot_question_reaches_the_rendered_decision
 LONG_TITLE="Make the 'Already packed with serial' pack-screen warning readable on the smallest handheld scanner we support"
 LONG_REASON="Queued, nothing blocking, waiting on the scanner vendor to confirm which firmware ships next quarter"
-long_charted() {
+long_foreseen() {
   jq -cn --arg title "$LONG_TITLE" --arg reason "$LONG_REASON" '[
     {id:"long-gate",repo:"packsmith-app",title:$title,reason:$reason,dispatchable:true},
     {id:"long-warning",repo:"packsmith-app",title:("Repair: " + $title),reason:$reason,dispatchable:false,kind:"warning"}
   ]'
 }
 
-test_a_long_charted_row_renders_its_full_title_and_reason() {
+test_a_long_foreseen_row_renders_its_full_title_and_reason() {
   local home out
-  home=$(make_home charted-long)
-  out=$(render "$home" "$(long_charted)")
+  home=$(make_home foreseen-long)
+  out=$(render "$home" "$(long_foreseen)")
   printf '%s' "$out" | jq -e --arg title "$LONG_TITLE" --arg reason "$LONG_REASON" '
-    (.charted | length) == 2
-      and (.charted[0] | .title == $title and .sub == ($reason + " · packsmith-app")
+    (.foreseen | length) == 2
+      and (.foreseen[0] | .title == $title and .sub == ($reason + " · packsmith-app")
         and [.badges[] | .text] == ["waiting"])
-      and (.charted[1] | .title == ("Repair: " + $title)
+      and (.foreseen[1] | .title == ("Repair: " + $title)
         and .sub == ($reason + " · packsmith-app"))
-  ' >/dev/null || fail "a long charted row did not render its full title and reason: $out"
-  pass "a long charted row renders its full title and reason text"
+  ' >/dev/null || fail "a long foreseen row did not render its full title and reason: $out"
+  pass "a long foreseen row renders its full title and reason text"
 }
 
 find_chrome() {
@@ -330,18 +330,18 @@ find_chrome() {
 }
 
 # Lay the built board out in a real browser at phone and desktop widths and
-# measure every Charted Next title and reason line: none may clip its text, and
+# measure every Foreseen Next title and reason line: none may clip its text, and
 # the long ones must wrap rather than stay on one line.
-test_a_long_charted_row_wraps_instead_of_clipping_in_a_browser() {
+test_a_long_foreseen_row_wraps_instead_of_clipping_in_a_browser() {
   local home chrome probe width dom measured
   if ! chrome=$(find_chrome); then
-    echo "skip: no Chrome or Chromium found for the Charted Next layout check (set FM_TEST_CHROME)"
+    echo "skip: no Chrome or Chromium found for the Foreseen Next layout check (set FM_TEST_CHROME)"
     return 0
   fi
-  home=$(make_home charted-layout)
-  render "$home" "$(long_charted)" >/dev/null
+  home=$(make_home foreseen-layout)
+  render "$home" "$(long_foreseen)" >/dev/null
   probe="$home/probe.html"
-  awk '{ sub(/<\/body>/, "<script>window.addEventListener(\"load\", function () { var rows = []; document.querySelectorAll(\"#bb-charted .bb-row\").forEach(function (r) { var line = function (c) { var n = r.querySelector(c); return {clipped: n.scrollWidth > n.clientWidth, height: n.getBoundingClientRect().height, lineHeight: parseFloat(getComputedStyle(n).lineHeight)}; }; rows.push({title: line(\".bb-row__title\"), sub: line(\".bb-row__sub\"), right: r.getBoundingClientRect().right}); }); var p = document.createElement(\"pre\"); p.id = \"layout-probe\"; p.textContent = JSON.stringify({rows: rows, viewport: document.documentElement.clientWidth, pageWidth: document.documentElement.scrollWidth}); document.body.appendChild(p); });</script></body>"); print }' \
+  awk '{ sub(/<\/body>/, "<script>window.addEventListener(\"load\", function () { var rows = []; document.querySelectorAll(\"#bb-foreseen .bb-row\").forEach(function (r) { var line = function (c) { var n = r.querySelector(c); return {clipped: n.scrollWidth > n.clientWidth, height: n.getBoundingClientRect().height, lineHeight: parseFloat(getComputedStyle(n).lineHeight)}; }; rows.push({title: line(\".bb-row__title\"), sub: line(\".bb-row__sub\"), right: r.getBoundingClientRect().right}); }); var p = document.createElement(\"pre\"); p.id = \"layout-probe\"; p.textContent = JSON.stringify({rows: rows, viewport: document.documentElement.clientWidth, pageWidth: document.documentElement.scrollWidth}); document.body.appendChild(p); });</script></body>"); print }' \
     "$home/.lavish/scry-board.html" > "$probe"
   for width in 500 1280; do
     dom=$("$chrome" --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
@@ -360,19 +360,19 @@ test_a_long_charted_row_wraps_instead_of_clipping_in_a_browser() {
         and all(.rows[]; .title.height > (.title.lineHeight * 1.5))
         and all(.rows[]; .right <= $vw) and .pageWidth <= .viewport
     ' --argjson vw "$width" >/dev/null \
-      || fail "a long charted row clipped or failed to wrap at width $width: $measured"
+      || fail "a long foreseen row clipped or failed to wrap at width $width: $measured"
   done
-  pass "a long charted row wraps its full text at phone and desktop widths in a browser"
+  pass "a long foreseen row wraps its full text at phone and desktop widths in a browser"
 }
 
-test_a_long_charted_row_renders_its_full_title_and_reason
-test_a_long_charted_row_wraps_instead_of_clipping_in_a_browser
-test_an_underway_row_leads_with_the_task_name_and_keeps_its_run_status
-test_an_underway_identifier_label_is_not_replaced_by_run_status
-test_charted_next_reads_newest_filed_first
-test_charted_rows_without_a_filed_date_follow_the_dated_rows_in_payload_order
+test_a_long_foreseen_row_renders_its_full_title_and_reason
+test_a_long_foreseen_row_wraps_instead_of_clipping_in_a_browser
+test_an_afoot_row_leads_with_the_task_name_and_keeps_its_run_status
+test_an_afoot_identifier_label_is_not_replaced_by_run_status
+test_foreseen_next_reads_newest_filed_first
+test_foreseen_rows_without_a_filed_date_follow_the_dated_rows_in_payload_order
 test_a_warning_row_reads_as_a_repair_not_as_queued_work
-test_warnings_are_excluded_from_the_charted_next_count
+test_warnings_are_excluded_from_the_foreseen_next_count
 test_a_board_of_only_warnings_still_reports_nothing_queued
 test_omitted_warnings_never_count_as_more_queued
 test_an_omitted_kind_keeps_the_existing_queued_rendering

@@ -30,7 +30,7 @@
 # There are four documented exceptions. The absorb classification
 # (coven_absorb_class and its working/paused wrappers) is NOT a pure status-file
 # read: it reuses bin/fm-coven-state.sh, which may make a bounded no-mistakes call,
-# to decide whether a coven that just stopped its turn or went stale is working,
+# to decide whether a homunculus that just stopped its turn or went stale is working,
 # deliberately paused, or neither. Callers run it ONLY on no-verb signal handling
 # and first sighting of a stale hash, never on every wake, so the per-wake triage
 # stays cheap. status_open_decisions_incremental (see "incremental (cursor-backed)
@@ -92,7 +92,7 @@ unset _fm_classify_nounset
 # classification below.
 FM_CLASSIFY_WIZARD_RE_DEFAULT='done:|needs-decision:|blocked:|failed:|PR ready|checks green|ready in branch|merged'
 
-# The declared-wait verb. A coven (or pondorb steering it) appends
+# The declared-wait verb. A homunculus (or pondorb steering it) appends
 #   paused: <reason>
 # to declare a known wait expected to clear on its own. The legacy "external
 # wait" name and "awaiting external" reason also cover the worker's own work;
@@ -172,7 +172,7 @@ last_status_line() {  # <status-file> [<previous-event-var>]
   printf '%s\n' "${scan##*$'\n'}"
 }
 
-# The newest event the coven itself declared: last_status_line past the resolved
+# The newest event the homunculus itself declared: last_status_line past the resolved
 # and wizard-held lines a supervisor writes about it. Bounded the same way as
 # last_status_line.
 last_coven_status_line() {  # <status-file>
@@ -375,7 +375,7 @@ status_is_wizard_held() {  # <status-line>
 
 # 0 if a status line declares either an external-wait pause or a verified
 # wizard-held transfer.
-# Both declarations can intentionally leave a coven's endpoint idle, so both
+# Both declarations can intentionally leave a homunculus's endpoint idle, so both
 # supervisors give them one cadence: the away-mode daemon defers the wedge and
 # ages a pause marker instead, and the watcher applies its bounded pause cadence
 # once pause_state_class has admitted the wait (fm-watch.sh owns which liveness
@@ -385,7 +385,7 @@ status_is_paused_or_wizard_held() {  # <status-line>
   status_is_paused "$line" || status_is_wizard_held "$line"
 }
 
-# The status line that holds a coven in a declared wait, or nothing when it is in
+# The status line that holds a homunculus in a declared wait, or nothing when it is in
 # none. Supervisors decide the wait from this line, never from the raw latest
 # event: a resolved line is also how pondorb answers a decision (fm-send
 # --resolve-key), and one that lands after a pause for a different phase key -
@@ -1152,7 +1152,7 @@ status_own_open_decisions() {  # <status-file>
 # 0 when the fold above still holds at least one decision OPENED by
 # `needs-decision` - the status side's own record that a human was asked
 # something and has not answered. A `blocked` record is deliberately not this: a
-# blocker is an obstacle the coven reported, not an unanswered question, and a
+# blocker is an obstacle the homunculus reported, not an unanswered question, and a
 # different action clears it. Whole-file and cursor-free on purpose: this answers
 # a point-in-time question for a caller that holds no cursor and must not write
 # one, so it reads status_open_decisions rather than the incremental fold.
@@ -2829,14 +2829,14 @@ status_span_has_actionable() {  # <status-file> <start-offset>
 # from bin/fm-coven-state.sh's one authoritative current-state line
 # ("state: <s> · source: <src> · <detail>"). Prints exactly one token:
 #   working - an actively-running no-mistakes step (running/fixing/ci) or a busy
-#             pane; the coven is legitimately mid-work on a static-looking pane
+#             pane; the homunculus is legitimately mid-work on a static-looking pane
 #             (e.g. waiting on CI);
-#   paused  - the coven's authoritative current state is a declared external-wait
+#   paused  - the homunculus's authoritative current state is a declared external-wait
 #             pause (paused:), which is EXPECTED to idle;
 #   none    - neither, so the wake must surface (a stopped/finished/parked/failed/
 #             torn-down/unknown coven, or an unreadable verdict).
 # One fm-coven-state.sh read serves BOTH absorb reasons at once. Reading the state
-# authoritatively (not the status log) is what keeps run-step precedence: a coven
+# authoritatively (not the status log) is what keeps run-step precedence: a homunculus
 # that appended paused: but then STARTED a run reports working, never paused.
 # NOT a pure read: fm-coven-state.sh may make a bounded no-mistakes call, so callers
 # run it only on no-verb signal and first-sighting stale paths, never every wake.
@@ -2866,7 +2866,7 @@ coven_absorb_class() {  # <id> [coven-state-line]
 # shared authoritative proof for no-verb signals. Where a home opts in, fm-watch.sh
 # may additionally absorb a bare turn-end on bounded pane churn, while every other
 # failed verdict surfaces
-# because the coven may be done, waiting on a decision, or wedged. For stale panes
+# because the homunculus may be done, waiting on a decision, or wedged. For stale panes
 # it is checked before trusting the status log so a pre-validation wizard-relevant
 # line does not override an active run. See coven_absorb_class for the exact
 # working/paused/none decision.
@@ -2875,7 +2875,7 @@ coven_is_provably_working() {  # <id>
 }
 
 # 0 if coven <id>'s authoritative current state is a declared external-wait pause.
-# The stale path absorbs such a coven (on a long re-surface cadence) instead of
+# The stale path absorbs such a homunculus (on a long re-surface cadence) instead of
 # escalating a possible wedge.
 coven_is_paused() {  # <id>
   [ "$(coven_absorb_class "$1")" = paused ]
@@ -2998,7 +2998,7 @@ coven_run_is_validating() {  # <id> -> "<run-id> <step>" on stdout
 
 # Directories excluded from the worktree write probe below, and the depth it walks.
 # The excluded set is everything a supervisor read or a package manager can write
-# without the coven doing any work - .git first, so pondorb's own read-only git
+# without the homunculus doing any work - .git first, so pondorb's own read-only git
 # commands against the worktree can never make the probe self-fulfilling - plus the
 # large generated trees that would make the walk expensive. Both are overridable so
 # a home with an unusual layout can widen or narrow the probe. The list is a skip
@@ -3025,17 +3025,17 @@ FM_WORKTREE_WRITE_MAXDEPTH=${FM_WORKTREE_WRITE_MAXDEPTH:-6}
 FM_WORKTREE_WRITE_TIMEOUT=${FM_WORKTREE_WRITE_TIMEOUT:-10}
 
 # 0 when some regular file under <id>'s recorded worktree is newer than
-# <anchor-file>: positive evidence the coven is still producing work even though its
+# <anchor-file>: positive evidence the homunculus is still producing work even though its
 # rendered pane has gone quiet. This is the third liveness input the wedge detector
 # has, after pane quietness and the run step, and it exists because neither of
-# those can see a coven that is writing source, then tests, then documentation
+# those can see a homunculus that is writing source, then tests, then documentation
 # behind a static pane - the 2026-08-14 case of eight consecutive possible-wedge
-# escalations against a coven that was demonstrably working the whole time.
+# escalations against a homunculus that was demonstrably working the whole time.
 #
 # 1 for every other outcome, including an id with no recorded worktree, a worktree
 # that is gone, a missing anchor, and a walk that fails or finds nothing. Absence of
 # evidence therefore always leaves the caller's existing escalation schedule
-# untouched, so a coven that writes nothing still escalates exactly as before.
+# untouched, so a homunculus that writes nothing still escalates exactly as before.
 #
 # A kind=apprentice task records a provisioned pondorb home, not a code tree, and
 # such a home runs its OWN supervision inside it: its state/ directory churns a

@@ -230,7 +230,7 @@ SH
   chmod +x "$dir/bin/fm-session-start.sh"
   out=$(printf '%s' "$CURSOR_PAYLOAD" | FM_HOME="$dir" bash "$dir/bin/fm-sessionstart-run.sh" 2>&1)
   [ -z "$out" ] || fail "the run wrapper emitted a digest for the Cursor duplicate: $out"
-  [ ! -e "$dir/state/digest-ran" ] || fail "the run wrapper took the helm twice under Cursor"
+  [ ! -e "$dir/state/digest-ran" ] || fail "the run wrapper took the orb twice under Cursor"
   out=$(printf '{"source":"startup","session_id":"s"}' | FM_HOME="$dir" bash "$dir/bin/fm-sessionstart-run.sh" 2>&1)
   case "$out" in *'DIGEST BODY'*) ;; *) fail "a Claude-shaped payload must still run the digest, got: $out" ;; esac
   pass "fm-sessionstart-run: inert on a Cursor payload, unchanged otherwise"
@@ -855,7 +855,7 @@ test_sessionstart_silent_in_child_worktree() {
   install_digest_fixture "$child"
   out=$(printf '{"hook_event_name":"sessionStart","cursor_version":"x"}' \
     | FM_HOME="$child" bash "$child/bin/fm-sessionstart-cursor.sh" --source startup 2>/dev/null)
-  [ -z "$out" ] || fail "a child worktree must never take the helm: $out"
+  [ -z "$out" ] || fail "a child worktree must never take the orb: $out"
   pass "fm-sessionstart-cursor: silent inside a child homunculus worktree"
 }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Default-on live guard for the worker account pin's and declared account
+# Default-on live guard for the homunculus account pin's and declared account
 # list's sign-in check (bin/fm-worker-account-lib.sh) against every installed
 # runner it supports.
 #

@@ -176,7 +176,7 @@ for harness in codex claude; do
   printf 'harness=%s\napproval_mode=bypass\n' "$harness" > "$home/state/task.meta"
   if run_apply FAIL_CONTROL=1 > "$home/failure.out" 2>&1; then fail 'failed lifecycle claimed success'; fi
   [ "$(cat "$home/config/$setting")" = "$fallback" ] || fail 'lifecycle failure lost saved remedy'
-  assert_grep 'fallback saved, but worker recovery failed' "$home/failure.out" 'lifecycle failure was not reported'
+  assert_grep 'fallback saved, but homunculus recovery failed' "$home/failure.out" 'lifecycle failure was not reported'
   pass "$harness keeps the setting while reporting incomplete recovery"
 done
 

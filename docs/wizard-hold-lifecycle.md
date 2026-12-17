@@ -177,7 +177,7 @@ After cleanup, and still under the task's own lock, teardown does three things:
 - It runs `tasks-axi reopen`.
 
 The row returns to Queued with its hold intact.
-It remains on the appropriate Wizard's Call or Charted Next decision surface instead of reading as work still under way.
+It remains on the appropriate Wizard's Call or Foreseen Next decision surface instead of reading as work still afoot.
 
 ### Interrupted cleanup
 
@@ -420,11 +420,11 @@ It preserves every wizard hold in the bounded queued inventory of the owning hom
 | `hold_bucket` | Where the hold appears |
 | --- | --- |
 | `live` | A default Wizard's Call entry. |
-| `blocked`, `dated`, or `aged` | Leaves the default Wizard's Call, renders as a Charted Next gate stating why - the blocking work, the `until <date>`, or the floored age - and contributes to the concrete `omitted[]` disclosure. |
+| `blocked`, `dated`, or `aged` | Leaves the default Wizard's Call, renders as a Foreseen Next gate stating why - the blocking work, the `until <date>`, or the floored age - and contributes to the concrete `omitted[]` disclosure. |
 
 `--all-decisions` reveals every wizard hold available within the remote-summary bound and drops its gate.
-An available hold is therefore never in both Wizard's Call and Charted Next.
-An actively worked held task may also appear in Underway, which reports running work independently of those decision buckets.
+An available hold is therefore never in both Wizard's Call and Foreseen Next.
+An actively worked held task may also appear in Afoot, which reports running work independently of those decision buckets.
 
 Decision presentation uses the full-text field documented in [`bin/fm-scry-snapshot.sh`](../bin/fm-scry-snapshot.sh), preserving the recorded question and options while compact summaries remain overview-only.
 Older apprentice summaries without that field fall back to the title and reason text they retained.

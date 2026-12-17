@@ -158,7 +158,7 @@ fm_polytoken_write_config() {  # <config-dir>
   local cfgdir=$1 source matcher replace
   source="$(fm_polytoken_global_config_dir)/config.yaml"
   [ -f "$source" ] || {
-    echo "error: polytoken global config '$source' is missing; a polytoken worker needs the operator's providers and credentials mirrored into its per-task config dir, and none exists to mirror" >&2
+    echo "error: polytoken global config '$source' is missing; a polytoken homunculus needs the operator's providers and credentials mirrored into its per-task config dir, and none exists to mirror" >&2
     return 1
   }
   mkdir -p "$cfgdir" || return 1
@@ -311,12 +311,12 @@ fm_polytoken_models_refs() {  # <bin> [timeout]
 
 # fm_polytoken_launch_ref: the worker launch profile. A canonical worker
 # launch requires concrete model and effort axes, because polytoken's own
-# default routing cannot choose a worker profile, then composes the exact
+# default routing cannot choose a homunculus profile, then composes the exact
 # reference below. fm-spawn and fm-control's relaunch both ask this one owner,
 # so a relaunch refuses before its running agent is stopped.
 fm_polytoken_launch_ref() {  # <bin> <model> <effort> -> <ref>
   if [ -z "$2" ] || [ "$2" = default ] || [ -z "$3" ] || [ "$3" = default ]; then
-    echo "error: polytoken requires concrete --model and --effort axes; its own default routing cannot choose a worker profile" >&2
+    echo "error: polytoken requires concrete --model and --effort axes; its own default routing cannot choose a homunculus profile" >&2
     return 1
   fi
   fm_polytoken_model_ref "$@"

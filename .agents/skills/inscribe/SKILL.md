@@ -250,7 +250,7 @@ A local skill exists only in this home, so offloading an entry out of `data/wiza
 ## Open-record persistence
 
 The sweep above preserves knowledge; this one preserves the state of work.
-A reset destroys whatever exists only in this session, and that includes what you have learned about work already under way, not just facts worth remembering.
+A reset destroys whatever exists only in this session, and that includes what you have learned about work already afoot, not just facts worth remembering.
 So before the reset, make sure the important open work you are holding in context is durably recorded: file what was never filed, and correct what you now know is stale.
 
 Judge for yourself what is important and which record each thing belongs to, and write it through the owner that already governs that record.

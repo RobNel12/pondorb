@@ -22,7 +22,7 @@ The shared no-mistakes gate lifecycle boundary is summarized in [architecture.md
 | `fm-scry-board.sh`   | Build and arm the stable interactive `/scry lavish` tower board                  |
 | `fm-lavish-url.sh`       | Capture a website into an armed Lavish review and route its feedback to a project backlog |
 | `fm-apprentice-reconcile.sh` | Queue Scry reconcile requests for later supervision delivery and ask each mismatched home through its durable inbox with a per-home cooldown |
-| `fm-update.sh`           | Guarded self-update of pondorb and local or remote apprentice homes, reconciling redundant divergence and classifying every live familiar left on the target commit for restart or fallback nudge |
+| `fm-update.sh`           | Guarded self-update of pondorb and local or remote apprentice homes, reconciling redundant divergence and classifying every live apprentice left on the target commit for restart or fallback nudge |
 | `fm-apprentice-restart.sh` | Persist open conversational work, then restart eligible apprentices or report the fallback outcome |
 | `fm-apprentice-restart-lib.sh` | Shared apprentice restart capability and persistence-request contract |
 | `fm-on.sh`               | Execute one tracked Pondorb command in a configured remote apprentice home, using its job worker except for the doctor bootstrap |
@@ -49,7 +49,7 @@ The shared no-mistakes gate lifecycle boundary is summarized in [architecture.md
 | `fm-herdr-ci-cleanup.sh` | Snapshot and tear down only job-owned `fm-lab-*` sessions in the Herdr CI lane       |
 | `fm-hc-ci-cleanup.sh`    | Snapshot and tear down only job-owned `fm-hclab-*` sessions in the herdr-core CI lane |
 | `fm-rex-marks.sh`        | Opt-in: turn each Rex task's latest status into one badge and notification on its pane, plus validation progress and an optional tint (`plan`, `sync`, `clear`); the watcher runs `sync` each poll while the option or a cached record exists, and cleanup runs `clear` |
-| `fm-osc7501.sh`          | Launch-driven [OSC 7501 homunculus status bridge](configuration.md#osc-7501-worker-status-reporting); its header owns commands and reporting rules |
+| `fm-osc7501.sh`          | Launch-driven [OSC 7501 homunculus status bridge](configuration.md#osc-7501-homunculus-status-reporting); its header owns commands and reporting rules |
 | `fm-test-run.sh`         | Behavior-test runner: selection, portable lanes, bounded concurrency, budgets, coverage guard, timing/JSON; refuses to execute in the repository primary checkout when `FM_TASK_ID` marks a task homunculus |
 | `fm-ci-budget-warn.sh`   | Emit a warning-only annotation when a CI lane's measured command time crosses twenty minutes |
 | `fm-test-isolation-proof.sh` | Concurrent isolation harness and portable candidate set owner |
@@ -123,7 +123,7 @@ The shared no-mistakes gate lifecycle boundary is summarized in [architecture.md
 | `fm-afk-return.sh`       | Own deterministic return shutdown, the return brief, catch-up evidence, and the pondorb-actionable blocker gate |
 | `fm-supervisor-target-lib.sh` | Resolve the shared supervisor target and backend for the daemon and launcher       |
 | `fm-supervise-daemon.sh` | Presence-gated away-mode sub-supervisor: self-handle routine wakes, guard injection by the detected primary harness, escalate batched digests, alert on failed delivery |
-| `fm-coven-state.sh`       | Print one deterministic current-state line for a coven                                |
+| `fm-coven-state.sh`       | Print one deterministic current-state line for a homunculus                                |
 | `fm-nm-run-lib.sh`       | Single owner of shared no-mistakes run-attribution primitives and rules             |
 | `fm-pipeline-spend.sh`   | Attribute a task's no-mistakes pipeline spend to the task and keep it in the private spend ledger |
 | `fm-tangle-lib.sh`       | Shared default-branch resolution and primary-checkout tangle classification          |

@@ -149,7 +149,7 @@ def audit_memory(
             status = "CRITICAL"
             recommendation = (
                 "Memory or swap utilization is at or above a critical threshold; "
-                "this host condition can explain worker silence while it holds."
+                "this host condition can explain homunculus silence while it holds."
             )
         elif warn:
             status = "WARNING"

@@ -135,7 +135,7 @@ It never touches a homunculus whose checkout still exists.
 ### What the remote account must provide
 
 - The remote account must provide the required toolchain, the selected homunculus runtime, the selected session backend, and credentials that work on that host.
-- A [homunculus account pin](configuration.md#worker-account-pin-configclaude-account-configpi-account) for the apprentice or its homunculi lives in the remote home's own configuration on that host.
+- A [homunculus account pin](configuration.md#homunculus-account-pin-configclaude-account-configpi-account) for the apprentice or its homunculi lives in the remote home's own configuration on that host.
 - The origin URL named for each project must be reachable from the remote account, because projects are cloned on that host rather than copied from the primary.
 
 ## Non-interactive tool contract
@@ -276,11 +276,11 @@ The doctor records that root as the service owner, and a different code root on 
 [`bin/fm-remote-herdr-identity-lib.sh`](../bin/fm-remote-herdr-identity-lib.sh) owns that resolution, so readiness, launch, relaunch, and endpoint validation all name the same session for a code root.
 A legacy service without an owner record is adopted only when its existing launch-agent guard proves the current root owns it; otherwise the doctor leaves it alone and reports the ownership gap.
 An operator's `--fix` refuses to rewrite, reload, or restart a Herdr service owned by another code root, one whose owner cannot be proven, or one whose pane list shows live panes or cannot be read; it reports the service and its owner instead.
-Readiness runs its unattended repair as `--fix --automatic`, which never stops, boots out, replaces, reloads, or takes over a running Herdr server or a loaded Herdr launch agent, because launchd can restart that server and a familiar can create a pane in it at any moment.
+Readiness runs its unattended repair as `--fix --automatic`, which never stops, boots out, replaces, reloads, or takes over a running Herdr server or a loaded Herdr launch agent, because launchd can restart that server and an apprentice can create a pane in it at any moment.
 It can record ownership, install and bootstrap an unloaded agent for a stopped server, or start a stopped server through an already matching loaded agent; destructive Herdr repairs remain operator actions.
 A reload never force-restarts the freshly bootstrapped server.
-The operator's explicit `--fix` keeps a residual risk that automatic readiness does not: its empty-pane proof is taken before it boots out, reloads, or authorizes the guard to take the session over, and nothing stops a familiar from creating a pane in that window, so a pane created concurrently during its repair is closed.
-Run an explicit `fm-remote-doctor.sh --fix` only when no familiar is being launched, relaunched, or recovered on that account.
+The operator's explicit `--fix` keeps a residual risk that automatic readiness does not: its empty-pane proof is taken before it boots out, reloads, or authorizes the guard to take the session over, and nothing stops an apprentice from creating a pane in that window, so a pane created concurrently during its repair is closed.
+Run an explicit `fm-remote-doctor.sh --fix` only when no apprentice is being launched, relaunched, or recovered on that account.
 Under `--backend rex --fix`, the doctor starts the account's persistent Rex server only when none answers.
 It never stops or restarts an answering Rex server, because a stop ends every process in that server's sessions, including unrelated work and sibling agents, and a restore brings back only shells.
 An answering exit-empty server is reported as a human gap: at a time when nothing runs there, an operator runs `rex server stop` and then `rex server start` on that account, and rex stays not ready until then.
@@ -551,7 +551,7 @@ It stops when that registration is retired, the registered command changes, or t
 
 Only a structured `report=data/....md` pointer offers a document.
 A bare path inside prose is a mention.
-So writing about a document, including one the familiar has not created yet, never asks this channel to fetch it.
+So writing about a document, including one the apprentice has not created yet, never asks this channel to fetch it.
 
 The adapter cleans up ingest staging, in-flight document-fetch, and source-read temporary files after normal handling, continuity breaks, payload validation failures, and SIGTERM during a fetch or source read.
 The focused cleanup regression is in [`tests/fm-remote-reply.test.sh`](../tests/fm-remote-reply.test.sh).
@@ -569,7 +569,7 @@ Recording that source line prevents another duplicate on later recaptures.
 
 ### Status, decisions, and correlation
 
-The channel carries the familiar's status and decision model.
+The channel carries the apprentice's status and decision model.
 An uncorrelated progress line and a newly raised `needs-decision` travel the same path as a correlated answer, and reach the parent's open-decision fold identically.
 Correlation is a per-line property that settles a pending request.
 It is never a gate on the stream, so no single line can stop or wedge the relay or hold the cursor back.
@@ -585,7 +585,7 @@ It is never a gate on the stream, so no single line can stop or wedge the relay 
 
 If the confined remote reader cannot deliver an offered document, the channel fails open instead of stalling the stream:
 
-- The familiar's line is mirrored with its original pointer.
+- The apprentice's line is mirrored with its original pointer.
 - The cursor still advances.
 - The adapter appends one unkeyed note carrying the reader's own reason.
 
@@ -600,13 +600,13 @@ An SSH exit status of 255 while fetching a referenced document leaves the delta 
 
 The process-event runner applies each captured delta through this adapter as soon as it is captured.
 So a mirrored reply reaches the primary status channel without depending on the wake handler running the adapter itself.
-A mirrored line that carries a correlation token settles the pending-reply record only when the familiar it came from is the task that request was sent to.
-Another familiar echoing the token leaves it open.
+A mirrored line that carries a correlation token settles the pending-reply record only when the apprentice it came from is the task that request was sent to.
+Another apprentice echoing the token leaves it open.
 A settled record also closes that request's own open escalation decision.
 
 A remote reply reaches the primary only through this asynchronous mirror.
 Because of that, the primary treats a missing correlated report as a missed report only once the mirror has been read through the end of the remote log after that turn ended.
-A remote familiar that did answer is therefore never asked to repost while its answer is still in flight.
+A remote apprentice that did answer is therefore never asked to repost while its answer is still in flight.
 A genuinely missing answer still gets exactly one repost once the mirror is known to be current.
 
 The [process-to-event operating contract](configuration.md#process-to-event-sources-stateprocevent) owns automatic application, one-announcement replay deduplication, and the unhandled fallback path.
@@ -674,7 +674,7 @@ So the transaction, its checkpoint, and its postconditions are the local ones.
 
 The primary passes `<harness> <model|default|-> <effort|default|->` explicitly, using `default` when an axis has no parent pin.
 It passes them explicitly because `config/apprentice-harness` is not inherited into an apprentice's home, and the file on that host belongs to a different home.
-Letting the far side re-resolve it would silently move the familiar onto another runtime.
+Letting the far side re-resolve it would silently move the apprentice onto another runtime.
 SSH exit 255 leaves completion unknown and the route preserved, exactly as every other verb here.
 Move a live remote apprentice onto a newly pinned harness, model, or effort with [`bin/fm-remote-apprentice-relaunch.sh`](../bin/fm-remote-apprentice-relaunch.sh) rather than calling `relaunch` through `fm-on.sh` directly: the host-local relaunch it drives can only rewrite the host's own endpoint record, so this wrapper reads the confirmed identity back from that record afterward and republishes the primary's own route metadata to match, the same way launch already records a fresh route.
 

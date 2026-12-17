@@ -46,7 +46,7 @@ Only when the session list cannot be read does it fall back to asking the server
 A refusal names its reason and the next step; unsetting `TERM_PROGRAM` in that terminal runs Pondorb on the default backend instead, which is the expected fallback rather than a bug.
 When Pondorb is not running directly inside Rex, and always for an apprentice's own home, the tab opens in one session per home labeled with the home tag (`pondorb-<hash>` or `2ndmate-<id>-<hash>`), adopted when exactly one session carries that label, created once when none does, and refused when several do.
 Pondorb places a new local apprentice session immediately after the resolved launcher session.
-It moves a respawned apprentice tab in an adopted session to the first position ahead of its covens.
+It moves a respawned apprentice tab in an adopted session to the first position ahead of its homunculi.
 Both ordering steps are best-effort: a failure warns without failing the launch.
 The apprentice session label's hash is based on the apprentice home, not the launching home's code root.
 
@@ -88,7 +88,7 @@ Agent state is recovery-grade: a verified harness anywhere in the foreground pro
 The descendant check exists because a login shell that starts the harness through a wrapper in its own process group, such as a fish function or a shell shim, stays the reported foreground process while the harness runs below it.
 Passive reads never start a server.
 
-Rex records Program Status Protocol (OSC 7501) reports per block; [worker-tool verification](verification/runtime-backends.md#worker-tools-on-rex) owns the versioned reporting coverage.
+Rex records Program Status Protocol (OSC 7501) reports per block; [worker-tool verification](verification/runtime-backends.md#homunculus-tools-on-rex) owns the versioned reporting coverage.
 A record counts only while the process that reported it is the foreground process, one of its ancestors, or a harness running below a shell foreground, because without shell integration a `working` record outlives the command that reported it.
 That native state is positive busy evidence only, exactly like Herdr's, so the harness's own lifecycle stays the busy authority.
 
@@ -139,7 +139,7 @@ Opt-in: with `config/rex-status-marks` set to `on`, the wizard sees which homunc
 
 Each record's title is the task's tab label, `fm-<id>`, so Rex labels it with the name Pondorb gave the tab rather than a branch or the agent's terminal title.
 Each new record that needs the wizard also carries an OSC 777 desktop notification titled with the tab label, because Rex sounds and notifications follow each pane's root program status, not a child record.
-The attention-mark writer never writes the root record: the harness or the [worker-side status bridge](configuration.md#osc-7501-worker-status-reporting) owns it, and a second root report for the same turn makes Rex notify twice.
+The attention-mark writer never writes the root record: the harness or the [homunculus-side status bridge](configuration.md#osc-7501-homunculus-status-reporting) owns it, and a second root report for the same turn makes Rex notify twice.
 Pondorb's own records - attention marks and the bridge's `app=pondorb-<harness>` root record - never count as the homunculus's state, for busy detection or for push escalation.
 The notification fires once per change, never on a repeated sync.
 Rex has no API to set a record, so the mark is one small write to the pane's terminal device; a `working` or `blocked` record is dropped when the agent's shell prints its next prompt or exits, and the next sync writes it again.

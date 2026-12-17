@@ -83,29 +83,29 @@ import { ExtensionDeadline } from "./fm-extension-deadline.mjs";
 const SELF = fileURLToPath(import.meta.url);
 const CODE_ROOT = path.dirname(path.dirname(SELF));
 const LAUNCH_BARRIER = path.join(CODE_ROOT, "bin", "fm-extension-launch-barrier.mjs");
-const MANIFEST_NAME = "pondorb-extension.json";
+const MANIFEST_NAME = "firstmate-extension.json";
 const HOST_PROTOCOLS = [1];
 const PROCESS_EVENT_CAPABILITY = "process-event-adapter";
 const PROCESS_EVENT_VERSIONS = [1];
-const MANIFEST_SCHEMA = "pondorb.extension-manifest.v1";
-const BINDING_SCHEMA = "pondorb.extension-binding.v1";
-const HANDSHAKE_REQUEST_SCHEMA = "pondorb.extension-handshake-request.v1";
-const HANDSHAKE_RESPONSE_SCHEMA = "pondorb.extension-handshake-response.v1";
-const REQUEST_SCHEMA = "pondorb.extension-request.v1";
-const RESPONSE_SCHEMA = "pondorb.extension-response.v1";
+const MANIFEST_SCHEMA = "firstmate.extension-manifest.v1";
+const BINDING_SCHEMA = "firstmate.extension-binding.v1";
+const HANDSHAKE_REQUEST_SCHEMA = "firstmate.extension-handshake-request.v1";
+const HANDSHAKE_RESPONSE_SCHEMA = "firstmate.extension-handshake-response.v1";
+const REQUEST_SCHEMA = "firstmate.extension-request.v1";
+const RESPONSE_SCHEMA = "firstmate.extension-response.v1";
 const RESOLUTION_SCHEMA = "fm-extension-process-event-resolution.v1";
-const ERROR_EVIDENCE_SCHEMA = "pondorb.process-event-extension-error.v1";
-const INVOCATION_OWNER_SCHEMA = "pondorb.extension-invocation-owner.v1";
-const INVOCATION_READY_SCHEMA = "pondorb.extension-invocation-ready.v1";
-const INVOCATION_RELEASE_SCHEMA = "pondorb.extension-invocation-release.v1";
+const ERROR_EVIDENCE_SCHEMA = "firstmate.process-event-extension-error.v1";
+const INVOCATION_OWNER_SCHEMA = "firstmate.extension-invocation-owner.v1";
+const INVOCATION_READY_SCHEMA = "firstmate.extension-invocation-ready.v1";
+const INVOCATION_RELEASE_SCHEMA = "firstmate.extension-invocation-release.v1";
 const CAPTURE_RESERVATION_SCHEMA = "fm-procevent-capture-reservation.v1";
 const MAX_JSON_BYTES = 65536;
 const MAX_RESULT_BYTES = 32768;
 const MAX_STDERR_BYTES = 8192;
 const MAX_TREE_ENTRIES = 4096;
 const MAX_TREE_BYTES = 64 * 1024 * 1024;
-const TRANSFER_SCHEMA = "pondorb.extension-package-transfer.v1";
-const TRANSFER_MANIFEST_SCHEMA = "pondorb.extension-package-transfer-manifest.v1";
+const TRANSFER_SCHEMA = "firstmate.extension-package-transfer.v1";
+const TRANSFER_MANIFEST_SCHEMA = "firstmate.extension-package-transfer-manifest.v1";
 const MAX_TRANSFER_JSON_BYTES = 900000;
 const MAX_TRANSFER_ENTRIES = 128;
 const MAX_TRANSFER_FILE_BYTES = 256 * 1024;
@@ -389,7 +389,7 @@ function digestBytes(bytes) {
 
 function makeRequestId(seed = randomBytes(32)) {
   const bytes = Buffer.isBuffer(seed) ? seed : Buffer.from(seed, "utf8");
-  return digestBytes(Buffer.concat([Buffer.from("pondorb-extension-request-v1\0"), bytes]));
+  return digestBytes(Buffer.concat([Buffer.from("firstmate-extension-request-v1\0"), bytes]));
 }
 
 function modeOf(info) {
@@ -524,7 +524,7 @@ async function scanTree(root, { installed = false } = {}) {
 
   await walk(root, "");
   const hash = createHash("sha256");
-  hash.update("pondorb-package-tree-v1\0");
+  hash.update("firstmate-package-tree-v1\0");
   for (const entry of entries) {
     hash.update(entry.type === "directory" ? "D\0" : "F\0");
     hash.update(entry.relative, "utf8");
@@ -906,10 +906,10 @@ function childEnvironment(binding, statePath = "") {
     PATH: sanitizedPath(),
     LANG: "C",
     LC_ALL: "C",
-    PONDORB_EXTENSION_ID: binding.extension_id,
-    PONDORB_EXTENSION_VERSION: binding.extension_version,
+    FIRSTMATE_EXTENSION_ID: binding.extension_id,
+    FIRSTMATE_EXTENSION_VERSION: binding.extension_version,
   };
-  if (statePath) env.PONDORB_EXTENSION_STATE = statePath;
+  if (statePath) env.FIRSTMATE_EXTENSION_STATE = statePath;
   if (binding.consents.credential_store) {
     for (const name of ["HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "SSH_AUTH_SOCK"]) {
       if (process.env[name]) env[name] = process.env[name];
@@ -2609,7 +2609,7 @@ Usage:
   bin/fm-extension.mjs inspect <extension-id>
   bin/fm-extension.mjs verify [extension-id]
 
-The manifest file is pondorb-extension.json. Supported consent facts are network, credential-store, task-metadata, and artifact-references. The host supports only process-event-adapter/1; see docs/extension-bindings.md for its manifest, binding, handshake, and invocation contracts.
+The manifest file is firstmate-extension.json. Supported consent facts are network, credential-store, task-metadata, and artifact-references. The host supports only process-event-adapter/1; see docs/extension-bindings.md for its manifest, binding, handshake, and invocation contracts.
 `);
   process.exitCode = 2;
 }

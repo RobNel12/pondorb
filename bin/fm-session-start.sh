@@ -208,7 +208,7 @@
 #   banner inline, never a silent failure or a non-zero exit that would make
 #   an agent skip the rest of the digest.
 #
-#   --reemit  This process ALREADY took the helm at its own startup and has
+#   --reemit  This process ALREADY took the orb at its own startup and has
 #             only lost its context (a /clear or a compaction). Skip the
 #             mutating sweeps that startup already reconciled - the stale Herdr
 #             projection cleanup and bootstrap's six mutating sweeps (tower
@@ -354,7 +354,7 @@ if [ -z "${FM_SESSION_START_STAGE_FILE:-}" ]; then
     printf '●  only up to that point.\n'
     printf '●  RECONCILE these stages before acting on anything they would have shown:\n'
     printf '●    %s\n' "${SESSION_START_PENDING% }"
-    printf '●  Rerun bin/fm-session-start.sh now to finish taking the helm. If it truncates\n'
+    printf '●  Rerun bin/fm-session-start.sh now to finish taking the orb. If it truncates\n'
     if [ "$SESSION_START_RC" -eq 124 ]; then
       printf '●  again, raise FM_SESSION_START_TIMEOUT and report the slow stage - a stage that\n'
       printf '●  cannot finish inside the bound is a tower problem, not a reporting detail.\n'
@@ -700,7 +700,7 @@ if [ "$REEMIT" -eq 1 ]; then
   printf 'stays small. Read a pointed file only when this turn needs that section. If the harness\n'
   printf 'still saved this output to a file, read that file through its WAKE QUEUE section first.\n'
   section "SESSION START (CONTEXT RE-EMIT) - $FM_HOME"
-  printf 'This session already took the helm at its own startup and has only lost its\n'
+  printf 'This session already took the orb at its own startup and has only lost its\n'
   printf 'context. Lock ownership is re-verified and the durable records below are\n'
   printf 'reprinted or pointed to, but the sweeps startup already reconciled - project clone refresh,\n'
   printf 'apprentice convergence and liveness, pending remote handoff\n'
@@ -902,7 +902,7 @@ SUPERVISION_ARGS=(--harness "$PRIMARY_HARNESS" --read-only "$READ_ONLY" --afk "$
 if [ "$REEMIT" -eq 1 ]; then
   section "SUPERVISION OPERATING INSTRUCTIONS - primary harness: $PRIMARY_HARNESS"
   printf 'Not reprinted in a context re-emit; print them before arming, repairing, or ending a\n'
-  printf 'turn with work under way: FM_HOME=%q %q' "$FM_HOME" "$SCRIPT_DIR/fm-supervision-instructions.sh"
+  printf 'turn with work afoot: FM_HOME=%q %q' "$FM_HOME" "$SCRIPT_DIR/fm-supervision-instructions.sh"
   printf ' %q' "${SUPERVISION_ARGS[@]}"
   printf '\n'
 else
@@ -957,7 +957,7 @@ stage tower-state
 section "TOWER STATE"
 print_backlog_compact "$DATA/backlog.md" "data/backlog.md"
 
-subsection "Work under way (state/*.meta)"
+subsection "Work afoot (state/*.meta)"
 if [ "$REEMIT" -eq 1 ]; then
   printf 'Per task, only its endpoint is reprinted in a context re-emit. Its fields are in\n'
   printf '%s/<id>.meta and its wake-EVENT history in <id>.status (bin/fm-coven-state.sh <id>\n' "$STATE"

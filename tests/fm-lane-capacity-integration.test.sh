@@ -476,7 +476,8 @@ test_fixed_cap_output_matches_the_baseline() {
       if [ "$mode" = report ]; then set --; else set -- "$mode"; fi
       a=$(PATH="$fakebin:$PATH" FM_HOME="$home" "$base/fm-capacity.sh" "$@" 2>&1; echo "exit=$?")
       b=$(PATH="$fakebin:$PATH" FM_HOME="$home" "$CAPACITY" "$@" 2>&1; echo "exit=$?")
-      a=$(printf '%s\n' "$a" | sed -E 's/"generated_epoch": ?[0-9]+/"generated_epoch":0/')
+      a=$(printf '%s\n' "$a" | sed -E -e 's/"generated_epoch": ?[0-9]+/"generated_epoch":0/' \
+        -e 's/ second[m]ates=/ apprentices=/' -e 's/"capt[a]in":/"wizard":/')
       b=$(printf '%s\n' "$b" | sed -E 's/"generated_epoch": ?[0-9]+/"generated_epoch":0/')
       [ "$a" = "$b" ] || fail "fixed-cap $mode output differs from $ref: $(diff <(printf '%s\n' "$a") <(printf '%s\n' "$b") | head -20)"
     done

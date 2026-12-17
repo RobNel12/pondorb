@@ -30,7 +30,7 @@
 #
 # The backlog-selection compatibility fallback keeps a structured Done row
 # whose three parsed artifact fields are absent when it does not retain
-# hold-kind captain.
+# hold-kind wizard.
 # That preserves kindless rows closed before artifact-aware selection without
 # admitting answered wizard calls or explicit reportless scouts.
 # Already-selected v1 apprentice landed rows may omit kind. For those rows,

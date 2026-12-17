@@ -4645,7 +4645,7 @@ const widgetOf = (key) => ui.widgets.get(key);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // config/calm-ship=spaceship installs the ambient banner at session_start, while no
-// run is under way: the saucer is present for the session and drifts in its two-row
+// run is afoot: the saucer is present for the session and drifts in its two-row
 // resting pose, replacing Pi's stock working row for that whole time.
 await fire("session_start", { reason: "startup" });
 check(
@@ -4810,7 +4810,7 @@ check(
 
 // The banner is session-scoped: a shutdown clears the installed widget, stops its
 // timer, and restores Pi's stock working row so the next session starts clean, whether
-// or not a run was under way.
+// or not a run was afoot.
 for (const reason of ["quit", "reload", "new", "resume", "fork"]) {
   reset();
   await fire("agent_start");

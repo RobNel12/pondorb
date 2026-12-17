@@ -9,7 +9,8 @@ Start with the directory layout, then use the setting reference for the behavior
 | --- | --- |
 | Pondorb's code, private files, or project location | [FM_HOME](#fm_home) and [operational home layout](#operational-home-layout-and-state) |
 | Task windows and homunculus tools | [Runtime backend](#runtime-backend-configbackend--fm_backend) and [harness support](#harness-support) |
-| Homunculus permissions, accounts, or environment | [Codex approval review](#codex-automatic-approval-review), [Claude permission mode](#claude-permission-mode-configclaude-permission-mode), [Codex permission mode](#codex-permission-mode-configcodex-permission-mode), [persistent managed-policy failover](#persistent-managed-policy-failover), [homunculus account pin](#worker-account-pin-configclaude-account-configpi-account), [several Claude accounts](#several-claude-accounts-configclaude-accounts), [several Codex accounts](#several-codex-accounts-configcodex-accounts), [homunculus tool exclusions](#worker-tool-exclusions-configcoven-exclude-tools), [homunculus launch environment](#worker-launch-environment-configlaunch-env-allowlist), and its [Orca environment source](#orca-environment-source-configlaunch-env-tmux-session) |
+| Homunculus permissions, accounts, or environment | [Codex approval review](#codex-automatic-approval-review), [Claude permission mode](#claude-permission-mode-configclaude-permission-mode), [Codex permission mode](#codex-permission-mode-configcodex-permission-mode), [persistent managed-policy failover](#persistent-managed-policy-failover), [homunculus account pin](#homunculus-account-pin-configclaude-account-configpi-account), [several Claude accounts](#several-claude-accounts-configclaude-accounts), [several Codex accounts](#several-codex-accounts-configcodex-accounts), [homunculus tool exclusions](#homunculus-tool-exclusions-configcoven-exclude-tools), [homunculus launch environment](#homunculus-launch-environment-configlaunch-env-allowlist), and its [Orca environment source](#orca-environment-source-configlaunch-env-tmux-session) |
+| Launching a primary session or using a built-in skill | [Requirements](#requirements) and [built-in skills](#built-in-skills) |
 | Backlog, preferences, and memory | [Backlog backend](#backlog-backend-taskstoml--configbacklog-backend), [wizard preferences](#wizard-preferences-datawizardmd--datawizard-sharedmd), [external memory tiers](#external-memory-tiers-memory-layering-section), [record export](#record-export-configrecord-export-root), [startup memory budget](#startup-memory-budget-configstartup-memory-budget), and [inscribe guard](#inscribe-guard-configinscribe-guard) |
 | Supervision and presentation | [Pi supervision branch](#pi-supervision-branch), [supervision host](#supervision-host-configsupervision-host), [Codex native Stop park](#codex-native-stop-park-configcodex-stop-park), [away standing-order dispatch](#away-standing-order-dispatch-configaway-standing-dispatch), [warm-cache compaction](#warm-cache-compaction-configwarm-compact), [freshness gate](#freshness-gate-configfm-ask-freshness), and [Calm preference](#calm-preference-configcalm) |
 | Persistent apprentices | [Apprentice routes](#apprentice-routes-dataapprenticesmd) |
@@ -75,7 +76,7 @@ Other transient consumers retain their existing shell-relative behavior.
 | zellij | `FM_HOME` determines the readable home prefix in visible tab titles, but does not split containers; use `FM_ZELLIJ_SESSION` for a separate session; the full home label also includes a short hash of the resolved `FM_ROOT` path. |
 | cmux | `FM_HOME` determines the default config path and readable home prefix in workspace titles; `FM_CONFIG_OVERRIDE` overrides where `config/cmux-socket-password` is read; the full home label also includes a short hash of the resolved `FM_ROOT` path; there is no per-home container split. |
 | tern | `FM_HOME` determines the readable home prefix used with the shared home-tag session label (via `bin/fm-backend-hometag-lib.sh`); the full home label also includes a short hash of the resolved `FM_ROOT` path. |
-| hc | `FM_HOME` determines the home tag in each task terminal's `pondorb.home` label and the default Herdr.app space (via `bin/fm-backend-hometag-lib.sh`); `HC_SESSION` selects the core. |
+| hc | `FM_HOME` determines the home tag in each task terminal's `pondorb.home` label and Herdr.app space id (via `bin/fm-backend-hometag-lib.sh`); local `config/hc-spaces` chooses one space per home or per project ([Herdr.app spaces](hc-backend.md#herdrapp-spaces)); `HC_SESSION` selects the core. |
 
 `fm-spawn.sh` explicitly exports `FM_HOME` in the homunculus pane and launch environment on launch and relaunch, so a homunculus never depends on or inherits another home's value from a shared tmux session or pane-owning daemon.
 Ship and scout homunculi receive the spawning process's resolved active home, including when `FM_HOME` is supplied only for that invocation; apprentices receive their own operational home.
@@ -251,10 +252,10 @@ This is a repetition detector, not command authorization or comprehensive loop d
 History contains bounded hashes, labels and timestamps rather than read arguments or output; the stopped latch survives reload and compaction.
 SDK-generated temporary paths in truncated Bash footers are normalized only when matching truncation metadata identifies them.
 
-The extension uses the existing tracked-file distribution and trusted Pi project auto-discovery described in the [setup guide](../README.md).
+The extension uses the existing tracked-file distribution and trusted Pi project auto-discovery described in [Install and launch](#install-and-launch).
 The supported interception surface is Pi's own session event pipeline, including RPC sessions; its tool-call, result, input, session and compaction-veto hooks must all execute.
 Other primary harnesses, homunculus interruption and tool execution in a separate native adapter are outside this extension's protection.
-An adapter's `pondorb:native-tools` registration does not forward this interception or abort contract.
+An adapter's `firstmate:native-tools` registration does not forward this interception or abort contract.
 The stop is stored as a displayed custom message, but a native app may filter that message; an abort alone does not prove that its detailed notice was shown.
 Current SDK and installed-harness evidence is recorded in [runtime backend verification](verification/runtime-backends.md#pi-repeated-read-containment).
 
@@ -307,7 +308,7 @@ While away, the entry is saved, but processing waits until the away-posture reco
 The branch prompt's "Verdict: routine or wizard" section owns the distinction between wizard-facing, unsolicited routine, and unchanged-review outcomes.
 
 The generated [Pi supervision protocol](supervision-protocols/pi.md) owns main's event ownership, acknowledgement duty, and conversational treatment for merged outcomes, while the persisted entry itself owns wizard visibility.
-A task-level routine no-change outcome or a no-change heartbeat explicitly reported with `silent=true` is delivered without a rendered note; the branch prompt owns task-level eligibility, and every other routine outcome still appends a rendered, sailboat-prefixed note.
+A task-level routine no-change outcome or a no-change heartbeat explicitly reported with `silent=true` is delivered without a rendered note; the branch prompt owns task-level eligibility, and every other routine outcome still appends a rendered, crystal-ball-prefixed note.
 
 ## Pi supervision branch model and effort (config/supervision-branch-model, config/supervision-branch-effort)
 
@@ -443,8 +444,8 @@ It takes no wake, so every wake reaches main as it would without the host.
 Each away-posture wake includes a line naming the problem.
 The running host reads both files at every wake, so an engine change or an opt-out takes effect at the next wake without a restart.
 
-The opt-out is inherited into apprentice homes: a primary that opts out also opts its apprentices out, and clearing it restores each familiar's own host setting at its next spawn or convergence.
-The primary-authoritative propagation contract, including removal of a familiar's local opt-out when the primary has none, is owned by [`apprentice-provisioning`](../.agents/skills/apprentice-provisioning/SKILL.md).
+The opt-out is inherited into apprentice homes: a primary that opts out also opts its apprentices out, and clearing it restores each apprentice's own host setting at its next spawn or convergence.
+The primary-authoritative propagation contract, including removal of an apprentice's local opt-out when the primary has none, is owned by [`apprentice-provisioning`](../.agents/skills/apprentice-provisioning/SKILL.md).
 `config/supervision-host` is local to each home and not inherited, because each home's engine and model are its own choice.
 While the home runs the host, main's lease-checked commands also take the per-task lease lock, so a claim by the host's engine cannot race a mutation main already started (`bin/fm-lease-lib.sh`).
 
@@ -746,7 +747,7 @@ The local `config/rex-tint` file opts in to a subtle background tint on waiting 
 
 ### OSC 7501 homunculus status reporting
 
-Pondorb launches a worker-side OSC 7501 Program Status Protocol bridge so supporting terminals can display task status even when the harness does not report it natively.
+Pondorb launches a homunculus-side OSC 7501 Program Status Protocol bridge so supporting terminals can display task status even when the harness does not report it natively.
 [`bin/fm-osc7501.sh`](../bin/fm-osc7501.sh)'s header owns passive terminal eligibility and input safety, native-reporter exclusion, signal precedence and activity sources, record fields, and watcher lifecycle.
 The local `config/osc7501-status` file gates the feature per home: `on` (the default when absent) or `off`; an unrecognized word reads as off and warns once per value in the next homunculus pane that passes the header's writable-tty and known-aware-terminal gates.
 
@@ -770,6 +771,10 @@ tern uses one home-tagged session named `fm-<hometag>` (or `FM_TERN_SESSION` in 
 The caller-facing endpoint is `<session-id>:<block-id>`; tab titles are `fm-<hometag>-<id>`; ids are 64-bit integers and must keep full precision.
 Test cleanup must use the guarded path in [`docs/tern-backend.md`](tern-backend.md#current-operation-and-safety) and only sessions named `fm-test-*`.
 `config/backend` is inherited into apprentice homes under the primary-authoritative contract owned by [`apprentice-provisioning`](../.agents/skills/apprentice-provisioning/SKILL.md).
+
+### hc spaces
+
+For `config/hc-spaces`, see [Herdr.app spaces](hc-backend.md#herdrapp-spaces), which owns accepted values, defaults, space ids, local scope, the `FM_HC_SPACE` override, and limits.
 
 ## Away-mode supervisor backend (FM_SUPERVISOR_BACKEND / FM_SUPERVISOR_TARGET)
 
@@ -858,7 +863,7 @@ The receipt prevents accidental publication through supported paths; it proves c
 ## Waiting homunculus spends no turns (config/wait-no-turns)
 
 The optional local, gitignored `config/wait-no-turns` presence flag opts this home into keeping a waiting homunculus from spending turns until it is answered.
-With it present, ship and scout briefs gain the `# Waiting` section and the foreground no-mistakes drive text, every brief's inbox section keeps the natural-checkpoint check and adds that a waiting homunculus does not poll or list its inbox because a waiting instruction rings, a pending-reply recovery waits while that familiar has its own open decision or blocker, and a fire-and-forget steer whose doorbell did not land gets one later ring.
+With it present, ship and scout briefs gain the `# Waiting` section and the foreground no-mistakes drive text, every brief's inbox section keeps the natural-checkpoint check and adds that a waiting homunculus does not poll or list its inbox because a waiting instruction rings, a pending-reply recovery waits while that apprentice has its own open decision or blocker, and a fire-and-forget steer whose doorbell did not land gets one later ring.
 With the file absent, generated briefs omit the waiting section and the no-poll inbox line, the drive text backgrounds the call, recovery sends during an open decision, and a fire-and-forget steer is not owed a retry ring.
 The flag is a home-local preference and is not inherited by apprentice homes.
 
@@ -1302,7 +1307,7 @@ The optional local, gitignored `config/wedge-defer-parked-gate` presence flag op
 
 ### When a waiting gate defers an alarm
 
-With it present, a provably-working pane about to escalate is also deferred to the `FM_PAUSE_RESURFACE_SECS` recheck cadence when its coven's own current state is a validation gate whose answer is owed to the supervisor and whose decision for that run is still open, and the recheck names the supervisor and the action that clears the lane instead of reporting a suspected wedge.
+With it present, a provably-working pane about to escalate is also deferred to the `FM_PAUSE_RESURFACE_SECS` recheck cadence when its homunculus's own current state is a validation gate whose answer is owed to the supervisor and whose decision for that run is still open, and the recheck names the supervisor and the action that clears the lane instead of reporting a suspected wedge.
 It stays opt-in because the other evidence is a written record of the lane's silence - the homunculus's own declaration or pondorb's backlog wizard hold - while this is derived from a pipeline's gate state, so which lanes give up the escalation ladder for it is a home's choice.
 
 With the flag absent the wedge timer spends no fold or current-state read for it, writes no record, and keeps the unchanged escalation schedule, reasons, and `demand-deep-inspection` wording.
@@ -1365,7 +1370,7 @@ fi
 
 `bin/fm-watch.sh`'s `wedge_guard_evidence` and `wedge_defer_guard` own the exact invocation, deferral record, and fail-open boundaries.
 
-## Worker-declared wait deferral (config/wedge-defer-worker-wait)
+## Homunculus-declared wait deferral (config/wedge-defer-worker-wait)
 
 The optional local, gitignored `config/wedge-defer-worker-wait` presence flag opts this home into a default-off form of wait evidence in the watcher's wedge timer.
 With it present, a provably-working pane about to escalate is deferred to the `FM_PAUSE_RESURFACE_SECS` recheck cadence when its newest status line is the homunculus's own still-open `blocked:` or `needs-decision:` line, and the recheck names pondorb and that verb's clearing action instead of reporting a suspected wedge.
@@ -1379,7 +1384,7 @@ The flag is a home-local supervision-noise preference and is not inherited by ap
 ## Superseded declared-wait wake (config/paused-wait-supersession)
 
 The optional local, gitignored `config/paused-wait-supersession` presence flag opts this home into a default-off check in the watcher's declared-wait handling.
-With it present, a pane whose homunculus's newest wait line is a `paused:` declaration is surfaced ahead of the `FM_PAUSE_RESURFACE_SECS` recheck cadence when its coven's own current state shows the wait no longer explains the quiet: the run is parked at a human-owed gate with no open `needs-decision` for that run, or the run is terminal.
+With it present, a pane whose homunculus's newest wait line is a `paused:` declaration is surfaced ahead of the `FM_PAUSE_RESURFACE_SECS` recheck cadence when its homunculus's own current state shows the wait no longer explains the quiet: the run is parked at a human-owed gate with no open `needs-decision` for that run, or the run is terminal.
 Each superseding state surfaces once per declaration and run on both the idle and busy paths, and repeats use the same bounded recheck cadence.
 It stays opt-in because it adds a wake reason that fires ahead of that cadence and spends a current-state read on each paused poll, so which lanes pay that read for earlier notice is a home's choice.
 
@@ -1426,7 +1431,7 @@ The flag is home-local and is not inherited by apprentice homes.
 ## Validating-run deferral (config/wedge-defer-validating)
 
 The optional local, gitignored `config/wedge-defer-validating` presence flag opts this home into a default-off deferral in the watcher's wedge timer.
-With it present, a provably-working pane about to escalate is deferred to the `FM_PAUSE_RESURFACE_SECS` recheck cadence when its coven's attributed no-mistakes run step is `validating (running)` or `validating (fixing)`, because the homunculus is correctly idle behind its own drive call while the pipeline executes the round.
+With it present, a provably-working pane about to escalate is deferred to the `FM_PAUSE_RESURFACE_SECS` recheck cadence when its homunculus's attributed no-mistakes run step is `validating (running)` or `validating (fixing)`, because the homunculus is correctly idle behind its own drive call while the pipeline executes the round.
 The recheck names that run instead of reporting a suspected wedge, the escalation count does not rise, and a run that is parked, terminal, ci-monitoring, absent or unreadable keeps the ladder.
 The away-mode daemon has no such deferral of its own.
 
@@ -1457,7 +1462,7 @@ The flag is gitignored and each apprentice home sets its own flag.
 `FM_WATCH_FAST_WAKE=1` forces fast wake on and `FM_WATCH_FAST_WAKE=0` forces it off for the process that receives the setting, so an environment-only opt-in must reach the watcher and the processes that publish its notifications.
 With the override unset, removing the flag restores the default polling and signal-grace behavior.
 
-When enabled, an inbox arrival from `fm-inbox.sh` or a coven completion from a status writer or turn-end hook that supports fast wake can interrupt an idle watcher in under a second.
+When enabled, an inbox arrival from `fm-inbox.sh` or a homunculus completion from a status writer or turn-end hook that supports fast wake can interrupt an idle watcher in under a second.
 The watcher then checks its durable queue and local signals using the usual wake classification.
 A brief settle window lets related status and turn-end signals travel together.
 An unsettled task can stay pending while another task's ready completion or queued inbox work surfaces.
@@ -1608,7 +1613,7 @@ That age ask is skipped when a `/inscribe` timestamp cannot be read.
 The stored state is what makes each ask once per crossing, so a continuation stop is handled like any other stop.
 A hook error does not block the turn, and the hook never compacts the session itself.
 It runs for a plain Claude primary checkout of this home.
-It stays silent in a coven worktree and in a marked apprentice home, because a Stop block there leaves the parent recording that familiar as idle while it is still working.
+It stays silent in a coven worktree and in a marked apprentice home, because a Stop block there leaves the parent recording that apprentice as idle while it is still working.
 The file is per home and is not inherited.
 Blank lines and lines that start with `#` are ignored.
 Optional lines are `tokens=<n>` and `hours=<n>`.
@@ -1681,7 +1686,99 @@ A local standalone-clone home cannot receive a primary-local commit through that
 
 ## Harness support
 
-claude, codex, opencode, pi, pi-signed, grok, kimi, cursor, and omp are empirically verified for homunculus and apprentice launches; gemini is verified for homunculus and scout launches only, and [README requirements](../README.md#requirements) own the set supported for the primary session.
+claude, codex, opencode, pi, pi-signed, grok, kimi, cursor, and omp are empirically verified for homunculus and apprentice launches; gemini is verified for homunculus and scout launches only.
+[Requirements](#requirements) lists the verified primary harnesses.
+
+### Requirements
+
+- A verified primary agent harness: Claude Code, Grok, Pi, `pi-signed`, Oh My Pi (`omp`), Codex, OpenCode, Cursor Agent CLI, or Antigravity CLI (`agy`).
+- Git and the GitHub CLI, authenticated through `gh auth login`.
+- The CLI and dependencies for your selected runtime backend; tmux is the reference default.
+
+The familiar detects supported missing or outdated tools and offers their install or upgrade after you approve.
+Backend-specific setup is linked in [Related documentation](#related-documentation).
+
+### Recommended harnesses
+
+**Claude Code, Grok, and Pi are equal co-primary recommendations** for running the primary pondorb session, with `pi-signed` supported as Pi's distinct signed-wrapper identity.
+Claude Code uses tracked Stop and StopFailure hooks for [tokenless watcher re-arm and rewake](watcher-continuity.md#claude-stop-hook), including API-error turn ends, Grok uses background-notify wake cycles, and Pi uses its tracked primary watcher extension.
+All three have verified turn-end guard paths when launched with their documented setup.
+Pick whichever one matches your subscription and workflow.
+
+Oh My Pi (`omp`), a Pi fork, is verified as a primary with the same extension-owned watcher model as Pi and a stronger turn-end guard: its blocking `session_stop` hook compels a continuation instead of requesting one.
+Codex and OpenCode are also verified and supported as primary harnesses.
+Codex uses bounded foreground checkpoints by default and offers a [model-free native Stop park](configuration.md#codex-native-stop-park-configcodex-stop-park).
+OpenCode uses a TUI plugin.
+Cursor Agent CLI is verified as a primary too, using a tracked project-scope `.cursor/hooks.json` whose `stop` hook parks on the watcher between turns, closest in shape to Claude Code's.
+Launch it with `--trust`, or none of its project hooks load; it also has no turn-end hook in headless `cursor-agent -p`, so run the primary session interactively.
+Antigravity CLI (`agy`) is verified as a primary too, using a tracked project-local `.agents/hooks.json` whose Stop hook parks on the watcher between turns like Cursor's by default and offers an opt-in background rewaker (`config/agy-async`) so the session idles between turns like Claude Code's; see [its supervision protocol](supervision-protocols/agy.md).
+
+### Install and launch
+
+```sh
+gh auth login
+git clone https://github.com/kunchenguid/firstmate
+cd pondorb
+```
+
+Then launch a supported harness from the checkout; [AGENTS.md](../AGENTS.md) takes over from there:
+
+**Claude Code**
+
+```sh
+claude
+```
+
+**Grok**
+
+```sh
+grok --trust
+```
+
+**Pi**
+
+```sh
+pi
+# or, when the signed wrapper is installed
+FM_PI_HARNESS=pi-signed pi-signed
+```
+
+**Oh My Pi**
+
+```sh
+omp
+# or, when starting from inside a Claude Code pane
+FM_OMP_HARNESS=omp omp
+```
+
+Start `omp` with this checkout as its working directory: it auto-discovers the tracked `.omp/extensions/*.ts` files with no trust dialog, and naming them with `-e` as well would load each twice.
+
+For Grok, `--trust` is needed once per clone so project hooks and the turn-end guard load; `/hooks-trust` inside Grok works too.
+For Pi, approve the project trust prompt once per clone on first launch so the tracked `.pi/extensions/*.ts` files auto-load.
+The `/calm` toggle on Pi, and on Claude Code behind its default-off early-access function-hooks flag, hides supported transcript chrome, including canonically classified Pondorb operational user rows, and uses a Calm-only animated working presentation, a boat during active runs by default or, on Pi, the ambient spaceship that `config/calm-ship` selects, while preserving all model context and session data.
+Calm changes only presentation, not the user-role delivery, ordering, authority, persistence, or exports of the operational inputs it hides.
+The preference persists for the effective Pondorb home, and toggling it off restores ordinary rendering.
+[Calm's current behavior and supported limits](calm.md) are separate from its [version-scoped maintainer evidence](calm-mode-feasibility.md).
+Pi's `/supervision-model` command pins a cheaper model and a shallower reasoning effort for the supervision branch alone, from the eligible models and thinking levels Pi itself reports, and with no pin the branch normally follows your own conversation's model and effort; see the [configuration schema](configuration.md#pi-supervision-branch-model-and-effort-configsupervision-branch-model-configsupervision-branch-effort).
+
+### Example request
+
+```text
+> hark! look at my github project xyz, then fix the flaky login test and add dark mode
+
+# pondorb checks its toolchain (asking your consent before installing or upgrading anything),
+# clones the project under projects/ and spawns two isolated workers in the active backend.
+# Minutes later:
+
+  PR ready for review, wizard: https://github.com/you/xyz/pull/42
+  (fix flaky login test - risk: low - CI green)
+
+> alright merge it
+```
+
+### More backends
+
+Setup guides for tmux (the default) and every other supported backend (herdr, zellij, Orca, cmux, Paseo, Rex, T3 Code, tern, hc) are linked in [Related documentation](#related-documentation).
 
 ### Harness restrictions and credentials
 
@@ -1693,7 +1790,7 @@ Cursor typed-submit confirmation is verified on tmux and Herdr only.
 On Zellij, cmux, Orca, Paseo, and tern a typed-plane Cursor send (a harness-native invocation or an explicit backend target; ordinary text steers ride the durable inbox and exit 0 at enqueue) lands, but `fm-send` reports delivery unconfirmed and exits non-zero because their shared submit core does not consult the busy footer; [runtime backend verification](verification/runtime-backends.md#cursor-agent-cli) owns the evidence and transcript-state boundary.
 
 muse is verified for homunculus and scout launches ONLY, and `fm-spawn.sh` refuses it for an apprentice, because muse ships no usable hook surface for a primary session's turn-end supervision; [`docs/verification/muse.md`](verification/muse.md) owns that evidence.
-muse also needs a worker-reachable credential before spawning, and the portable tower path is the `<config>/muse/auth.json` credential stored by `muse login`, because a caller-only `META_API_KEY` does not cross a long-lived backend daemon.
+muse also needs a homunculus-reachable credential before spawning, and the portable tower path is the `<config>/muse/auth.json` credential stored by `muse login`, because a caller-only `META_API_KEY` does not cross a long-lived backend daemon.
 
 gemini is likewise refused for apprentices because it has no primary supervision protocol; [its adapter reference](../.agents/skills/harness-adapters/references/harness/gemini.md) owns the credential precondition, canonical-launch wiring, and raw-launch limitations.
 rovo is likewise verified for homunculus and scout launches ONLY, refused for an apprentice for the same reason - no turn-end hook and no primary supervision protocol; [`docs/verification/rovo.md`](verification/rovo.md) owns that evidence, including the OAuth token's silent background refresh from a stored refresh token and both tmux and herdr pane liveness (herdr placement is verified live, with a Herdr-side agent-detection gap left open for recovery classification).
@@ -1773,10 +1870,10 @@ mate <apprentice-id>: <harness> [<model>] [<effort>]
 ```
 
 Override ids use letters, digits, dots, underscores, and hyphens, and matching is case-sensitive.
-A familiar line replaces the default line for that exact apprentice id, so raising the default pin cannot migrate a familiar the wizard pinned separately.
-Precedence is the override for that familiar's id, then the default line, then `config/coven-harness`, then the primary's own harness.
+A mate line replaces the default line for that exact apprentice id, so raising the default pin cannot migrate an apprentice the wizard pinned separately.
+Precedence is the override for that apprentice's id, then the default line, then `config/coven-harness`, then the primary's own harness.
 An override whose harness token is `default` skips the file's default line and falls back to `config/coven-harness`, then the primary's own harness, contributing no model or effort.
-Blank lines and `#` comments stay legal anywhere, and a familiar line is honored wherever it sits in the file.
+Blank lines and `#` comments stay legal anywhere, and a mate line is honored wherever it sits in the file.
 In a file that declares an override, a second default line, two overrides for one id, an override with no tokens or more than three, or a `mate` keyword naming an invalid apprentice id is an actionable error: resolution exits nonzero naming the file's line number and prints no token, so malformed pin config cannot resolve to a fallback in silence.
 In a file that declares no override, none of that applies: the legacy first-line rule governs, so an existing, already-valid file is read exactly as it was before this grammar existed.
 
@@ -1785,8 +1882,8 @@ When the harness token is absent or `default`, apprentice launch falls back thro
 
 [`fm-harness.sh`](../bin/fm-harness.sh)'s header owns the resolver commands and optional apprentice-id argument.
 Without an id they select the default line only; model and effort output is empty when no token applies.
-When the file declares an override, every resolver read validates the whole file, even when no id is supplied or the malformed line concerns another familiar.
-Every resolution site that knows which familiar it is launching passes that id, so spawn, control-plane relaunch, and apprentice restart all land on one decision.
+When the file declares an override, every resolver read validates the whole file, even when no id is supplied or the malformed line concerns another apprentice.
+Every resolution site that knows which apprentice it is launching passes that id, so spawn, control-plane relaunch, and apprentice restart all land on one decision.
 `config/coven-harness` remains a bare adapter-name file and is never parsed for a model.
 Changing this pin affects the next apprentice spawn or control-plane relaunch; the relaunch profile rules are owned by [`docs/agent-control.md`](agent-control.md#transactional-relaunch).
 For a separate account choice for one local apprentice, see [per-apprentice account pins](#per-apprentice-account-pins).
@@ -1815,7 +1912,7 @@ Those inherited values are defaults and rules only; `fm-spawn` still permits a c
 ### Installed hooks and launch details
 
 For grok, `fm-spawn.sh` installs one pondorb-owned global turn-end hook under `$GROK_HOME/hooks/`, or `~/.grok/hooks/` when `GROK_HOME` is unset, and drops a per-task `.fm-grok-turnend` pointer in the worktree, with teardown removing the task token and pointer.
-For Kimi covens, `fm-spawn.sh` runs `fm-kimi-turnend-hook.sh install`, drops a per-task `.fm-kimi-turnend` pointer in the worktree, and records the matching private registry token for teardown.
+For Kimi homunculi, `fm-spawn.sh` runs `fm-kimi-turnend-hook.sh install`, drops a per-task `.fm-kimi-turnend` pointer in the worktree, and records the matching private registry token for teardown.
 
 Kimi continues to use the wizard's normal Kimi home, including the existing config, skills, and memory; Pondorb does not create an isolated Kimi home.
 The Kimi installer requires an existing regular non-symlink `~/.kimi-code/config.toml`, `python3` with `tomllib`, and `jq`; it validates but never serializes the wizard's TOML and refuses before writing when the config is missing, malformed, or surprising or when either tool requirement is unavailable.
@@ -1828,7 +1925,7 @@ For omp apprentice launches, `fm-spawn.sh` names only the parent home's `state/<
 
 For a Claude apprentice, `fm-spawn.sh` writes the busy hooks into the parent home's `state/<id>.claude-settings.json` and passes that file as Claude Code's one `--settings` value.
 The same file carries `feedbackDrafts` and, unless `config/keep-ai-trailers` is present, the attribution policy every other Claude launch puts in its inline `--settings` JSON.
-Claude Code applies `--settings` for that session and does not write the file into the familiar home.
+Claude Code applies `--settings` for that session and does not write the file into the apprentice home.
 A key the file sets overrides the same key in user, project, and local settings.
 A key it omits keeps the file-based value, so a `.claude/settings.local.json` already in the home is left untouched.
 Hook entries merge across settings files rather than replacing each other, so the home's tracked Stop guard still runs beside these hooks.
@@ -1844,7 +1941,7 @@ Malformed values and unreadable files refuse before spawn mutation, and the sett
 The fallback uses a model reviewer in the workspace-write sandbox, which starts with network access disabled and reviews writes outside the working directory.
 It remedies a managed policy that leaves bypass launches with user-reviewed approvals even when its sandbox bypass applies.
 Pondorb targets current CLIs rather than detecting versions or emulating older approval flags.
-Coven and scout launches still request hook disablement and retain their notification wiring, while apprentices retain their primary-session hooks.
+Homunculus and scout launches still request hook disablement and retain their notification wiring, while apprentices retain their primary-session hooks.
 A managed policy can override the requested hook disablement, so it may still require an operator's hook review.
 See the [current verification and limits](verification/runtime-backends.md#codex-automatic-approval-review) for observed task-channel and network access.
 
@@ -2018,7 +2115,7 @@ The spawn prints the pin as `account=` (plus `account_provider=` for Pi) and rec
 Pins are not inherited into apprentice homes: the apprentice's own homunculi read that home's `config/claude-account` and `config/pi-account` files independently.
 A remote apprentice is launched on its host from its own home's configuration, so create the file in that remote home.
 
-[`bin/fm-worker-account-lib.sh`](../bin/fm-worker-account-lib.sh) owns parsing, the sign-in check, and the full list of credentials a Claude launch unsets; [runtime backend verification](verification/runtime-backends.md#worker-account-pin-sign-in-check) records the check against the real runners.
+[`bin/fm-worker-account-lib.sh`](../bin/fm-worker-account-lib.sh) owns parsing, the sign-in check, and the full list of credentials a Claude launch unsets; [runtime backend verification](verification/runtime-backends.md#homunculus-account-pin-sign-in-check) records the check against the real runners.
 
 ### Several Claude accounts (config/claude-accounts)
 
@@ -2090,7 +2187,7 @@ An empty, malformed, unreadable, or unusable per-apprentice pin refuses with its
 For example, `config/apprentice-accounts/work/claude-account` containing `/home/me/.claude-work` selects that existing Claude login for the local apprentice named `work`.
 Removing that file restores the primary home's account selection on the next launch.
 Every spawn, control-plane relaunch, and automatic recovery reads the durable setting again, never a previous task record or ambient account choice.
-After changing a live familiar's pin, use `bin/fm-control.sh <id> relaunch` to apply it.
+After changing a live apprentice's pin, use `bin/fm-control.sh <id> relaunch` to apply it.
 The relaunch checks the selected pin before stopping the current agent.
 
 Per-apprentice pins stay in the primary home and are not inherited or copied into the apprentice's home.
@@ -2119,7 +2216,7 @@ Pondorb does not create, sign in, or copy an omp profile; sign in to it yourself
 
 The spawn prints the pin as `omp_profile=` and records the same field in the task record.
 Every spawn, control-plane relaunch, and automatic recovery reads the file again, and a relaunch checks it before stopping the current agent.
-After changing a live familiar's pin, use `bin/fm-control.sh <id> relaunch` to apply it.
+After changing a live apprentice's pin, use `bin/fm-control.sh <id> relaunch` to apply it.
 The file stays in the primary home and is not inherited or copied into the apprentice's home, because an apprentice does not launch apprentices.
 [`bin/fm-omp-profile-lib.sh`](../bin/fm-omp-profile-lib.sh) owns parsing and the refusals.
 
@@ -2315,7 +2412,7 @@ Pondorb resolves the rule's profile object or array under `AGENTS.md` section 4 
 
 - When the file exists, `fm-spawn.sh` enforces that contract by refusing homunculus and scout spawns that lack an explicit harness (`--harness`, a positional adapter, or a raw launch command).
 - Batch spawns satisfy the same requirement with a shared `--harness`.
-- Apprentice spawns are exempt and resolve through `config/apprentice-harness` using the registered familiar's id; see [Choose the apprentice harness](#choose-the-apprentice-harness) for pin precedence and legacy parsing.
+- Apprentice spawns are exempt and resolve through `config/apprentice-harness` using the registered apprentice's id; see [Choose the apprentice harness](#choose-the-apprentice-harness) for pin precedence and legacy parsing.
 
 **Contract owners**
 
@@ -3838,7 +3935,7 @@ The two read files use different parsing rules:
 
 ## Finished-and-parked stale alarm bound (config/finished-parked-stale-bound)
 
-The optional local, gitignored `config/finished-parked-stale-bound` presence flag opts this home into a bound on the stuck-worker alarm for a lane that is finished and parked.
+The optional local, gitignored `config/finished-parked-stale-bound` presence flag opts this home into a bound on the stuck-homunculus alarm for a lane that is finished and parked.
 It is off by default: with the file absent, every redraw of a finished lane's idle pane is a new pane hash and re-alarms the same finished record, exactly as before.
 With it present, `bin/fm-watch.sh` alarms once per finished record and logs each later redraw of that same record to the triage log as parked.
 The bound applies only when all of these hold, and the triage log names whichever signal refused it:
@@ -3853,7 +3950,7 @@ The flag is a home-local preference and is not inherited by apprentice homes.
 
 ## Control park stale alarm bound (config/control-park-stale-bound)
 
-The optional local, gitignored `config/control-park-stale-bound` presence flag opts this home into a bound on the stuck-worker alarm for a homunculus stopped on purpose with `bin/fm-control.sh exit`.
+The optional local, gitignored `config/control-park-stale-bound` presence flag opts this home into a bound on the stuck-homunculus alarm for a homunculus stopped on purpose with `bin/fm-control.sh exit`.
 `exit` always leaves a park record at `state/<id>.control-parked`; the flag only decides whether `bin/fm-watch.sh` honors it.
 It is off by default: with the file absent, the stopped homunculus's shell prompt produces a new pane hash on each redraw and re-alarms, exactly as before.
 With it present, while the park record stands and the endpoint reads `dead` or `missing`, the watcher absorbs that endpoint's stale sightings and its dead-agent report, including while an away posture is active, and logs each one to the triage log as parked.
@@ -3887,7 +3984,7 @@ Changed nonempty text, thinking, or tool-call content refreshes stream evidence 
 New instrumentation is version-gated to Pi 1.2.0 and takes effect on launch or relaunch; stream observation stays off on every unverified version until verified, with a warning and the general busy bound retained.
 Observation writes have a five-second subprocess deadline and one-second termination grace; a failed write reports an instrumentation warning while Pi continues.
 Unset, empty, zero, negative, malformed, and values longer than nine decimal digits disable the option, including its separate normal-model progress anchor.
-`bin/fm-busy-lib.sh` owns stream evidence and ordering; the [real-Pi verification guard](verification/runtime-backends.md#pi-worker-model-stream-observation) refreshes the vendor evidence.
+`bin/fm-busy-lib.sh` owns stream evidence and ordering; the [real-Pi verification guard](verification/runtime-backends.md#pi-homunculus-model-stream-observation) refreshes the vendor evidence.
 
 ```sh
 FM_HOME=                 # optional operational home for most scripts, unset means this repo root; fm-send requires it explicitly
@@ -3933,7 +4030,7 @@ FM_SNAPSHOT_COVEN_STATE_TIMEOUT=10   # seconds bounding each local per-task curr
 FM_SNAPSHOT_LOCAL_READ_CONCURRENCY=8   # maximum local tasks whose current-state and endpoint observations, status-history fold, and row composition run concurrently during snapshot composition
 FM_SNAPSHOT_BUDGET=5                # one total seconds budget for all concurrent remote home-ledger reads
 FM_SNAPSHOT_CACHE_DIR=$FM_HOME/state/apprentice-summary-cache   # private parent-side cache of successfully fetched remote home ledgers
-FM_SNAPSHOT_UNDATED_HOLD_AGE_DAYS=14  # floored elapsed-day threshold at which an undated wizard hold (no hold-until; age from its UTC hold-set timestamp, falling back to since for legacy unstamped holds) is projected as a Charted Next gate instead of a live Wizard's Call; 0 applies once the computed age is non-negative
+FM_SNAPSHOT_UNDATED_HOLD_AGE_DAYS=14  # floored elapsed-day threshold at which an undated wizard hold (no hold-until; age from its UTC hold-set timestamp, falling back to since for legacy unstamped holds) is projected as a Foreseen Next gate instead of a live Wizard's Call; 0 applies once the computed age is non-negative
 FM_RECONCILE_REQUEST_MAX_BYTES=1048576   # maximum captured Scry or tower snapshot accepted for durable reconcile-notify request publication
 FM_HEARTBEAT=600        # base seconds between heartbeat scans; no-change heartbeats are absorbed while idle
 FM_HEARTBEAT_MAX=7200   # heartbeat backoff cap
@@ -4020,10 +4117,10 @@ FM_WATCHER_CLEANUP_LOCK_BOUND=   # optional watcher EXIT marker-lock wait; defau
 FM_TURNEND_CHURN_ABSORB_SECS=900   # longest one endpoint's bare turn-ends may be deferred on pane-churn evidence alone; only consulted when config/turnend-churn-absorb is present
 FM_WIZARD_RE='done:|needs-decision:|blocked:|failed:|PR ready|checks green|ready in branch|merged'   # wizard-relevant status regex; nonterminal progress verbs remain excluded even when their prose matches
 FM_CLASSIFY_PAUSED_VERB=paused     # leading declared-wait status verb; bin/fm-classify-lib.sh owns its meaning and legacy external-wait label; excluded from FM_WIZARD_RE and distinct from blocked
-FM_STALE_ESCALATE_SECS=240         # idle seconds before a provably-working stale pane escalates, unless that pane's own worker declared a wait that has not elapsed, its task is held for the wizard in the backlog, or, where config/wedge-defer-worker-wait arms it, its worker's own newest line is a still-open `blocked:` or `needs-decision:` line, or, where config/wedge-defer-parked-gate arms it, that pane's coven is parked at a validation gate awaiting the supervisor's decision on it that the coven raised under that run's key and nobody has answered yet, or, where config/wedge-defer-validating arms it, that pane's coven has an attributed no-mistakes run whose step is running or fixing, any of which takes the FM_PAUSE_RESURFACE_SECS recheck below instead; stale panes whose coven is not provably working surface immediately unless admitted directly to the declared-wait cadence, while a live idle declared wait still surfaces once before that cadence bounds repeats; at that same escalation moment a recovery-grade agent-state probe (docs/architecture.md owns that dead-record contract) reports a pane whose endpoint is proven `dead` or `missing` once and stops re-escalating it while it stays that way
-FM_BUSY_TURN_MAX_SECS=3600         # maximum age without a completed turn, explicit native-harness progress, or opted-in model progress (see the stream option above; bin/fm-watch.sh owns marker selection), before the same wedge escalation used for a provably-working non-busy stale takes over; inspection-only, never an automatic interrupt or restart; a declared external wait, an attended verified wizard-held transfer, an attended backlog wizard hold on the coven's task, or - where config/wedge-defer-worker-wait or config/wedge-defer-parked-gate arms it - the worker's own still-open newest `blocked:` or `needs-decision:` line or a validation gate of the coven's own awaiting the supervisor's still-unanswered decision, or - where config/wedge-defer-validating arms it - an attributed validation run that is running or fixing, takes the FM_PAUSE_RESURFACE_SECS recheck below instead
+FM_STALE_ESCALATE_SECS=240         # idle seconds before a provably-working stale pane escalates, unless that pane's own worker declared a wait that has not elapsed, its task is held for the wizard in the backlog, or, where config/wedge-defer-worker-wait arms it, its worker's own newest line is a still-open `blocked:` or `needs-decision:` line, or, where config/wedge-defer-parked-gate arms it, that pane's homunculus is parked at a validation gate awaiting the supervisor's decision on it that the homunculus raised under that run's key and nobody has answered yet, or, where config/wedge-defer-validating arms it, that pane's homunculus has an attributed no-mistakes run whose step is running or fixing, any of which takes the FM_PAUSE_RESURFACE_SECS recheck below instead; stale panes whose homunculus is not provably working surface immediately unless admitted directly to the declared-wait cadence, while a live idle declared wait still surfaces once before that cadence bounds repeats; at that same escalation moment a recovery-grade agent-state probe (docs/architecture.md owns that dead-record contract) reports a pane whose endpoint is proven `dead` or `missing` once and stops re-escalating it while it stays that way
+FM_BUSY_TURN_MAX_SECS=3600         # maximum age without a completed turn, explicit native-harness progress, or opted-in model progress (see the stream option above; bin/fm-watch.sh owns marker selection), before the same wedge escalation used for a provably-working non-busy stale takes over; inspection-only, never an automatic interrupt or restart; a declared external wait, an attended verified wizard-held transfer, an attended backlog wizard hold on the homunculus's task, or - where config/wedge-defer-worker-wait or config/wedge-defer-parked-gate arms it - the worker's own still-open newest `blocked:` or `needs-decision:` line or a validation gate of the homunculus's own awaiting the supervisor's still-unanswered decision, or - where config/wedge-defer-validating arms it - an attributed validation run that is running or fixing, takes the FM_PAUSE_RESURFACE_SECS recheck below instead
 FM_STREAM_SILENT_MAX_SECS=         # opt-in Pi worker foreground model-stream silence threshold; off by default; see the option above and bin/fm-busy-lib.sh
-FM_PAUSE_RESURFACE_SECS=14400      # four hours between bounded rechecks of a declared external wait or verified wizard-held transfer, repeated new-hash stale alarms for an ordinary coven task with an open backlog wizard call, and repeated first-sight alarms from an otherwise-unclassifiable pane whose recovery-grade endpoint probe proves its agent alive and whose own status log or task worktree was written within FM_STALE_ESCALATE_SECS (without that progress evidence every new hash still surfaces immediately); a structured until time can make an external-wait recheck occur sooner but cannot extend this bound; this includes a live idle pane after its first inconclusive stale wake, a provably-working pane whose own unelapsed declared wait, backlog wizard hold, or, where config/wedge-defer-worker-wait or config/wedge-defer-parked-gate arms it, its worker's own still-open `blocked:` or `needs-decision:` line or unanswered supervisor-owed validation gate, or, where config/wedge-defer-validating arms it, attributed validation run that is running or fixing, defers its FM_STALE_ESCALATE_SECS escalation, and a live busy pane past FM_BUSY_TURN_MAX_SECS, while the away-mode daemon uses the same setting and ages its window against the coven's own latest status line rather than pane busy state; set it in config/watch.env for durable non-Relay tuning of watchers started through bin/fm-watch-arm.sh, while the Codex checkpoint route with no config/supervision-host and the away-mode daemon start the watcher directly and use the default; a wizard-held transfer or backlog wizard hold is never rechecked while the away-posture record exists, while an armed validation gate awaiting the supervisor's decision keeps this recheck in either posture
+FM_PAUSE_RESURFACE_SECS=14400      # four hours between bounded rechecks of a declared external wait or verified wizard-held transfer, repeated new-hash stale alarms for an ordinary homunculus task with an open backlog wizard call, and repeated first-sight alarms from an otherwise-unclassifiable pane whose recovery-grade endpoint probe proves its agent alive and whose own status log or task worktree was written within FM_STALE_ESCALATE_SECS (without that progress evidence every new hash still surfaces immediately); a structured until time can make an external-wait recheck occur sooner but cannot extend this bound; this includes a live idle pane after its first inconclusive stale wake, a provably-working pane whose own unelapsed declared wait, backlog wizard hold, or, where config/wedge-defer-worker-wait or config/wedge-defer-parked-gate arms it, its worker's own still-open `blocked:` or `needs-decision:` line or unanswered supervisor-owed validation gate, or, where config/wedge-defer-validating arms it, attributed validation run that is running or fixing, defers its FM_STALE_ESCALATE_SECS escalation, and a live busy pane past FM_BUSY_TURN_MAX_SECS, while the away-mode daemon uses the same setting and ages its window against the homunculus's own latest status line rather than pane busy state; set it in config/watch.env for durable non-Relay tuning of watchers started through bin/fm-watch-arm.sh, while the Codex checkpoint route with no config/supervision-host and the away-mode daemon start the watcher directly and use the default; a wizard-held transfer or backlog wizard hold is never rechecked while the away-posture record exists, while an armed validation gate awaiting the supervisor's decision keeps this recheck in either posture
 FM_PAUSE_UNDATED_MAX_SECS=86400   # seconds before an undated worker pause becomes overdue where config/pause-ceiling arms the pause ceiling; zero or invalid values use 86400; see "Pause ceiling (config/pause-ceiling)" above
 FM_APPRENTICE_WAKE_STALL_SECS=180  # minimum interval with no change of the oldest actionable foreign wake-queue row (it advances as the mate drains, and a queue reprovisioned under the same task id starts a fresh interval at whatever sequence it restarts) before an endpoint-recorded local apprentice produces one durable parent wake-loop-stall notification for that no-progress episode; a mate that is provably inside an active turn (an exact busy verdict) does not escalate until that same no-progress interval reaches FM_BUSY_TURN_MAX_SECS above; a mate whose busy class is exactly idle, whose agent is alive, and whose composer is not pending is rung once so its own home can drain, and the parent notification is withheld until that same row stays frozen for another stall interval; unknown or ring-unsafe panes keep the parent alarm; declared external-wait pause rows are excluded, and zero or invalid values use 180
 FM_APPRENTICE_LIVENESS_SECS=60   # seconds between watcher probes of each registered apprentice's recorded endpoint; bin/fm-apprentice-liveness-lib.sh owns recovery actions and refusal rules; zero or invalid values use 60
@@ -4138,3 +4235,75 @@ A live lock, a missing `lsof`, any failed check, or any other fetch failure keep
 Every wait, retry, and removal is printed to stderr, and a successful recovery also prints one `recovered:` summary line to stdout so a session-start refresh - which discards tower-sync stderr and relays only stdout - still surfaces it.
 
 The shared staleness proof lives in `bin/fm-lock-lib.sh`, which both `fm-teardown.sh` and `fm-tower-sync.sh` use.
+
+## Built-in skills
+
+Pondorb ships these user-invocable built-in skills.
+Claude and grok use the slash form shown here; codex uses the same names with `$`, such as `$afk`.
+
+| Skill              | What it does                                                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/afk`             | Enter away-mode supervision: Pi's in-process branch, a [supervision host](configuration.md#supervision-host-configsupervision-host) beside the other primaries (on by default for Claude), or the daemon handles wakes while you step away; see the [away procedure](../.agents/skills/afk/SKILL.md) for the posture and return contract |
+| `/quiet`           | Keep routine wakes off main while staying and chatting; requested actions proceed now rather than waiting for your return. Where Pi's branch or an [attended supervision host](supervision-host.md#quiet-mode) already does this, it only says so; otherwise it starts the quiet daemon, which stays active through ordinary chat until `/quiet off` |
+| `/hark`            | Recap visible session events since the prior real wizard message plus visibly unanswered wizard decisions, then guide the wizard through any open decisions one at a time in agent-judged impact order; fall back to Scry when invoked as the session's first real wizard message |
+| `/scry`        | Generate a concise four-section chat digest from bounded tower state, including registered remote-home ledgers and measured follow-up for owned contributions; use `/scry file` to also replace today's dated report in `data/`, and add `include PRs` for live GitHub enrichment |
+| `/lavish-url <url> [--mobile]` | Capture an http or https page without URL credentials, public or local, into an annotatable Lavish review snapshot with `[Fix Layout]`, `[Update Text]`, and `[Mobile Bug]` chips and project-aware element labels; add `--mobile` for mobile emulation. Feedback returns as a notification and is filed to the backlog of the registered project that owns the site, or surfaced for a decision when the site's project is not certain |
+| `/updatepondorb` | Guardedly update the running pondorb and its apprentices - fast-forward, or reconcile a redundant post-squash-merge divergence - then persist and restart every live apprentice successfully left on the target commit - including already-current homes - with an honest re-read nudge only when restart cannot be proven |
+| `/inscribe`            | Sweep the session for uncaptured durable knowledge, persist the open work records this session knows are unfiled or now wrong, curate tiered startup memory with decay and cold archival, enforce each home's budget or surface the required decision, cascade to registered apprentices, and report what is safe to reset |
+
+Scry invocation examples:
+
+- `/scry` returns the fresh four-section digest in chat only.
+- Owned-contribution follow-up comes from the cached coverage projection; `include PRs` remains the opt-in for repository-wide live PR enrichment.
+- `/scry include PRs` keeps chat-only mode and opts into live PR enrichment.
+- `/scry file` replaces today's `data/status-report-<YYYY-MM-DD>.md` from scratch and links it from the four-section chat digest.
+- `/scry file include PRs` combines the dated report with live PR enrichment.
+
+Agent-only reference skills live under `.agents/skills/` and are loaded by pondorb at the trigger points named in [`AGENTS.md`](../AGENTS.md).
+
+### Two-tier skill layout
+
+Pondorb's skills live in two separate places with different audiences:
+
+- `.agents/skills/` - agent-loaded skills (this section's table, plus pondorb's agent-only reference skills).
+  Every one of these assumes a live pondorb home and is meaningless, or actively misleading, installed anywhere else, so each carries `metadata.internal: true` in its frontmatter.
+  That flag hides them from installer discovery (tools like the [skills.sh](https://skills.sh) `npx skills add` installer) without affecting how pondorb itself loads them - frontmatter metadata is inert to the agent's own skill loader.
+- `skills/` - public, installer-facing skills meant to be installed standalone into any project, independent of pondorb.
+  Each one is a self-contained skill with no dependency on pondorb's paths, tools, or vocabulary.
+  Today that is `skills/inscribe`, a generic session-knowledge-sweep skill that routes findings by explicit instruction first, then existing local conventions, then a private `.inscribe-notes.md` fallback, and curates tiered entries through decay, local archival, and user-approved on-demand offload proposals.
+  It intentionally shares no code with the pondorb-internal `.agents/skills/inscribe` it is named after, so the two can evolve independently.
+
+## Related documentation
+
+- [docs/architecture.md](architecture.md) - maintainer architecture for the coven, supervision, worktrees, apprentices, and project modes.
+- [docs/extension-bindings.md](extension-bindings.md) - maintainer architecture for the narrow trusted external `process-event-adapter/1` package, binding, handshake, and evidence boundary.
+- [docs/remote-apprentices.md](remote-apprentices.md) - current setup, routing, transfer, recovery, and safety behavior for whole-home remote apprentices.
+- [docs/calm.md](calm.md) - current `/calm` behavior on Pi and Claude Code and its supported presentation limits.
+- [docs/voice-relay.md](voice-relay.md) - the optional spoken interface: setup on both machines, measured round-trip cost, what a spoken answer may read, and what this build does not do yet.
+- [docs/tower-ledger.md](tower-ledger.md) - the opt-in activity ledger outside tools can read to follow a home's tasks, and its record contract.
+- [docs/wedge-alarm.md](wedge-alarm.md) - configure the active alert for an away-mode escalation delivery that gets stuck.
+- [docs/usage-warner.md](usage-warner.md) - configure the opt-in local threshold warner for Claude usage windows.
+- [docs/tmux-backend.md](tmux-backend.md) - current setup and limits for the tmux reference backend.
+- [docs/herdr-backend.md](herdr-backend.md) - current setup, CI coverage, safety boundaries, and limits for the Herdr backend.
+- [docs/zellij-backend.md](zellij-backend.md) - current setup and limits for the experimental Zellij backend.
+- [docs/orca-backend.md](orca-backend.md) - current setup and limits for the experimental Orca backend.
+- [docs/cmux-backend.md](cmux-backend.md) - current setup, socket security, and limits for the experimental cmux backend.
+- [docs/paseo-backend.md](paseo-backend.md) - current setup, terminal-name routing, and limits for the experimental Paseo backend.
+- [docs/rex-backend.md](rex-backend.md) - current setup, auto-detection, block-id routing, the absence proof, and limits for the experimental Rex backend.
+- [docs/t3code-backend.md](t3code-backend.md) - current setup, sign-in, and limits for the experimental T3 Code backend.
+- [docs/tern-backend.md](tern-backend.md) - current setup, surfaces capture, native-state degradation, and limits for the experimental tern backend.
+- [docs/hc-backend.md](hc-backend.md) - current setup, task labels, and limits for the experimental hc (herdr-core) backend.
+- [docs/codex-app-backend.md](codex-app-backend.md) - the current blocked Codex App backend boundary and rollout contract.
+- [docs/verification/runtime-backends.md](verification/runtime-backends.md) - active maintainer verification for runtime backend guarantees.
+- [docs/gerrit-forge-integration.md](gerrit-forge-integration.md) - maintainer architecture for the forge axis: why change-shaped review is not a forge variant, the mode/forge/shape composition test, and where responsibility for forge mechanics sits.
+- [docs/external-review-forge.md](external-review-forge.md) - maintainer architecture for `forge=external`, where a review tool uploads its own snapshot: the no-push invariant and its three layers, the personal backup remote, and the accepted residual.
+- [docs/gitlab-merge-watch.md](gitlab-merge-watch.md) - maintainer verification for watching and merging GitLab merge requests on arbitrary instances.
+- [docs/gerrit-change-watch.md](gerrit-change-watch.md) - maintainer verification for watching Gerrit changes read-only, and why the merge path refuses one.
+- [docs/forgejo-tea-integration.md](forgejo-tea-integration.md) - maintainer verification for watching and merging Forgejo/Gitea pull requests via `tea`.
+- [docs/turnend-guard.md](turnend-guard.md) - the primary session's current "no turn ends blind" backstop, scope, loop safety, and compatibility limits.
+- [docs/verification/supervision.md](verification/supervision.md) - active maintainer verification for session-start, guard, continuity, and wedge integrations.
+- [docs/supervision-protocols/](supervision-protocols/) - rendered primary-harness watcher protocols for Claude, Codex, OpenCode, Pi and `pi-signed`, omp, Grok, Cursor, and unknown harness fallback.
+- [docs/scripts.md](scripts.md) - the `bin/` toolbelt reference.
+- [docs/documentation-audiences.md](documentation-audiences.md) - documentation audiences and the machine-checked placement boundary.
+- [`AGENTS.md`](../AGENTS.md) - the supervisor contract, role boundary, and routing index for conditional procedures.
+- [CONTRIBUTING.md](../CONTRIBUTING.md) - how to contribute, including the dev/test commands.

@@ -137,7 +137,7 @@ printf 'ran\n' >> "$FM_HOME/turnend-guard-ran"
 SH
 chmod +x "$CODE"/bin/*.sh
 
-# A home with work under way. $2 = opted-in or plain.
+# A home with work afoot. $2 = opted-in or plain.
 make_home() {  # <name> <opted-in|plain>
   local home="$TMP_ROOT/$1"
   mkdir -p "$home/state" "$home/config"

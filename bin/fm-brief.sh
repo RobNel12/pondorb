@@ -27,7 +27,7 @@
 #   wizard-relevant escalations and marked from-pondorb replies append to this
 #   home's status file.
 #   --no-projects writes a project-less charter for a domain whose subject is the
-#   pondorb repo itself (its home is a pondorb worktree, its covens take pooled
+#   pondorb repo itself (its home is a pondorb worktree, its homunculi take pooled
 #   worktrees of the same repo). It is mutually exclusive with a project list, and
 #   omitting both still fails loudly so an accidental omission is never silent.
 #   Set FM_APPRENTICE_CHARTER='<charter>' to fill the charter text.
@@ -350,7 +350,7 @@ if [ "$KIND" = ship ]; then
       *) echo "error: --shape must be squash (got '$SHAPE')" >&2; exit 1 ;;
     esac
   elif [ "$SHAPE_SET" -eq 1 ]; then
-    echo "error: --shape applies only with --forge gerrit, where the worker publishes the change itself" >&2
+    echo "error: --shape applies only with --forge gerrit, where the homunculus publishes the change itself" >&2
     exit 1
   fi
   # A Forgejo project's pull requests are handled with tea, so the ship brief's
@@ -585,8 +585,8 @@ fi
 APPRENTICE_CHARTER=${FM_APPRENTICE_CHARTER:-"{TASK}"}
 APPRENTICE_SCOPE=${FM_APPRENTICE_SCOPE:-${FM_APPRENTICE_CHARTER:-"{TASK}"}}
 if [ "$NO_PROJECTS" -eq 1 ]; then
-  PROJECT_CLONES_BODY="None. This is a project-less domain: its subject is the pondorb repo this home lives in, so it needs no separate clones under \`projects/\`; its covens take pooled worktrees of that pondorb repo."
-  PROJECT_CLONES_NOTE="This domain has no separate project clones: its subject is the pondorb repo this home lives in, and its covens take pooled worktrees of that repo."
+  PROJECT_CLONES_BODY="None. This is a project-less domain: its subject is the pondorb repo this home lives in, so it needs no separate clones under \`projects/\`; its homunculi take pooled worktrees of that pondorb repo."
+  PROJECT_CLONES_NOTE="This domain has no separate project clones: its subject is the pondorb repo this home lives in, and its homunculi take pooled worktrees of that repo."
 else
   PROJECT_CLONES_BODY=$(printf '%s\n' "$APPRENTICE_PROJECTS" | tr ' ' '\n' | sed 's/^/- /')
   PROJECT_CLONES_NOTE="The projects above are local clones for work you supervise; they are not an exclusive ownership claim."
@@ -877,7 +877,7 @@ $RULE1
    turn after it; continue the same stage until a defined \`done:\` gate under Definition of done.
 $HOMUNCULUS_PAUSE_INSTRUCTIONS
 5. If you hit the same obstacle twice, append \`blocked [at=<epoch>]: {why}\` and stop; pondorb will help.
-6. If a decision belongs above the implementation worker (product choices, destructive actions),
+6. If a decision belongs above the implementation homunculus (product choices, destructive actions),
    append \`needs-decision [at=<epoch>]: {summary of options}\` and stop. Pondorb will reply with the decision.
 $ASK_USER_BLOCK
    A decision or blocker you opened stays open until a \`resolved\` line carrying its exact key lands; a later \`done:\` or \`working:\` line never closes it, even when the answer is what started that work.

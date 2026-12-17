@@ -765,7 +765,7 @@ if (sentToMain.some((sent) => sent.options.triggerTurn && sent.message.customTyp
 if (sentToMain.length !== 3) throw new Error(`wizard delivery changed routine delivery: ${JSON.stringify(sentToMain)}`);
 writeFileSync(`${home}/state/delivered-processing-request`, processingRequest.message.content);
 if (typeof sentToMain[0].message.content !== "string" || !sentToMain[0].message.content.startsWith("🔮 ")) {
-  throw new Error(`routine note missing sailboat prefix: ${sentToMain[0].message.content}`);
+  throw new Error(`routine note missing crystal-ball prefix: ${sentToMain[0].message.content}`);
 }
 if (/branch merged|\[routine\]|\[wizard\]/.test(sentToMain[0].message.content)) {
   throw new Error(`routine note still has boilerplate: ${sentToMain[0].message.content}`);
@@ -1093,15 +1093,15 @@ if (sentToMain.length !== 1 || sentToMain[0].options.triggerTurn) {
 }
 const sailboat = sentToMain[0];
 if (sailboat.message.display !== true || !sailboat.message.content.startsWith("🔮 branch-driver:")) {
-  throw new Error(`unsolicited healthy result was not a rendered sailboat note: ${JSON.stringify(sailboat)}`);
+  throw new Error(`unsolicited healthy result was not a rendered crystal-ball note: ${JSON.stringify(sailboat)}`);
 }
 
 const outcomes = mainTools.find((tool) => tool.name === "fm_branch_outcomes");
 if (!outcomes) throw new Error("main did not receive its outcome-reading permission surface");
-const visibleToMain = await outcomes.execute("main-reads-sailboat", { recent: 1 }, undefined, undefined, {});
+const visibleToMain = await outcomes.execute("main-reads-crystal-ball", { recent: 1 }, undefined, undefined, {});
 const mainOutcomeText = visibleToMain.content.map((item) => item.text ?? "").join("\n");
 if (visibleToMain.isError || !mainOutcomeText.includes("healthy resource report: CPU 12%, memory 41%")) {
-  throw new Error(`main could not use the sailboat content through its existing permission path: ${JSON.stringify(visibleToMain)}`);
+  throw new Error(`main could not use the crystal-ball content through its existing permission path: ${JSON.stringify(visibleToMain)}`);
 }
 if (towerOperations.length !== 2) throw new Error("main's outcome read reprocessed the tower event");
 
@@ -1202,7 +1202,7 @@ const { fire, sentToMain, mainEntries, entryRenderers, outcomeScript, defaultSes
 // or alter a completed branch outcome because no model response is delivery.
 mainEntries.push(
   { type: "compaction", summary: "Last user request: retry Gmail intake." },
-  { type: "message", message: { role: "assistant", content: "The retry safe-stopped; diagnosis is underway." } },
+  { type: "message", message: { role: "assistant", content: "The retry safe-stopped; diagnosis is afoot." } },
 );
 const summary1 = "Completed diagnosis: the cursor trusted an unrelated assistant response.";
 const seq1 = Number(outcomeScript(["append", "--task", "email-intake", "--verdict", "wizard", "--summary", summary1]));
@@ -1462,7 +1462,7 @@ if (render("still unacknowledged") !== "") throw new Error("a tool continuation 
 // Only the sequence-bound acknowledgement closes it.
 const nativeTools = new Map();
 const messageTypes = new Set();
-bus.emit("pondorb:native-tools", {
+bus.emit("firstmate:native-tools", {
   register: (tool) => nativeTools.set(tool.name, tool),
   allowMessageType: (type) => messageTypes.add(type),
 });
@@ -1470,7 +1470,7 @@ if ([...nativeTools.keys()].sort().join(",") !== "fm_branch_outcomes,fm_branch_p
 for (const tool of mainTools) {
   if (nativeTools.get(tool.name)?.execute !== tool.execute) throw new Error("native controls lost the original guards");
 }
-if ([...messageTypes].sort().join(",") !== "pondorb-sessionstart-nudge,fm-branch-merge,fm-branch-process") throw new Error("operational message allowlist changed");
+if ([...messageTypes].sort().join(",") !== "fm-branch-merge,fm-branch-process,pondorb-sessionstart-nudge") throw new Error("operational message allowlist changed");
 const processed = nativeTools.get("fm_branch_processed");
 if (!processed) throw new Error("main did not receive its acknowledgement tool");
 const routineAck = await processed.execute("ack-routine", { through: routineSeq }, undefined, undefined, {});
@@ -1561,7 +1561,7 @@ const done = await processed.execute("ack-final", { through: seqF }, undefined, 
 if (done.isError || unprocessedSeqs().length !== 0) throw new Error("the final acknowledgement did not close the newer sequence");
 
 // A follow-up queued while main is busy must not hide the answer already
-// underway. Suppression starts only when Pi consumes the custom message.
+// afoot. Suppression starts only when Pi consumes the custom message.
 await fire("agent_start", {});
 await fire("turn_start", {});
 await fire("message_start", { message: { role: "user", content: "An active user request" } });
@@ -3276,7 +3276,7 @@ import { existsSync, readFileSync } from "node:fs";
 
 const entries = [
   { type: "message", message: { role: "user", content: `never merge task-7 without my word ${"h".repeat(5000)} old-history-tail` } },
-  { type: "message", message: { role: "assistant", content: [{ type: "text", text: "aye, holding task-7" }, { type: "toolCall", id: "t1" }] } },
+  { type: "message", message: { role: "assistant", content: [{ type: "text", text: "as you will, holding task-7" }, { type: "toolCall", id: "t1" }] } },
   { type: "message", message: { role: "user", content: "⁣PONDORB_OP: v1 watcher: operational injection" } },
   { type: "message", message: { role: "toolResult", content: "tool output stays in main" } },
   { type: "custom", message: { role: "custom", customType: "fm-branch-merge", content: "merged note" } },
@@ -3309,7 +3309,7 @@ if (!mirrored[0].content.startsWith("[wizard] never merge task-7 without my word
     !mirrored[0].content.endsWith("old-history-tail")) {
   throw new Error(`older wizard history was not bounded: ${mirrored[0].content}`);
 }
-if (mirrored[1].content !== "[main] aye, holding task-7") throw new Error(`bad main mirror: ${mirrored[1].content}`);
+if (mirrored[1].content !== "[main] as you will, holding task-7") throw new Error(`bad main mirror: ${mirrored[1].content}`);
 if (mirrored[2].content !== `[wizard] ${entries[6].message.content}`) {
   throw new Error("current wizard dialog was not preserved completely");
 }

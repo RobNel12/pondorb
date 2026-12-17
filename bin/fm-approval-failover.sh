@@ -56,7 +56,7 @@ if [ -n "$MODE" ] && [ "$MODE" != bypass ]; then
   exit 1
 fi
 [ -z "$(fm_meta_get "$META" remote_host)" ] || {
-  echo 'error: invoke failover in the remote worker owning home' >&2
+  echo 'error: invoke failover in the home that owns the remote homunculus' >&2
   exit 1
 }
 case "$HARNESS" in
@@ -89,7 +89,7 @@ fm_lease_guard_release
 # composer without accepting the blocked command or typing into its dialog.
 if ! "$SCRIPT_DIR/fm-control.sh" "$ID" interrupt \
   || ! "$SCRIPT_DIR/fm-control.sh" "$ID" relaunch --note "Managed bypass failed; config/$SETTING now selects $FALLBACK. Preserve all work and continue the assigned task."; then
-  echo 'error: fallback saved, but worker recovery failed; preserve work and reconcile through fm-control' >&2
+  echo 'error: fallback saved, but homunculus recovery failed; preserve work and reconcile through fm-control' >&2
   exit 1
 fi
 printf 'managed approval failover: %s relaunched with config/%s=%s\n' "$ID" "$SETTING" "$FALLBACK"

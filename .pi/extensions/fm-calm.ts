@@ -210,7 +210,7 @@ export default function (pi: ExtensionAPI) {
     forceStockVisibility = false,
   ): void => {
     // Two lifetimes meet here. The boat is a working row: it exists only while one
-    // logical agent run is under way. The spaceship is ambient: it is present the whole
+    // logical agent run is afoot. The spaceship is ambient: it is present the whole
     // time Calm is active, and the same run signal drives its mode instead of its
     // visibility. Either way Pi's stock working row is replaced only while one is shown.
     const showWorking =
