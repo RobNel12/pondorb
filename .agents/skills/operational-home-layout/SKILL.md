@@ -108,6 +108,7 @@ data/                personal tower records; LOCAL, gitignored as a whole
   learnings.md       tower-local operational facts and gotchas; LOCAL, gitignored; dated, evidence-backed, curated, and updated with inspect-then-update - rewrite and prune rather than append forever, the same contract as wizard.md; created lazily, absent until this home has a learning to store
   projects.md        thin tower navigation registry recording each project's standing delivery posture and optional ship-branch prefix; pondorb-private, parsed by fm-project-mode.sh (section 6)
   apprentices.md      local and remote apprentice routing table; pondorb-private, maintained by the apprentice seed helpers (section 6)
+  apprentice-landing.md  optional local-only landing routes granting one project's designated checkout to one local apprentice; written by fm-home-seed.sh, dropped at that apprentice's retirement; bin/fm-apprentice-landing-lib.sh owns the format
   <id>/brief.md      per-task homunculus brief, or per-apprentice charter brief when kind=apprentice
   <id>/report.md     scout task deliverable, written by the homunculus; survives teardown
   <id>/status.log <id>/status.<N>.log <id>/children/<child>/...  optional teardown archives; see docs/architecture.md "Task status archives"
@@ -169,6 +170,7 @@ state/               runtime records and signals; gitignored
   .pr-follow-surface .pr-follows.lock  the active primary's readiness heartbeat for direct outcome lines, and the lock serializing data/pr-follows.json changes; bin/fm-pr-follow.sh owns both
   (not in this home) a local apprentice's Treehouse pool root is ${TREEHOUSE_ROOT:-$HOME/.treehouse}/fm-apprentice/<home-id>, outside this home, so a slot's ancestors never include this home's CLAUDE.md or AGENTS.md; the root home uses Treehouse's default pool unless another clone of the same origin already grew it, and then ${TREEHOUSE_ROOT:-$HOME/.treehouse}/fm-home/<home-id> (bin/fm-wake-lib.sh's fm_treehouse_spawn_root)
   pending-replies/   parent-owned apprentice pending-reply records (correlation id, delivery vs reply, recovery, escalation); fm-pending-reply-lib.sh
+  apprentice-landing/<apprentice-id>/<task-id>.approval  main's exact-head approval for one landing-route apprentice task, written by fm-apprentice-land-approve.sh and read by that apprentice's fm-merge-local.sh; bin/fm-apprentice-landing-lib.sh owns the format
   t3code-sends/      T3 send request-id retention and accepted delivery outcomes; docs/t3code-backend.md "Current lifecycle and safety" owns the window and files
   procevent/         registered process-to-event sources, one private record per canonical source id; written only by bin/fm-procevent.sh, and their presence alone keeps supervision required (`process-event-sources` skill)
   procevent-inbox/   private captured results and their durable handled-acknowledgement markers; source output lives here and never in an event line

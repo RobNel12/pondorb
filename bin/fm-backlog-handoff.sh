@@ -22,6 +22,10 @@
 #   - moving only `## Queued` items, refusing `## In flight` and historical
 #     `## Done` records, which must stay with their home for pruning or
 #     archiving;
+#   - moving an item whose `(repo: <project>)` names a registered local-only
+#     project only to the LOCAL apprentice this home's landing route grants
+#     that project (bin/fm-apprentice-landing-lib.sh), refusing it for any
+#     other apprentice and for every remote route;
 #   - the multi-key classification and idempotent per-key reporting: a key
 #     already present in the apprentice backlog is reported and skipped, and if
 #     any key matches neither backlog nothing is moved;
@@ -93,6 +97,8 @@ MAIN_BACKLOG="$DATA/backlog.md"
 . "$SCRIPT_DIR/fm-tasks-axi-lib.sh"
 # shellcheck source=bin/fm-apprentice-registry-lib.sh
 . "$SCRIPT_DIR/fm-apprentice-registry-lib.sh"
+# shellcheck source=bin/fm-apprentice-landing-lib.sh
+. "$SCRIPT_DIR/fm-apprentice-landing-lib.sh"
 # shellcheck source=bin/fm-wake-lib.sh
 . "$SCRIPT_DIR/fm-wake-lib.sh"
 # shellcheck source=bin/fm-public-followup-lib.sh
@@ -319,6 +325,51 @@ backlog_key_noncanonical_body_lines() {
     capturing && /^##[[:space:]]+/ { exit }
     capturing && /^[[:space:]]/ && !/^  / && /[^[:space:]]/ { print }
   ' "$file"
+}
+
+# Print the project an item header names with "(repo: <project>)", if any.
+backlog_key_repo() { # <file> <key>
+  awk -v key="$2" '
+    /^- \[[ x]\] / {
+      rest = $0
+      sub(/^- \[[ x]\] +/, "", rest)
+      id = rest
+      sub(/[ \t].*/, "", id)
+      if (id != key) next
+      if (match($0, /\(repo: [^)]*\)/)) print substr($0, RSTART + 7, RLENGTH - 8)
+      exit
+    }
+  ' "$1"
+}
+
+# Local-only work stays main-owned unless this home's landing route grants
+# that project to the receiving LOCAL apprentice; a remote route never takes it.
+refuse_unrouted_local_only_items() { # <apprentice-id> <remote:0|1> <item-key>...
+  local id=$1 remote=$2 key repo mode_line rc failed=0
+  shift 2
+  for key in "$@"; do
+    repo=$(backlog_key_repo "$MAIN_BACKLOG" "$key")
+    [ -n "$repo" ] || continue
+    mode_line=$(FM_HOME="$FM_HOME" FM_DATA_OVERRIDE="$DATA" "$SCRIPT_DIR/fm-project-mode.sh" "$repo" 2>/dev/null) || continue
+    [ "${mode_line%% *}" = local-only ] || continue
+    if [ "$remote" = 1 ]; then
+      echo "error: refusing to hand off $key: $repo is local-only and apprentice $id is remote; remote apprentices never take local-only work" >&2
+      failed=1
+      continue
+    fi
+    rc=0
+    fm_landing_route_find "$(fm_landing_routes_path "$DATA")" project "$repo" || rc=$?
+    case "$rc" in
+    0)
+      [ "$FM_LANDING_APPRENTICE" = "$id" ] && continue
+      echo "error: refusing to hand off $key: local-only $repo lands through apprentice $FM_LANDING_APPRENTICE, not $id" >&2
+      ;;
+    1) echo "error: refusing to hand off $key: $repo is local-only and this home grants apprentice $id no landing route for it" >&2 ;;
+    *) echo "error: refusing to hand off $key: $FM_LANDING_ERROR" >&2 ;;
+    esac
+    failed=1
+  done
+  return "$failed"
 }
 
 seed_backlog_scaffold() { # <path>
@@ -809,6 +860,10 @@ remote_handoff() { # <apprentice-id> <keys...>
     echo "       nothing new was staged." >&2
     return 1
   fi
+  if [ "${#to_move[@]}" -gt 0 ] && ! refuse_unrouted_local_only_items "$id" 1 "${to_move[@]}"; then
+    echo "       nothing new was staged." >&2
+    return 1
+  fi
   for key in "${to_move[@]+"${to_move[@]}"}"; do
     while IFS= read -r line; do
       printf 'error: refusing to hand off %s: non-2-space continuation line: %s\n' "$key" "$line" >&2
@@ -993,6 +1048,9 @@ if [ "${#NOT_QUEUED[@]}" -gt 0 ]; then
 fi
 if [ "${#MISSING[@]}" -gt 0 ]; then
   echo "error: no backlog item matched these keys in $MAIN_BACKLOG: ${MISSING[*]}" >&2
+  FAILED=1
+fi
+if [ "${#TO_MOVE[@]}" -gt 0 ] && ! refuse_unrouted_local_only_items "$ID" 0 "${TO_MOVE[@]}"; then
   FAILED=1
 fi
 if [ "$FAILED" -ne 0 ]; then

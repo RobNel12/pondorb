@@ -14,6 +14,14 @@
 # default branch when the task recorded a base, is refused by name rather than
 # landed somewhere else.
 #
+# In a seeded apprentice home the same landing additionally requires the main
+# home's landing route for this checkout to name this LOCAL apprentice and
+# main's approval record for exactly this task, head, checkout, and spawn
+# generation, checked before and after the wizard-hold read; an apprentice home
+# with no such route refuses, so local-only landing stays main-owned by default.
+# bin/fm-apprentice-landing-lib.sh owns the route and approval contract, and
+# tests/fm-apprentice-landing.test.sh covers it.
+#
 # This is pondorb's merge gate-action (the wizard's merge authority applied
 # locally instead of via a GitHub PR). It is the one sanctioned exception to hard
 # rule #1 "never run state-changing git in projects/", and it is narrow: it only
@@ -43,6 +51,8 @@ STATE="${FM_STATE_OVERRIDE:-$FM_HOME/state}"
 . "$SCRIPT_DIR/fm-backlog-transition-lib.sh"
 # shellcheck source=bin/fm-dod-lib.sh
 . "$SCRIPT_DIR/fm-dod-lib.sh"
+# shellcheck source=bin/fm-apprentice-landing-lib.sh
+. "$SCRIPT_DIR/fm-apprentice-landing-lib.sh"
 if [ "$#" -ne 1 ] || ! fm_pr_task_id_valid "$1"; then
   echo "error: invalid local merge request" >&2
   exit 2
@@ -139,6 +149,17 @@ fi
 local_head_matches() {
   [ "$(git -C "$PROJ" rev-parse --verify --quiet "refs/heads/$BRANCH^{commit}")" = "$MERGE_HEAD" ]
 }
+MERGE_IN_APPRENTICE_HOME=0
+if [ -e "$FM_HOME/.fm-apprentice-home" ] || [ -L "$FM_HOME/.fm-apprentice-home" ]; then
+  MERGE_IN_APPRENTICE_HOME=1
+fi
+apprentice_landing_approved() {
+  [ "$MERGE_IN_APPRENTICE_HOME" -eq 1 ] || return 0
+  fm_landing_apprentice_gate "$FM_HOME" "$ID" "$PROJ" "$MERGE_HEAD" "$MERGE_EXPECTED_SPAWN_GEN" && return 0
+  echo "error: local merge refused: $FM_LANDING_ERROR" >&2
+  return 1
+}
+apprentice_landing_approved || exit 1
 project_git_dir=$(git -C "$PROJ" rev-parse --absolute-git-dir) || {
   echo "error: cannot determine the project checkout's Git directory" >&2
   exit 1
@@ -205,6 +226,7 @@ if [ "$(fm_dod_local_done_head "$META")" != "$MERGE_HEAD" ] || ! local_head_matc
   echo "error: local done head or branch changed during approval check; refusing" >&2
   exit 1
 fi
+apprentice_landing_approved || exit 1
 merge_status=0
 # Stage the fast-forward with Git's two-tree checkout, which preserves local
 # changes made since the clean-tree check and refuses obstructing files.

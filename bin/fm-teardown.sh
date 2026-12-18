@@ -456,6 +456,8 @@ unset _teardown_source
 . "$SCRIPT_DIR/fm-public-followup-lib.sh"
 # shellcheck source=bin/fm-apprentice-registry-lib.sh
 . "$SCRIPT_DIR/fm-apprentice-registry-lib.sh"
+# shellcheck source=bin/fm-apprentice-landing-lib.sh
+. "$SCRIPT_DIR/fm-apprentice-landing-lib.sh"
 # shellcheck source=bin/fm-apprentice-parent-lib.sh
 . "$SCRIPT_DIR/fm-apprentice-parent-lib.sh"
 # shellcheck source=bin/fm-nm-run-lib.sh
@@ -3261,6 +3263,33 @@ t3code_apprentice_home_shutdown_barrier() {  # <home> <task-id>
   reap_task_worktree_processes "apprentice home" "$1"
 }
 
+# A landing route links an apprentice home's projects/<project> to a designated
+# checkout outside the home (bin/fm-apprentice-landing-lib.sh). Detach every
+# such link before the home is returned or removed, so no removal path can reach
+# the checkout, and restore the links when the removal fails.
+LANDING_LINKS_DETACHED=
+detach_home_landing_links() {  # <abs-home>
+  local link target
+  LANDING_LINKS_DETACHED=
+  for link in "$1/projects"/* "$1/projects"/.[!.]* "$1/projects"/..?*; do
+    [ -L "$link" ] || continue
+    target=$(readlink "$link") || return 1
+    rm -f -- "$link" || return 1
+    LANDING_LINKS_DETACHED="$LANDING_LINKS_DETACHED$link"$'\t'"$target"$'\n'
+  done
+}
+restore_home_landing_links() {
+  local link target
+  while IFS=$'\t' read -r link target; do
+    [ -n "$link" ] || continue
+    [ -e "$link" ] || [ -L "$link" ] || ln -s -- "$target" "$link" \
+      || echo "error: could not restore landing link $link -> $target" >&2
+  done <<EOF
+$LANDING_LINKS_DETACHED
+EOF
+  LANDING_LINKS_DETACHED=
+}
+
 # Move a retiring pooled home's gitignored entries aside before its return (see
 # the script header). Runs in the caller's shell, recording what moved in
 # RETIRED_HOME_STAGE and RETIRED_HOME_MOVED for the restore or discard below.
@@ -3326,11 +3355,28 @@ discard_retired_home_ignored() {  # <label>
 }
 
 remove_pondorb_home() {  # <home> <label> <task-id> <backend>
-  local home=$1 label=$2 expected_id=${3:-} backend=${4:-} abs_home_path process_event_backup pool_root
+  local home=$1 label=$2 expected_id=${3:-} backend=${4:-} abs_home_path rc
   [ -n "$home" ] || return 0
   [ -e "$home" ] || return 0
   abs_home_path=$(validate_pondorb_home_for_removal "$home" "$label" "$expected_id") || return 1
   [ -n "$abs_home_path" ] || return 0
+  if ! detach_home_landing_links "$abs_home_path"; then
+    restore_home_landing_links
+    echo "REFUSED: could not detach the landing links in $label $abs_home_path" >&2
+    return 1
+  fi
+  if remove_pondorb_home_detached "$abs_home_path" "$label" "$expected_id" "$backend"; then
+    LANDING_LINKS_DETACHED=
+    return 0
+  else
+    rc=$?
+    restore_home_landing_links
+    return "$rc"
+  fi
+}
+
+remove_pondorb_home_detached() {  # <abs-home> <label> <task-id> <backend>
+  local abs_home_path=$1 label=$2 expected_id=${3:-} backend=${4:-} process_event_backup pool_root
   pool_root=$(fm_treehouse_spawn_root "$abs_home_path") || pool_root=
   # A T3 apprentice's home carries the environment its spawn wrote there.
   # Remove it after home validation and before returning its pooled Git index.
@@ -4062,6 +4108,8 @@ remove_apprentice_registry_entry() {
   tmp="$APPRENTICE_REG.tmp.$$"
   grep -vE "^- $id( |$)" "$APPRENTICE_REG" > "$tmp" || true
   mv "$tmp" "$APPRENTICE_REG" || rc=$?
+  fm_landing_routes_drop_apprentice "$(fm_landing_routes_path "$DATA")" "$id" || rc=$?
+  rm -rf -- "$(fm_landing_approval_dir "$STATE" "$id")" || rc=$?
   [ "$acquired" -eq 0 ] || fm_lock_release "$lock"
   return "$rc"
 }

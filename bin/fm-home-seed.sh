@@ -2,7 +2,7 @@
 # Provision and route persistent apprentice homes.
 #
 # Usage:
-#   fm-home-seed.sh <id> <home|-> {<project>...|--no-projects}
+#   fm-home-seed.sh <id> <home|-> {<project>|<project>=<checkout>...|--no-projects}
 #       Provision <home> as an isolated pondorb home. If <home> is "-", acquire
 #       a fresh pondorb worktree via "treehouse get --lease", which durably
 #       leases the worktree under the apprentice <id> so the home survives with
@@ -27,6 +27,14 @@
 #       to override the registry routing scope. Otherwise the registry summary
 #       and scope are derived from the filled charter brief. Either text keeps
 #       its semicolons and parentheses; only whitespace runs are collapsed.
+#       A local-only project is never cloned: it is accepted only as
+#       <project>=<checkout>, which grants this LOCAL apprentice the project's
+#       landing route (bin/fm-apprentice-landing-lib.sh owns the contract).
+#       <checkout> must be the absolute path of the existing checkout this
+#       home's own projects/<project> already resolves to; the seed links the
+#       apprentice's projects/<project> to it, records the route in
+#       data/apprentice-landing.md, and refuses a project or checkout another
+#       route already owns. Rollback removes only the links and route it made.
 #       Set FM_APPRENTICE_NAME='<name>' and FM_APPRENTICE_ICON='<icon>' to
 #       choose the apprentice's given name and tab icon when the seed scaffolds
 #       its charter (bin/fm-brief.sh writes them as the charter's "# Given name"
@@ -39,7 +47,9 @@
 #   fm-home-seed.sh validate
 #       Refuse records that operational consumers cannot parse, unavailable or
 #       unsafe registry files when present, non-absolute or unresolvable homes,
-#       duplicate ids or homes, and nested or overlapping homes.
+#       duplicate ids or homes, nested or overlapping homes, and landing routes
+#       that repeat a project or checkout or name an unregistered or remote
+#       apprentice.
 set -eu
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -57,13 +67,16 @@ SUB_HOME_PARENT_MARKER=".fm-apprentice-parent"
 . "$SCRIPT_DIR/fm-apprentice-parent-lib.sh"
 # shellcheck source=bin/fm-apprentice-charter-lib.sh
 . "$SCRIPT_DIR/fm-apprentice-charter-lib.sh"
+# shellcheck source=bin/fm-apprentice-landing-lib.sh
+. "$SCRIPT_DIR/fm-apprentice-landing-lib.sh"
+LANDING_ROUTES=$(fm_landing_routes_path "$DATA")
 # shellcheck source=bin/fm-wake-lib.sh
 . "$SCRIPT_DIR/fm-wake-lib.sh"
 # shellcheck source=bin/fm-remote-reach-lib.sh
 . "$SCRIPT_DIR/fm-remote-reach-lib.sh"
 
 usage() {
-  echo "usage: fm-home-seed.sh <id> <home|-> {<project>...|--no-projects}" >&2
+  echo "usage: fm-home-seed.sh <id> <home|-> {<project>|<project>=<checkout>...|--no-projects}" >&2
   echo "       fm-home-seed.sh validate" >&2
 }
 
@@ -206,9 +219,15 @@ registry_id_conflict_for_assignment() {
 }
 
 validate_registry() {
-  [ -e "$REG" ] || [ -L "$REG" ] || return 0
-  apprentice_registry_validate_bindings "$REG" resolved_path || {
-    printf 'error: %s\n' "$APPRENTICE_REGISTRY_ERROR" >&2
+  if [ -e "$REG" ] || [ -L "$REG" ]; then
+    apprentice_registry_validate_bindings "$REG" resolved_path || {
+      printf 'error: %s\n' "$APPRENTICE_REGISTRY_ERROR" >&2
+      return 1
+    }
+  fi
+  [ -e "$LANDING_ROUTES" ] || [ -L "$LANDING_ROUTES" ] || return 0
+  fm_landing_routes_validate "$LANDING_ROUTES" "$REG" || {
+    printf 'error: %s\n' "$FM_LANDING_ERROR" >&2
     return 1
   }
 }
@@ -513,8 +532,76 @@ EOF
   git clone --quiet "$url" "$dst"
 }
 
+# A local-only project reaches an apprentice only as an explicit landing route
+# to the single checkout this home already designates for it.
+validate_landing_project() {  # <id> <project> <checkout>
+  local id=$1 project=$2 checkout=$3 canon main_canon rc
+  case "$project" in ''|.|..|*/*) echo "error: unsafe project name for a landing route: $project" >&2; return 1 ;; esac
+  fm_landing_designated_checkout "$checkout" || { echo "error: $FM_LANDING_ERROR" >&2; return 1; }
+  canon=$FM_LANDING_CHECKOUT
+  main_canon=$(fm_landing_canonical_dir "$PROJECTS/$project") || main_canon=
+  if [ "$main_canon" != "$canon" ]; then
+    echo "error: $project=$checkout is not the checkout this home designates for $project ($PROJECTS/$project resolves to ${main_canon:-nothing}); name that exact existing checkout" >&2
+    return 1
+  fi
+  rc=0; fm_landing_route_find "$LANDING_ROUTES" project "$project" || rc=$?
+  case "$rc" in
+    0)
+      if [ "$FM_LANDING_APPRENTICE" != "$id" ] || [ "$FM_LANDING_CHECKOUT" != "$canon" ]; then
+        echo "error: project $project already lands through apprentice $FM_LANDING_APPRENTICE at $FM_LANDING_CHECKOUT; retire that route first" >&2
+        return 1
+      fi
+      ;;
+    1) ;;
+    *) echo "error: $FM_LANDING_ERROR" >&2; return 1 ;;
+  esac
+  rc=0; fm_landing_route_find "$LANDING_ROUTES" checkout "$canon" || rc=$?
+  case "$rc" in
+    0)
+      if [ "$FM_LANDING_PROJECT" != "$project" ]; then
+        echo "error: checkout $canon already serves project $FM_LANDING_PROJECT through apprentice $FM_LANDING_APPRENTICE" >&2
+        return 1
+      fi
+      ;;
+    1) ;;
+    *) echo "error: $FM_LANDING_ERROR" >&2; return 1 ;;
+  esac
+  printf '%s\n' "$canon"
+}
+
+# Link the apprentice home's projects/<project> to the designated checkout.
+# Only a link this seed created is recorded for rollback, and rollback removes
+# the link itself, never anything it points at.
+link_landing_project() {  # <home> <project> <canonical-checkout>
+  local home=$1 project=$2 canon=$3 projects_dir dst target
+  projects_dir=$(resolved_path "$home/projects")
+  dst="$projects_dir/$project"
+  if [ -L "$dst" ]; then
+    target=$(fm_landing_canonical_dir "$dst") || target=
+    [ "$target" = "$canon" ] && return 0
+    echo "error: $dst already links somewhere other than the designated checkout $canon" >&2
+    return 1
+  fi
+  if [ -e "$dst" ]; then
+    echo "error: $dst already exists and is not a link to the designated checkout $canon; a landing route never uses a separate clone" >&2
+    return 1
+  fi
+  ln -s -- "$canon" "$dst"
+  printf '%s\n' "$dst" >> "$SEED_CREATED_LINKS_FILE"
+}
+
+landing_checkout_for() {  # <project>; prints the requested checkout of a <project>=<checkout> argument
+  local spec
+  for spec in ${SEED_LANDING_SPECS[@]+"${SEED_LANDING_SPECS[@]}"}; do
+    [ "${spec%%=*}" = "$1" ] || continue
+    printf '%s\n' "${spec#*=}"
+    return 0
+  done
+  return 1
+}
+
 validate_seed_project() {
-  local project=$1 src mode url mode_line
+  local project=$1 landing=${2:-} src mode url mode_line
   src="$PROJECTS/$project"
   [ -d "$src" ] || { echo "error: project $project not found at $src" >&2; return 1; }
   git -C "$src" rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "error: project $project is not a git repo" >&2; return 1; }
@@ -523,7 +610,14 @@ validate_seed_project() {
 $mode_line
 EOF
   if [ "$mode" = local-only ]; then
-    echo "error: project $project is local-only; apprentice routes support only no-mistakes and direct-PR projects" >&2
+    if [ -z "$landing" ]; then
+      echo "error: project $project is local-only; apprentice routes support only no-mistakes and direct-PR projects unless main grants a landing route with $project=<designated checkout>" >&2
+      return 1
+    fi
+    return 0
+  fi
+  if [ -n "$landing" ]; then
+    echo "error: project $project is $mode; only a local-only project takes a designated checkout ($project=<checkout>)" >&2
     return 1
   fi
   url=$(git -C "$src" remote get-url origin 2>/dev/null || true)
@@ -552,6 +646,9 @@ SEED_HOME_CREATED=0
 SEED_HOME_BACKED_UP=0
 SEED_BACKUP_DIR=
 SEED_CREATED_PROJECTS_FILE=
+SEED_CREATED_LINKS_FILE=
+SEED_LANDING_SPECS=()
+SEED_LANDING_ROUTES_EXISTED=0
 SEED_PARENT_REG_EXISTED=0
 SEED_PARENT_BRIEF=
 SEED_PARENT_BRIEF_CREATED=0
@@ -665,6 +762,13 @@ seed_rollback() {
     rmdir "$(dirname "$SEED_PARENT_BRIEF")" 2>/dev/null || true
   fi
 
+  if [ -n "${SEED_CREATED_LINKS_FILE:-}" ] && [ -f "$SEED_CREATED_LINKS_FILE" ]; then
+    while IFS= read -r project_path; do
+      [ -n "$project_path" ] && [ -L "$project_path" ] || continue
+      rm -f -- "$project_path" 2>/dev/null || true
+    done < "$SEED_CREATED_LINKS_FILE"
+  fi
+
   if [ -n "${SEED_HOME:-}" ] && [ "$SEED_HOME" != "/" ]; then
     if [ "$SEED_HOME_ACQUIRED" = 1 ]; then
       seed_return_treehouse_home "$SEED_HOME"
@@ -688,6 +792,7 @@ seed_rollback() {
 
   if [ -n "${SEED_BACKUP_DIR:-}" ]; then
     restore_seed_file "$SEED_PARENT_REG_EXISTED" "$SEED_BACKUP_DIR/parent-apprentices.md" "$REG"
+    restore_seed_file "$SEED_LANDING_ROUTES_EXISTED" "$SEED_BACKUP_DIR/apprentice-landing.md" "$LANDING_ROUTES"
     rm -rf -- "$SEED_BACKUP_DIR" 2>/dev/null || true
   fi
 }
@@ -854,14 +959,20 @@ refuse_projectful_projectless_charter() {
 
 seed_home() {
   local id=$1 requested_home=$2 requested_abs home projects_csv project project_dst charter_summary charter_scope
-  local no_projects=0 arg
+  local no_projects=0 arg checkout canon
   local filtered=()
   shift 2
   # A deliberate --no-projects signal (anywhere in the project position) seeds a
   # project-less home; an accidental omission with no signal still fails loudly.
+  # A <project>=<checkout> argument names a landing route; the project list
+  # itself carries only names from here on.
+  SEED_LANDING_SPECS=()
   for arg in "$@"; do
     if [ "$arg" = "--no-projects" ]; then
       no_projects=1
+    elif [ "${arg#*=}" != "$arg" ]; then
+      filtered+=("${arg%%=*}")
+      SEED_LANDING_SPECS+=("$arg")
     else
       filtered+=("$arg")
     fi
@@ -885,7 +996,9 @@ seed_home() {
 
   validate_registry
   for project in "$@"; do
-    validate_seed_project "$project"
+    checkout=$(landing_checkout_for "$project" || true)
+    validate_seed_project "$project" "$checkout"
+    [ -z "$checkout" ] || validate_landing_project "$id" "$project" "$checkout" >/dev/null
   done
 
   SEED_ROLLBACK_ACTIVE=1
@@ -898,6 +1011,13 @@ seed_home() {
   SEED_BACKUP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/fm-home-seed.XXXXXX")
   SEED_CREATED_PROJECTS_FILE="$SEED_BACKUP_DIR/created-projects"
   : > "$SEED_CREATED_PROJECTS_FILE"
+  SEED_CREATED_LINKS_FILE="$SEED_BACKUP_DIR/created-links"
+  : > "$SEED_CREATED_LINKS_FILE"
+  SEED_LANDING_ROUTES_EXISTED=0
+  if [ -f "$LANDING_ROUTES" ]; then
+    SEED_LANDING_ROUTES_EXISTED=1
+    cp "$LANDING_ROUTES" "$SEED_BACKUP_DIR/apprentice-landing.md"
+  fi
   SEED_PARENT_REG_EXISTED=0
   SEED_PARENT_BRIEF="$DATA/$id/brief.md"
   SEED_PARENT_BRIEF_CREATED=0
@@ -991,12 +1111,18 @@ seed_home() {
   }
 
   for project in "$@"; do
+    if checkout=$(landing_checkout_for "$project"); then
+      canon=$(validate_landing_project "$id" "$project" "$checkout") || return 1
+      link_landing_project "$home" "$project" "$canon" || return 1
+      continue
+    fi
     project_dst=$(validate_project_destination "$home" "$project") || return 1
     [ -e "$project_dst" ] || printf '%s\n' "$project_dst" >> "$SEED_CREATED_PROJECTS_FILE"
     clone_project "$project" "$home"
   done
   sync_project_registry "$home" "$@"
   for project in "$@"; do
+    ! landing_checkout_for "$project" >/dev/null || continue
     project_dst=$(validate_project_destination "$home" "$project") || return 1
     if seed_project_was_created "$project_dst"; then
       initialize_no_mistakes_project "$home" "$project" 1
@@ -1022,6 +1148,14 @@ seed_home() {
   printf '%s\n' "$id" > "$home/$SUB_HOME_MARKER.tmp.$$"
   mv -f -- "$home/$SUB_HOME_MARKER.tmp.$$" "$home/$SUB_HOME_MARKER"
   write_registry "$id" "$home" "$projects_csv" "$SEED_PARENT_BRIEF"
+  for project in "$@"; do
+    checkout=$(landing_checkout_for "$project") || continue
+    canon=$(validate_landing_project "$id" "$project" "$checkout") || return 1
+    fm_landing_route_put "$LANDING_ROUTES" "$project" "$id" "$canon" || {
+      echo "error: $FM_LANDING_ERROR" >&2
+      return 1
+    }
+  done
   validate_registry
   SEED_COMMITTED=1
   seed_registry_lock_release
