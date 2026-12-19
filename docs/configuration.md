@@ -659,7 +659,7 @@ Paseo and tern stay explicit-only because their runtime markers leak into every 
 ### Accepted backends and apprentice limits
 
 Any value other than `tmux`, `herdr`, `zellij`, `orca`, `cmux`, `paseo`, `rex`, `t3code`, `tern`, or `hc` is rejected until another adapter is implemented and verified.
-`fm-spawn.sh` accepts `tmux`, `herdr`, `zellij`, `orca`, `cmux`, `paseo`, `rex`, `t3code`, `tern`, and `hc` for ship and scout tasks; `backend=orca`, `backend=cmux`, `backend=paseo`, `backend=tern`, and `backend=hc` all still refuse `--apprentice` until apprentice launch semantics are designed for each, while `backend=t3code` supports apprentices and runs only the `claude` and `codex` harnesses.
+`fm-spawn.sh` accepts `tmux`, `herdr`, `zellij`, `orca`, `cmux`, `paseo`, `rex`, `t3code`, `tern`, and `hc` for ship and scout tasks; `backend=orca`, `backend=cmux`, `backend=paseo`, and `backend=tern` all still refuse `--apprentice` until apprentice launch semantics are designed for each, while `backend=t3code` supports apprentices and runs only the `claude` and `codex` harnesses, and [`backend=hc`](hc-backend.md#apprentices-and-recovery) supports apprentices.
 
 `codex-app` is not an accepted runtime backend yet; [`docs/codex-app-backend.md`](codex-app-backend.md) owns the Codex App boundary.
 

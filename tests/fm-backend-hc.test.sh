@@ -356,11 +356,91 @@ test_agent_state_classifies_foreground_and_absence() {
   write_terminal "$D" t4 live fm-a1 "$tag" node node
   write_terminal "$D" t5 live fm-a1 "$tag" "" ""
   printf '1\n' > "$D/t6.exit"
+  # A live terminal at a recorded address that another home, or nobody,
+  # labeled is not this home's to call dead and replace, even with a shell.
+  write_terminal "$D" t8 live fm-a1 other-home zsh /bin/zsh
+  write_terminal "$D" t9 live "" "" 2.1.312 claude
+  write_terminal "$D" ta live "" "$tag" zsh /bin/zsh
   # shellcheck disable=SC2016 # the inner shell expands it
-  out=$(hc_shell 'for a in t1 t2 t3 t4 t5 t6 t7; do printf "%s=%s " $a "$(fm_backend_agent_state hc fmtest:$a)"; done')
-  assert_equals "$out" "t1=alive t2=dead t3=missing t4=ambiguous t5=unreadable t6=unreadable t7=missing " \
-    "agent_state over claude, shell, finished, other, no foreground, core error, not found"
-  pass "hc: agent_state maps foreground, finished, not_found and core errors onto the shared vocabulary"
+  out=$(hc_shell 'for a in t1 t2 t3 t4 t5 t6 t7 t8 t9 ta; do printf "%s=%s " $a "$(fm_backend_agent_state hc fmtest:$a)"; done')
+  assert_equals "$out" "t1=alive t2=dead t3=missing t4=ambiguous t5=unreadable t6=unreadable t7=missing t8=ambiguous t9=ambiguous ta=ambiguous " \
+    "agent_state over claude, shell, finished, other, no foreground, core error, not found, foreign, unlabeled, home-only"
+  pass "hc: agent_state maps foreground, finished, not_found, core errors, and unattributable terminals onto the shared vocabulary"
+}
+
+# live_sock <path>: park a real listening unix socket; echoes its pid.
+live_sock() {
+  python3 -c 'import socket,sys,time; s=socket.socket(socket.AF_UNIX); s.bind(sys.argv[1]); s.listen(5); time.sleep(120)' "$1" >/dev/null 2>&1 &
+  echo $!
+}
+
+# Absence is proven only on the core the record names: the recorded socket
+# must be the one this process resolves for the session, and already live,
+# because any hc contact starts a missing core that would answer not_found.
+test_absence_recheck_proves_gone_only_on_the_recorded_core() {
+  local tag out sockdir sock lpid meta
+  command -v python3 >/dev/null 2>&1 || { pass "skip: python3 absent; the absence proof needs its unix connect"; return; }
+  setup_case absence
+  tag=$(hometag_of)
+  sockdir=$(mktemp -d /tmp/fm-hca.XXXXXX)
+  sock=$sockdir/core.sock
+  lpid=$(live_sock "$sock")
+  for _ in 1 2 3 4 5 6 7 8 9 10; do [ -S "$sock" ] && break; sleep 0.1; done
+  write_terminal "$D" t2 finished fm-a1 "$tag" "" ""
+  write_terminal "$D" t3 live fm-a1 "$tag" zsh /bin/zsh
+  write_terminal "$D" t4 live fm-a1 "$tag" 2.1.312 claude
+  write_terminal "$D" t5 live fm-a1 other-home zsh /bin/zsh
+  # shellcheck disable=SC2016 # the inner shell expands it
+  out=$(FM_HC_SOCKET=$sock hc_shell 'for a in t1 t2 t3 t4 t5; do
+      printf "%s=%s " $a "$(fm_backend_hc_endpoint_absence_recheck fmtest:$a "'"$sock"'" fm-a1)"; done')
+  assert_equals "$out" "t1=missing t2=missing t3=dead t4=alive t5=unproven " \
+    "on the recorded core: not_found, finished, shell, agent, and another home's terminal"
+  : > "$D/log"
+  out=$(FM_HC_SOCKET=$sock hc_shell 'fm_backend_hc_endpoint_absence_recheck fmtest:t1 /elsewhere/core.sock fm-a1
+    fm_backend_hc_endpoint_absence_recheck fmtest:t1 "" fm-a1')
+  assert_equals "$out" "unprovenunproven" "another core's socket, or none recorded, proves nothing"
+  assert_equals "$(cat "$D/log")" "" "a socket mismatch must not reach any core"
+  meta=$D/a1.meta
+  printf 'window=fmtest:t1\nendpoint_task_id=a1\nbackend=hc\nhc_session=fmtest\nhc_terminal=t1\nhc_socket=%s\n' "$sock" > "$meta"
+  out=$(FM_HC_SOCKET=$sock hc_shell '. "'"$FM_TEST_ROOT"'/bin/fm-control-lib.sh"
+    fm_control_endpoint_absence_verdict hc fmtest:t1 "'"$meta"'"')
+  assert_equals "${out%%$'\t'*}" gone "the control plane reads hc_socket and the task label from the record"
+  sed -i.bak '/^hc_socket=/d' "$meta"
+  out=$(FM_HC_SOCKET=$sock hc_shell '. "'"$FM_TEST_ROOT"'/bin/fm-control-lib.sh"
+    fm_control_endpoint_absence_verdict hc fmtest:t1 "'"$meta"'"')
+  assert_equals "${out%%$'\t'*}" unproven "a record without hc_socket cannot prove absence"
+  kill "$lpid" 2>/dev/null; wait "$lpid" 2>/dev/null
+  : > "$D/log"
+  out=$(FM_HC_SOCKET=$sock hc_shell 'fm_backend_hc_endpoint_absence_recheck fmtest:t1 "'"$sock"'" fm-a1')
+  assert_equals "$out" unproven "a stopped core proves nothing"
+  assert_equals "$(cat "$D/log")" "" "a stopped core must not be contacted, which would start it"
+  rm -rf "$sockdir"
+  pass "hc: absence is proven only on the recorded, already-running core, never about another home's terminal"
+}
+
+# A status record Pondorb's own OSC 7501 bridge wrote restates its busy
+# classification; read back as native evidence it would hold `working` forever.
+test_busy_state_trusts_only_the_programs_own_status() {
+  local tag out state
+  setup_case busy
+  tag=$(hometag_of)
+  state=$D/state
+  mkdir -p "$state"
+  write_terminal "$D" t1 live fm-a1 "$tag" 2.1.312 claude
+  jq '.status = {app: "claude", state: "working"}' "$D/t1.json" > "$D/t1.tmp" && mv "$D/t1.tmp" "$D/t1.json"
+  write_terminal "$D" t2 live fm-a1 "$tag" 2.1.312 claude
+  jq '.status = {app: "pondorb-claude", state: "working"}' "$D/t2.json" > "$D/t2.tmp" && mv "$D/t2.tmp" "$D/t2.json"
+  # `app` is optional in hc's status record; its absence must not shift the state.
+  write_terminal "$D" t3 live fm-a1 "$tag" 2.1.312 claude
+  jq '.status = {state: "working"}' "$D/t3.json" > "$D/t3.tmp" && mv "$D/t3.tmp" "$D/t3.json"
+  # shellcheck disable=SC2016 # the inner shell expands it
+  out=$(hc_shell '. "'"$FM_TEST_ROOT"'/bin/fm-busy-lib.sh"
+    printf "%s|%s|%s|%s|%s" "$(fm_backend_busy_state hc fmtest:t1)" "$(fm_busy_classify hc fmtest:t1 claude a1 "'"$state"'")" \
+      "$(fm_backend_busy_state hc fmtest:t2)" "$(fm_busy_classify hc fmtest:t2 claude a1 "'"$state"'")" \
+      "$(fm_backend_busy_state hc fmtest:t3)"')
+  assert_equals "$out" "busy|busy hc-native|unknown|unknown missing|busy" \
+    "the program's own working status is native busy, with or without an app name; Pondorb's bridge record is not"
+  pass "hc: native busy comes from the program's own status record, never from Pondorb's status bridge"
 }
 
 test_agent_state_reads_a_shell_wrappers_group() {
@@ -534,6 +614,8 @@ fm_test_run \
   test_invalid_session_never_reaches_hc \
   test_inherited_socket_never_overrides_the_session \
   test_agent_state_classifies_foreground_and_absence \
+  test_absence_recheck_proves_gone_only_on_the_recorded_core \
+  test_busy_state_trusts_only_the_programs_own_status \
   test_agent_state_reads_a_shell_wrappers_group \
   test_kill_proves_the_terminal_is_gone \
   test_kill_refuses_another_tasks_terminal \

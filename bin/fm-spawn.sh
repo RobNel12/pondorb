@@ -87,7 +87,7 @@
 #   is what makes a harness switch one ordinary relaunch. It refuses unless the
 #   recorded endpoint is positively agent-free on a backend with both a
 #   recovery-grade agent-state classifier and replacement-agent support
-#   (tmux or herdr), and clears the previous harness's per-task wiring
+#   (tmux, herdr, rex, or hc), and clears the previous harness's per-task wiring
 #   before arming the new incarnation. T3 Code has the classifier but refuses
 #   relaunch because a thread keeps its conversation across turns and provider
 #   changes. Two verdicts are agent-free: a `dead`
@@ -96,7 +96,8 @@
 #   its own step, because a backend's `missing` also covers an endpoint that is
 #   merely unreachable from here - and it is only available on HERDR, which must
 #   still read the recorded pane as gone once that session's server is running
-#   again. A tmux `missing` always refuses: a task record carries no socket
+#   again, on REX, and on HC, whose record names the core socket the terminal
+#   was created on. A tmux `missing` always refuses: a task record carries no socket
 #   identity for its endpoint, so no read here can tell a destroyed window from
 #   one on a tmux server this process cannot address. An endpoint that turns out
 #   to have survived refuses too. The worktree is reused untouched either way; a
@@ -153,8 +154,10 @@
 #   top-level shell into it, because a restart restores that shell's cwd.
 #   codex-app is not a known backend yet; docs/codex-app-backend.md owns that
 #   blocked backend contract. Default tmux spawns do not write backend= to meta;
-#   absent backend= means tmux. Orca, cmux, paseo, tern, and hc do not support
-#   --apprentice spawns.
+#   absent backend= means tmux. Orca, cmux, paseo, and tern do not support
+#   --apprentice spawns. An hc --apprentice launch opens its terminal in the
+#   apprentice home, labeled as this home's task, in the apprentice home's own
+#   Herdr app space (bin/backends/hc.sh owns the label contract).
 #   A rex homunculus or scout opens one tab in the Rex session the launching
 #   pondorb runs in when it runs directly inside Rex, otherwise in its home's
 #   own Rex session; a --apprentice launch opens its tab in that apprentice
@@ -1771,6 +1774,10 @@ T3CODE_PROJECT_ID=
 T3CODE_MODEL_SELECTION=
 HERDR_LEASED=0
 HC_KEEP_LEASED=0
+HC_SES=
+HC_TERMINAL=
+HC_SOCKET_PATH=
+HC_RECORDED_KEEP=
 HERDR_PROJECTION_ABORT_CLEANUP=0
 HERDR_PROJECTION_ABORT_SESSION=
 HERDR_PROJECTION_ABORT_TASK_PANE=
@@ -2611,7 +2618,7 @@ if [ "$RELAUNCH" -eq 1 ]; then
   # endpoint was DESTROYED" with "the endpoint is UNREACHABLE from here right
   # now", and an unreachable endpoint can still hold the live agent this
   # relaunch would duplicate. So absence is PROVEN before it may rebind, never
-  # inferred from a failed read - and only HERDR and REX can prove it:
+  # inferred from a failed read - and only HERDR, REX, and HC can prove it:
   #   herdr - the recorded session's server is started, and the recorded pane is
   #           RE-READ through that session's own socket. `dead` means the pane
   #           survived the restart and is adopted after all; `alive` means the
@@ -2623,6 +2630,10 @@ if [ "$RELAUNCH" -eq 1 ]; then
   #           `unreadable` is rechecked too, because a stopped Rex server
   #           reads as unreachable to a read that never starts it
   #           (fm_control_absence_recheck_applies owns that rule).
+  #   hc    - the recorded terminal is re-read on the core whose socket the
+  #           record names (hc_socket), and only while that core is already
+  #           running; its structured not-found or a finished terminal there
+  #           proves the terminal gone.
   #   tmux  - REFUSES, always. A task record carries no socket identity for its
   #           endpoint, and a server-wide inventory describes only the server
   #           this process addresses, so no read available here can tell "gone"
@@ -2755,6 +2766,15 @@ if [ "$RELAUNCH" -eq 1 ]; then
     FM_REX_TASK_WINDOW_ID=$(fm_meta_get "$RELAUNCH_META" rex_window_id)
     FM_REX_TASK_BLOCK_ID=$(fm_meta_get "$RELAUNCH_META" rex_block_id)
     FM_REX_TASK_SERVER=$(fm_meta_get "$RELAUNCH_META" rex_server)
+  fi
+  if [ "$BACKEND" = hc ]; then
+    # An adopted terminal keeps its recorded core socket; a record written
+    # before hc_socket existed takes the socket the state read just reached.
+    HC_SES=$(fm_meta_get "$RELAUNCH_META" hc_session)
+    HC_TERMINAL=$(fm_meta_get "$RELAUNCH_META" hc_terminal)
+    HC_RECORDED_KEEP=$(fm_meta_get "$RELAUNCH_META" hc_keep)
+    HC_SOCKET_PATH=$(fm_meta_get "$RELAUNCH_META" hc_socket)
+    [ -n "$HC_SOCKET_PATH" ] || HC_SOCKET_PATH=$(fm_backend_hc_socket_path "$HC_SES")
   fi
   # With no explicit harness, a relaunch reuses the harness already recorded
   # for this task. It must NOT fall through to the fresh-spawn config
@@ -5266,6 +5286,26 @@ EOF
     T=$(fm_backend_rex_target "$FM_REX_TASK_SESSION_ID" "$FM_REX_TASK_BLOCK_ID")
     SES=${T%%:*}
     WT_TARGET=$T
+  elif [ "$BACKEND" = hc ]; then
+    # hc reaches here only on a terminal PROVEN gone on the core its record
+    # names (fm_control_endpoint_absence_verdict owns that argument): create ONE
+    # fresh terminal for the same task in the recorded session, opened directly
+    # in the recorded worktree. A finished terminal left at the old address is
+    # removed first, so the core keeps no second record of the task. A kept task
+    # stays kept: its worktree lease is still held, and teardown reads the
+    # preserved hc_keep to close this terminal before returning that lease.
+    if [ "$(fm_backend_hc_endpoint_state "$RELAUNCH_TARGET" "$W")" = finished ] \
+      && fm_backend_hc_parse_target "$RELAUNCH_TARGET"; then
+      fm_backend_hc_cli "$FM_BACKEND_HC_SESSION" rm --json "$FM_BACKEND_HC_ADDRESS" >/dev/null 2>&1 || true
+    fi
+    hc_rebind_keep=0
+    [ "$HC_RECORDED_KEEP" != 1 ] || hc_rebind_keep=1
+    HC_SES=$(HC_SESSION="$HC_SES" FM_HC_KEEP_TASKS=$hc_rebind_keep fm_backend_hc_container_ensure) || exit 1
+    HC_TERMINAL=$(FM_HC_KEEP_TASKS=$hc_rebind_keep fm_backend_hc_create_task "$HC_SES" "$W" "$WT" "$PROJ_ABS") || exit 1
+    HC_SOCKET_PATH=$(fm_backend_hc_socket_path "$HC_SES")
+    T="$HC_SES:$HC_TERMINAL"
+    SES=$HC_SES
+    WT_TARGET=$T
   else
     # The recorded endpoint is authoritatively gone, so there is nothing to
     # adopt: create ONE fresh endpoint for the same task, opened directly in the
@@ -5276,7 +5316,7 @@ EOF
     # Herdr reaches here only on a PROVEN-gone pane: its every read is scoped to
     # the session the record names (fm_control_endpoint_absence_verdict owns
     # that argument). tmux and every apprentice were already refused, and rex
-    # took the branch above, so there is no dispatch left to make.
+    # and hc took the branches above, so there is no dispatch left to make.
     #
     # This deliberately uses the FLAT container shape rather than Herdr's
     # presentation projection: projection is a presentation-only layout that is
@@ -5622,13 +5662,30 @@ EOF
   hc)
     HC_CWD=$PROJ_ABS
     HC_SES=$(fm_backend_hc_container_ensure) || exit 1
-    if [ "${FM_HC_KEEP_TASKS:-}" = 1 ]; then
-      spawn_lease_task_slot
-      HC_KEEP_LEASED=1
-      validate_spawn_worktree "treehouse get --lease" "$WT (leased to $ID)"
-      HC_CWD=$WT
+    if [ "$KIND" = apprentice ]; then
+      # The terminal is this home's task, so it carries this home's labels and
+      # every lifecycle call from here checks them. Its Herdr app space is the
+      # apprentice home's own, which the homunculi it spawns also land in, so
+      # the apprentice and its coven group together. It has no worktree to
+      # lease and is never kept: a lost apprentice is respawned by the liveness
+      # sweep, not restored as a bare shell.
+      HC_APPRENTICE_SPACE=${FM_HC_SPACE:-}
+      if [ -z "$HC_APPRENTICE_SPACE" ]; then
+        HC_APPRENTICE_SPACE=$(unset FM_ROOT_OVERRIDE FM_CONFIG_OVERRIDE
+          FM_HOME="$PROJ_ABS" FM_ROOT="$PROJ_ABS" fm_backend_hc_space "$PROJ_ABS") || exit 1
+      fi
+      HC_TERMINAL=$(FM_HC_SPACE="$HC_APPRENTICE_SPACE" FM_HC_KEEP_TASKS=0 \
+        fm_backend_hc_create_task "$HC_SES" "$W" "$HC_CWD" "$PROJ_ABS") || exit 1
+    else
+      if [ "${FM_HC_KEEP_TASKS:-}" = 1 ]; then
+        spawn_lease_task_slot
+        HC_KEEP_LEASED=1
+        validate_spawn_worktree "treehouse get --lease" "$WT (leased to $ID)"
+        HC_CWD=$WT
+      fi
+      HC_TERMINAL=$(fm_backend_hc_create_task "$HC_SES" "$W" "$HC_CWD" "$PROJ_ABS") || exit 1
     fi
-    HC_TERMINAL=$(fm_backend_hc_create_task "$HC_SES" "$W" "$HC_CWD" "$PROJ_ABS") || exit 1
+    HC_SOCKET_PATH=$(fm_backend_hc_socket_path "$HC_SES")
     T="$HC_SES:$HC_TERMINAL"
     ;;
   orca)
@@ -6394,7 +6451,7 @@ elif [ "$RELAUNCH" -eq 1 ]; then
     sleep 0.5
   done
   if [ -z "$relaunch_seen" ] || [ "$(real_path_or_raw "$relaunch_seen")" != "$relaunch_wt_real" ]; then
-    if [ "$BACKEND" != herdr ] && [ "$BACKEND" != rex ]; then
+    if [ "$BACKEND" != herdr ] && [ "$BACKEND" != rex ] && [ "$BACKEND" != hc ]; then
       echo "error: task $ID's endpoint is in '${relaunch_seen:-unknown}', not its recorded worktree '$WT'; refusing to relaunch an agent outside the copy holding its work" >&2
       exit 1
     fi
@@ -7683,7 +7740,7 @@ SPAWN_META_PATH=$SPAWN_META_TMP
 preserve_relaunch_meta() {
   awk -F= '
     BEGIN {
-      split("window endpoint_task_id worktree project harness hermes_profile hermes_home kind mode yolo branch tasktmp base_branch upstream_consent closes forge backup_remote backup_prefix model effort opencode_version abacusai_version account account_provider omp_profile busy_gen spawn_gen approval_mode traceparent backend herdr_session herdr_workspace_id herdr_tab_id herdr_pane_id zellij_session zellij_tab_id zellij_pane_id orca_worktree_id terminal cmux_workspace_id cmux_surface_id paseo_terminal_id paseo_workspace_id rex_server rex_session_id rex_window_id rex_block_id t3_thread_id t3_project_id tern_session_id tern_tab_id tern_block_id hc_session hc_terminal home projects control_relaunch_tx polytoken_session polytoken_port polytoken_credential claude_session_id", keys, " ")
+      split("window endpoint_task_id worktree project harness hermes_profile hermes_home kind mode yolo branch tasktmp base_branch upstream_consent closes forge backup_remote backup_prefix model effort opencode_version abacusai_version account account_provider omp_profile busy_gen spawn_gen approval_mode traceparent backend herdr_session herdr_workspace_id herdr_tab_id herdr_pane_id zellij_session zellij_tab_id zellij_pane_id orca_worktree_id terminal cmux_workspace_id cmux_surface_id paseo_terminal_id paseo_workspace_id rex_server rex_session_id rex_window_id rex_block_id t3_thread_id t3_project_id tern_session_id tern_tab_id tern_block_id hc_session hc_terminal hc_socket home projects control_relaunch_tx polytoken_session polytoken_port polytoken_credential claude_session_id", keys, " ")
       for (i in keys) owned[keys[i]] = 1
     }
     !($1 in owned)
@@ -7785,6 +7842,7 @@ preserve_relaunch_meta() {
   if [ "$BACKEND" = hc ]; then
     echo "hc_session=$HC_SES"
     echo "hc_terminal=$HC_TERMINAL"
+    echo "hc_socket=$HC_SOCKET_PATH"
     [ "$HC_KEEP_LEASED" = 0 ] || echo "hc_keep=1"
   fi
   if [ "$KIND" = apprentice ]; then

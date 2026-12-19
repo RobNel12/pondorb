@@ -170,13 +170,14 @@ OUT=$(HC_TERMINAL_ID=$APP_TERM HC_TERMINAL_SOCKET=$HC_TEST_SOCK \
 rc=$?
 [ "$rc" -eq 0 ] || fail "fm-spawn.sh under the app-terminal signal failed"$'\n'"--- stdout ---"$'\n'"$OUT"$'\n'"--- stderr ---"$'\n'"$(cat "$TMP_ROOT/a.err")"
 case "$OUT" in *"spawned $ID "*) : ;; *) fail "unexpected spawn output: $OUT" ;; esac
-grep -q 'NOTICE: auto-detected a Herdr-app-projected terminal' "$TMP_ROOT/a.err" \
+grep -qF "NOTICE: auto-detected a Herdr app terminal ($HC_TEST_SES:$APP_TERM carries a herdr.space label)" "$TMP_ROOT/a.err" \
   || fail "the app-terminal notice must name the signal"$'\n'"$(cat "$TMP_ROOT/a.err")"
 META=$STATE/$ID.meta
 grep -q '^backend=hc$' "$META" || fail "meta must record backend=hc"$'\n'"$(cat "$META")"
 grep -q '^backend_detect=app-terminal$' "$META" \
   || fail "meta must record backend_detect=app-terminal"$'\n'"$(cat "$META")"
 grep -q "^hc_session=$HC_TEST_SES\$" "$META" || fail "meta must record hc_session"$'\n'"$(cat "$META")"
+grep -qxF "hc_socket=$HC_TEST_SOCK" "$META" || fail "meta must record the core socket as hc_socket"$'\n'"$(cat "$META")"
 WORKER_TERM=$(grep '^hc_terminal=' "$META" | cut -d= -f2-)
 [ -n "$WORKER_TERM" ] || fail "meta must record hc_terminal"
 assert_task_labels "$ID" "$WORKER_TERM"

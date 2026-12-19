@@ -4015,8 +4015,36 @@ Real Herdr.app exercise on 2026-11-02: the official herdr-app 0.1.11 bundle (sha
 
 `bin/fm-supervisor-target-lib.sh` now resolves `$HC_TERMINAL_ID`+`$HC_TERMINAL_SOCKET` to `<session>:<address>`/`hc`; `bin/fm-supervise-daemon.sh` still supports only `tmux herdr rex t3code` and refuses the resolved backend loudly.
 
+### Herdr mobile terminals, apprentices, and recovery
+
+Measured on 2026-12-19 on Linux x86_64 with hc 0.1.23.
+The real `default` core was only read with `hc get`; everything else ran in `bin/fm-hc-lab.sh` sessions.
+
+| Probe | Result |
+| --- | --- |
+| `hc get t9 --json` on the real `default` core, a terminal opened from Herdr mobile running the primary Pondorb | `"identity":"herdr-mobile"`, `"labels":{"herdr.seen":"191"}`, and no `herdr.space`; the process env carried `TERM_PROGRAM=herdr-mobile`, `HC_TERMINAL_ID=t9`, and `HC_TERMINAL_SOCKET=/run/user/1000/herdr-core/default.sock`, and no `$TMUX`. |
+| `fm_backend_detect` with t9's markers, before the mobile claim existed | Exit 1 with no signal, so that Pondorb's spawns fell back to tmux. |
+| The same with the mobile claim | `hc`, signal `app-terminal`, and the notice `auto-detected a Herdr app terminal (default:t9 was opened by Herdr mobile)`. |
+| `terminal.run` over `hc connect` in a lab with `env.TERM_PROGRAM` set to `herdr`, `herdr-mobile`, `herdr-app`, and `Herdr` | Recorded identities `ghostty 1.3.2-dev`, `herdr-mobile`, `herdr-app`, and `Herdr`. |
+| `TERM_PROGRAM=herdr-mobile hc run --bg ...` and `FOO_PROBE=1 hc run --bg ...` from a shell | Identity `ghostty 1.3.2-dev`, and no `FOO_PROBE` in the terminal's env: the CLI forwards neither, and a terminal gets the env its core started with, so a lab core provisioned from inside tmux hands `$TMUX` to every terminal. |
+| `hc rm t1` on a lab core, then `hc run` | The new terminal was `t6`: a removed address was not handed out again. |
+| `hc get` of the primary's `omp` terminal | `"status":{"app":"omp","state":"done"}`; `hc ls` prints the same state as a bare string. |
+
+`bin/fm-test-run.sh tests/fm-backend-hc-smoke.test.sh tests/fm-backend-hc-appdetect-smoke.test.sh tests/fm-backend-hc-apprentice-smoke.test.sh` passed with the stand-in agent:
+
+```text
+ok - launch: the apprentice runs in its home on hc, labeled as the launching home's task in its own Herdr app space
+ok - steer and peek: fm-send records the steer and rings the apprentice's agent in its hc terminal, and fm-peek reads it back
+ok - liveness: an exited apprentice reads dead and relaunchable, and another home's terminal is never attributed
+ok - relaunch: the apprentice comes back in the same hc terminal
+ok - reclaim: a removed homunculus terminal is proven gone on its recorded core and replaced in the same worktree
+ok - cleanup: teardown and the labeled close remove both terminals
+FM_TEST_SUMMARY total=3 failed=0 skipped_gate=0 duration_ms=146158
+```
+
 ### Not verified
 
 - A spawn with a real harness rather than the stand-in.
+- A real harness launched as an hc apprentice, or relaunched through `fm-control` on hc; the apprentice smoke uses a stand-in agent and `fm-spawn.sh --relaunch`.
 - `send --wait`'s `started`/`working` proof against a real status-reporting harness; the lab run covered a non-reporting shell, whose verdict falls to the composer screen.
 - Native `status.state` reported by a real harness launched through `bin/fm-spawn.sh`.

@@ -650,9 +650,39 @@ SH
     HC_TERMINAL_ID=t2 HC_TERMINAL_SOCKET="$sock" fm_backend_detect) \
     && fail "an empty herdr.space label is not an app-terminal claim, got '$out'"
   out=$(unset TMUX HERDR_ENV CMUX_WORKSPACE_ID PASEO_AGENT_ID; PATH="$fb:$PATH" XDG_RUNTIME_DIR="$run" \
-    FM_FAKE_HC_GET='{"labels":{"probe":"cli"}}' \
+    FM_FAKE_HC_GET='{"labels":{"probe":"cli"},"identity":"ghostty 1.3.2-dev"}' \
     HC_TERMINAL_ID=t1 HC_TERMINAL_SOCKET="$sock" fm_backend_detect) \
-    && fail "an unlabeled hc terminal is not an app-terminal claim, got '$out'"
+    && fail "an unlabeled CLI-created hc terminal is not an app-terminal claim, got '$out'"
+  # Herdr mobile labels nothing; the core records the herdr-mobile identity it
+  # asked for (measured on hc 0.1.23), and that alone is the app's claim.
+  out=$(unset TMUX HERDR_ENV CMUX_WORKSPACE_ID PASEO_AGENT_ID; PATH="$fb:$PATH" XDG_RUNTIME_DIR="$run" \
+    FM_FAKE_HC_GET='{"labels":{"herdr.seen":"191"},"identity":"herdr-mobile"}' \
+    HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET="$sock" fm_backend_detect \
+    && [ "$FM_BACKEND_DETECT_SIGNAL" = app-terminal ] \
+    && [ "$FM_BACKEND_DETECT_EVIDENCE" = "was opened by Herdr mobile" ]) \
+    || fail "a terminal Herdr mobile opened must select hc with signal app-terminal"
+  [ "$out" = hc ] || fail "a Herdr mobile terminal must detect hc, got '$out'"
+  for identity in herdr-mobiles 'ghostty herdr-mobile' herdr; do
+    out=$(unset TMUX HERDR_ENV CMUX_WORKSPACE_ID PASEO_AGENT_ID; PATH="$fb:$PATH" XDG_RUNTIME_DIR="$run" \
+      FM_FAKE_HC_GET="{\"labels\":{},\"identity\":\"$identity\"}" \
+      HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET="$sock" fm_backend_detect) \
+      && fail "identity '$identity' is not the Herdr mobile claim, got '$out'"
+  done
+  # The mobile claim binds the spawn core exactly like the label does.
+  out=$(unset TMUX HERDR_ENV CMUX_WORKSPACE_ID PASEO_AGENT_ID; PATH="$fb:$PATH" XDG_RUNTIME_DIR="$run" \
+    FM_FAKE_HC_GET='{"labels":{},"identity":"herdr-mobile"}' HC_SESSION=elsewhere \
+    HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET="$sock" fm_backend_detect) \
+    && fail "a Herdr mobile terminal on another core must not select hc, got '$out'"
+  # Inside tmux started from that terminal, $TMUX still wins.
+  out=$(unset HERDR_ENV CMUX_WORKSPACE_ID PASEO_AGENT_ID; PATH="$fb:$PATH" XDG_RUNTIME_DIR="$run" \
+    FM_FAKE_HC_GET='{"labels":{},"identity":"herdr-mobile"}' TMUX='fake,1,0' \
+    HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET="$sock" fm_backend_detect)
+  [ "$out" = tmux ] || fail "tmux nested inside a Herdr mobile terminal must keep tmux, got '$out'"
+  # The stand-in listener never accepts, so its backlog fills; give the cases
+  # below a fresh one.
+  kill "$lpid" 2>/dev/null; wait "$lpid" 2>/dev/null
+  rm -f "$sock"
+  lpid=$(live_sock "$sock"); sleep 0.2
   out=$(unset TMUX HERDR_ENV CMUX_WORKSPACE_ID PASEO_AGENT_ID; PATH="$fb:$PATH" \
     FM_FAKE_HC_GET='{"labels":{"herdr.space":"fm-app"}}' \
     HC_TERMINAL_ID=t2 fm_backend_detect) \
@@ -749,7 +779,7 @@ SH
   kill "$lpid" 2>/dev/null; wait "$lpid" 2>/dev/null
   rm -rf "$sockdir"
 
-  pass "fm_backend_detect: app-terminal (live spawn core + herdr.space label) selects hc; a live herdr-app.sock or open window is never a signal for a marker-less process; another core, a stopped core, dead/stale/missing evidence, and unusable toolchains never switch"
+  pass "fm_backend_detect: app-terminal (live spawn core + herdr.space label or Herdr mobile identity) selects hc; a live herdr-app.sock or open window is never a signal for a marker-less process; another core, a stopped core, dead/stale/missing evidence, and unusable toolchains never switch"
 }
 
 # fm_backend_name notices and explicit precedence for the Herdr app signal:
@@ -939,10 +969,10 @@ test_backend_capability_table_matches_prior_name_lists() {
       case "$cap" in
         visible-capture) yes_list="tmux herdr zellij rex tern hc" ;;
         push) yes_list="herdr rex t3code" ;;
-        state-verified) yes_list="tmux herdr rex t3code" ;;
+        state-verified) yes_list="tmux herdr rex t3code hc" ;;
         exit) yes_list="tmux herdr zellij orca cmux paseo rex tern hc" ;;
-        relaunch) yes_list="tmux herdr rex" ;;
-        apprentice) yes_list="tmux herdr zellij rex t3code" ;;
+        relaunch) yes_list="tmux herdr rex hc" ;;
+        apprentice) yes_list="tmux herdr zellij rex t3code hc" ;;
         remote-apprentice) yes_list="herdr rex" ;;
         supervisor) yes_list="tmux herdr rex t3code" ;;
       esac
