@@ -162,7 +162,13 @@ case "${1:-}" in
     done
     [ -z "${FM_FAKE_TREEHOUSE_RETURN_FAIL:-}" ] || exit 17
     [ -n "${FM_FAKE_TREEHOUSE_LEASE_FILE:-}" ] && rm -f "$FM_FAKE_TREEHOUSE_LEASE_FILE"
-    [ -n "$target" ] && rm -rf -- "$target"
+    # FM_FAKE_TREEHOUSE_RETURN_KEEP models real treehouse: the slot stays in
+    # the pool, reset with `git clean -fd`, so ignored files survive the return.
+    if [ -n "${FM_FAKE_TREEHOUSE_RETURN_KEEP:-}" ]; then
+      [ -n "$target" ] && git -C "$target" clean -fdq
+    elif [ -n "$target" ]; then
+      rm -rf -- "$target"
+    fi
     exit 0
     ;;
 esac

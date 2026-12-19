@@ -1986,6 +1986,74 @@ EOF
   pass "apprentice teardown refuses to hide failed leased-home return"
 }
 
+# Real treehouse keeps a returned slot in the pool and resets it with
+# `git clean -fd`, which leaves gitignored files behind. Retirement must clear the
+# home's ignored operational material so the slot can be seeded again, and must
+# move it back untouched when the return itself fails.
+test_apprentice_teardown_returns_reusable_leased_slot() {
+  local home subhome subhome_abs fakebin log fmroot err rc leftover
+  home="$TMP_ROOT/teardown-reuse-home"
+  subhome="$TMP_ROOT/teardown-reuse-subhome"
+  fmroot="$TMP_ROOT/teardown-reuse-fmroot"
+  err="$TMP_ROOT/teardown-reuse.err"
+  make_pondorb_git_root "$fmroot"
+  cp "$ROOT/.gitignore" "$fmroot/.gitignore"
+  git -C "$fmroot" add .gitignore
+  git -C "$fmroot" -c user.name='Pondorb Tests' -c user.email='tests@example.invalid' commit -qm ignore
+  git -C "$fmroot" worktree add --quiet --detach "$subhome" HEAD
+  mkdir -p "$home/state" "$home/data" "$subhome/state" "$subhome/data" "$subhome/config" "$subhome/bin/__pycache__"
+  printf 'domain\n' > "$subhome/.fm-apprentice-home"
+  printf 'parent\n' > "$subhome/.fm-apprentice-parent"
+  printf 'charter\n' > "$subhome/data/charter.md"
+  printf 'x\n' > "$subhome/state/note"
+  printf 'x\n' > "$subhome/config/flag"
+  printf 'x\n' > "$subhome/bin/__pycache__/m.pyc"
+  fm_git_init_commit "$subhome/projects/alpha"
+  subhome_abs=$(cd "$subhome" && pwd -P)
+  cat > "$home/state/domain.meta" <<EOF
+window=pondorb:fm-domain
+worktree=$subhome
+project=$subhome
+harness=echo
+kind=apprentice
+mode=apprentice
+yolo=off
+home=$subhome
+projects=alpha
+EOF
+  printf '%s\n' '- domain - design domain (home: '"$subhome"'; scope: design domain; projects: alpha; added 2026-06-22)' > "$home/data/apprentices.md"
+  fakebin=$(make_fake_tmux "$TMP_ROOT/teardown-reuse-fake")
+  log="$TMP_ROOT/teardown-reuse-fake/tmux.log"
+
+  set +e
+  PATH="$fakebin:$PATH" FM_ROOT_OVERRIDE="$fmroot" FM_HOME="$home" FM_FAKE_TMUX_LOG="$log" FM_FAKE_TMUX_CAPTURE="$TMP_ROOT/teardown-reuse-fake/pane.txt" \
+    FM_FAKE_TREEHOUSE_RETURN_FAIL=1 \
+    "$ROOT/bin/fm-teardown.sh" domain >/dev/null 2>"$err"
+  rc=$?
+  set -e
+  [ "$rc" -ne 0 ] || fail "teardown succeeded despite failed treehouse return"
+  [ "$(cat "$subhome/.fm-apprentice-home")" = domain ] || fail "failed return did not restore the identity marker"
+  [ -f "$subhome/data/charter.md" ] && [ -f "$subhome/state/note" ] && [ -f "$subhome/config/flag" ] \
+    && [ -d "$subhome/projects/alpha/.git" ] && [ -f "$subhome/bin/__pycache__/m.pyc" ] \
+    || fail "failed return did not restore the home's ignored material"
+  leftover=$(find "$TMP_ROOT" -maxdepth 1 -name '.fm-retired-home.*' -print -quit)
+  [ -z "$leftover" ] || fail "failed return left a staging directory behind: $leftover"
+  [ -e "$home/state/domain.meta" ] || fail "failed return cleared the apprentice record"
+
+  PATH="$fakebin:$PATH" FM_ROOT_OVERRIDE="$fmroot" FM_HOME="$home" FM_FAKE_TMUX_LOG="$log" FM_FAKE_TMUX_CAPTURE="$TMP_ROOT/teardown-reuse-fake/pane.txt" \
+    FM_FAKE_TREEHOUSE_RETURN_KEEP=1 \
+    "$ROOT/bin/fm-teardown.sh" domain >/dev/null 2>"$err" \
+    || fail "teardown failed for a leased apprentice home: $(cat "$err")"
+  grep -F "treehouse return --force $subhome_abs" "$log" >/dev/null || fail "teardown did not return the leased home"
+  [ -f "$subhome/AGENTS.md" ] || fail "returned slot lost its tracked files"
+  leftover=$(git -C "$subhome" status --porcelain --ignored --untracked-files=all)
+  [ -z "$leftover" ] || fail "returned slot still holds the retired home's material:"$'\n'"$leftover"
+  leftover=$(find "$TMP_ROOT" -maxdepth 1 -name '.fm-retired-home.*' -print -quit)
+  [ -z "$leftover" ] || fail "successful return left a staging directory behind: $leftover"
+  [ ! -e "$home/state/domain.meta" ] || fail "teardown did not clear parent meta"
+  pass "apprentice teardown returns a leased slot free of the retired home's ignored material"
+}
+
 test_apprentice_teardown_removes_plain_clone_home_without_treehouse_return() {
   local home subhome subhome_abs fakebin log
   home="$TMP_ROOT/plain-clone-teardown-home"
@@ -3183,6 +3251,7 @@ test_apprentice_teardown_preserves_process_events_on_later_refusal
 test_apprentice_force_teardown_sweeps_nested_homes
 test_apprentice_force_teardown_preserves_nested_restore_status
 test_apprentice_teardown_refuses_failed_leased_home_return
+test_apprentice_teardown_returns_reusable_leased_slot
 test_apprentice_teardown_removes_plain_clone_home_without_treehouse_return
 test_apprentice_force_teardown_discards_child_work
 test_apprentice_force_teardown_refuses_duplicated_child_slot
