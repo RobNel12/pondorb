@@ -277,7 +277,8 @@ test_registered_check_uses_preserved_watcher_environment() {
   err="$home/err.txt"
   cat > "$home/state/env-check.check.sh" <<'SH'
 #!/usr/bin/env bash
-printf 'env check fired with FM_CHECK_INTERVAL=%s\n' "${FM_CHECK_INTERVAL:-missing}"
+printf 'env check fired with FM_CHECK_INTERVAL=%s FM_HOME=%s FM_STATE=%s FM_ROOT=%s\n' \
+  "${FM_CHECK_INTERVAL:-missing}" "${FM_HOME:-missing}" "${FM_STATE:-missing}" "${FM_ROOT:-missing}"
 SH
   chmod 0700 "$home/state/env-check.check.sh"
   FM_HOME="$home" "$ROOT/bin/fm-check-register.sh" env-check >/dev/null \
@@ -287,7 +288,9 @@ SH
   expect_code 0 "$status" "check checkpoint exit"
   assert_contains "$(cat "$out")" "check:" "check wake was not passed through"
   assert_contains "$(cat "$out")" "FM_CHECK_INTERVAL=1" "watcher environment was not preserved"
-  pass "checkpoint preserves watcher environment for registered custom checks"
+  assert_contains "$(cat "$out")" "FM_HOME=$home FM_STATE=$home/state FM_ROOT=$FM_ROOT_OVERRIDE" \
+    "watcher did not hand the custom check its home, state, and code root"
+  pass "checkpoint preserves watcher environment and exports home paths for registered custom checks"
 }
 
 test_existing_singleton_watcher_is_not_success() {
