@@ -273,6 +273,26 @@ EOF
   pass "home seed validation rejects nested home routes"
 }
 
+test_home_seed_preserves_scope_punctuation() {
+  local home sub scope summary parsed
+  home="$TMP_ROOT/scope-punct-home"
+  sub="$TMP_ROOT/scope-punct-subhome"
+  mkdir -p "$home/projects" "$home/data" "$home/state"
+  scope='all frezz requests here; the main pondorb only routes (never edits).'
+  summary='frezz monitoring (issues; comments)'
+  FM_HOME="$home" FM_APPRENTICE_CHARTER="$summary" FM_APPRENTICE_SCOPE="$scope" \
+    "$ROOT/bin/fm-home-seed.sh" frezz "$sub" --no-projects >/dev/null \
+    || fail "seed failed for a scope with semicolons and parentheses"
+  assert_grep "- frezz - $summary (home: " "$home/data/apprentices.md" "registry summary lost its punctuation"
+  assert_grep "; scope: $scope; projects: ;" "$home/data/apprentices.md" "registry scope lost its punctuation"
+  FM_HOME="$home" "$ROOT/bin/fm-home-seed.sh" validate >/dev/null \
+    || fail "registry validation rejected a punctuated scope"
+  parsed=$(bash -c '. "$1/bin/fm-apprentice-registry-lib.sh"; apprentice_registry_line_for_id "$2" frezz && printf "%s\n%s" "$APPRENTICE_REGISTRY_SUMMARY" "$APPRENTICE_REGISTRY_SCOPE"' \
+    _ "$ROOT" "$home/data/apprentices.md") || fail "registry parser could not read the punctuated route"
+  assert_equals "$summary"$'\n'"$scope" "$parsed" "registry parser did not recover the exact summary and scope"
+  pass "home seed keeps semicolons and parentheses in the registry summary and scope"
+}
+
 test_home_seed_uses_treehouse_acquired_home() {
   local home acquired acquired_abs fakebin log lease out
   home="$TMP_ROOT/dash-home"
@@ -3203,6 +3223,7 @@ test_home_seed_refuses_unreadable_registry
 test_home_seed_validate_rejects_duplicate_homes
 test_home_seed_validate_rejects_duplicate_ids
 test_home_seed_validate_rejects_nested_homes
+test_home_seed_preserves_scope_punctuation
 test_home_seed_uses_treehouse_acquired_home
 test_home_seed_returns_treehouse_acquired_home_on_assignment_failure
 test_home_seed_warns_when_acquired_home_return_fails
