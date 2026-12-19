@@ -139,7 +139,10 @@ if grep -F '{TASK}' "$BRIEF" >/dev/null 2>&1; then
   [ "$BRIEF_CREATED" -eq 0 ] || rm -f -- "$BRIEF"
   die "apprentice charter still contains {TASK}: $BRIEF"
 fi
-SUMMARY=$(registry_summary_for_brief "$BRIEF")
+SUMMARY=$(registry_summary_for_brief "$BRIEF") || {
+  [ "$BRIEF_CREATED" -eq 0 ] || rm -f -- "$BRIEF"
+  die "invalid apprentice display name"
+}
 SCOPE=$(registry_scope_for_brief "$BRIEF")
 [ -n "$SUMMARY" ] && [ -n "$SCOPE" ] || die "charter summary and routing scope must be nonempty"
 

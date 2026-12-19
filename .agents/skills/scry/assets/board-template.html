@@ -330,9 +330,58 @@ a { color: inherit; text-decoration: none; }
   .bb-dispatch { flex-wrap: wrap; }
   .bb-dispatch__count { flex-basis: 100%; }
  }
+
+/* ============================================================
+   Spellbook - persona-scaled ornament. bin/fm-scry-board.sh build sets
+   body[data-persona] from the home's persona intensity: subtle keeps the
+   plain board above, standard binds it as a spellbook, theatrical adds folio
+   numerals, illuminated capitals, and a closing incantation. Every ornament
+   is a decorative pseudo-element with empty alternative text, so no
+   rendered text, control, or data changes with the intensity.
+   ============================================================ */
+body:not([data-persona="subtle"]) .bb-brand__wm::after {
+  content: "book of scrying"; content: "book of scrying" / "";
+  margin-left: 12px; font-size: 13px; font-style: italic; font-weight: 400;
+  font-variant-caps: normal; letter-spacing: 0.04em; color: var(--candle-300);
+}
+/* each pair of sections is a two-page spread with a shadowed spine between */
+body:not([data-persona="subtle"]) .bb-cols {
+  background: linear-gradient(90deg, transparent calc(50% - 12px),
+    color-mix(in srgb, var(--ink-900) 9%, transparent) 50%, transparent calc(50% + 12px));
+}
+/* a fleuron sits on a hairline rule under every section title */
+body:not([data-persona="subtle"]) .bb-section__head {
+  position: relative; padding-bottom: 8px; border-bottom: 1px solid var(--parchment-line);
+}
+body:not([data-persona="subtle"]) .bb-section__head::after {
+  content: "\2766"; content: "\2766" / "";
+  position: absolute; left: 50%; bottom: -0.72em; transform: translateX(-50%);
+  padding: 0 8px; background: var(--bg-page); color: var(--candle-600); font-size: var(--fs-xs); line-height: 1.4;
+}
+/* gilt inner rule on every page card, like an illuminated margin */
+body:not([data-persona="subtle"]) .fm-card:not(.fm-card--poster) {
+  box-shadow: var(--shadow-sm), inset 0 0 0 3px var(--vellum), inset 0 0 0 4px var(--candle-300);
+}
+body[data-persona="theatrical"] .bb-main { counter-reset: folio; }
+body[data-persona="theatrical"] .bb-section { counter-increment: folio; }
+body[data-persona="theatrical"] .fm-sign--eyebrow::before {
+  content: "Folio " counter(folio, upper-roman); content: "Folio " counter(folio, upper-roman) / "";
+  color: var(--candle-600); font-size: 0.85em;
+}
+body[data-persona="theatrical"] .bb-decision__title::first-letter {
+  float: left; margin: 3px 7px 0 0; font-size: 2.1em; line-height: 0.85;
+  color: var(--amethyst-600); text-shadow: 1px 1px 0 var(--candle-300);
+}
+body[data-persona="theatrical"] .bb-foot::after {
+  content: "by candle and crystal"; content: "by candle and crystal" / "";
+  font-family: var(--font-display); font-style: italic; font-size: var(--fs-xs); color: var(--ink-500); white-space: nowrap;
+}
+@media (max-width: 900px) {
+  body:not([data-persona="subtle"]) .bb-cols { background: none; }
+}
 </style>
 </head>
-<body>
+<body data-persona="standard">
 
 <header class="bb-nav">
   <div class="bb-nav__inner">

@@ -34,6 +34,13 @@ test-path lines that upstream kept sorted stays sorted under the new names, a
 hex spelling of renamed text (the operational prefix's bytes) spells the new
 text, and the fixed-cap comparison against a pre-retheme upstream revision
 maps that revision's field names.
+
+Voice with no upstream counterpart lives in bin/fm-pondorb-voice.sh, the
+runtime half of this flavor layer: persona intensity, themed outcome lines, the
+orb banner, spellbook headings, and apprentice display names. Upstream has no
+such file, so a sync never rewrites it. The one upstream line that voice needs
+changed in every snapshot - config/persona-intensity in the inherited-config
+list - is added here, so a conflicted list line keeps it on either side.
 """
 import hashlib
 import os
@@ -256,6 +263,9 @@ PHRASES = [
     # falls short of its border as unproven rather than as a typed draft.
     (re.compile(r"(│(?:(?!\\n)[^│\n])*)\bcaptain\b((?:(?!\\n)[^│\n])* )│"), r"\1wizard\2 │"),
     (LITERAL_RE, lambda m: LITERAL_MAP[m.group(0)]),
+    # persona intensity rides the primary-authoritative inherited-config list
+    (re.compile(r'(FM_INHERITABLE_CONFIG="\$\{FM_INHERITABLE_CONFIG:-(?:(?!persona-intensity)[^}\n])*)\}"'),
+     r'\1 persona-intensity}"'),
     # the away-posture spend cap, rendered and asserted with a number
     (re.compile(r"\b([Ss]pend cap: (?:%s|\d+) concurrent )workers\b"), r"\1homunculi"),
     (CREW_ONE, _crew_one),

@@ -5,6 +5,9 @@
 # Summary and scope keep their semicolons and parentheses: the registry parser
 # (bin/fm-apprentice-registry-lib.sh) anchors on the generated suffix markers,
 # so only line breaks and whitespace runs are collapsed onto the one route line.
+# An optional display name (FM_APPRENTICE_NAME, else a "# Display name"
+# section) leads the summary as a "[name: <display name>] " marker;
+# bin/fm-pondorb-voice.sh owns its validation and reading.
 
 normalize_registry_text() {
   awk '
@@ -28,11 +31,27 @@ brief_section_text() {
 }
 
 registry_summary_for_brief() {
-  local brief=$1
-  if [ -n "${FM_APPRENTICE_CHARTER:-}" ]; then
-    printf '%s\n' "$FM_APPRENTICE_CHARTER" | normalize_registry_text
+  local brief=$1 name summary
+  if [ -n "${FM_APPRENTICE_NAME:-}" ]; then
+    name=$(printf '%s\n' "$FM_APPRENTICE_NAME" | normalize_registry_text)
+  elif [ -f "$brief" ]; then
+    name=$(brief_section_text "$brief" "Display name" | normalize_registry_text)
   else
-    brief_section_text "$brief" "Charter" | normalize_registry_text
+    name=
+  fi
+  if [ -n "$name" ]; then
+    "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/fm-pondorb-voice.sh" check-name "$name" || return 1
+  fi
+  if [ -n "${FM_APPRENTICE_CHARTER:-}" ]; then
+    summary=$(printf '%s\n' "$FM_APPRENTICE_CHARTER" | normalize_registry_text)
+  else
+    summary=$(brief_section_text "$brief" "Charter" | normalize_registry_text)
+  fi
+  # A name with no summary stays empty, so the callers' empty-charter refusal holds.
+  if [ -n "$name" ] && [ -n "$summary" ]; then
+    printf '[name: %s] %s\n' "$name" "$summary"
+  else
+    printf '%s\n' "$summary"
   fi
 }
 

@@ -34,6 +34,8 @@
 # Primary config/supervision-host-off is the tower's supervision-host opt-out,
 # so a primary that opts out opts every apprentice home out too, while each
 # home's config/supervision-host engine line stays its own.
+# Primary config/persona-intensity sets how strongly the whole tower speaks in
+# character, so an apprentice's wizard-facing reports match the primary's.
 # It also pushes
 # the one primary-authoritative shared wizard-preference file,
 # data/wizard-shared.md, into each apprentice home's data/ as a read-only copy.
@@ -93,7 +95,7 @@ FM_SHARED_WIZARD_MODE="444"
 # The declared inheritable set (space-separated, config-dir-relative item paths).
 # Extend here to inherit more of the primary's local config; override via the
 # environment only in tests. Items must not contain whitespace.
-FM_INHERITABLE_CONFIG="${FM_INHERITABLE_CONFIG:-coven-dispatch.json dispatch-never-send coven-harness backlog-backend backend herdr-presentation-spaces herdr-project-groups startup-memory-budget trace-context launch-env-allowlist claude-permission-mode codex-approval-mode lavish-axi-host t3code-instances keep-ai-trailers supervision-host-off pondorb-role}"
+FM_INHERITABLE_CONFIG="${FM_INHERITABLE_CONFIG:-coven-dispatch.json dispatch-never-send coven-harness backlog-backend backend herdr-presentation-spaces herdr-project-groups startup-memory-budget trace-context launch-env-allowlist claude-permission-mode codex-approval-mode lavish-axi-host t3code-instances keep-ai-trailers supervision-host-off pondorb-role persona-intensity}"
 
 # pondorb-role additionally carries a proof-of-state receipt: a scoped role
 # grant (or its recorded absence) authorizes an apprentice home only while

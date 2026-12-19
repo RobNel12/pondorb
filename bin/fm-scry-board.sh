@@ -14,7 +14,9 @@
 # build      Validate the payload, drop the Wizard's Call cards whose subject
 #            already landed, give every surviving decision card the standard
 #            reconcile choice, and inject the result into a fresh copy of the
-#            shipped template at the stable board path. Establish the Lavish
+#            shipped template at the stable board path, with the page's
+#            spellbook ornament set to the home's persona intensity
+#            (bin/fm-pondorb-voice.sh intensity). Establish the Lavish
 #            session on that board and PROVE it is live BEFORE binding and
 #            arming its answer source, so a registered poll can never race a
 #            session that does not exist or attach to one that has ended.
@@ -361,7 +363,7 @@ await_source_owner() {  # <source-id>
 }
 
 command_build() {
-  local data=${1-} board json tmp sid extracted effective owner version pre_reopen_owner
+  local data=${1-} board json tmp sid extracted effective owner version pre_reopen_owner persona
   [ "$#" -eq 1 ] || { usage >&2; exit 2; }
   command -v jq >/dev/null 2>&1 || fail "jq is required"
   [ -f "$data" ] || fail "board data does not exist: $data"
@@ -386,7 +388,11 @@ command_build() {
   board=$(board_path)
   (umask 077; mkdir -p "${board%/*}") || fail "cannot create ${board%/*}"
   tmp=$(umask 077; mktemp "${board%/*}/.board.XXXXXX") || fail "cannot stage the board"
-  if ! BOARD_JSON="$json" perl -pe "s/^\\Q$PLACEHOLDER\\E\$/\$ENV{BOARD_JSON}/" "$TEMPLATE" > "$tmp"; then
+  # The body's data-persona scales the template's spellbook ornament to the
+  # home's persona intensity (bin/fm-pondorb-voice.sh owns the levels).
+  persona=$(FM_HOME="$FM_HOME" "$SCRIPT_DIR/fm-pondorb-voice.sh" intensity) \
+    || { rm -f -- "$tmp"; fail "cannot read the persona intensity"; }
+  if ! BOARD_JSON="$json" PERSONA="$persona" perl -pe "s/^\\Q$PLACEHOLDER\\E\$/\$ENV{BOARD_JSON}/; s/^<body data-persona=\"standard\">\$/<body data-persona=\"\$ENV{PERSONA}\">/" "$TEMPLATE" > "$tmp"; then
     rm -f -- "$tmp"
     fail "cannot inject the board data"
   fi

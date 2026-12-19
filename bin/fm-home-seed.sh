@@ -27,6 +27,9 @@
 #       to override the registry routing scope. Otherwise the registry summary
 #       and scope are derived from the filled charter brief. Either text keeps
 #       its semicolons and parentheses; only whitespace runs are collapsed.
+#       Set FM_APPRENTICE_NAME='<display name>' (or fill a "# Display name"
+#       charter section) to give the route a wizard-facing display name; the
+#       id stays the route key (bin/fm-pondorb-voice.sh owns the name rules).
 #   fm-home-seed.sh validate
 #       Refuse records that operational consumers cannot parse, unavailable or
 #       unsafe registry files when present, non-absolute or unresolvable homes,
@@ -962,7 +965,7 @@ seed_home() {
     echo "error: apprentice charter brief at $SEED_PARENT_BRIEF still contains {TASK}; fill it before seeding" >&2
     return 1
   fi
-  charter_summary=$(registry_summary_for_brief "$SEED_PARENT_BRIEF")
+  charter_summary=$(registry_summary_for_brief "$SEED_PARENT_BRIEF") || return 1
   [ -n "$charter_summary" ] || {
     echo "error: apprentice charter brief at $SEED_PARENT_BRIEF has an empty Charter section; fill it before seeding" >&2
     return 1
