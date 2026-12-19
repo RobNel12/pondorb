@@ -217,7 +217,7 @@
 #      status log and latches a local-only head.
 #   5. Missing meta or torn-down worktree: report unknown · none. If no run is
 #      attributed to this homunculus, a dead endpoint also reports unknown · none rather
-#      than trusting a stale status log. On tmux, herdr, and rex, which own a
+#      than trusting a stale status log. On tmux, herdr, rex, and hc, which own a
 #      recovery-grade classifier, only its positive death evidence reads as gone
 #      (the endpoint is authoritatively absent, or its pane holds no agent); an
 #      endpoint that merely failed to answer reports unknown · none as
@@ -1572,7 +1572,7 @@ fi
 # liveness, so a finished-but-pane-closed homunculus never reaches here. Down here there
 # is no run to consult, so only positive evidence that the target is gone may
 # read as death - a backend that failed to answer is unknown, never death, for
-# the classifier-backed backends (tmux, herdr, rex, and t3code) - and every death-class
+# the classifier-backed backends (tmux, herdr, rex, t3code, and hc) - and every death-class
 # verdict reports unknown rather than trusting a possibly-stale status log as
 # the current state.
 [ -n "$BACKEND_TARGET" ] || emit unknown none "no backend target recorded"
@@ -1585,7 +1585,8 @@ if ! pane_readable "$BACKEND_TARGET"; then
   # outcomes:
   #   missing - the endpoint is authoritatively absent: herdr's pane get
   #             answered pane_not_found; rex's process read answered a
-  #             structured not-found; tmux's successful window inventory
+  #             structured not-found, as does hc's terminal get or its
+  #             finished terminal; tmux's successful window inventory
   #             omitted the exact recorded window, or tmux gave one of its
   #             definitive no-session/no-server/no-socket responses (which
   #             fm_backend_tmux_agent_state owns as death, since fm-bootstrap

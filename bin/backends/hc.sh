@@ -27,13 +27,30 @@
 # recorded address can never steer input into another home's terminal. hc
 # names are not used: they allow only 1-32 of [a-z0-9_-], narrower than task ids.
 #
-# Visibility in Herdr.app: the app shows a terminal that carries
+# Visibility in the Herdr app: the desktop window shows a terminal that carries
 # herdr.space=<id> and herdr.tab=<id> labels, and an unknown id becomes a new
 # space or tab. create_task sets herdr.space from fm_backend_hc_space and
 # herdr.tab=<scoped label>, so tasks group in one space per home (default) or
 # per home and project (config/hc-spaces `project`), with one tab each.
 # Pondorb never names a space: an unnamed space is called after its first
 # terminal's live repo, which a per-project space makes the project's name.
+#
+# Apprentices: an apprentice terminal belongs to the record of the home that
+# launched it, so its pondorb.home label is that home's tag and every lifecycle
+# call from there (send, peek, liveness, control, teardown) checks it like any
+# task's. Only its herdr.space follows the apprentice home, so the apprentice
+# sits in the same space as the homunculi it spawns (bin/fm-spawn.sh passes
+# FM_HC_SPACE for it).
+#
+# Recovery: agent_state attributes a live terminal to this home only through
+# its labels, so a terminal another home or a person relabeled reads
+# `ambiguous` and is never killed or replaced. Absence is proven only on the
+# core the task was created on (fm_backend_hc_endpoint_absence_recheck): hc
+# starts a missing core on contact, so a caller resolving another socket would
+# otherwise hear not_found about a terminal that core never held. Removed
+# addresses are not handed to new terminals (measured on hc 0.1.23: after
+# `rm t1` the next terminal was t6), so a not_found on the recorded core is
+# about the task's own terminal.
 #
 # Measured limits on hc 0.1.13 and 0.1.14 (docs/hc-backend.md "Limits"):
 #   - `hc send` always presses Enter after pasting. There is no paste without
@@ -63,10 +80,34 @@ FM_BACKEND_HC_KEEP_MIN_VERSION=0.1.15
 # The one protocol generation this adapter speaks.
 FM_BACKEND_HC_GENERATION=1
 
+# The separator jq joins record fields with before `read` splits them. It must
+# not be whitespace: `read` collapses runs of whitespace separators, so an
+# empty field would silently shift every later field into its place.
+FM_BACKEND_HC_FS=$'\x1f'
+
 # The hc session a new task is created on: the caller's HC_SESSION, else hc's
 # own default session name.
 fm_backend_hc_session() {
   printf '%s' "${HC_SESSION:-default}"
+}
+
+# fm_backend_hc_socket_path: the socket this adapter reaches for <session>,
+# resolved WITHOUT contacting hc (any hc call starts a missing core).
+# FM_HC_SOCKET is the adapter's deliberate pin; otherwise hc's own layout,
+# measured on hc 0.1.14 and 0.1.23: $XDG_RUNTIME_DIR/herdr-core/<session>.sock
+# when XDG_RUNTIME_DIR is set, else
+# ${XDG_STATE_HOME:-$HOME/.local/state}/herdr-core/<session>/<session>.sock.
+# Spawn records it as hc_socket=; runtime detection compares the caller's
+# terminal socket against it.
+fm_backend_hc_socket_path() {  # <session>
+  local session=$1
+  if [ -n "${FM_HC_SOCKET:-}" ]; then
+    printf '%s' "$FM_HC_SOCKET"
+  elif [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+    printf '%s/herdr-core/%s.sock' "$XDG_RUNTIME_DIR" "$session"
+  else
+    printf '%s/herdr-core/%s/%s.sock' "${XDG_STATE_HOME:-$HOME/.local/state}" "$session" "$session"
+  fi
 }
 
 # fm_backend_hc_bin: the resolved herdr-core binary path, or failure. The
@@ -244,11 +285,11 @@ fm_backend_hc_endpoint_state() {  # <target> [expected-label]
   rc=$?
   if [ "$rc" -eq 3 ]; then printf 'absent'; return 0; fi
   [ "$rc" -eq 0 ] || { printf 'unreadable'; return 0; }
-  fields=$(printf '%s' "$json" | jq -r '[.state // "", .labels["pondorb.task"] // "", .labels["pondorb.home"] // ""] | @tsv' 2>/dev/null) || {
+  fields=$(printf '%s' "$json" | jq -r '[.state // "", .labels["pondorb.task"] // "", .labels["pondorb.home"] // ""] | join("\u001f")' 2>/dev/null) || {
     printf 'unreadable'
     return 0
   }
-  IFS=$'\t' read -r state task home <<EOF
+  IFS=$FM_BACKEND_HC_FS read -r state task home <<EOF
 $fields
 EOF
   if [ -n "$expected" ] && { [ "$home" != "$(fm_backend_hometag)" ] \
@@ -473,11 +514,20 @@ fm_backend_hc_send_text_submit() {  # <target> <text> <retries> <enter-sleep> <s
 }
 
 # fm_backend_hc_busy_state: hc's native agent status. `working` is busy; the
-# settled words are idle; a terminal with no reported status is unknown.
+# settled words are idle; a terminal with no reported status is unknown. A
+# record from Pondorb's own OSC 7501 bridge (app=pondorb-*, bin/fm-osc7501.sh)
+# is unknown too: it restates Pondorb's busy classification, so reading it back
+# as program evidence would let a `working` record sustain itself.
 fm_backend_hc_busy_state() {  # <target>
-  local json
+  local json fields app state
   json=$(fm_backend_hc_get "$1") || { printf 'unknown'; return 0; }
-  case "$(printf '%s' "$json" | jq -r '.status.state // empty' 2>/dev/null)" in
+  fields=$(printf '%s' "$json" | jq -r '[.status.app // "", .status.state // ""] | join("\u001f")' 2>/dev/null) \
+    || { printf 'unknown'; return 0; }
+  IFS=$FM_BACKEND_HC_FS read -r app state <<EOF
+$fields
+EOF
+  case "$app" in pondorb-*) printf 'unknown'; return 0 ;; esac
+  case "$state" in
     working) printf 'busy' ;;
     idle|done) printf 'idle' ;;
     *) printf 'unknown' ;;
@@ -509,21 +559,24 @@ fm_backend_hc_kill() {  # <target> [unused] [expected-label]
 
 # fm_backend_hc_agent_state: recovery-grade state (vocabulary owned by
 # bin/fm-backend.sh's fm_backend_agent_state). A structured not_found or a
-# finished terminal is `missing`. A kept terminal can have a fresh shell at
-# the same address, so classify a live terminal from its foreground process.
+# finished terminal is `missing`. A live terminal that does not carry a task
+# label of this home is `ambiguous`: it is not this home's to classify, kill,
+# or replace. A kept terminal can have a fresh shell at the same address, so
+# classify a live terminal from its foreground process.
 fm_backend_hc_agent_state() {  # <target>
-  local json rc fields state name argv0 args pid class
+  local json rc fields state task home name argv0 args pid class
   fm_backend_hc_parse_target "${1:-}" || { printf 'unreadable'; return 0; }
   json=$(fm_backend_hc_get "$1")
   rc=$?
   if [ "$rc" -eq 3 ]; then printf 'missing'; return 0; fi
   [ "$rc" -eq 0 ] || { printf 'unreadable'; return 0; }
-  fields=$(printf '%s' "$json" | jq -r '[.state // "", .foreground.name // "", .foreground.argv[0] // "",
-    ((.foreground.argv // []) | join(" ")), (.foreground.pid // "" | tostring)] | @tsv' 2>/dev/null) || {
+  fields=$(printf '%s' "$json" | jq -r '[.state // "", .labels["pondorb.task"] // "", .labels["pondorb.home"] // "",
+    .foreground.name // "", .foreground.argv[0] // "",
+    ((.foreground.argv // []) | join(" ")), (.foreground.pid // "" | tostring)] | join("\u001f")' 2>/dev/null) || {
     printf 'unreadable'
     return 0
   }
-  IFS=$'\t' read -r state name argv0 args pid <<EOF
+  IFS=$FM_BACKEND_HC_FS read -r state task home name argv0 args pid <<EOF
 $fields
 EOF
   case "$state" in
@@ -531,6 +584,10 @@ EOF
     live) ;;
     *) printf 'unreadable'; return 0 ;;
   esac
+  if [ -z "$task" ] || [ "$home" != "$(fm_backend_hometag)" ]; then
+    printf 'ambiguous'
+    return 0
+  fi
   [ -n "$name$argv0" ] || { printf 'unreadable'; return 0; }
   class=$(fm_agent_process_classify "$name" "$argv0" "$args" "$pid")
   [ "$class" != agent ] || { printf 'alive'; return 0; }
@@ -542,6 +599,35 @@ EOF
   fm_backend_hc_group_has_agent "$pid" && { printf 'alive'; return 0; }
   [ "$class" != shell ] || { printf 'dead'; return 0; }
   printf 'ambiguous'
+}
+
+# fm_backend_hc_endpoint_absence_recheck: the hc proof behind
+# bin/fm-control-lib.sh's fm_control_endpoint_absence_verdict. Prints dead,
+# alive, missing (the task's terminal is proven gone), or unproven.
+# <recorded-socket> is the task record's hc_socket: the proof refuses unless
+# this process resolves that same socket for the recorded session and a core
+# is already accepting on it, so nothing is started and no other core answers.
+# On that core a structured not_found or a finished terminal proves the task's
+# terminal gone; a live terminal at the address that does not carry
+# <expected-label> is someone else's and proves nothing.
+fm_backend_hc_endpoint_absence_recheck() {  # <target> <recorded-socket> <expected-label>
+  local target=$1 recorded=$2 expected=$3 sock
+  fm_backend_hc_parse_target "$target" || { printf 'unproven'; return 0; }
+  [ -n "$recorded" ] && [ -n "$expected" ] || { printf 'unproven'; return 0; }
+  sock=$(fm_backend_hc_socket_path "$FM_BACKEND_HC_SESSION")
+  [ "$sock" = "$recorded" ] || [ "$sock" -ef "$recorded" ] || { printf 'unproven'; return 0; }
+  fm_backend_unix_sock_live "$sock" || { printf 'unproven'; return 0; }
+  case "$(fm_backend_hc_endpoint_state "$target" "$expected")" in
+    absent|finished) printf 'missing' ;;
+    ready)
+      case "$(fm_backend_hc_agent_state "$target")" in
+        alive) printf 'alive' ;;
+        dead) printf 'dead' ;;
+        *) printf 'unproven' ;;
+      esac
+      ;;
+    *) printf 'unproven' ;;
+  esac
 }
 
 # fm_backend_hc_group_has_agent: whether any other process in <pid>'s process

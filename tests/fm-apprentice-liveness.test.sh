@@ -429,6 +429,97 @@ test_sweep_respawns_on_the_recorded_backend() {
   pass "sweep: a dead apprentice respawns on its recorded backend, not a changed default"
 }
 
+# make_liveness_hc <dir>: a stateful hc stub. Each terminal is <dir>/hc/<t>.json;
+# `run` records a live terminal with its --cwd and --label arguments, `ls`
+# lists live terminals matching every --label, `kill` finishes one, and `rm`
+# removes it. Every call is logged to <dir>/hc/calls.log.
+make_liveness_hc() {
+  local dir=$1 fakebin
+  fakebin=$(fm_fakebin "$dir")
+  mkdir -p "$dir/hc"
+  cat > "$fakebin/hc" <<'SH'
+#!/usr/bin/env bash
+set -u
+D=${FM_FAKE_HC_DIR:?}
+printf '%s\n' "$*" >> "$D/calls.log"
+cmd=${1:-}
+last=
+for a in "$@"; do last=$a; done
+labels='{}' cwd= prev=
+for a in "$@"; do
+  case "$prev" in
+    --label) labels=$(jq -c --arg kv "$a" '. + {($kv | split("=")[0]): ($kv | split("=")[1:] | join("="))}' <<<"$labels") ;;
+    --cwd) cwd=$a ;;
+  esac
+  prev=$a
+done
+case "$cmd" in
+  --version) printf 'hc 0.1.23\n' ;;
+  server) printf '{"live":0}\n' ;;
+  connect) IFS= read -r _ || true; printf '{"jsonrpc":"2.0","id":1,"result":{"generation":1}}\n' ;;
+  ls)
+    cat "$D"/t*.json 2>/dev/null | jq -s --argjson want "$labels" \
+      '{terminals: [.[] | select(.state == "live") | select(.labels | contains($want))]}'
+    ;;
+  run)
+    n=$(cat "$D/next" 2>/dev/null || echo 2)
+    printf '%s\n' "$((n + 1))" > "$D/next"
+    jq -n --arg a "t$n" --arg c "$cwd" --argjson l "$labels" \
+      '{address: $a, state: "live", labels: $l, cwd: $c, foreground: {name: "bash", argv: ["bash"], cwd: $c, pid: 1}}' > "$D/t$n.json"
+    printf '{"address":"t%s"}\n' "$n"
+    ;;
+  get)
+    [ -f "$D/$last.json" ] || { printf '{"error":{"kind":"not_found"}}\n' >&2; exit 3; }
+    cat "$D/$last.json"
+    ;;
+  kill) jq '.state = "finished"' "$D/$last.json" > "$D/$last.tmp" && mv "$D/$last.tmp" "$D/$last.json"; printf '{}\n' ;;
+  rm) rm -f "$D/$last.json"; printf '{}\n' ;;
+  send) printf '{"started":true,"wait":{"status":"working"}}\n' ;;
+  read) printf '\n' ;;
+  *) printf '{}\n' ;;
+esac
+SH
+  chmod +x "$fakebin/hc"
+  printf '%s\n' "$fakebin"
+}
+
+# An hc apprentice whose terminal finished reads missing. The respawn removes
+# that finished terminal, so the app shows no dead tab beside the replacement,
+# and opens the replacement in the apprentice home, labeled as this home's task
+# and grouped in the apprentice home's own space.
+test_sweep_respawns_finished_hc_apprentice_in_its_home() {
+  local w fb hcfb out home primary_tag mate_tag t2
+  w=$(new_world sweep-hc)
+  home="$w/sm1"
+  add_sm_home "$w" sm1 fmt:t1
+  fb=$(make_toolchain "$w"); hcfb=$(make_liveness_hc "$w")
+  primary_tag=$(FM_HOME="$w/home" bash -c '. "$1/bin/fm-backend.sh"; fm_backend_source hc; fm_backend_hometag' _ "$ROOT")
+  mate_tag=$(unset FM_ROOT_OVERRIDE; FM_HOME="$home" FM_ROOT="$home" \
+    bash -c '. "$1/bin/fm-backend.sh"; fm_backend_source hc; fm_backend_hometag' _ "$ROOT")
+  [ -n "$primary_tag" ] && [ -n "$mate_tag" ] || fail "could not resolve the home tags"
+  {
+    printf 'backend=hc\nendpoint_task_id=sm1\nhc_session=fmt\nhc_terminal=t1\n'
+  } >> "$w/home/state/sm1.meta"
+  jq -n --arg h "$primary_tag" '{address: "t1", state: "finished", labels: {"pondorb.task": "fm-sm1", "pondorb.home": $h}}' > "$w/hc/t1.json"
+
+  out=$(run_bootstrap "$hcfb:$fb" "$w/home" zsh "$w/unused.log" \
+    FM_FAKE_HC_DIR="$w/hc" FM_HC_BIN="$hcfb/hc" HC_SESSION=fmt FM_HC_SOCKET="$w/fmt.sock")
+
+  assert_not_contains "$out" "APPRENTICE_LIVENESS: apprentice sm1:" "the hc respawn should succeed silently: $out"
+  assert_contains "$(cat "$w/hc/calls.log")" "rm --json t1" "the finished terminal must be removed before the respawn"
+  [ ! -e "$w/hc/t1.json" ] || fail "the finished apprentice terminal is still listed"
+  t2="$w/hc/t2.json"
+  [ -f "$t2" ] || fail "the respawn did not open a new hc terminal: $(cat "$w/hc/calls.log")"
+  assert_equals "$(jq -r .cwd "$t2")" "$home" "the apprentice terminal must start in the apprentice home"
+  assert_equals "$(jq -r '.labels["pondorb.home"]' "$t2")" "$primary_tag" "the terminal is labeled as the launching home's task"
+  assert_equals "$(jq -r '.labels["pondorb.task"]' "$t2")" fm-sm1 "the terminal carries the apprentice's task label"
+  assert_equals "$(jq -r '.labels["herdr.space"]' "$t2")" "fm-$mate_tag" "the apprentice sits in its own home's Herdr app space"
+  assert_equals "$(sed -n 's/^window=//p' "$w/home/state/sm1.meta")" fmt:t2 "the respawned record must name the new terminal"
+  assert_equals "$(sed -n 's/^backend=//p' "$w/home/state/sm1.meta")" hc "the respawn must stay on hc"
+  assert_equals "$(sed -n 's/^hc_socket=//p' "$w/home/state/sm1.meta")" "$w/fmt.sock" "the record must name the core socket"
+  pass "sweep: a finished hc apprentice terminal is removed and the apprentice respawns in its home on hc"
+}
+
 test_sweep_recovers_the_durable_apprentice_account() {
   local w fb tmuxfb log out
   w=$(new_world sweep-account)
@@ -1021,6 +1112,7 @@ test_herdr_agent_state_preserves_husk_classifier
 test_agent_state_dispatcher_and_compatibility
 test_sweep_respawns_confirmed_dead_apprentice
 test_sweep_respawns_on_the_recorded_backend
+test_sweep_respawns_finished_hc_apprentice_in_its_home
 test_sweep_recovers_the_durable_apprentice_account
 test_sweep_serializes_distinct_apprentice_relaunches
 test_sweep_keeps_tmux_best_effort_kill_when_close_fails

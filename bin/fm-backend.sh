@@ -183,15 +183,15 @@ fm_backend_is_known() {  # <name>
 # launched from a cmux tab) keeps the earlier check's verdict instead of
 # forcing a new switch. Exactly one app signal selects hc (docs/hc-backend.md
 # "Runtime auto-detection" owns the contract):
-#   app-terminal: this process's own terminal carries a non-empty
-#      herdr.space label in its core's record - the exact condition the app
-#      projects a terminal into its window (herdr-app 0.1.11 window.rs
-#      groups by non-empty herdr.space and stamps it, with herdr.tab, on
-#      every terminal it creates). The claim is verified from the record,
-#      not from env: an app terminal's own env is deliberately identical to
-#      any other hc terminal's (the app asks for TERM_PROGRAM=herdr in
-#      terminal.run's env, and the core's child_env normalizes it to
-#      "ghostty" for every terminal, app-created or not). The read-only
+#   app-terminal: this process's own terminal record in its core shows that
+#      a Herdr app made it - a non-empty herdr.space label, the exact
+#      condition the desktop window projects a terminal (herdr-app 0.1.11
+#      window.rs groups by non-empty herdr.space and stamps it, with
+#      herdr.tab, on every terminal it creates), or the herdr-mobile
+#      identity Herdr mobile asks for when it opens a terminal. The claim is
+#      verified from the record, not from env: the core normalizes the
+#      desktop's TERM_PROGRAM=herdr to the ghostty identity a CLI-created
+#      terminal gets, so only the label tells those apart. The read-only
 #      `hc get` runs only behind a live unix-connect probe of
 #      HC_TERMINAL_SOCKET, because `hc` STARTS a core on contact with a
 #      missing socket - a bare call could create state. The terminal's
@@ -215,12 +215,14 @@ fm_backend_is_known() {  # <name>
 # Callers needing the winning signal read FM_BACKEND_DETECT_SIGNAL (set to
 # TMUX, HERDR_ENV, TERM_PROGRAM, CMUX_WORKSPACE_ID, bundle-id, ancestry,
 # or app-terminal) and FM_BACKEND_DETECTED after a direct
-# (non-command-substitution) call.
+# (non-command-substitution) call; an app-terminal detection also names which
+# record claim it read in FM_BACKEND_DETECT_EVIDENCE.
 FM_BACKEND_CMUX_BUNDLE_ID="com.cmuxterm.app"
 
 fm_backend_detect() {
   FM_BACKEND_DETECTED=""
   FM_BACKEND_DETECT_SIGNAL=""
+  FM_BACKEND_DETECT_EVIDENCE=""
   if [ -n "${TMUX:-}" ]; then
     FM_BACKEND_DETECTED=tmux
     FM_BACKEND_DETECT_SIGNAL=TMUX
@@ -298,38 +300,45 @@ fm_backend_detect_hc_usable() {
 }
 
 # fm_backend_detect_hc_core_sock: the socket of the core the hc adapter
-# reaches for a new spawn, resolved WITHOUT contacting hc (any hc call starts
-# a missing core). FM_HC_SOCKET is the adapter's deliberate pin; otherwise
-# hc's own layout for ${HC_SESSION:-default}, measured on hc 0.1.14:
-# $XDG_RUNTIME_DIR/herdr-core/<session>.sock when XDG_RUNTIME_DIR is set,
-# else ${XDG_STATE_HOME:-$HOME/.local/state}/herdr-core/<session>/<session>.sock.
-# A layout this misses only fails the liveness probe - no switch, never a
-# wrong or newly started core.
+# reaches for a new spawn, ${HC_SESSION:-default}'s, resolved without
+# contacting hc by the adapter's fm_backend_hc_socket_path. A layout that
+# misses only fails the liveness probe - no switch, never a wrong or newly
+# started core. The caller has already sourced the adapter.
 fm_backend_detect_hc_core_sock() {
-  local session=${HC_SESSION:-default}
-  if [ -n "${FM_HC_SOCKET:-}" ]; then
-    printf '%s' "$FM_HC_SOCKET"
-  elif [ -n "${XDG_RUNTIME_DIR:-}" ]; then
-    printf '%s/herdr-core/%s.sock' "$XDG_RUNTIME_DIR" "$session"
-  else
-    printf '%s/herdr-core/%s/%s.sock' "${XDG_STATE_HOME:-$HOME/.local/state}" "$session" "$session"
-  fi
+  fm_backend_hc_socket_path "${HC_SESSION:-default}"
 }
 
 # fm_backend_detect_herdr_app_terminal: this process's own terminal record
-# carries a non-empty herdr.space label, the exact condition the app uses to
-# show a terminal in the window. The caller has already proven
+# shows that a Herdr app made it - a non-empty herdr.space label (the desktop
+# window) or the herdr-mobile identity (Herdr mobile; measured on hc 0.1.23,
+# whose record keeps any TERM_PROGRAM a client asks for except the desktop's
+# `herdr`, which it records as ghostty) - and names which in
+# FM_BACKEND_DETECT_EVIDENCE. The caller has already proven
 # HC_TERMINAL_SOCKET live (a bare `hc get` against a missing socket starts a
 # core) and the toolchain usable, which also sourced the adapter, so
-# fm_backend_hc_bin is available here. A get failure or empty label is a miss.
+# fm_backend_hc_bin is available here. A get failure, or a record with
+# neither, is a miss.
 fm_backend_detect_herdr_app_terminal() {
-  local bin space
+  local bin fields space term_identity
   bin=$(fm_backend_hc_bin) || return 1
   # `env -u HC_SESSION` lets the pinned socket alone name the endpoint; an
   # inherited session could point at another core.
-  space=$(env -u HC_SESSION HC_SOCKET="$HC_TERMINAL_SOCKET" "$bin" get "$HC_TERMINAL_ID" --json 2>/dev/null \
-    | jq -r '.labels["herdr.space"] // ""' 2>/dev/null) || return 1
-  [ -n "$space" ]
+  fields=$(env -u HC_SESSION HC_SOCKET="$HC_TERMINAL_SOCKET" "$bin" get "$HC_TERMINAL_ID" --json 2>/dev/null \
+    | jq -r '[.labels["herdr.space"] // "", .identity // ""] | join("\u001f")' 2>/dev/null) || return 1
+  IFS=$FM_BACKEND_HC_FS read -r space term_identity <<EOF
+$fields
+EOF
+  if [ -n "$space" ]; then
+    FM_BACKEND_DETECT_EVIDENCE="carries a herdr.space label"
+    return 0
+  fi
+  case "$term_identity" in
+    herdr-mobile|'herdr-mobile '*)
+      FM_BACKEND_DETECT_EVIDENCE="was opened by Herdr mobile"
+      return 0
+      ;;
+  esac
+  return 1
 }
 
 # fm_backend_detect_herdr_app: the single Herdr app signal documented on
@@ -460,6 +469,7 @@ fm_backend_resolve() {
   local marker toolchain
   FM_BACKEND_DETECTED=""
   FM_BACKEND_DETECT_SIGNAL=""
+  FM_BACKEND_DETECT_EVIDENCE=""
   FM_BACKEND_RESOLVED=$(fm_backend_explicit_name) && return 0
   if fm_backend_detect >/dev/null; then
     FM_BACKEND_RESOLVED=$FM_BACKEND_DETECTED
@@ -474,7 +484,7 @@ fm_backend_resolve() {
         ;;
       hc)
         case "$FM_BACKEND_DETECT_SIGNAL" in
-          app-terminal) marker="a Herdr-app-projected terminal (${HC_SESSION:-default}:${HC_TERMINAL_ID:-?} carries a herdr.space label)" ;;
+          app-terminal) marker="a Herdr app terminal (${HC_SESSION:-default}:${HC_TERMINAL_ID:-?} ${FM_BACKEND_DETECT_EVIDENCE:-carries a Herdr app claim})" ;;
           *) marker="$FM_BACKEND_DETECT_SIGNAL" ;;
         esac
         echo "NOTICE: auto-detected $marker - spawning into the EXPERIMENTAL hc backend with Herdr app presentation (herdr.space/herdr.tab labels). Set config/backend or pass --backend <name> to opt out." >&2
@@ -610,8 +620,8 @@ fm_backend_capability() {  # <backend> <cap>
       ;;
     hc)
       cap_visible_capture=yes cap_push=no cap_keys='Escape Enter C-c C-u'
-      cap_state_verified=no cap_exit=yes cap_relaunch=no
-      cap_apprentice=no cap_remote_apprentice=no cap_supervisor=no
+      cap_state_verified=yes cap_exit=yes cap_relaunch=yes
+      cap_apprentice=yes cap_remote_apprentice=no cap_supervisor=no
       cap_required_tools='hc jq treehouse'
       ;;
     *)
@@ -1824,8 +1834,9 @@ fm_backend_target_exists() {  # <backend> <target> [expected-label]
 # Tern answers through the same process classifier from `tern process`, but
 # bin/fm-control-lib.sh's fm_control_backend_state_verified does not list it, so
 # no control-plane verb treats a Tern verdict as proof that an agent stopped.
-# hc classifies the one foreground process `hc get` reports through the same
-# classifier and is likewise absent from fm_control_backend_state_verified.
+# hc classifies the foreground process `hc get` reports, and its process group,
+# through the same classifier, only for a terminal carrying this home's task
+# labels; a structured not_found or a finished terminal is `missing`.
 fm_backend_agent_state() {  # <backend> <target>
   local backend=$1 target=$2
   fm_backend_source "$backend" || { printf 'unverified'; return 0; }

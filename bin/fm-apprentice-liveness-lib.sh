@@ -256,8 +256,11 @@ fm_apprentice_liveness_probe() {  # <meta> <id> <full|poll>
       else
         # A T3 thread reads missing once archived, which T3 may still be
         # finishing; its idempotent kill re-proves the close before a
-        # replacement thread is launched.
-        [ "$backend" != t3code ] || FM_SM_LIVE_KILL=1
+        # replacement thread is launched. An hc terminal reads missing once
+        # finished, which the core keeps listing until it is removed; its
+        # kill removes that record, so the app shows no dead apprentice tab
+        # beside the replacement, and is a silent success when it is gone.
+        case "$backend" in t3code|hc) FM_SM_LIVE_KILL=1 ;; esac
         FM_SM_LIVE_CAUSE="recorded endpoint confidently missing"
       fi
       FM_SM_LIVE_WHERE="backend=$backend"

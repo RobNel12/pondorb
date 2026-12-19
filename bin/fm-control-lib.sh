@@ -427,10 +427,10 @@ fm_control_backend_supports_key() {  # <backend> <key>
 }
 
 # Whether <backend> has a recovery-grade agent-state classifier (its
-# state-verified answer). tmux, herdr, rex, and t3code implement
+# state-verified answer). tmux, herdr, rex, t3code, and hc implement
 # fm_backend_agent_state; zellij, orca, cmux, and paseo report `unverified`,
-# and tern's `tern process` and hc's `hc get` classifiers answer for display
-# but are not promoted, so no reading of theirs can prove an agent stopped.
+# and tern's `tern process` classifier answers for display but is not
+# promoted, so no reading of its can prove an agent stopped.
 # The control plane refuses a stop-proving verb there instead of reporting an
 # unprovable transition as success.
 fm_control_backend_state_verified() {  # <backend>
@@ -516,6 +516,14 @@ fm_control_absence_recheck_applies() {  # <backend> <raw-state>
 #     on the verified server, while an unreachable server reads `unreadable`.
 #     The proof re-reads the thread, but exit and relaunch refuse before it:
 #     V2 has no session stop and a thread cannot host a replacement.
+#   hc CAN prove it, on the core the task was created on only. The record
+#     names that core's socket (hc_socket, from the task's [meta]); the
+#     recheck refuses unless this process resolves the same socket for the
+#     recorded session and a core is already accepting on it, because any hc
+#     contact starts a missing core that would answer not-found about a
+#     terminal it never held. There, a structured not-found or a finished
+#     terminal proves the task's terminal gone (bin/backends/hc.sh owns the
+#     argument).
 #   tmux CANNOT. `list-windows -a` describes only the server the CURRENT
 #     process addresses (its TMUX_TMPDIR/socket), and a task's record does not
 #     carry the endpoint's socket identity - so a different but running server
@@ -551,6 +559,14 @@ fm_control_endpoint_absence_verdict() {  # <backend> <target> [meta]
         alive) printf 'alive\t' ;;
         missing) printf 'gone\t' ;;
         *) printf 'unproven\tthe Rex server the task was created on could not be reached from here, or its block could not be classified' ;;
+      esac
+      ;;
+    hc)
+      case "$(fm_backend_hc_endpoint_absence_recheck "$target" "$(fm_meta_get "$meta" hc_socket)" "fm-$(fm_meta_get "$meta" endpoint_task_id)")" in
+        dead) printf 'dead\t' ;;
+        alive) printf 'alive\t' ;;
+        missing) printf 'gone\t' ;;
+        *) printf 'unproven\tthe hc core the task was created on (its recorded hc_socket) is not the running core this process reaches for that session, or the terminal at its address does not carry its labels' ;;
       esac
       ;;
     t3code)

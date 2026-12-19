@@ -54,22 +54,27 @@ If a backlog close was already pending, reconcile the terminal before session st
 
 ## Runtime auto-detection
 
-hc is auto-detected only on the Herdr app's terminal-level signal, never on bare `HC_TERMINAL_*` markers: hc stamps them into every process an hc terminal starts, and an app-created terminal's env is deliberately identical to any other hc terminal's - the app sends `TERM_PROGRAM=herdr` in its `terminal.run` call, but the core's `child_env` normalizes that to `ghostty` for every child, app-created or not.
-What marks a terminal as the app's is its core-side record: the app stamps `herdr.space`/`herdr.tab` labels on every terminal it creates, and a non-empty `herdr.space` is the exact condition under which the app projects a terminal into its window.
+hc is auto-detected only on the Herdr app's terminal-level signal, never on bare `HC_TERMINAL_*` markers: hc stamps them into every process an hc terminal starts.
+What marks a terminal as a Herdr app's is its core-side record, in one of two ways:
+
+- The desktop app stamps `herdr.space`/`herdr.tab` labels on every terminal it creates, and a non-empty `herdr.space` is the exact condition under which its window projects a terminal.
+- Herdr mobile labels nothing, but the core records the terminal identity a client asks for, and a terminal opened from the phone records `herdr-mobile`.
+  The desktop app's `TERM_PROGRAM=herdr` is recorded as the same `ghostty` identity a CLI-created terminal gets, so only its label tells it apart.
+
 [Backend selection order](configuration.md#backend-selection-order) owns precedence; this section owns the app-terminal signal.
 
 Exactly one signal selects hc, after every other surface marker has had its say:
 
-- `app-terminal`: this process's own `HC_TERMINAL_ID` terminal carries a non-empty `herdr.space` label in its core's record.
-  The check is read-only and gated: a unix connect must first prove `HC_TERMINAL_SOCKET` live, because `hc` starts a core on contact with a missing socket and a bare `hc get` could create state; then one `hc get` reads the label through the resolved binary.
-  Missing markers, a dead socket, a missing or unusable `hc`/`jq` toolchain, a `get` failure, or an empty label are all a miss, never a detection.
+- `app-terminal`: this process's own `HC_TERMINAL_ID` terminal carries a non-empty `herdr.space` label, or the `herdr-mobile` identity, in its core's record.
+  The check is read-only and gated: a unix connect must first prove `HC_TERMINAL_SOCKET` live, because `hc` starts a core on contact with a missing socket and a bare `hc get` could create state; then one `hc get` reads the label and identity through the resolved binary.
+  Missing markers, a dead socket, a missing or unusable `hc`/`jq` toolchain, a `get` failure, or a record with neither claim are all a miss, never a detection.
 
 A live `herdr-app.sock` or an open window is deliberately not a signal: every process on the host can see it, so it cannot tell a Pondorb inside an app terminal from one on a bare shell while the window happens to be open elsewhere.
 Live testing against the real app confirmed the ambiguity - marker-less processes selected hc solely because a window existed - so only the terminal-level claim above can auto-select hc.
 A wizard who wants a shell outside the app to spawn hc homunculi sets `config/backend`, `FM_BACKEND`, or `--backend` explicitly.
 
 The signal binds the core a spawn would actually reach, the `HC_SESSION` (else `default`) session, and requires it to be running already, because the adapter's container ensure starts a missing core and detection must never start one.
-`bin/fm-backend.sh` resolves that core's socket without calling `hc`: an `FM_HC_SOCKET` pin, else `$XDG_RUNTIME_DIR/herdr-core/<session>.sock` when `XDG_RUNTIME_DIR` is set, else `${XDG_STATE_HOME:-~/.local/state}/herdr-core/<session>/<session>.sock`, the layout measured on hc 0.1.14.
+The adapter resolves that core's socket without calling `hc`: an `FM_HC_SOCKET` pin, else `$XDG_RUNTIME_DIR/herdr-core/<session>.sock` when `XDG_RUNTIME_DIR` is set, else `${XDG_STATE_HOME:-~/.local/state}/herdr-core/<session>/<session>.sock`, the layout measured on hc 0.1.14 and 0.1.23.
 `app-terminal` additionally requires `HC_TERMINAL_SOCKET` to be that same socket, so a labeled terminal on some other core never steers a spawn.
 The app shows the session it bound at launch, so a wizard whose app runs a session other than `default` sets the same `HC_SESSION` for Pondorb or selects hc explicitly.
 
@@ -79,16 +84,14 @@ A contradictory marker set (for example another surface's marker alongside the a
 Auto-detection checks the core binary against the base version in [Setup](#setup) and requires `jq`.
 If those checks fail for a live hc candidate, Pondorb describes the required tools and uses the default backend.
 Spawn checks the higher version requirement when [terminal retention](#keep-task-terminals-across-a-restart) is enabled.
-An auto-detected hc prints a stderr notice naming the winning signal and how to opt out; [Task shape and metadata](#task-shape-and-metadata) owns its task record.
+An auto-detected hc prints a stderr notice naming the winning signal, which record claim it read, and how to opt out; [Task shape and metadata](#task-shape-and-metadata) owns its task record.
 
 Auto-detected hc spawns carry the same `herdr.space`/`herdr.tab` labels an explicit hc spawn does, so homunculi appear in the wizard's window without the app ever being started by Pondorb.
-The app is local GUI presentation only; detection reads the terminal's core-side label without requiring a live app window, so a surviving labeled terminal can still select hc after the GUI closes.
+Every task terminal Pondorb creates carries a `herdr.space` label, so an apprentice started on hc detects hc for its own homunculi in turn.
+The app is local GUI presentation only; detection reads the terminal's core-side record without requiring a live app window, so a surviving labeled terminal can still select hc after the GUI closes.
 Nothing here changes the remote `herdr` path.
 
-Two limits apply to auto-detection specifically:
-
-- A `--apprentice` spawn under an auto-detected hc fails the existing refusal rather than silently choosing another backend; set `config/backend` explicitly for a home that spawns apprentices.
-- Away-mode supervisor discovery and hc refusal are owned by [Away-mode supervisor backend](configuration.md#away-mode-supervisor-backend-fm_supervisor_backend--fm_supervisor_target).
+Away-mode supervisor discovery and hc refusal are owned by [Away-mode supervisor backend](configuration.md#away-mode-supervisor-backend-fm_supervisor_backend--fm_supervisor_target).
 
 ## Task shape and metadata
 
@@ -114,9 +117,11 @@ backend_detect=app-terminal
 window=<session>:<address>
 hc_session=<session>
 hc_terminal=<address>
+hc_socket=<socket path>
 ```
 
 `backend_detect=` is `app-terminal` only when that signal automatically selected hc; an explicitly selected hc writes no `backend_detect=` line.
+`hc_socket=` is the socket of the core the terminal was created on, which [recovery](#apprentices-and-recovery) uses to prove a terminal gone.
 `hc_keep=1` marks tasks created with [terminal retention](#keep-task-terminals-across-a-restart), so teardown can identify them from the record.
 
 `<address>` is hc's terminal address such as `t7`.
@@ -143,6 +148,24 @@ Grouping is presentation only: recovery, reconciliation, teardown, and steering 
 [Runtime auto-detection](#runtime-auto-detection) checks whether the label is non-empty, independently of the grouping choice.
 Pondorb never names a space, and the app calls an unnamed space after its first terminal's current repository, so a per-project space shows its project's name while a shared space shows whichever task's repository is first.
 
+## Apprentices and recovery
+
+A `--apprentice` spawn on hc opens one terminal in the apprentice home and launches the apprentice there.
+The terminal carries the launching home's `pondorb.task`/`pondorb.home` labels, because that home's record names it and every steer, read, liveness check, control action, and cleanup from there checks them.
+Its `herdr.space` is the apprentice home's own space, computed from the apprentice home's tag and `config/hc-spaces`, so the apprentice appears beside the homunculi it spawns; `FM_HC_SPACE` still pins one space for every terminal.
+An apprentice terminal is never kept and leases no worktree: when the apprentice is lost, the liveness sweep removes any finished terminal it left and launches a fresh one.
+
+Agent state attributes a live terminal only when it carries a task label of the reading home, so a terminal that another home or a person relabeled reads `ambiguous` and is never closed or replaced.
+`fm-control` `exit` and `relaunch` work on hc.
+A relaunch onto a terminal whose agent stopped reuses that terminal.
+When the terminal is gone, Pondorb proves it on the core the task was created on before it creates a replacement terminal in the recorded session and worktree:
+
+- This process must resolve the recorded `hc_socket` for the recorded session, and a core must already be accepting on it, because any `hc` call starts a missing core and a fresh core would answer not found about a terminal it never held.
+- On that core, a not-found answer or a finished terminal proves the task's terminal is gone; a finished terminal is removed before the replacement is created.
+- A task created with terminal retention keeps it on the replacement terminal.
+
+A record written before `hc_socket=` existed cannot prove absence, so its relaunch refuses a gone terminal; a relaunch that adopts a surviving terminal adds the field.
+
 ## Operations
 
 | Operation | hc command |
@@ -155,8 +178,8 @@ Pondorb never names a space, and the app calls an unnamed space after its first 
 | Submit with confirmation | `hc send --wait`; see submit safety under Limits |
 | Named key | `hc keys` |
 | Current path | `hc get`, the foreground process's `cwd` |
-| Busy state | `hc get`, native `status.state` (`working` is busy) |
-| Agent state | `hc get`, the foreground process and its process group, through the shared classifier |
+| Busy state | `hc get`, native `status.state` (`working` is busy), ignoring the records Pondorb's own [status bridge](configuration.md#osc-7501-homunculus-status-reporting) writes |
+| Agent state | `hc get`, the task labels, then the foreground process and its process group, through the shared classifier |
 | Close | `hc kill`, then `hc rm`, then `hc get` must answer not found |
 
 ## Limits
@@ -169,7 +192,7 @@ Pondorb never names a space, and the app calls an unnamed space after its first 
 - hc reports one foreground process per terminal.
   When that process is a launcher, the adapter also reads the rest of its process group from `ps`, which works only for terminals on the local machine.
 - Right after a terminal starts, `hc get` can report no foreground process yet, and agent state reads `unreadable` until the shell is up.
-- `--apprentice` spawns are refused.
+- A remote apprentice cannot run on hc, and the away-mode supervisor refuses an hc pane.
 - On a native-Windows host, only Git for Windows is measured starting the homunculus shell in the project directory.
   A standalone MSYS2 or Cygwin bash is unmeasured: their stock login profile changes to the home directory unless `CHERE_INVOKING` is set, and Pondorb does not set it.
 - A homunculus inherits `HC_SESSION`, `HC_TERMINAL_ID`, `HC_TERMINAL_SOCKET`, and `HC_SCOPE` from its terminal, and the `config/launch-env-allowlist` floor keeps them; whether a real harness then reports native status under Pondorb's launch is not verified.
@@ -183,6 +206,7 @@ Pondorb never names a space, and the app calls an unnamed space after its first 
 `tests/fm-backend-hc-liveness-live-e2e.test.sh` is the default-on live guard: it launches every installed harness bare in a private core and requires `alive`.
 `tests/fm-backend-hc-smoke.test.sh` drives the real binary in an isolated lab; [`bin/fm-hc-lab.sh`](../bin/fm-hc-lab.sh) owns the isolation and metadata-tripwire contract, and [`tests/hc-test-safety.sh`](../tests/hc-test-safety.sh) owns guarded test teardown.
 `tests/fm-backend-hc-appdetect-smoke.test.sh` runs a real `bin/fm-spawn.sh` spawn in the same kind of lab for the app-terminal and explicit cases, and checks that a live app window never selects hc for a marker-less process and starts nothing for a session with no running core.
+`tests/fm-backend-hc-apprentice-smoke.test.sh` launches an apprentice on hc in the same kind of lab and drives its liveness respawn, a relaunch, a reclaim of a removed terminal, and cleanup.
 For the restart smoke case and the version exercised, see [Adapter lifecycle](verification/runtime-backends.md#adapter-lifecycle).
 The smokes skip when no Core binary or `jq` is available.
 The restart case also skips if the binary falls below the [retention version requirement](#keep-task-terminals-across-a-restart), including when the CI pin is too old.
