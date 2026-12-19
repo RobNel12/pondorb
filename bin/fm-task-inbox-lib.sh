@@ -475,9 +475,10 @@ fm_task_inbox_ring() {  # <backend> <target> <record-path> [expected-label]
   # The verdict is read only to report a failed keystroke or a refusal; every
   # other value (empty, pending, unknown, ...) is deliberately ignored, never
   # proof. A terminal that turned blocked after the check above refuses the
-  # send the same way and reports an unproven verdict, so ask once more.
-  [ "$verdict" != send-failed ] || return 2
+  # send (hc reports that refusal as send-failed), so ask once more and name
+  # the refusal rather than a plain failure.
   [ "$verdict" = empty ] || ! fm_backend_input_blocked "$backend" "$target" || return 4
+  [ "$verdict" != send-failed ] || return 2
   return 0
 }
 

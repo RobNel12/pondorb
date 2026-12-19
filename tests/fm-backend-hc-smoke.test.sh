@@ -12,7 +12,11 @@
 # Covers one task lifecycle through the bin/fm-backend.sh dispatcher: binary
 # and generation gates, container ensure, create, submitted input, cwd
 # tracking, capture, agent state for a shell and for an agent-named process,
-# and a proven close.
+# and a proven close. A second terminal proves steering delivery around
+# blocked status: a Pondorb decision notice from the real OSC 7501 bridge
+# (bin/fm-osc7501.sh) leaves the steering doorbell deliverable, while the
+# agent's own blocked report is never typed into and its refused doorbell
+# reports failure.
 #
 # Skips cleanly (exit 0, "skip: hc not found ...") when no herdr-core binary
 # is installed (optional-binary gate); to pin a specific binary run
@@ -135,4 +139,61 @@ fm_backend_kill hc "$T" || fail "kill failed"
 assert_equals "$(fm_backend_agent_state hc "$T")" missing "a closed terminal is missing"
 fm_backend_kill hc "$T" || fail "closing an already-closed terminal must be a silent success"
 pass "hc smoke: kill closes and removes the terminal"
+
+# A worker idle at its prompt with an open needs-decision: the bridge's
+# notice must leave hc accepting input, so the steering doorbell lands. The
+# fake agent is bash under an agent name, appending each line it reads.
+# shellcheck source=/dev/null
+. "$ROOT/bin/fm-task-inbox-lib.sh"
+LABEL2=fm-smoke2
+NDIR=$TMP_ROOT/notice
+mkdir -p "$NDIR/state/n1.inbox" "$TMP_ROOT/bin/agent"
+cp "$(command -v bash)" "$TMP_ROOT/bin/agent/claude"
+# shellcheck disable=SC2016
+printf '%s\n' 'tty > "$1/tty"' 'while IFS= read -r l; do printf "%s\n" "$l" >> "$1/got"; done' > "$NDIR/agent.sh"
+ADDR2=$(fm_backend_hc_create_task "$SES" "$LABEL2" "$WORK_DIR" "$WORK_DIR") || fail "create_task (notice terminal) failed"
+T2="$SES:$ADDR2"
+fm_backend_hc_send_text_line "$T2" "exec $TMP_ROOT/bin/agent/claude $NDIR/agent.sh $NDIR" "$LABEL2" \
+  || fail "fake agent launch send failed"
+agent_up() { [ -s "$NDIR/tty" ] && [ "$(fm_backend_agent_state hc "$T2")" = alive ]; }
+wait_for 10 agent_up || fail "the fake agent did not start (agent state $(fm_backend_agent_state hc "$T2"))"
+AGENT_TTY=$(cat "$NDIR/tty")
+printf 'g1\n' > "$NDIR/state/n1.busy-gen"
+printf 'v1 gen=g1 seq=1 state=idle source=fm-spawn event=test ts=%s\n' "$(date +%s)" > "$NDIR/state/n1.busy-state"
+printf 'needs-decision [at=1] [key=k1]: approve the release?\n' > "$NDIR/state/n1.status"
+FM_OSC7501_TTY=$AGENT_TTY FM_OSC7501_INTERVAL=1 bash "$ROOT/bin/fm-osc7501.sh" watch \
+  --task n1 --kind ship --state "$NDIR/state" --harness opencode --parent "$$" &
+WATCH_PID=$!
+notice_up() { fm_backend_hc_get "$T2" | jq -e '.records["fm-notice"].state == "blocked"' >/dev/null 2>&1; }
+wait_for 15 notice_up || fail "the bridge's decision notice never reached hc ($(fm_backend_hc_get "$T2"))"
+root=$(fm_backend_hc_get "$T2" | jq -r '[.status.app // "", .status.state // ""] | join(" ")')
+assert_equals "$root" "pondorb-opencode idle" "the notice leaves the root record at the worker's idle activity"
+printf 'steer\n' > "$NDIR/state/n1.inbox/001.msg"
+ring_rc=0
+fm_task_inbox_ring hc "$T2" "$NDIR/state/n1.inbox/001.msg" "$LABEL2" || ring_rc=$?
+assert_equals "$ring_rc" 0 "the doorbell rings an idle worker whose decision is open"
+doorbell_landed() { grep -q 'Pondorb instruction waiting' "$NDIR/got" 2>/dev/null; }
+wait_for 10 doorbell_landed || fail "the doorbell never reached the worker behind its open decision"
+pass "hc smoke: a Pondorb decision notice never blocks the steering doorbell"
+
+# Retiring the watcher clears its notice; then the agent's own blocked report
+# is a genuine dialog: nothing is typed, and the refused doorbell is a failure.
+kill "$WATCH_PID" 2>/dev/null
+wait "$WATCH_PID" 2>/dev/null || true
+notice_gone() { fm_backend_hc_get "$T2" | jq -e '(.records // {}) | has("fm-notice") | not' >/dev/null 2>&1; }
+wait_for 10 notice_gone || fail "the retired watcher left its notice standing ($(fm_backend_hc_get "$T2"))"
+printf '\033]7501;state=blocked:kind=permission:app=smoke-agent:msg=%s\033\134' \
+  "$(printf 'Allow rm -rf build?' | base64 | tr -d '\n')" > "$AGENT_TTY"
+dialog_up() { [ "$(fm_backend_hc_get "$T2" | jq -r '.status.state // empty')" = blocked ]; }
+wait_for 10 dialog_up || fail "the agent's own blocked report never reached hc"
+lines_before=$(wc -l < "$NDIR/got")
+ring_rc=0
+fm_task_inbox_ring hc "$T2" "$NDIR/state/n1.inbox/001.msg" "$LABEL2" || ring_rc=$?
+assert_equals "$ring_rc" 4 "a doorbell refused by a genuine dialog reports the blocked refusal"
+verdict=$(fm_backend_send_text_submit hc "$T2" "answer the dialog" 1 0.4 0 "$LABEL2" 2>/dev/null)
+assert_equals "$verdict" send-failed "a steer refused by a genuine dialog reports failure"
+sleep 1
+assert_equals "$(wc -l < "$NDIR/got")" "$lines_before" "nothing was typed into the agent's dialog"
+pass "hc smoke: a genuine dialog is never typed into and its refused delivery reports failure"
+fm_backend_kill hc "$T2" || fail "kill (notice terminal) failed"
 echo FM_TEST_COMPLETE

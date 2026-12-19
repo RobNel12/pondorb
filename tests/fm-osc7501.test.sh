@@ -90,9 +90,17 @@ wait_cap() { # <needle-file-content> <cap> <seconds>: fixed string appears
   done
 }
 
+# root_states <cap>: one `state=X` line per ROOT record written, in order.
+# Child records (the bridge's id=fm-notice) and their clears are skipped, so
+# a count or a tail here is the root record's history alone.
+root_states() {
+  tr '\033' '\n' <"$1" 2>/dev/null | grep '^\]7501;' | grep -v ':id=' | grep -o 'state=[a-z]*'
+}
+no_root_blocked() { ! root_states "$1" | grep -qx 'state=blocked'; }
+
 wait_last_state() { # <state=X> <cap> <seconds>: the newest emitted record is X
   local want=$1 cap=$2 tries=${3:-40} i=0
-  while [ "$(grep -o 'state=[a-z]*' "$cap" 2>/dev/null | tail -1)" != "$want" ]; do
+  while [ "$(root_states "$cap" | tail -1)" != "$want" ]; do
     [ "$i" -ge "$tries" ] && return 1
     sleep 0.1; i=$((i + 1))
   done
@@ -155,8 +163,8 @@ t_ghostty_arms_watcher() {
 
 # --- emission / state mapping ------------------------------------------------
 
-# The durable status line drives the record: needs-decision -> blocked
-# kind=question, then done survives worker exit as the final record.
+# The durable status line drives the records: needs-decision -> a question
+# notice, then done survives worker exit as the final record.
 t_status_transitions_and_final_done() {
   local d=$TMP_ROOT/trans
   mkhome "$d"
@@ -170,8 +178,8 @@ t_status_transitions_and_final_done() {
     --parent "$holder" &
   local wpid=$!
   printf 'needs-decision [at=1]: ship it?\n' >"$d/state/t3.status"
-  wait_cap 'state=blocked:kind=question' "$d/cap" 60 \
-    || fail "transition: needs-decision did not emit blocked kind=question"
+  wait_cap 'state=blocked:id=fm-notice:kind=question' "$d/cap" 60 \
+    || fail "transition: needs-decision did not emit a question notice"
   printf 'done [at=2]: PR https://example.test/pr/1\n' >"$d/state/t3.status"
   wait_cap 'state=done' "$d/cap" 60 || fail "transition: done did not emit state=done"
   kill "$holder" 2>/dev/null; wait "$holder" 2>/dev/null || true
@@ -180,10 +188,61 @@ t_status_transitions_and_final_done() {
   kill -0 "$wpid" 2>/dev/null && fail "watcher did not exit after parent death"
   wait "$wpid" 2>/dev/null || true
   local tail
-  tail=$(tail -c 4000 "$d/cap" | grep -o 'state=[a-z]*' | tail -1)
+  tail=$(root_states "$d/cap" | tail -1)
   assert_equals "state=done" "$tail" "final record keeps the done result"
   stop_term
-  pass "status transitions: blocked->done, final record survives parent death"
+  pass "status transitions: notice->done, final record survives parent death"
+}
+
+# Contract: a Pondorb status notice is never the root record. hc refuses
+# every typed line while the root reads blocked, so a root notice would lock
+# Pondorb's own steering out of an idle worker. Each open notice kind lands
+# on the id=fm-notice child with the root following activity; closing it
+# clears the child, and the watcher's exit clears a notice still standing.
+t_notice_never_blocks_root() {
+  local d=$TMP_ROOT/notice act wpid
+  mkhome "$d"
+  for act in idle busy; do
+    : >"$d/cap"
+    local root=idle
+    [ "$act" != busy ] || root=working
+    busy_rec "$d/state" t40 "$act"
+    printf 'needs-decision [at=1] [key=k1]: ship it?\n' >"$d/state/t40.status"
+    sleep 300 &
+    local holder=$!
+    env "${CLEAN_UNSET[@]}" FM_OSC7501_TTY="$d/cap" FM_OSC7501_INTERVAL=1 \
+      bash "$SCRIPT" watch --task t40 --kind ship --state "$d/state" --harness opencode \
+      --parent "$holder" &
+    wpid=$!
+    wait_cap 'state=blocked:id=fm-notice:kind=question:app=pondorb-opencode' "$d/cap" 60 \
+      || fail "notice ($act): needs-decision did not land on the fm-notice child"
+    wait_last_state "state=$root" "$d/cap" 60 \
+      || fail "notice ($act): the root record did not follow $act activity beside the notice"
+    printf 'resolved [at=2] [key=k1]: yes\nblocked [at=3] [key=k2]: need the deploy token\n' >>"$d/state/t40.status"
+    wait_cap 'state=blocked:id=fm-notice:kind=auth' "$d/cap" 60 \
+      || fail "notice ($act): a credential blocker did not land as an auth notice"
+    printf 'resolved [at=4] [key=k2]: here\nblocked [at=5] [key=k3]: tests hang\n' >>"$d/state/t40.status"
+    wait_cap 'state=blocked:id=fm-notice:kind=permission' "$d/cap" 60 \
+      || fail "notice ($act): a blocker did not land as a permission notice"
+    printf 'resolved [at=6] [key=k3]: fixed\n' >>"$d/state/t40.status"
+    wait_cap 'state=clear:id=fm-notice' "$d/cap" 60 \
+      || fail "notice ($act): the closed blocker did not clear the notice"
+    no_root_blocked "$d/cap" || fail "notice ($act): a root record read blocked"
+    : >"$d/cap"
+    printf 'needs-decision [at=7] [key=k4]: again?\n' >>"$d/state/t40.status"
+    wait_cap 'state=blocked:id=fm-notice:kind=question' "$d/cap" 60 \
+      || fail "notice ($act): a reopened decision did not report"
+    no_root_blocked "$d/cap" || fail "notice ($act): a root record read blocked"
+    : >"$d/cap"
+    kill "$holder" 2>/dev/null; wait "$holder" 2>/dev/null || true
+    wait_gone "$wpid" || fail "notice ($act): the watcher did not exit after parent death"
+    wait "$wpid" 2>/dev/null || true
+    wait_cap 'state=clear:id=fm-notice' "$d/cap" 10 \
+      || fail "notice ($act): the exit write left the notice standing"
+    assert_equals "state=idle" "$(root_states "$d/cap" | tail -1)" \
+      "notice ($act): the exit write parks the root at idle"
+  done
+  pass "mapping: notices ride the fm-notice child, never a blocked root"
 }
 
 # A worker that dies mid-task leaves no working/blocked ghost: the watcher's
@@ -205,7 +264,7 @@ t_final_idle_after_working() {
   while kill -0 "$wpid" 2>/dev/null && [ "$i" -lt 60 ]; do sleep 0.1; i=$((i + 1)); done
   wait "$wpid" 2>/dev/null || true
   local tail
-  tail=$(tail -c 4000 "$d/cap" | grep -o 'state=[a-z]*' | tail -1)
+  tail=$(root_states "$d/cap" | tail -1)
   assert_equals "state=idle" "$tail" "worker exit parks the record at idle"
   stop_term
   pass "cleanup: worker exit emits a final idle, no stale working ghost"
@@ -449,18 +508,18 @@ t_unknown_activity_keeps_record_honest() {
     bash "$SCRIPT" watch --task t28 --kind ship --state "$d/state" --harness opencode \
     --parent "$holder" &
   local wpid=$!
-  wait_cap 'state=blocked:kind=question' "$d/cap" 60 || fail "unknown: no blocked record while activity was known"
+  wait_cap 'state=blocked:id=fm-notice:kind=question' "$d/cap" 60 || fail "unknown: no blocked record while activity was known"
   rm -f "$d/state/t28.busy-state" "$d/state/t28.busy-gen"
   sleep 3
-  n=$(grep -o 'state=' "$d/cap" | wc -l | tr -d ' ')
+  n=$(root_states "$d/cap" | wc -l | tr -d ' ')
   sleep 2
-  assert_equals "$n" "$(grep -o 'state=' "$d/cap" | wc -l | tr -d ' ')" \
+  assert_equals "$n" "$(root_states "$d/cap" | wc -l | tr -d ' ')" \
     "unknown: a still-justified blocked record is never rewritten"
   : >"$d/cap"
   printf 'resolved [at=2] [key=k1]: yes\n' >>"$d/state/t28.status"
   wait_cap 'state=idle' "$d/cap" 60 || fail "unknown: the resolved decision did not retire to idle"
   sleep 2
-  assert_equals "1" "$(grep -o 'state=' "$d/cap" | wc -l | tr -d ' ')" \
+  assert_equals "1" "$(root_states "$d/cap" | wc -l | tr -d ' ')" \
     "unknown: the retirement write happens once - no heartbeat while unknown"
   : >"$d/cap"
   busy_rec "$d/state" t28 busy
@@ -471,9 +530,9 @@ t_unknown_activity_keeps_record_honest() {
   kill "$wpid" 2>/dev/null
   wait_gone "$wpid" || fail "unknown: the watcher did not exit on TERM"
   wait "$wpid" 2>/dev/null || true
-  assert_equals "2" "$(grep -o 'state=' "$d/cap" | wc -l | tr -d ' ')" \
+  assert_equals "2" "$(root_states "$d/cap" | wc -l | tr -d ' ')" \
     "unknown: TERM lands the final record on top of the retirement"
-  assert_equals "state=idle" "$(tail -c 4000 "$d/cap" | grep -o 'state=[a-z]*' | tail -1)" \
+  assert_equals "state=idle" "$(root_states "$d/cap" | tail -1)" \
     "unknown: the final record parks at idle"
   kill "$holder" 2>/dev/null; wait "$holder" 2>/dev/null || true
   pass "unknown activity: no hold or heartbeat; signals retire the record once; TERM still finals"
@@ -502,7 +561,7 @@ t_final_record_with_unknown_activity() {
   wait_gone "$wpid" || fail "final: the watcher did not exit on parent death"
   wait "$wpid" 2>/dev/null || true
   local tail
-  tail=$(tail -c 4000 "$d/cap" | grep -o 'state=[a-z]*' | tail -1)
+  tail=$(root_states "$d/cap" | tail -1)
   assert_equals "state=done" "$tail" "final: the last record keeps done across an unknown-activity exit"
   pass "unknown activity: the exit write still lands and keeps done"
 }
@@ -532,7 +591,7 @@ t_rovo_reports_through_unknown() {
   : >"$d/pane"
   wait_cap 'state=idle' "$d/cap" 60 || fail "rovo: working outlived the marker while activity read unknown"
   printf 'needs-decision [at=1] [key=k1]: pick one\n' >"$d/state/t31.status"
-  wait_cap 'state=blocked:kind=question' "$d/cap" 60 || fail "rovo: an open decision did not report while unknown"
+  wait_cap 'state=blocked:id=fm-notice:kind=question' "$d/cap" 60 || fail "rovo: an open decision did not report while unknown"
   printf 'resolved [at=2] [key=k1]: go\ndone [at=%s]: PR https://example.test/pr/31\n' "$(date +%s)" >>"$d/state/t31.status"
   wait_cap 'state=done' "$d/cap" 60 || fail "rovo: a done stamped after the last busy read did not report while unknown"
   printf 'Rovo is thinking...\n' >"$d/pane"
@@ -544,7 +603,7 @@ t_rovo_reports_through_unknown() {
   wait_gone "$wpid" || fail "rovo: the watcher did not exit on TERM"
   wait "$wpid" 2>/dev/null || true
   local tail
-  tail=$(tail -c 4000 "$d/cap" | grep -o 'state=[a-z]*' | tail -1)
+  tail=$(root_states "$d/cap" | tail -1)
   assert_equals "state=done" "$tail" "rovo: the exit write keeps the done that predates the last busy read"
   kill "$holder" 2>/dev/null; wait "$holder" 2>/dev/null || true
   pass "rovo: the busy marker drives working; unknown activity still retires it and reports decisions and done"
@@ -608,7 +667,7 @@ t_arm_clears_stale_record() {
     --kind ship --state "$d/state" --config "$d/config"
   wait_cap 'state=idle:app=pondorb-opencode' "$d/cap" 60 || fail "clear: arm left the stale record on the pane"
   sleep 2
-  assert_equals "state=idle state=idle " "$(grep -o 'state=[a-z]*' "$d/cap" | tr '\n' ' ')" \
+  assert_equals "state=idle state=idle " "$(root_states "$d/cap" | tr '\n' ' ')" \
     "clear: only the retirement and arm-time writes land - the fresh watcher does not repeat them while unknown"
   stop_term
   pass "lifecycle: arm clears a dead watcher's stale record once the gates pass"
@@ -629,7 +688,7 @@ t_initial_unknown_launch_reports() {
   wpid=$(watcher_pid "$d/state") || fail "initial unknown: no watcher armed"
   wait_cap 'state=idle:app=pondorb-opencode' "$d/cap" 60 || fail "initial unknown: no arm-time record"
   printf 'needs-decision [at=1] [key=k1]: pick one\n' >"$d/state/t34.status"
-  wait_cap 'state=blocked:kind=question' "$d/cap" 60 \
+  wait_cap 'state=blocked:id=fm-notice:kind=question' "$d/cap" 60 \
     || fail "initial unknown: an open decision did not report"
   printf 'resolved [at=2] [key=k1]: go\ndone [at=3]: PR https://example.test/pr/34\n' >>"$d/state/t34.status"
   wait_cap 'state=done' "$d/cap" 60 || fail "initial unknown: done did not report"
@@ -675,7 +734,7 @@ t_stale_terminal_line_parks_idle() {
     kill "$holder" 2>/dev/null; wait "$holder" 2>/dev/null || true
     wait_gone "$wpid" || fail "stale $verb: the watcher did not exit on parent death"
     wait "$wpid" 2>/dev/null || true
-    assert_equals "state=$suppressed" "$(grep -o 'state=[a-z]*' "$d/cap" | tail -1)" \
+    assert_equals "state=$suppressed" "$(root_states "$d/cap" | tail -1)" \
       "stale $verb: the exit write with unknown activity keeps the standing result"
   done
   : >"$d/cap"
@@ -716,7 +775,7 @@ t_unarmed_relaunch_clears_leftover() {
     wpid=$(watcher_pid "$d/state") || fail "leftover $kind: no watcher armed"
     wait_cap 'state=working' "$d/cap" 60 || fail "leftover $kind: no working record"
     kill -KILL "$wpid" 2>/dev/null; wait "$wpid" 2>/dev/null || true
-    n0=$(grep -o 'state=' "$d/cap" | wc -l | tr -d ' ')
+    n0=$(root_states "$d/cap" | wc -l | tr -d ' ')
     # the real launch order runs disarm after the agent command returns;
     # the pidfile names a watcher that is already gone, so disarm writes
     # the final record itself before removing the pidfile
@@ -738,9 +797,9 @@ t_unarmed_relaunch_clears_leftover() {
     sleep 1
     [ -z "$(ls "$d/state"/.osc7501watch-* 2>/dev/null)" ] \
       || fail "leftover $kind: the unarmed relaunch started a watcher"
-    assert_equals "$((n0 + 1))" "$(grep -o 'state=' "$d/cap" | wc -l | tr -d ' ')" \
+    assert_equals "$((n0 + 1))" "$(root_states "$d/cap" | wc -l | tr -d ' ')" \
       "leftover $kind: only disarm's final write landed - the relaunch added nothing"
-    assert_equals "state=idle" "$(grep -o 'state=[a-z]*' "$d/cap" | tail -1)" \
+    assert_equals "state=idle" "$(root_states "$d/cap" | tail -1)" \
       "leftover $kind: nothing rewrote the cleared record"
   done
   stop_term
@@ -771,13 +830,13 @@ t_killed_watcher_still_gets_final() {
     : >"$d/stall"
     wait_cap '' "$d/stuck" 60 && [ -s "$d/stuck" ] || fail "killed $kind: the watcher never reached the stuck capture"
     stuck=$(cat "$d/stuck")
-    n0=$(grep -o 'state=' "$d/cap" | wc -l | tr -d ' ')
+    n0=$(root_states "$d/cap" | wc -l | tr -d ' ')
     env "${CLEAN_UNSET[@]}" FM_OSC7501_TTY="$TERM_SLAVE" bash "$SCRIPT" disarm --state "$d/state"
     kill -0 "$wpid" 2>/dev/null && fail "killed $kind: disarm returned with the stuck watcher still running"
     kill "$stuck" 2>/dev/null || true
-    assert_equals "$((n0 + 1))" "$(grep -o 'state=' "$d/cap" | wc -l | tr -d ' ')" \
+    assert_equals "$((n0 + 1))" "$(root_states "$d/cap" | wc -l | tr -d ' ')" \
       "killed $kind: retirement wrote exactly one final record for the killed watcher"
-    assert_equals "state=idle" "$(grep -o 'state=[a-z]*' "$d/cap" | tail -1)" \
+    assert_equals "state=idle" "$(root_states "$d/cap" | tail -1)" \
       "killed $kind: the killed watcher's working record was parked at idle"
     [ -z "$(ls "$d/state"/.osc7501watch-* 2>/dev/null)" ] \
       || fail "killed $kind: disarm left the pidfile behind"
@@ -794,7 +853,7 @@ t_killed_watcher_still_gets_final() {
     sleep 1
     [ -z "$(ls "$d/state"/.osc7501watch-* 2>/dev/null)" ] \
       || fail "killed $kind: the unarmed relaunch started a watcher"
-    assert_equals "$((n0 + 1))" "$(grep -o 'state=' "$d/cap" | wc -l | tr -d ' ')" \
+    assert_equals "$((n0 + 1))" "$(root_states "$d/cap" | wc -l | tr -d ' ')" \
       "killed $kind: the relaunch added nothing - the stale record never returns"
   done
   stop_term
@@ -829,11 +888,11 @@ t_early_term_watcher_still_gets_final() {
     env "${CLEAN_UNSET[@]}" FM_OSC7501_TTY="$TERM_SLAVE" bash "$SCRIPT" disarm --state "$d/state"
     kill -0 "$wpid" 2>/dev/null && fail "early term $kind: disarm returned with the watcher still running"
     rm -f "$d/slow"
-    assert_equals "state=done" "$(grep -o 'state=[a-z]*' "$d/cap" | tail -1)" \
+    assert_equals "state=done" "$(root_states "$d/cap" | tail -1)" \
       "early term $kind: retirement kept the worker's done although the watcher never wrote"
     [ -z "$(ls "$d/state"/.osc7501watch-* 2>/dev/null)" ] \
       || fail "early term $kind: disarm left the pidfile behind"
-    n0=$(grep -o 'state=' "$d/cap" | wc -l | tr -d ' ')
+    n0=$(root_states "$d/cap" | wc -l | tr -d ' ')
     if [ "$kind" = off ]; then
       printf 'off\n' >"$d/config/osc7501-status"
       env "${CLEAN_UNSET[@]}" HC_TERMINAL_ID=x FM_OSC7501_TTY="$TERM_SLAVE" bash "$SCRIPT" arm \
@@ -847,7 +906,7 @@ t_early_term_watcher_still_gets_final() {
     sleep 1
     [ -z "$(ls "$d/state"/.osc7501watch-* 2>/dev/null)" ] \
       || fail "early term $kind: the unarmed relaunch started a watcher"
-    assert_equals "$n0" "$(grep -o 'state=' "$d/cap" | wc -l | tr -d ' ')" \
+    assert_equals "$n0" "$(root_states "$d/cap" | wc -l | tr -d ' ')" \
       "early term $kind: the relaunch added nothing over the final record"
   done
   stop_term
@@ -953,7 +1012,7 @@ t_disarm_after_agent_exit_parks_idle() {
   env "${CLEAN_UNSET[@]}" FM_OSC7501_TTY="$TERM_SLAVE" bash "$SCRIPT" disarm --state "$d/state"
   wait_gone "$wpid" || fail "disarm left the reporter running"
   local tail
-  tail=$(tail -c 4000 "$d/cap" | grep -o 'state=[a-z]*' | tail -1)
+  tail=$(root_states "$d/cap" | tail -1)
   assert_equals "state=idle" "$tail" "disarm parks the record at idle"
   [ -z "$(ls "$d/state"/.osc7501watch-* 2>/dev/null)" ] || fail "disarm left the pidfile behind"
   stop_term
@@ -1074,10 +1133,11 @@ t_turn_then_terminal_line() {
 }
 
 # Contract: a standing wizard hold waits on the wizard even though its
-# keyed decision is closed. Observable OSC records must stay question-blocked
-# for idle and busy activity, then return to activity once the hold is superseded.
-# This rejects treating the closed decision as permission to report idle/working.
-t_wizard_hold_stays_question_blocked() {
+# keyed decision is closed. Its question notice must stand for idle and busy
+# activity, beside a root record that follows activity, and clear once the
+# hold is superseded. This rejects treating the closed decision as permission
+# to drop the notice.
+t_wizard_hold_keeps_question_notice() {
   local d=$TMP_ROOT/wizardhold act wpid
   mkhome "$d"
   for act in idle busy; do
@@ -1088,20 +1148,24 @@ t_wizard_hold_stays_question_blocked() {
       bash "$SCRIPT" watch --task t26 --kind ship --state "$d/state" --harness opencode \
       --parent "$$" &
     wpid=$!
-    if ! wait_cap 'state=blocked:kind=question:app=pondorb-opencode' "$d/cap" 100; then
+    if ! wait_cap 'state=blocked:id=fm-notice:kind=question:app=pondorb-opencode' "$d/cap" 100; then
       kill "$wpid" 2>/dev/null; wait "$wpid" 2>/dev/null || true
-      fail "wizard hold: $act activity did not report question-blocked"
+      fail "wizard hold: $act activity did not report a question notice"
     fi
-    printf 'working: continuing\n' >>"$d/state/t26.status"
     local expected=idle
     [ "$act" != busy ] || expected=working
-    if ! wait_cap "state=$expected:app=pondorb-opencode" "$d/cap" 100; then
+    wait_last_state "state=$expected" "$d/cap" 100 \
+      || fail "wizard hold: the root record did not follow $act activity beside the notice"
+    no_root_blocked "$d/cap" || fail "wizard hold: a root record read blocked"
+    grep -q 'state=clear' "$d/cap" && fail "wizard hold: the notice cleared while the hold stood"
+    printf 'working: continuing\n' >>"$d/state/t26.status"
+    if ! wait_cap 'state=clear:id=fm-notice' "$d/cap" 100; then
       kill "$wpid" 2>/dev/null; wait "$wpid" 2>/dev/null || true
-      fail "wizard hold: superseding status did not restore $expected"
+      fail "wizard hold: superseding status did not clear the notice"
     fi
     kill "$wpid" 2>/dev/null; wait "$wpid" 2>/dev/null || true
   done
-  pass "mapping: wizard-held stays question-blocked until superseded"
+  pass "mapping: a wizard hold keeps its notice until superseded, never a blocked root"
 }
 
 # A paused worker reports from its busy state like any other worker.
@@ -1208,6 +1272,7 @@ fm_test_run \
   t_unknown_terminal_preserves_input \
   t_ghostty_arms_watcher \
   t_status_transitions_and_final_done \
+  t_notice_never_blocks_root \
   t_final_idle_after_working \
   t_native_claude_skips_everything \
   t_term_resistant_probe_allows_worker_launch \
@@ -1235,6 +1300,6 @@ fm_test_run \
   t_grok_pane_drives_activity \
   t_turn_then_terminal_line \
   t_paused_reads_from_busy_state \
-  t_wizard_hold_stays_question_blocked \
+  t_wizard_hold_keeps_question_notice \
   t_retire_waits_for_slow_reporter \
   t_hc_terminal_with_inherited_herdr_markers

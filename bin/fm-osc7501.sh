@@ -38,27 +38,38 @@
 # from fm_busy_classify (bin/fm-busy-lib.sh owns every source: the busy-state
 # record, Cursor's transcript / Muse's session log, or the rendered pane
 # fm-backend.sh captures for Grok/Rovo/Agy). With known busy or idle activity,
-# the mapping is, in order:
+# the root record maps, in order:
 #
+#   busy -> working
+#   otherwise the latest status line, when it is terminal:
+#     failed              -> error
+#     done                -> done ("PR ready" when the note has a URL)
+#   otherwise idle
+#   A paused declaration has no separate mapping; activity decides as above.
+#
+# A Pondorb status notice never touches the root record, because a root
+# `blocked` tells the terminal the agent's own screen holds a dialog: hc then
+# refuses every typed line, so Pondorb's steering doorbells and exit commands
+# would never reach a worker that is in fact idle at its prompt. A notice is
+# the separate child record id=fm-notice, standing beside the root record and
+# cleared once the notice closes:
 #   an open keyed needs-decision or blocked in state/<id>.status
 #   (bin/fm-classify-lib.sh owns the fold):
 #     needs-decision      -> blocked kind=question
 #     blocked             -> blocked kind=permission (kind=auth when the note
 #                            names a credential)
 #   otherwise the latest status line is wizard-held -> blocked kind=question
-#   otherwise busy -> working
-#   otherwise the latest status line, when it is terminal:
-#     failed              -> error
-#     done                -> done ("PR ready" when the note has a URL)
-#   otherwise idle
-#   A paused declaration has no separate mapping; activity decides as above.
+# A genuine dialog in the agent is the agent's own root report, which the
+# bridge never writes and never overrides (gate 5 keeps it off natively
+# reporting harnesses).
+#
 #   Unknown activity proves nothing about the worker and nothing about who
 #   owns the root record, so it never triggers a heartbeat. Once the bridge
 #   has written a record of its own, though, the durable signals alone keep
 #   it honest: they fold the same way with idle activity and the result is
 #   written once per change - an open decision or standing wizard hold
-#   still reads blocked, a fresh terminal result reads done/error, and
-#   anything else parks at idle - so a working/blocked record cannot
+#   still carries its notice, a fresh terminal result reads done/error, and
+#   anything else parks at idle - so a working record or a notice cannot
 #   outlive the signals that produced it. A done/failed line only counts
 #   when it was appended to the status file after the last reading that
 #   proved a turn was running; one already standing then belongs to an
@@ -68,10 +79,11 @@
 #   starts owns the root record from launch;
 #   a watcher with no write of its own stays silent instead: the root record
 #   may belong to a native writer. Harnesses whose activity only resolves
-#   busy or unknown (Rovo, Antigravity) thereby still reach idle, blocked,
+#   busy or unknown (Rovo, Antigravity) thereby still reach idle, notices,
 #   done, and error through the signals.
 #
-# Records go to the ROOT record (no id) so `hc get .status` and the app sidebar
+# Activity goes to the ROOT record (no id) and notices to id=fm-notice, both
+# with the same app and title, so `hc get .status` and the app sidebar
 # classify the worker. A worker with a given name (--name, the rules in
 # bin/fm-given-name-lib.sh) shows it: app=<name> in the app alphabet (spaces
 # become hyphens, apostrophes drop), the agent label hc and the Herdr app
@@ -89,13 +101,14 @@
 # launch runs `disarm` right after the agent command returns, and the watcher
 # also exits when its recorded parent - the shell running the launch - dies.
 # Either way a final emit keeps done/error and otherwise parks the record at
-# idle - including when activity is unknown, provided the watcher has a
-# prior write of its own; a TERM/HUP retires it the same way. A watcher can
-# also be gone without that write - killed, or TERMed before its trap was
-# installed - so retirement (disarm, or a relaunch's arm) always writes that
-# same final record itself once the watcher is confirmed gone, before the
-# pidfile goes, and a dead watcher's working/blocked record is retired even
-# when the next launch arms nothing. One watcher per controlling terminal
+# idle and clears any notice - including when activity is unknown, provided
+# the watcher has a prior write of its own; a TERM/HUP retires it the same
+# way. A watcher can also be gone without that write - killed, or TERMed
+# before its trap was installed - so retirement (disarm, or a relaunch's arm)
+# always writes that same final record itself once the watcher is confirmed
+# gone, before the pidfile goes, and a dead watcher's working record or
+# notice is retired even when the next launch arms nothing. One watcher per
+# controlling terminal
 # (<state>/.osc7501watch-<tty>): every arm retires the pane's previous
 # watcher before any gate, so a relaunch rebinds to the new agent and a
 # natively reporting agent never shares the pane with a stale writer. A
@@ -198,11 +211,12 @@ osc_b64() { # <text> -> base64 on one line
   printf '%s' "$1" | base64 | tr -d '\n'
 }
 
-# osc_seq <state> [kind] [title] [msg] -> one OSC 7501 root report.
-# msg/title are clipped and base64-encoded. FM_OSC_APP must name the
-# reporting program.
+# osc_seq <state> [kind] [title] [msg] [id] -> one OSC 7501 report, to the
+# root record unless <id> names a child. msg/title are clipped and
+# base64-encoded. FM_OSC_APP must name the reporting program.
 osc_seq() {
   local f="state=$1"
+  case "${5:-}" in '') ;; *) f="$f:id=$5" ;; esac
   case "${2:-}" in '') ;; *) f="$f:kind=$2" ;; esac
   f="$f:app=$FM_OSC_APP"
   case "${3:-}" in '') ;; *)
@@ -216,6 +230,21 @@ osc_seq() {
     f="$f:msg=$(osc_b64 "$m")" ;;
   esac
   printf '\033]7501;%s\033\134' "$f"
+}
+
+# The child record a Pondorb status notice occupies, beside the root record.
+FM_OSC7501_NOTICE_ID=fm-notice
+
+# osc_notice_clear -> the report that removes a standing notice.
+osc_notice_clear() {
+  printf '\033]7501;state=clear:id=%s\033\134' "$FM_OSC7501_NOTICE_ID"
+}
+
+# osc_frame <title> -> the bridge's whole report for the current plan: the
+# notice record when one is open, then the root record.
+osc_frame() {
+  [ -z "$N_KIND" ] || osc_seq blocked "$N_KIND" "$1" "$N_MSG" "$FM_OSC7501_NOTICE_ID"
+  osc_seq "$W_STATE" '' "$1" "$W_MSG"
 }
 
 # --- gates --------------------------------------------------------------------
@@ -338,7 +367,8 @@ osc_mark() {
   printf '%s' "${n:-0}"
 }
 
-# osc_plan sets W_STATE, W_KIND, W_MSG from the task's signals and its
+# osc_plan sets the root record's W_STATE and W_MSG, and the notice's N_KIND
+# and N_MSG (empty N_KIND: no notice), from the task's signals and its
 # activity. act=unknown folds the same signals as idle - no unproven working
 # claim - except that a terminal line then proves the worker finished only
 # when it was appended past <busy-mark>, the status file's osc_mark taken
@@ -351,36 +381,31 @@ osc_plan() { # <task> <kind> <state> <busy|idle|unknown> [busy-mark]
   local task=$1 kind=$2 state_dir=$3 act=$4 busy_mark=${5:-0} file line verb note held at
   file="$state_dir/$task.status"
   W_STATE=
-  W_KIND=
   W_MSG=
+  N_KIND=
+  N_MSG=
   held=${FM_CLASSIFY_WIZARD_HELD_VERB:-$FM_CLASSIFY_WIZARD_HELD_VERB_DEFAULT}
   line=$(status_open_decisions "$file" "$kind" 2>/dev/null | tail -n 1)
   verb=$(printf '%s' "$line" | cut -f2)
   note=$(printf '%s' "$line" | cut -f3- | tr '\t\r\n' '   ')
   case "$verb" in
     needs-decision)
-      W_STATE=blocked
-      W_KIND=question
-      W_MSG="Needs your decision: $note"
-      return 0
+      N_KIND=question
+      N_MSG="Needs your decision: $note"
       ;;
     blocked)
-      W_STATE=blocked
-      W_KIND=permission
-      if printf '%s' "$note" | grep -Eiq "$FM_OSC7501_AUTH_RE"; then W_KIND=auth; fi
-      W_MSG="Blocked: $note"
-      return 0
+      N_KIND=permission
+      if printf '%s' "$note" | grep -Eiq "$FM_OSC7501_AUTH_RE"; then N_KIND=auth; fi
+      N_MSG="Blocked: $note"
       ;;
   esac
   line=$(last_status_line "$file" 2>/dev/null)
   verb=$(status_line_verb "$line" 2>/dev/null) || verb=
   note=$(status_line_note "$line" 2>/dev/null) || note=
   note=$(printf '%s' "$note" | tr '\t\r\n' '   ')
-  if [ "$verb" = "$held" ]; then
-    W_STATE=blocked
-    W_KIND=question
-    W_MSG="Needs your decision: $note"
-    return 0
+  if [ -z "$N_KIND" ] && [ "$verb" = "$held" ]; then
+    N_KIND=question
+    N_MSG="Needs your decision: $note"
   fi
   if [ "$act" = busy ]; then
     W_STATE=working
@@ -410,12 +435,22 @@ osc_plan() { # <task> <kind> <state> <busy|idle|unknown> [busy-mark]
 
 # --- watcher ------------------------------------------------------------------
 
+# osc_emit <frame>: write one osc_frame to the watcher's terminal, first
+# clearing a notice the previous write left standing when this one carries
+# none. `noticed` remembers whether the last write carried a notice.
+osc_emit() {
+  local pre=''
+  [ -z "${noticed:-}" ] || [ -n "$N_KIND" ] || pre=$(osc_notice_clear)
+  printf '%s%s' "$pre" "$1" >&3 2>/dev/null
+  noticed=$N_KIND
+}
+
 # final record before exit: the agent is gone, so no turn is in flight and
 # its latest done/error is its outcome whatever activity last read; keep that
-# result and park everything else at idle. Unknown activity does not silence
-# it - its own working/blocked must never outlive the agent - but a watcher
-# that never wrote stays silent, leaving a possible native owner of the root
-# record untouched.
+# result, park everything else at idle, and clear any notice. Unknown
+# activity does not silence it - its own working record or notice must never
+# outlive the agent - but a watcher that never wrote stays silent, leaving a
+# possible native owner of the root record untouched.
 osc_final() {
   if [ -z "${last:-}" ] \
     && ! osc_activity "$WATCH_HARNESS" "$WATCH_TASK" "$WATCH_STATE" "$WATCH_BACKEND" "$WATCH_TARGET" >/dev/null; then
@@ -424,9 +459,10 @@ osc_final() {
   osc_plan "$WATCH_TASK" "$WATCH_KIND" "$WATCH_STATE" idle
   case "$W_STATE" in
     done | error) ;;
-    *) W_STATE=idle W_KIND='' W_MSG='' ;;
+    *) W_STATE=idle W_MSG='' ;;
   esac
-  printf '%s' "$(osc_seq "$W_STATE" "$W_KIND" "$WATCH_TITLE" "$W_MSG")" >&3 2>/dev/null
+  N_KIND=
+  osc_emit "$(osc_frame "$WATCH_TITLE")"
 }
 
 osc_watch() { # --task --kind --state --harness [--backend] [--target] [--owned 1] --parent
@@ -463,7 +499,7 @@ osc_watch() { # --task --kind --state --harness [--backend] [--target] [--owned 
   WATCH_KIND=${WATCH_KIND:-ship}
   FM_OSC_APP=$(osc_app "$WATCH_HARNESS" "$WATCH_NAME")
   WATCH_TITLE=$(osc_title "$WATCH_TASK" "$WATCH_NAME")
-  local dev=${FM_OSC7501_TTY:-/dev/tty} hb=0 hb_ticks last='' seq act busy_mark=0
+  local dev=${FM_OSC7501_TTY:-/dev/tty} hb=0 hb_ticks last='' seq act busy_mark=0 noticed=''
   [ "$WATCH_OWNED" = 1 ] && last=$(osc_seq idle '' "$WATCH_TITLE" '')
   exec 3>>"$dev" 2>/dev/null || exit 0
   osc_load_libs || exit 0
@@ -479,15 +515,15 @@ osc_watch() { # --task --kind --state --harness [--backend] [--target] [--owned 
     if act=$(osc_activity "$WATCH_HARNESS" "$WATCH_TASK" "$WATCH_STATE" "$WATCH_BACKEND" "$WATCH_TARGET"); then
       [ "$act" = busy ] && busy_mark=$(osc_mark "$WATCH_STATE/$WATCH_TASK.status")
       osc_plan "$WATCH_TASK" "$WATCH_KIND" "$WATCH_STATE" "$act"
-      seq=$(osc_seq "$W_STATE" "$W_KIND" "$WATCH_TITLE" "$W_MSG")
+      seq=$(osc_frame "$WATCH_TITLE")
       if [ "$seq" != "$last" ]; then
-        printf '%s' "$seq" >&3 2>/dev/null
+        osc_emit "$seq"
         last=$seq
         hb=0
       else
         hb=$((hb + 1))
         if [ "$hb" -ge "$hb_ticks" ]; then
-          printf '%s' "$seq" >&3 2>/dev/null
+          osc_emit "$seq"
           hb=0
         fi
       fi
@@ -502,9 +538,9 @@ osc_watch() { # --task --kind --state --harness [--backend] [--target] [--owned 
       # running.
       if [ -n "$last" ]; then
         osc_plan "$WATCH_TASK" "$WATCH_KIND" "$WATCH_STATE" unknown "$busy_mark"
-        seq=$(osc_seq "$W_STATE" "$W_KIND" "$WATCH_TITLE" "$W_MSG")
+        seq=$(osc_frame "$WATCH_TITLE")
         if [ "$seq" != "$last" ]; then
-          printf '%s' "$seq" >&3 2>/dev/null
+          osc_emit "$seq"
           last=$seq
         fi
       fi
@@ -543,8 +579,9 @@ osc_gone() {
 
 # The final record retirement writes for a watcher it has confirmed gone -
 # exactly osc_final's emit: the signals fold with idle activity, done/error
-# survive, everything else parks at idle. The pidfile proves the record is
-# the bridge's own.
+# survive, everything else parks at idle, and the notice is cleared whether
+# or not the dead watcher left one standing. The pidfile proves the records
+# are the bridge's own.
 osc_dead_final() { # <task> <kind> <harness> <state> [given-name]
   local wtask=$1 wkind=$2 wharness=$3 wstate=$4 wname=${5:-} dev
   task_ok "$wtask" || return 0
@@ -553,10 +590,11 @@ osc_dead_final() { # <task> <kind> <harness> <state> [given-name]
   osc_plan "$wtask" "${wkind:-ship}" "$wstate" idle
   case "$W_STATE" in
     done | error) ;;
-    *) W_STATE=idle W_KIND='' W_MSG='' ;;
+    *) W_STATE=idle W_MSG='' ;;
   esac
+  N_KIND=
   dev=${FM_OSC7501_TTY:-/dev/tty}
-  printf '%s' "$(osc_seq "$W_STATE" "$W_KIND" "$(osc_title "$wtask" "$wname")" "$W_MSG")" >>"$dev" 2>/dev/null || true
+  printf '%s%s' "$(osc_notice_clear)" "$(osc_frame "$(osc_title "$wtask" "$wname")")" >>"$dev" 2>/dev/null || true
 }
 
 # osc_retire <pidfile> <state>: stop the watcher it records - TERM a live
