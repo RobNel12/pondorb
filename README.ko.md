@@ -23,7 +23,7 @@
 <p align="center"><a href="README.md">English</a> · <a href="README.ar.md">العربية</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.ja.md">日本語</a><br /><strong>한국어</strong> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a></p>
 
 <p align="center">
-  <img alt="pondorb - 한 에이전트와 대화하고 팀과 함께 결과를 내세요" src="assets/banner.png" width="100%" />
+  <img alt="pondorb - 한 에이전트와 대화하고 팀과 함께 결과를 내세요" src="assets/banner.svg" width="100%" />
 </p>
 
 한 에이전트에게 원하는 작업을 말하세요.
