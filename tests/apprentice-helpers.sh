@@ -142,6 +142,10 @@ case "${1:-}" in
       esac
       shift
     done
+    if [ -n "${FM_FAKE_TREEHOUSE_GET_FAIL:-}" ]; then
+      echo "Error: cannot fetch origin" >&2
+      exit 1
+    fi
     if [ -n "${FM_FAKE_TREEHOUSE_HOME:-}" ]; then
       mkdir -p "$FM_FAKE_TREEHOUSE_HOME"
       [ -n "${FM_FAKE_TREEHOUSE_LEASE_FILE:-}" ] && printf '%s\n' "$holder" > "$FM_FAKE_TREEHOUSE_LEASE_FILE"

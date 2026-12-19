@@ -691,6 +691,38 @@ test_self_update_source_rewrite_is_skipped() {
   pass "T15 a non-fast-forward self-update source is skipped, never forced"
 }
 
+# --- T16: an unreachable SSH origin names its remedy once, moves nothing -------
+test_unreachable_ssh_origin_names_remedy() {
+  local w before out err
+  w=$(new_world t16)
+  add_sm "$w" sm1
+  bump_origin "$w" instr
+  before=$(git -C "$w/main" rev-parse HEAD)
+  git -C "$w/main" remote set-url origin git@github.invalid:owner/repo.git
+  cat > "$w/fakebin/fake-ssh" <<'SH'
+#!/usr/bin/env bash
+echo "git@github.invalid: Permission denied (publickey)." >&2
+exit 255
+SH
+  chmod +x "$w/fakebin/fake-ssh"
+
+  out=$(PATH="$w/fakebin:$PATH" FM_FAKE_DIR="$w/fake" GIT_SSH_COMMAND="$w/fakebin/fake-ssh" \
+    FM_ROOT_OVERRIDE="$w/main" FM_HOME="$w/home" "$UPDATE" 2>"$w/err")
+  err=$(cat "$w/err")
+
+  assert_contains "$out" "pondorb: skipped: origin unreachable (remedy on stderr)" "the primary did not report an unreachable origin"
+  assert_contains "$out" "apprentice sm1: skipped: origin unreachable (remedy on stderr)" "the apprentice did not report an unreachable origin"
+  assert_contains "$err" "Permission denied (publickey)" "the diagnosis did not carry git's own error"
+  assert_contains "$err" "git -C $w/main remote set-url origin https://github.invalid/owner/repo.git" \
+    "the remedy did not name the HTTPS origin"
+  assert_contains "$err" "git config --global credential.https://github.invalid.helper '!gh auth git-credential'" \
+    "the remedy did not name the gh credential helper"
+  assert_equals 1 "$(grep -c '^remedy:' "$w/err")" "a shared origin's remedy was not printed exactly once"
+  assert_equals "$before" "$(git -C "$w/main" rev-parse HEAD)" "the primary moved despite an unreachable origin"
+  assert_equals "$before" "$(git -C "$w/sm1" rev-parse HEAD)" "the apprentice moved despite an unreachable origin"
+  pass "T16 an unreachable SSH origin is reported once with the HTTPS and credential-helper remedy"
+}
+
 test_updates_main_and_apprentice
 test_reread_gate_is_instruction_only
 test_bin_only_advance_restarts
@@ -710,5 +742,6 @@ test_primary_update_rebinds_local_watch
 test_self_update_source_follows_branch
 test_self_update_source_refuses_unusable_config
 test_self_update_source_rewrite_is_skipped
+test_unreachable_ssh_origin_names_remedy
 
 echo "# all fm-update tests passed"

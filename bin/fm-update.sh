@@ -25,6 +25,12 @@
 # lint, and default-branch detection keep using origin. The fast-forward-only
 # guards still apply, so the named branch must only ever move forward.
 #
+# Before fetching, each source remote (origin, or the self-update source) is
+# checked for reachability once per object store by bin/fm-remote-reach-lib.sh;
+# an unreachable one skips its targets with "unreachable (remedy on stderr)"
+# and prints the exact remedy for its URL's transport on stderr, rather than
+# a bare "fetch failed".
+#
 # Local homes are treehouse worktrees or standalone clones; remote routes update
 # their configured code root on that host and then fast-forward the persistent
 # home to that root. FAST-FORWARD ONLY, exactly like
@@ -161,7 +167,11 @@ reread_pondorb="no"
 if [ -n "$SELF_UPDATE_REMOTE" ]; then
   echo "self-update source: $SELF_UPDATE_REMOTE $SELF_UPDATE_BRANCH (config/self-update-source)"
   primary_base="refs/remotes/$SELF_UPDATE_REMOTE/$SELF_UPDATE_BRANCH"
-  if git -C "$FM_ROOT" fetch --quiet --no-tags "$SELF_UPDATE_REMOTE" \
+  if ! fm_remote_reach_check "$FM_ROOT" "$SELF_UPDATE_REMOTE" "$FM_ROOT"; then
+    FF_STATUS="skipped"
+    FF_INSTR=""
+    echo "pondorb: skipped: $SELF_UPDATE_REMOTE unreachable (remedy on stderr)"
+  elif git -C "$FM_ROOT" fetch --quiet --no-tags "$SELF_UPDATE_REMOTE" \
     "+refs/heads/$SELF_UPDATE_BRANCH:$primary_base" 2>/dev/null; then
     ff_target "$FM_ROOT" "pondorb" "$primary_base" no no
   else

@@ -323,6 +323,37 @@ test_home_seed_uses_treehouse_acquired_home() {
   pass "home seeding durably leases treehouse-acquired dash homes under the apprentice id"
 }
 
+test_home_seed_names_remedy_when_lease_cannot_reach_origin() {
+  local home fmroot fakebin log err rc=0
+  home="$TMP_ROOT/dash-unreachable-home"
+  fmroot="$TMP_ROOT/dash-unreachable-fmroot"
+  err="$TMP_ROOT/dash-unreachable.err"
+  mkdir -p "$home/projects" "$home/data" "$home/state"
+  make_pondorb_git_root "$fmroot"
+  git -C "$fmroot" remote add origin git@github.invalid:owner/pondorb.git
+  fakebin=$(make_fake_tmux "$TMP_ROOT/dash-unreachable-fake")
+  log="$TMP_ROOT/dash-unreachable-fake/tmux.log"
+  cat > "$fakebin/fake-ssh" <<'SH'
+#!/usr/bin/env bash
+echo "git@github.invalid: Permission denied (publickey)." >&2
+exit 255
+SH
+  chmod +x "$fakebin/fake-ssh"
+
+  PATH="$fakebin:$PATH" FM_HOME="$home" FM_ROOT_OVERRIDE="$fmroot" FM_FAKE_TMUX_LOG="$log" \
+    FM_FAKE_TREEHOUSE_GET_FAIL=1 GIT_SSH_COMMAND="$fakebin/fake-ssh" \
+    FM_APPRENTICE_CHARTER='dash scope' FM_APPRENTICE_SCOPE='dash scope' \
+    "$ROOT/bin/fm-home-seed.sh" dash - --no-projects >/dev/null 2>"$err" || rc=$?
+  [ "$rc" -ne 0 ] || fail "seed succeeded although the lease failed"
+  assert_grep 'treehouse get --lease failed' "$err" "seed did not report the failed lease"
+  assert_grep 'Permission denied (publickey)' "$err" "seed did not carry the origin error"
+  assert_grep "git -C $fmroot remote set-url origin https://github.invalid/owner/pondorb.git" "$err" \
+    "seed did not name the HTTPS origin remedy"
+  assert_grep "credential.https://github.invalid.helper '!gh auth git-credential'" "$err" \
+    "seed did not name the gh credential helper remedy"
+  pass "home seeding names the origin remedy when the treehouse lease cannot reach origin"
+}
+
 test_home_seed_returns_treehouse_acquired_home_on_assignment_failure() {
   local home acquired acquired_abs fakebin log err
   home="$TMP_ROOT/dash-fail-home"
@@ -3225,6 +3256,7 @@ test_home_seed_validate_rejects_duplicate_ids
 test_home_seed_validate_rejects_nested_homes
 test_home_seed_preserves_scope_punctuation
 test_home_seed_uses_treehouse_acquired_home
+test_home_seed_names_remedy_when_lease_cannot_reach_origin
 test_home_seed_returns_treehouse_acquired_home_on_assignment_failure
 test_home_seed_warns_when_acquired_home_return_fails
 test_home_seed_does_not_return_unsafe_acquired_home
