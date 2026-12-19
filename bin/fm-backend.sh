@@ -319,20 +319,20 @@ fm_backend_detect_hc_core_sock() {
 # fm_backend_hc_bin is available here. A get failure, or a record with
 # neither, is a miss.
 fm_backend_detect_herdr_app_terminal() {
-  local bin fields space identity
+  local bin fields space term_identity
   bin=$(fm_backend_hc_bin) || return 1
   # `env -u HC_SESSION` lets the pinned socket alone name the endpoint; an
   # inherited session could point at another core.
   fields=$(env -u HC_SESSION HC_SOCKET="$HC_TERMINAL_SOCKET" "$bin" get "$HC_TERMINAL_ID" --json 2>/dev/null \
     | jq -r '[.labels["herdr.space"] // "", .identity // ""] | join("\u001f")' 2>/dev/null) || return 1
-  IFS=$FM_BACKEND_HC_FS read -r space identity <<EOF
+  IFS=$FM_BACKEND_HC_FS read -r space term_identity <<EOF
 $fields
 EOF
   if [ -n "$space" ]; then
     FM_BACKEND_DETECT_EVIDENCE="carries a herdr.space label"
     return 0
   fi
-  case "$identity" in
+  case "$term_identity" in
     herdr-mobile|'herdr-mobile '*)
       FM_BACKEND_DETECT_EVIDENCE="was opened by Herdr mobile"
       return 0
