@@ -43,6 +43,8 @@
 SUB_HOME_MARKER="${SUB_HOME_MARKER:-.fm-apprentice-home}"
 # shellcheck source=bin/fm-apprentice-registry-lib.sh
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/fm-apprentice-registry-lib.sh"
+# shellcheck source=bin/fm-remote-reach-lib.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/fm-remote-reach-lib.sh"
 
 # --- helpers ---------------------------------------------------------------
 
@@ -208,8 +210,11 @@ validate_apprentice_home() {
 
 # A single fetch refreshes every worktree that shares an object store, so fetch
 # each distinct git-common-dir at most once. Used ONLY by the origin base mode;
-# the local-HEAD sync never fetches.
+# the local-HEAD sync never fetches. Origin is checked for reachability first
+# (bin/fm-remote-reach-lib.sh), so an unreachable origin is reported once per
+# object store with its remedy and returns 2 instead of a bare fetch failure.
 FETCHED=""
+UNREACHABLE=""
 fetch_once() {
   local dir=$1 common
   common=$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
@@ -217,6 +222,13 @@ fetch_once() {
     case " $FETCHED " in
       *" $common "*) return 0 ;;
     esac
+    case " $UNREACHABLE " in
+      *" $common "*) return 2 ;;
+    esac
+  fi
+  if ! fm_remote_reach_check "$dir" origin "$dir"; then
+    [ -n "$common" ] && UNREACHABLE="$UNREACHABLE $common"
+    return 2
   fi
   if git -C "$dir" fetch origin --prune --quiet 2>/dev/null; then
     [ -n "$common" ] && FETCHED="$FETCHED $common"
@@ -406,7 +418,7 @@ ff_target() {
     return 0
   fi
 
-  local default base cur instr local_rev base_rev before after out
+  local default base cur instr local_rev base_rev before after out fetch_rc
   default=$(default_branch "$dir") || {
     echo "$label: skipped: cannot determine default branch"
     return 0
@@ -418,7 +430,12 @@ ff_target() {
       echo "$label: skipped: no origin remote"
       return 0
     fi
-    if ! fetch_once "$dir"; then
+    fetch_rc=0
+    fetch_once "$dir" || fetch_rc=$?
+    if [ "$fetch_rc" -eq 2 ]; then
+      echo "$label: skipped: origin unreachable (remedy on stderr)"
+      return 0
+    elif [ "$fetch_rc" -ne 0 ]; then
       echo "$label: skipped: fetch failed"
       return 0
     fi

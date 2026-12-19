@@ -210,7 +210,12 @@
 # while any of those records is still unresolved. Teardown then discards child
 # work, kills child runtime endpoints, and removes the retired home. Removing a
 # leased home releases its durable treehouse lease so the pool slot is freed,
-# never left leased forever. If the treehouse return fails, teardown leaves the
+# never left leased forever. `treehouse return` leaves gitignored files behind,
+# so the retired home's gitignored operational material (data/, state/,
+# config/, projects/, its identity markers, and every other ignored entry) is
+# first moved into a private sibling of the slot and deleted only after the
+# return succeeds; the freed slot is then clean enough to seed again. If the
+# treehouse return fails, that material is moved back and teardown leaves the
 # leased home and state in place instead of hiding a still-held lease.
 # Usage: fm-teardown.sh <task-id> [--force] [--legacy-record]
 #   --force skips ordinary-task dirty and landed-work checks, skips scout report
@@ -3034,6 +3039,70 @@ t3code_apprentice_home_shutdown_barrier() {  # <home> <task-id>
   reap_task_worktree_processes "apprentice home" "$1"
 }
 
+# Move a retiring pooled home's gitignored entries aside before its return (see
+# the script header). Runs in the caller's shell, recording what moved in
+# RETIRED_HOME_STAGE and RETIRED_HOME_MOVED for the restore or discard below.
+RETIRED_HOME_STAGE=
+RETIRED_HOME_MOVED=()
+stage_retired_home_ignored() {  # <abs-home> <label>
+  local home=$1 label=$2 list entry failed=
+  RETIRED_HOME_STAGE=
+  RETIRED_HOME_MOVED=()
+  RETIRED_HOME_STAGE=$(umask 077; mktemp -d "${home%/*}/.fm-retired-home.XXXXXX") || {
+    RETIRED_HOME_STAGE=
+    echo "REFUSED: cannot stage the gitignored material of $label $home before its return" >&2
+    return 1
+  }
+  list="$RETIRED_HOME_STAGE.list"
+  if ! git -C "$home" ls-files -z --others --ignored --exclude-standard --directory > "$list" 2>/dev/null; then
+    rm -f -- "$list"
+    rmdir -- "$RETIRED_HOME_STAGE" 2>/dev/null || true
+    RETIRED_HOME_STAGE=
+    echo "REFUSED: cannot list the gitignored material of $label $home before its return" >&2
+    return 1
+  fi
+  while IFS= read -r -d '' entry; do
+    entry=${entry%/}
+    [ -n "$entry" ] || continue
+    [ -e "$home/$entry" ] || [ -L "$home/$entry" ] || continue
+    if { [ "${entry#*/}" != "$entry" ] && ! mkdir -p -- "$RETIRED_HOME_STAGE/${entry%/*}"; } \
+      || ! mv -- "$home/$entry" "$RETIRED_HOME_STAGE/$entry"; then
+      failed=$entry
+      break
+    fi
+    RETIRED_HOME_MOVED+=("$entry")
+  done < "$list"
+  rm -f -- "$list"
+  [ -n "$failed" ] || return 0
+  echo "REFUSED: cannot move $label $home/$failed aside before its return" >&2
+  restore_retired_home_ignored "$home" "$label"
+  return 1
+}
+
+restore_retired_home_ignored() {  # <abs-home> <label>
+  local home=$1 label=$2 i entry rc=0
+  [ -n "$RETIRED_HOME_STAGE" ] || return 0
+  for (( i = ${#RETIRED_HOME_MOVED[@]} - 1; i >= 0; i-- )); do
+    entry=${RETIRED_HOME_MOVED[$i]}
+    mv -- "$RETIRED_HOME_STAGE/$entry" "$home/$entry" || rc=1
+  done
+  if [ "$rc" -ne 0 ]; then
+    echo "error: could not move every staged entry of $label $home back; recover them from $RETIRED_HOME_STAGE" >&2
+    return 1
+  fi
+  rm -rf -- "$RETIRED_HOME_STAGE"
+  RETIRED_HOME_STAGE=
+  RETIRED_HOME_MOVED=()
+}
+
+discard_retired_home_ignored() {  # <label>
+  [ -n "$RETIRED_HOME_STAGE" ] || return 0
+  rm -rf -- "$RETIRED_HOME_STAGE" \
+    || echo "warning: the returned slot is clean, but $1's retired material could not all be removed from $RETIRED_HOME_STAGE" >&2
+  RETIRED_HOME_STAGE=
+  RETIRED_HOME_MOVED=()
+}
+
 remove_pondorb_home() {  # <home> <label> <task-id> <backend>
   local home=$1 label=$2 expected_id=${3:-} backend=${4:-} abs_home_path process_event_backup pool_root
   [ -n "$home" ] || return 0
@@ -3065,11 +3134,17 @@ remove_pondorb_home() {  # <home> <label> <task-id> <backend>
       restore_pondorb_home_process_events "$abs_home_path" "$label" "$process_event_backup" || return $?
       return 1
     }
-    teardown_treehouse_return "$abs_home_path" "$FM_ROOT" "$label" || {
-      echo "error: treehouse return failed for $label $abs_home_path; lease may still be held" >&2
+    stage_retired_home_ignored "$abs_home_path" "$label" || {
       restore_pondorb_home_process_events "$abs_home_path" "$label" "$process_event_backup" || return $?
       return 1
     }
+    teardown_treehouse_return "$abs_home_path" "$FM_ROOT" "$label" || {
+      echo "error: treehouse return failed for $label $abs_home_path; lease may still be held" >&2
+      restore_retired_home_ignored "$abs_home_path" "$label" || return 1
+      restore_pondorb_home_process_events "$abs_home_path" "$label" "$process_event_backup" || return $?
+      return 1
+    }
+    discard_retired_home_ignored "$label"
     [ -z "$process_event_backup" ] || rm -rf -- "$process_event_backup"
     remove_apprentice_treehouse_pool "$pool_root"
     return 0

@@ -2,11 +2,13 @@
 # Shared extraction of apprentice registry summary and scope from a charter.
 # Source only. FM_APPRENTICE_CHARTER and FM_APPRENTICE_SCOPE remain explicit
 # caller overrides; otherwise the named sections in the filled brief are used.
+# Summary and scope keep their semicolons and parentheses: the registry parser
+# (bin/fm-apprentice-registry-lib.sh) anchors on the generated suffix markers,
+# so only line breaks and whitespace runs are collapsed onto the one route line.
 
 normalize_registry_text() {
   awk '
     {
-      gsub(/[;()]/, " ")
       gsub(/[[:space:]]+/, " ")
       sub(/^ /, "")
       sub(/ $/, "")

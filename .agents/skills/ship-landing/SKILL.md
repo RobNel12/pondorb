@@ -22,6 +22,8 @@ In no-mistakes mode the earlier `done [at=<epoch>]: {summary}` is the pipeline h
 Tell the wizard the PR's full `https://...` URL copied from the homunculus's ready line, the resolved checks-green coven-state line, or the task's `pr=` metadata, a concise outcome summary, and the no-mistakes risk level when applicable.
 A wizard instruction to merge is explicit authority; `yolo` is the only standing routine merge authority.
 For any custom `state/<id>.check.sh` you write yourself, keep it an ordinary single-link mode-`0700` file, print one line only when pondorb should wake, print nothing otherwise, finish before `FM_CHECK_TIMEOUT`, then bind its current bytes with `bin/fm-check-register.sh <id>` before the watcher may execute it.
+The watcher runs it with `FM_HOME`, `FM_STATE` (that home's state directory), and `FM_ROOT` (its code root) exported, so derive every home path from those rather than hard-coding one; the check then moves between homes unchanged.
+`bin/fm-issue-watch.sh arm <id> <owner>/<repo> <number>` generates and registers such a check for new non-self comments and body edits on one GitHub issue.
 Retire a custom check only through `bin/fm-check-unregister.sh <id>` (or `bin/fm-teardown.sh` for a spawned task); never hand-compose an `rm` with `$STATE`/`$ID`.
 
 The watcher owns teardown of a merged lane whose merge poll is armed, including a PR merged through `bin/fm-pr-merge.sh`, when the lane is parked or its home has `config/auto-land` ([`docs/configuration.md`](../../../docs/configuration.md#park-on-review)). Otherwise, pondorb tears it down after landing is confirmed.

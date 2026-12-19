@@ -5012,7 +5012,10 @@ while :; do
           out=$FM_CHECK_RESULT
         elif fm_custom_check_snapshot_prepare "$STATE" "$id"; then
           custom_snapshot=$FM_CUSTOM_CHECK_SNAPSHOT
-          run_check_capture "$custom_snapshot" || exit 1
+          # A custom check names this home only through these, never a
+          # hard-coded path, so it keeps working when moved to another home.
+          FM_HOME="$FM_HOME" FM_ROOT="$FM_ROOT" FM_STATE="$STATE" \
+            run_check_capture "$custom_snapshot" || exit 1
           out=$FM_CHECK_RESULT
           fm_custom_check_snapshot_cleanup
         else

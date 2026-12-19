@@ -25,7 +25,8 @@
 #       Set FM_APPRENTICE_CHARTER='<charter>' to seed from inline charter text
 #       when no filled charter brief exists. Set FM_APPRENTICE_SCOPE='<scope>'
 #       to override the registry routing scope. Otherwise the registry summary
-#       and scope are derived from the filled charter brief.
+#       and scope are derived from the filled charter brief. Either text keeps
+#       its semicolons and parentheses; only whitespace runs are collapsed.
 #   fm-home-seed.sh validate
 #       Refuse records that operational consumers cannot parse, unavailable or
 #       unsafe registry files when present, non-absolute or unresolvable homes,
@@ -49,6 +50,8 @@ SUB_HOME_PARENT_MARKER=".fm-apprentice-parent"
 . "$SCRIPT_DIR/fm-apprentice-charter-lib.sh"
 # shellcheck source=bin/fm-wake-lib.sh
 . "$SCRIPT_DIR/fm-wake-lib.sh"
+# shellcheck source=bin/fm-remote-reach-lib.sh
+. "$SCRIPT_DIR/fm-remote-reach-lib.sh"
 
 usage() {
   echo "usage: fm-home-seed.sh <id> <home|-> {<project>...|--no-projects}" >&2
@@ -395,6 +398,9 @@ acquire_treehouse_home() {
   # to stdout (banners go to stderr), so command substitution captures the path.
   home=$(cd "$FM_ROOT" && treehouse get --lease --lease-holder "$id") || {
     echo "error: treehouse get --lease failed to lease a pondorb home" >&2
+    # treehouse fetches origin to cut the home, so name the remedy when origin
+    # is the reason rather than leaving only treehouse's own failure.
+    fm_remote_reach_check "$FM_ROOT" origin "pondorb repo" >/dev/null || true
     return 1
   }
   [ -n "$home" ] || { echo "error: treehouse get --lease did not report a pondorb home" >&2; return 1; }
