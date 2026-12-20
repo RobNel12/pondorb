@@ -476,6 +476,57 @@ test_rebuild_is_idempotent_and_does_not_double_arm() {
   pass "rebuild refreshes the board in place without double-arming"
 }
 
+# The built page's body declares the home's persona intensity, which the
+# template's spellbook ornament keys on.
+built_persona() {  # <board-path>
+  sed -n 's/^<body data-persona="\([a-z]*\)">$/\1/p' "$1"
+}
+
+test_build_scales_the_spellbook_to_the_persona_intensity() {
+  local home data board
+  home=$(make_home persona)
+  data="$home/payload.json"
+  board="$home/.lavish/scry-board.html"
+  mkdir -p "$home/config"
+  write_valid_payload "$data"
+
+  run_board "$home" build "$data" >/dev/null || fail "the default-intensity build failed"
+  [ "$(built_persona "$board")" = standard ] || fail "an unconfigured home did not build a standard spellbook: $(built_persona "$board")"
+  printf 'theatrical\n' > "$home/config/persona-intensity"
+  run_board "$home" build "$data" >/dev/null || fail "the theatrical build failed"
+  [ "$(built_persona "$board")" = theatrical ] || fail "a theatrical home did not build a theatrical spellbook: $(built_persona "$board")"
+  printf 'subtle\n' > "$home/config/persona-intensity"
+  run_board "$home" build "$data" >/dev/null || fail "the subtle build failed"
+  [ "$(built_persona "$board")" = subtle ] || fail "a subtle home did not build a plain board: $(built_persona "$board")"
+  printf 'Loud\n' > "$home/config/persona-intensity"
+  run_board "$home" build "$data" >/dev/null || fail "the unrecognized-intensity build failed"
+  [ "$(built_persona "$board")" = standard ] || fail "an unrecognized intensity did not fall back to standard: $(built_persona "$board")"
+  extract_payload "$board" | jq -e '.schema == "fm-scry-board.v1"' >/dev/null \
+    || fail "the persona injection damaged the payload"
+  pass "build binds the board as a spellbook at the home's persona intensity"
+}
+
+test_afoot_given_name_is_optional_and_typed() {
+  local home data rc bad
+  home=$(make_home givenname)
+  data="$home/payload.json"
+  write_valid_payload "$data"
+  jq '.afoot = [
+        {"id":"named","repo":"sample","name":"Named work","given_name":"Hemlock","state":"working","kind":"ship","doing":"testing"},
+        {"id":"nulled","repo":"sample","name":"Unnamed work","given_name":null,"state":"working","kind":"ship","doing":"testing"},
+        {"id":"absent","repo":"sample","name":"Legacy work","state":"working","kind":"ship","doing":"testing"}
+      ]' "$data" > "$data.tmp" && mv "$data.tmp" "$data"
+  run_board "$home" build "$data" >/dev/null || fail "a named, null, and absent given_name was refused"
+  extract_payload "$home/.lavish/scry-board.html" | jq -e '[.afoot[].given_name] == ["Hemlock", null, null]' >/dev/null \
+    || fail "the built board did not carry the given names it was given"
+  for bad in '5' '""' '["Hemlock"]'; do
+    jq --argjson bad "$bad" '.afoot[0].given_name = $bad' "$data" > "$data.bad"
+    set +e; run_board "$home" build "$data.bad" >/dev/null 2>&1; rc=$?; set -e
+    [ "$rc" -ne 0 ] || fail "an afoot given_name of $bad was accepted"
+  done
+  pass "an afoot given_name is optional, may be null, and must otherwise be a non-empty string"
+}
+
 test_build_refuses_a_template_without_exactly_one_slot() {
   local home data rc out
   home=$(make_home badslot)
@@ -777,6 +828,8 @@ test_registration_cannot_consume_before_any_origin_binding
 test_build_does_not_bind_or_arm_when_session_start_fails
 test_rebuild_is_idempotent_and_does_not_double_arm
 test_build_refuses_a_template_without_exactly_one_slot
+test_build_scales_the_spellbook_to_the_persona_intensity
+test_afoot_given_name_is_optional_and_typed
 test_build_reopens_a_session_the_wizard_ended
 test_build_reopens_when_an_opened_session_ends_before_listing
 test_build_refuses_to_arm_when_the_session_stays_ended

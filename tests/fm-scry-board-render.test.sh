@@ -221,6 +221,24 @@ test_an_afoot_row_leads_with_the_task_name_and_keeps_its_run_status() {
   pass "an afoot row leads with the task name and still reports its run status"
 }
 
+test_an_afoot_row_leads_with_the_given_name_when_it_has_one() {
+  local home out
+  home=$(make_home afoot-given-name)
+  out=$(render_board "$home" '[
+    {"id":"hemlock-arcane-voice","repo":"pondorb","name":"Wizard persona theme","given_name":"Hemlock",
+     "state":"working","kind":"ship","doing":"writing tests"},
+    {"id":"mate/child-1","repo":null,"name":"mate/child-1","given_name":null,
+     "state":"working","kind":"apprentice","doing":"fixing the failing check"}
+  ]' '[]')
+  printf '%s' "$out" | jq -e '
+    (.afoot | length) == 2
+      and .afoot[0].title == "Hemlock · Wizard persona theme"
+      and (.afoot[0].sub | startswith("writing tests · "))
+      and .afoot[1].title == "mate/child-1"
+  ' >/dev/null || fail "an afoot row did not lead with its given name, or an unnamed row gained one: $out"
+  pass "an afoot row leads with the homunculus's given name and an unnamed row keeps its label"
+}
+
 test_an_afoot_identifier_label_is_not_replaced_by_run_status() {
   local home out
   home=$(make_home afoot-identifier)
@@ -369,6 +387,7 @@ test_a_long_foreseen_row_renders_its_full_title_and_reason
 test_a_long_foreseen_row_wraps_instead_of_clipping_in_a_browser
 test_an_afoot_row_leads_with_the_task_name_and_keeps_its_run_status
 test_an_afoot_identifier_label_is_not_replaced_by_run_status
+test_an_afoot_row_leads_with_the_given_name_when_it_has_one
 test_foreseen_next_reads_newest_filed_first
 test_foreseen_rows_without_a_filed_date_follow_the_dated_rows_in_payload_order
 test_a_warning_row_reads_as_a_repair_not_as_queued_work

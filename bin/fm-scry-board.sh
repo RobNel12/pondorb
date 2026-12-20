@@ -14,7 +14,9 @@
 # build      Validate the payload, drop the Wizard's Call cards whose subject
 #            already landed, give every surviving decision card the standard
 #            reconcile choice, and inject the result into a fresh copy of the
-#            shipped template at the stable board path. Establish the Lavish
+#            shipped template at the stable board path, with the page's
+#            spellbook ornament set to the home's persona intensity
+#            (bin/fm-pondorb-voice.sh intensity). Establish the Lavish
 #            session on that board and PROVE it is live BEFORE binding and
 #            arming its answer source, so a registered poll can never race a
 #            session that does not exist or attach to one that has ended.
@@ -73,7 +75,9 @@
 # existing board is touched.
 #
 # Every Afoot row likewise carries a non-empty `name`: the durable task name
-# when known, otherwise its durable identifier.
+# when known, otherwise its durable identifier. It MAY carry `given_name`, the
+# snapshot's recorded given name (bin/fm-given-name-lib.sh) or null, which the
+# template shows ahead of the name.
 # A Foreseen Next row MAY carry `filed`, the durable filed date (YYYY-MM-DD, or
 # that date with a UTC timestamp) the template orders the section by, newest
 # first; a row with no comparable date keeps its payload order after every dated
@@ -174,7 +178,8 @@ validate_payload() {  # <data.json>
       and (if .type == "merge" then (.risk | nonempty_string) else true end);
     def afoot_item:
       type == "object" and repo_marker and name_marker and (.id | nonempty_string)
-      and (.state | nonempty_string) and (.doing | nonempty_string) and (.kind | nonempty_string);
+      and (.state | nonempty_string) and (.doing | nonempty_string) and (.kind | nonempty_string)
+      and ((has("given_name") | not) or (.given_name == null) or (.given_name | nonempty_string));
     def landed_item:
       type == "object" and repo_marker and (.id | nonempty_string)
       and (.what | nonempty_string) and (.owner | nonempty_string)
@@ -361,7 +366,7 @@ await_source_owner() {  # <source-id>
 }
 
 command_build() {
-  local data=${1-} board json tmp sid extracted effective owner version pre_reopen_owner
+  local data=${1-} board json tmp sid extracted effective owner version pre_reopen_owner persona
   [ "$#" -eq 1 ] || { usage >&2; exit 2; }
   command -v jq >/dev/null 2>&1 || fail "jq is required"
   [ -f "$data" ] || fail "board data does not exist: $data"
@@ -386,7 +391,11 @@ command_build() {
   board=$(board_path)
   (umask 077; mkdir -p "${board%/*}") || fail "cannot create ${board%/*}"
   tmp=$(umask 077; mktemp "${board%/*}/.board.XXXXXX") || fail "cannot stage the board"
-  if ! BOARD_JSON="$json" perl -pe "s/^\\Q$PLACEHOLDER\\E\$/\$ENV{BOARD_JSON}/" "$TEMPLATE" > "$tmp"; then
+  # The body's data-persona scales the template's spellbook ornament to the
+  # home's persona intensity (bin/fm-pondorb-voice.sh owns the levels).
+  persona=$(FM_HOME="$FM_HOME" "$SCRIPT_DIR/fm-pondorb-voice.sh" intensity) \
+    || { rm -f -- "$tmp"; fail "cannot read the persona intensity"; }
+  if ! BOARD_JSON="$json" PERSONA="$persona" perl -pe "s/^\\Q$PLACEHOLDER\\E\$/\$ENV{BOARD_JSON}/; s/^<body data-persona=\"standard\">\$/<body data-persona=\"\$ENV{PERSONA}\">/" "$TEMPLATE" > "$tmp"; then
     rm -f -- "$tmp"
     fail "cannot inject the board data"
   fi
