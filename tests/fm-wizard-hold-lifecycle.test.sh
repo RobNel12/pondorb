@@ -2883,12 +2883,13 @@ test_settling_a_call_unblocks_the_transferring_homunculus() {
   write_origin_meta "$home" "$pair" ship
   printf 'needs-decision [key=pair-shape]: which pair shape\nneeds-decision [key=sample-pair-order]: which order\n' \
     > "$home/state/$pair.status"
-  run_wizard "$home" hold sample-pair-shape-call --title "Choose the pair shape" \
-    --reason "wizard pair shape pending" --repo sample --origin "$pair" >/dev/null \
+  if ! { run_wizard "$home" hold sample-pair-shape-call --title "Choose the pair shape" \
+      --reason "wizard pair shape pending" --repo sample --origin "$pair" >/dev/null \
     && run_wizard "$home" hold sample-pair-order --title "Choose the pair order" \
       --reason "wizard pair order pending" --repo sample --origin "$pair" >/dev/null \
-    && run_wizard "$home" complete "$pair" sample-pair-shape-call sample-pair-order >/dev/null \
-    || fail "could not transfer the paired decisions"
+    && run_wizard "$home" complete "$pair" sample-pair-shape-call sample-pair-order >/dev/null; }; then
+    fail "could not transfer the paired decisions"
+  fi
   printf 'First the left one.\n' > "$home/order.txt"
   run_wizard "$home" answer sample-pair-order --decision-file "$home/order.txt" >/dev/null \
     || fail "could not answer the order call"
@@ -2916,10 +2917,11 @@ test_resolve_key_answers_through_the_transfer() {
     || fail "could not create the transferring ship"
   write_origin_meta "$home" "$id" ship
   printf 'needs-decision [key=acpx-omp-agent]: how to reach the omp agent\n' > "$home/state/$id.status"
-  run_wizard "$home" hold sample-omp-config --title "Choose the omp agent config" \
-    --reason "wizard omp agent choice pending" --repo sample --origin "$id" >/dev/null \
-    && run_wizard "$home" complete "$id" sample-omp-config >/dev/null \
-    || fail "could not transfer the ship's decision"
+  if ! { run_wizard "$home" hold sample-omp-config --title "Choose the omp agent config" \
+      --reason "wizard omp agent choice pending" --repo sample --origin "$id" >/dev/null \
+    && run_wizard "$home" complete "$id" sample-omp-config >/dev/null; }; then
+    fail "could not transfer the ship's decision"
+  fi
 
   fb="$home/fakebin"
   cat > "$fb/tmux" <<'SH'
@@ -2975,12 +2977,13 @@ test_resolve_key_refuses_a_several_call_transfer() {
   write_origin_meta "$home" "$id" ship
   printf 'needs-decision [key=first-question]: first\nneeds-decision [key=second-question]: second\n' \
     > "$home/state/$id.status"
-  run_wizard "$home" hold sample-call-a --title "First call" --reason "wizard first call pending" \
-    --repo sample --origin "$id" >/dev/null \
+  if ! { run_wizard "$home" hold sample-call-a --title "First call" --reason "wizard first call pending" \
+      --repo sample --origin "$id" >/dev/null \
     && run_wizard "$home" hold sample-call-b --title "Second call" --reason "wizard second call pending" \
       --repo sample --origin "$id" >/dev/null \
-    && run_wizard "$home" complete "$id" sample-call-a sample-call-b >/dev/null \
-    || fail "could not transfer the ship's decisions"
+    && run_wizard "$home" complete "$id" sample-call-a sample-call-b >/dev/null; }; then
+    fail "could not transfer the ship's decisions"
+  fi
   printf 'Answer for the first call.\n' > "$home/first.txt"
   run_wizard "$home" answer sample-call-a --decision-file "$home/first.txt" >/dev/null \
     || fail "could not answer the first call"

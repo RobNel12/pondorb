@@ -630,8 +630,9 @@ test_doorbell_reports_a_blocked_terminal_and_never_types() {
   printf 'window=fmtest:t1\nendpoint_task_id=a1\nworktree=/wt\nproject=/p\nbackend=hc\nhc_session=fmtest\nhc_terminal=t1\nkind=ship\nharness=claude\n' \
     > "$state/a1.meta"
 
-  out=$(STATE_DIR=$state hc_shell '
-    . "'"$FM_TEST_ROOT"'/bin/fm-task-inbox-lib.sh"
+  # shellcheck disable=SC2016 # the inner shell expands it
+  out=$(STATE_DIR=$state INBOX_LIB=$FM_TEST_ROOT/bin/fm-task-inbox-lib.sh hc_shell '
+    . "$INBOX_LIB"
     rec=$(fm_task_inbox_write "$STATE_DIR" a1 "first steer") || exit 91
     rc=0
     fm_task_inbox_ring hc fmtest:t1 "$rec" fm-a1 || rc=$?
@@ -657,8 +658,9 @@ test_doorbell_reports_a_blocked_terminal_and_never_types() {
   jq '.status = {app: "pondorb-claude", state: "idle", title: "fm-a1"}' "$D/t1.json" > "$D/t1.tmp" \
     && mv "$D/t1.tmp" "$D/t1.json"
   rm -f "$D/send.exit"
-  out=$(STATE_DIR=$state hc_shell '
-    . "'"$FM_TEST_ROOT"'/bin/fm-task-inbox-lib.sh"
+  # shellcheck disable=SC2016 # the inner shell expands it
+  out=$(STATE_DIR=$state INBOX_LIB=$FM_TEST_ROOT/bin/fm-task-inbox-lib.sh hc_shell '
+    . "$INBOX_LIB"
     rc=0
     fm_task_inbox_ring hc fmtest:t1 "$STATE_DIR/a1.inbox/001.msg" fm-a1 || rc=$?
     printf "rc=%s" "$rc"')
