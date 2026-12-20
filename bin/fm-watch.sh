@@ -720,7 +720,11 @@ inbox_steer_check() {  # <window> <task>
     else
       read -r count busy_since <<< "$busy_record"
       [ "$count" -gt 0 ] || return 0
-      if [ -f "$CONFIG/task-inbox-busy-bound" ]; then
+      if fm_task_inbox_picked_up "$rec"; then
+        busy_age=$(( $(date +%s) - busy_since ))
+        if [ "$busy_age" -lt "$BUSY_TURN_MAX_SECS" ]; then return 0; fi
+        reason="stale: $w (unread pondorb instruction: stuck-busy after ${busy_age}s and $count consecutive busy-deferred due doorbells since the homunculus picked up $rec; it stays unacknowledged and no doorbell was typed; inspect the homunculus)"
+      elif [ -f "$CONFIG/task-inbox-busy-bound" ]; then
         busy_age=$(( $(date +%s) - busy_since ))
         if [ "$busy_age" -lt "$BUSY_TURN_MAX_SECS" ]; then return 0; fi
         reason="stale: $w (unread pondorb instruction: stuck-busy after ${busy_age}s and $count consecutive busy-deferred due doorbells; $rec stays unhandled and no doorbell was typed; inspect the homunculus)"

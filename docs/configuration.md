@@ -912,6 +912,7 @@ The time bound starts at the first consecutive busy-deferred due check for the o
 Its start is durable across watcher restarts, and an allowed due check or acknowledgement resets it with the deferral count.
 At the bound, the alert names elapsed busy seconds and the deferred doorbell count without typing into the busy homunculus.
 This does not mark the instruction read or handled.
+An instruction the homunculus has marked picked up (it touches `NNN.seen` beside `NNN.msg` as it begins acting, per its instructions) always uses this time bound, with or without the file, so a long action on a steer is not reported stuck after two busy checks; an instruction never marked picked up keeps the rule this file selects.
 `bin/fm-task-inbox-lib.sh` owns the durable record and legacy-record transition.
 The flag is a home-local preference and is not inherited by apprentice homes.
 
@@ -1885,6 +1886,8 @@ mate <apprentice-id>: <harness> [<model>] [<effort>]
 Override ids use letters, digits, dots, underscores, and hyphens, and matching is case-sensitive.
 A mate line replaces the default line for that exact apprentice id, so raising the default pin cannot migrate an apprentice the wizard pinned separately.
 Precedence is the override for that apprentice's id, then the default line, then `config/coven-harness`, then the primary's own harness.
+When that chain reaches the primary's own harness and detection cannot name it, as in a session-start liveness sweep or watcher tick running detached from the primary's agent process, an apprentice respawn uses the `harness=` its own task record names, but only an adapter verified for apprentices.
+A recorded unverified or homunculus/scout-only adapter refuses as before, naming the rejected value, and nothing launches; a first spawn with no task record is unchanged.
 An override whose harness token is `default` skips the file's default line and falls back to `config/coven-harness`, then the primary's own harness, contributing no model or effort.
 Blank lines and `#` comments stay legal anywhere, and a mate line is honored wherever it sits in the file.
 In a file that declares an override, a second default line, two overrides for one id, an override with no tokens or more than three, or a `mate` keyword naming an invalid apprentice id is an actionable error: resolution exits nonzero naming the file's line number and prints no token, so malformed pin config cannot resolve to a fallback in silence.
@@ -4054,7 +4057,7 @@ FM_INACTIVE_RECONCILE_BUDGET_SECS=10  # 1..30-second scan deadline; wedged-scan 
 FM_CHECK_INTERVAL=300   # seconds between slow checks (authenticated merge polls, custom checks, or Relay dispatch)
 FM_TASK_INBOX_GRACE_SECS=90   # seconds an unhandled steering-inbox message may sit before the watcher attempts doorbell delivery on an idle endpoint; also the minimum spacing between attempts
 FM_TASK_INBOX_RING_MAX=3      # watcher delivery attempts without an acknowledgement before the task surfaces as a stale wake for recovery
-FM_TASK_INBOX_BUSY_MAX=2      # consecutive busy-deferred due polls before a stuck-busy stale wake unless config/task-inbox-busy-bound selects the time bound above; 1..999999999, at most 9 decimal digits, otherwise 2; policy: bin/fm-task-inbox-lib.sh
+FM_TASK_INBOX_BUSY_MAX=2      # consecutive busy-deferred due polls before a stuck-busy stale wake unless config/task-inbox-busy-bound, or the homunculus's pickup mark on that instruction, selects the time bound above; 1..999999999, at most 9 decimal digits, otherwise 2; policy: bin/fm-task-inbox-lib.sh
 FM_CHECK_TIMEOUT=30     # seconds allowed per slow check script; a cut check wakes with its output so far plus `timed out after <seconds>s`
 FM_MAIL_CHECK_BUDGET=15   # seconds allowed for one standing mail poll, from .env or environment; valid 5..25, cut to fit FM_CHECK_TIMEOUT (docs/configuration.md "Mail plane")
 FM_MAIL_POLL_MAX_WAKES=20   # per-poll wake cap for a mail poll; valid 1..200, keeps a flood from flooding pondorb

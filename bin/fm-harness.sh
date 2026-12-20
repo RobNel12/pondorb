@@ -10,7 +10,9 @@
 #                                        apprentice-harness behaves exactly as the coven
 #                                        harness did before this knob existed. With a
 #                                        apprentice id, a "mate <id>:" override line wins
-#                                        over the default line.
+#                                        over the default line. Undetectable own
+#                                        harness prints unknown; bin/fm-spawn.sh
+#                                        owns the respawn's recorded-harness fallback.
 #        fm-harness.sh apprentice-model [id]
 #                                        print the optional MODEL token from
 #                                        config/apprentice-harness, or empty when absent.

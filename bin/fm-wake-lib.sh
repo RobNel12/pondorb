@@ -3353,11 +3353,16 @@ fm_wake_signal_reported_current() {  # <state> <file> [<sig>]
 }
 
 # 0 when the state was already reported, or when the file is a readable regular
-# file that grew past the watcher's classified offset and every grown byte is in
-# this home's owned-append ledger. Owned-only growth past the classified offset
-# is this home's own bookkeeping and is not a new signal, so separate
-# --resolve-key answers do not each force a wake. Any other signature change
-# without owned growth is not a match, so uncertainty still reads as unreported.
+# file that grew past the watcher's classified offset and every grown line is in
+# this home's owned-append ledger or answers a request whose requester holds a
+# live self-consumed claim on it (bin/fm-pending-reply-lib.sh header). Owned-only
+# growth past the classified offset is this home's own bookkeeping, a reply one
+# of its own commands already consumed, or a reply one of them is about to
+# consume, and is not a new signal, so separate --resolve-key answers and a
+# restart persist answer do not each force a wake, even when the watcher scans
+# before the restart has read the answer. Any other line, an unfinished last
+# line, or any signature change without owned growth is not a match, so
+# uncertainty still reads as unreported.
 # This is the wake-scan predicate and answers only "should this wake the home?".
 # Presentation asks the different question and uses
 # fm_wake_signal_reported_current. An optional <sig> is passed through to it.
@@ -3371,7 +3376,39 @@ fm_wake_signal_seen_current() {  # <state> <file> [<sig>]
   size=${size//[[:space:]]/}
   case "$classified:$size" in *[!0-9:]*) return 1 ;; esac
   [ "$classified" -lt "$size" ] && [ -f "$2" ] && [ -r "$2" ] && [ ! -L "$2" ] || return 1
-  status_home_appends_covers "$2" "$classified" "$size"
+  status_home_appends_covers "$2" "$classified" "$size" && return 0
+  _fm_wake_status_growth_claimed "$2" "$classified" "$size"
+}
+
+# 0 when every line of <file> in [start, end) is complete and either in the
+# owned-append ledger or claimed by its requester (fm_pending_reply_line_claimed).
+# Reached only for growth the ledger alone does not cover, so an ordinary wake
+# pays one span read and stops at its first unclaimed line.
+_fm_wake_status_growth_claimed() {  # <file> <start> <end>
+  local file=$1 start=$2 end=$3 s e line reached=$2
+  if ! command -v fm_pending_reply_line_claimed >/dev/null 2>&1; then
+    # Deliberately undirected: bin/fm-pending-reply-lib.sh already directs its
+    # own expansion of this library. The watcher has it loaded already.
+    # shellcheck disable=SC1091
+    . "$FM_WAKE_LIB_DIR/fm-pending-reply-lib.sh" || return 1
+  fi
+  while IFS=$(printf '\t') read -r s e line; do
+    [ "$s" != partial ] || return 1
+    reached=$e
+    status_home_appends_covers "$file" "$s" "$e" && continue
+    fm_pending_reply_line_claimed "$file" "$line" || return 1
+  done < <(_fm_status_read_span "$file" "$start" "$((end - start))" | LC_ALL=C perl -e '
+    my $offset = shift;
+    while (defined(my $line = <STDIN>)) {
+      my $start = $offset;
+      $offset += length $line;
+      unless ($line =~ s/\n\z//) { print "partial\t\t\n"; last }
+      $line =~ tr/\t\0/  /;
+      print "$start\t$offset\t$line\n";
+    }
+  ' "$start")
+  # A span that could not be read in full proves nothing, so it wakes.
+  [ "$reached" = "$end" ]
 }
 
 fm_wake_status_reported_commit() {  # <state> <status-file> <reported-signature>

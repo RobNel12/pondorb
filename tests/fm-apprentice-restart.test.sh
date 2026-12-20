@@ -25,6 +25,11 @@
 #   7. A T3 mate, whose thread keeps its conversation so no replacement can be
 #      launched into it, is routed by both passes to the re-read message on its
 #      thread and never asked to persist for a restart that cannot come.
+#   8. The persist answer the pass consumes does not wake the supervisor,
+#      through the watcher's signal gate - even when it scans after the answer
+#      lands but before the pass reads it - or the drain's outcome backstop,
+#      while any other line the mate writes before or after it, and an answer
+#      that arrives only after the pass gave up waiting, still does.
 set -u
 
 # shellcheck source=tests/lib.sh
@@ -98,6 +103,10 @@ case "${1:-}" in
             if [ -n "$corr" ]; then
               printf 'done [%s]: open records written down\n' "$corr" \
                 >> "$(cat "$D/answer-status")"
+              # The watcher may scan the log now, before the pass reads it.
+              if [ -x "$D/after-answer" ]; then
+                "$D/after-answer"
+              fi
             fi
           fi
           ;;
@@ -987,6 +996,133 @@ w = { tokens: [],
   pass "T17 a T3 mate is routed to the re-read message by both passes, never restarted"
 }
 
+# --- T18: the consumed persist answer does not come back as a second wake ----
+# These read the watcher's own signal gate and the real drain, so they see
+# exactly what would reach the supervisor after the pass returns.
+signal_quiet() {  # <state> <status-file>: 0 when the file would NOT wake
+  FM_STATE_OVERRIDE="$1" bash -c '. "$1"; fm_wake_signal_seen_current "$2" "$3"' \
+    _ "$ROOT/bin/fm-wake-lib.sh" "$1" "$2"
+}
+mark_announced() {  # <state> <status-file>
+  FM_STATE_OVERRIDE="$1" bash -c '. "$1"; fm_wake_status_mark_current "$2" "$3"' \
+    _ "$ROOT/bin/fm-wake-lib.sh" "$1" "$2"
+}
+run_drain() {  # <case-dir>
+  env PATH="$1/fakebin:$PATH" FM_FAKE_DIR="$1/fake" \
+    FM_STATE_OVERRIDE="$1/home/state" FM_CONFIG_OVERRIDE="$1/home/config" \
+    "$ROOT/bin/fm-wake-drain.sh" 2>&1
+}
+# Make the modelled mate's answer run the watcher's gate the moment it lands,
+# before the pass has read it, and record the verdict.
+scan_after_answer() {  # <case-dir> <id>
+  local dir=$1 id=$2
+  cat > "$dir/fake/after-answer" <<SH
+#!/usr/bin/env bash
+if FM_STATE_OVERRIDE="$dir/home/state" bash -c '. "\$1"; fm_wake_signal_seen_current "\$2" "\$3"' \
+  _ "$ROOT/bin/fm-wake-lib.sh" "$dir/home/state" "$dir/home/state/$id.status"; then
+  echo quiet > "$dir/fake/scan-verdict"
+else
+  echo wake > "$dir/fake/scan-verdict"
+fi
+SH
+  chmod +x "$dir/fake/after-answer"
+}
+# A mate whose earlier status the supervisor has already seen and drained.
+seed_announced_mate() {  # <case-dir> <id>
+  local dir=$1 id=$2
+  # The backstop is exercised on a home that does not run the supervision host.
+  : > "$dir/home/config/supervision-host-off"
+  printf 'working: tidying the open records\n' > "$dir/home/state/$id.status"
+  mark_announced "$dir/home/state" "$dir/home/state/$id.status" \
+    || fail "could not mark the earlier status announced"
+  run_drain "$dir" > /dev/null || fail "the baseline drain failed"
+}
+
+test_consumed_answer_does_not_wake_again() {
+  local dir out rc state status drain
+  dir=$(new_case covered-answer)
+  add_local_mate "$dir" sm1
+  arm_answer "$dir" sm1
+  state="$dir/home/state"
+  status="$state/sm1.status"
+  seed_announced_mate "$dir" sm1
+  scan_after_answer "$dir" sm1
+
+  out=$(run_restart "$dir" sm1); rc=$?
+
+  expect_code 0 "$rc" "a confirmed persist should restart the mate"$'\n'"$out"
+  assert_grep 'open records written down' "$status" "the modelled persist answer never landed"
+  [ "$(cat "$dir/fake/scan-verdict" 2>/dev/null)" = quiet ] \
+    || fail "a watcher scan between the answer landing and the pass reading it woke the supervisor"
+  signal_quiet "$state" "$status" \
+    || fail "the persist answer the restart already consumed still wakes the supervisor"
+  drain=$(run_drain "$dir") || fail "the drain failed after the restart: $drain"
+  assert_not_contains "$drain" "STATUS OUTCOME BACKSTOP" \
+    "the consumed persist answer came back through the outcome backstop"
+
+  # A later line from the same mate is new work and must still wake and surface.
+  printf 'done: an unrelated finding after the restart\n' >> "$status"
+  if signal_quiet "$state" "$status"; then
+    fail "a later unrelated line was hidden behind the consumed answer"
+  fi
+  drain=$(run_drain "$dir") || fail "the drain failed after the later line: $drain"
+  assert_contains "$drain" "sm1 done: an unrelated finding after the restart" \
+    "a later unrelated line did not reach the outcome backstop"
+  pass "T18 the consumed persist answer stays quiet, and a later line still wakes"
+}
+
+test_line_before_the_consumed_answer_still_wakes() {
+  local dir out rc state status
+  dir=$(new_case covered-before)
+  add_local_mate "$dir" sm1
+  arm_answer "$dir" sm1
+  state="$dir/home/state"
+  status="$state/sm1.status"
+  seed_announced_mate "$dir" sm1
+  # The stub runs this hook before it appends the answer, so the unrelated line
+  # lands between the request and its correlated reply.
+  cat > "$dir/fake/on-doorbell" <<SH
+#!/usr/bin/env bash
+[ ! -e "$dir/fake/before-written" ] || exit 0
+: > "$dir/fake/before-written"
+  printf 'failed: the nightly export broke\n' >> "$status"
+SH
+  chmod +x "$dir/fake/on-doorbell"
+  scan_after_answer "$dir" sm1
+
+  out=$(run_restart "$dir" sm1); rc=$?
+
+  expect_code 0 "$rc" "a confirmed persist should restart the mate"$'\n'"$out"
+  assert_grep 'failed: the nightly export broke' "$status" "the unrelated line never landed"
+  assert_grep 'open records written down' "$status" "the modelled persist answer never landed"
+  [ "$(cat "$dir/fake/scan-verdict" 2>/dev/null)" = wake ] \
+    || fail "a watcher scan before the pass read the answer hid the unrelated line with it"
+  if signal_quiet "$state" "$status"; then
+    fail "an unrelated line written before the consumed answer was hidden with it"
+  fi
+  pass "T18b an unrelated line written before the consumed answer still wakes"
+}
+
+test_answer_after_the_pass_gave_up_still_wakes() {
+  local dir out rc state status corr
+  dir=$(new_case late-answer)
+  add_local_mate "$dir" sm1
+  state="$dir/home/state"
+  status="$state/sm1.status"
+  seed_announced_mate "$dir" sm1
+
+  # No answer armed: the pass times out and nudges instead of restarting.
+  out=$(FM_TEST_PERSIST_WAIT=0 run_restart "$dir" sm1); rc=$?
+
+  expect_code 3 "$rc" "an unconfirmed persist is a fallback, not a success"$'\n'"$out"
+  corr=$(basename "$(ls "$state/pending-replies"/* | head -1)")
+  printf 'done [corr=%s]: open records written down, late\n' "$corr" >> "$status"
+  if signal_quiet "$state" "$status"; then
+    fail "an answer the pass stopped waiting for was hidden from the supervisor"
+  fi
+  pass "T18c an answer arriving after the pass gave up still wakes"
+}
+
 test_persist_gates_and_asks_only_for_open_records
 test_persist_precedes_restart
 test_arrived_answer_precedes_deadline_check
@@ -1011,5 +1147,8 @@ test_result_published_while_reaping_is_honored
 test_already_current_mate_restarts_end_to_end
 test_already_current_unprovable_mate_stays_on_the_nudge_path
 test_t3_mate_stays_on_the_nudge_path
+test_consumed_answer_does_not_wake_again
+test_line_before_the_consumed_answer_still_wakes
+test_answer_after_the_pass_gave_up_still_wakes
 
 echo "# all fm-apprentice-restart tests passed"
