@@ -62,13 +62,19 @@
 #   7. network checks - the result of the deferred network stage started back at
 #                       step 1, harvested WITHOUT waiting for it.
 #   8. context digest - data/projects.md, data/apprentices.md, data/wizard.md,
-#                       data/wizard-shared.md, data/learnings.md: read-only,
-#                       always safe, always runs. With config/pr-follow
+#                       data/wizard-shared.md, data/learnings.md, then the
+#                       persona-intensity line (bin/fm-pondorb-voice.sh
+#                       status): read-only, always safe, always runs. With config/pr-follow
 #                       present, one line then points to the follow rules
 #                       in docs/configuration.md.
 #   9. closing reminder - prints the context-specific watcher next step; this
 #                       script points back to the emitted harness supervision
 #                       block and deliberately never arms the watcher itself.
+#                       A locked full start closes with the small orb banner
+#                       and a locked re-emit with the one-line closing, both
+#                       scaled to the persona intensity by
+#                       bin/fm-pondorb-voice.sh; a read-only session prints
+#                       neither, because its news is a refusal.
 #
 # Those ten names are also the runtime-bound stage list below, so a truncated
 # startup can name exactly which of them never ran - and the parent banners
@@ -1095,6 +1101,8 @@ print_file_or_absent "$DATA/apprentices.md" "data/apprentices.md"
 print_file_or_absent "$DATA/wizard.md" "data/wizard.md"
 print_file_or_absent "$DATA/wizard-shared.md" "data/wizard-shared.md (shared, main-authoritative, read-only in apprentice homes)"
 print_file_or_absent "$DATA/learnings.md" "data/learnings.md"
+FM_HOME="$FM_HOME" FM_CONFIG_OVERRIDE="$CONFIG" "$SCRIPT_DIR/fm-pondorb-voice.sh" status 2>/dev/null \
+  || printf 'persona-intensity: standard (bin/fm-pondorb-voice.sh status failed)\n'
 if [ -e "$CONFIG/pr-follow" ]; then
   printf 'PR following is enabled: for follow or unfollow requests, read %s/docs/configuration.md (Explicit PR follows).\n' "$FM_ROOT"
 fi
@@ -1145,7 +1153,12 @@ cat <<'EOF'
 The digest above is complete for this session start. The READ-ONCE CONTRACT
 section near the top of it governs what may still be read from disk.
 EOF
-[ "$READ_ONLY" -eq 1 ] || printf 'The orb is read; as you will.\n'
+if [ "$READ_ONLY" -eq 0 ]; then
+  VOICE_CLOSING=banner
+  [ "$REEMIT" -eq 0 ] || VOICE_CLOSING=closing
+  FM_HOME="$FM_HOME" FM_CONFIG_OVERRIDE="$CONFIG" "$SCRIPT_DIR/fm-pondorb-voice.sh" "$VOICE_CLOSING" 2>/dev/null \
+    || printf 'The orb is read; as you will.\n'
+fi
 
 if [ "$READ_ONLY" -eq 0 ] && [ "$REEMIT" -eq 0 ]; then
   COMPLETION_RECORDED=0

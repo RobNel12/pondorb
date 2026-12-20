@@ -807,6 +807,61 @@ EOF
   pass 'follow instructions add exactly one digest line only while the home opts in'
 }
 
+# persona_session_start <world-name> <persona-intensity or - for absent>
+# One locked full session start in a fresh world.
+persona_session_start() {
+  local rec root home fakebin
+  rec=$(new_world "$1")
+  IFS='|' read -r root home fakebin <<EOF
+$rec
+EOF
+  make_fake_toolchain "$fakebin"
+  make_fake_ps_claude "$fakebin"
+  [ "$2" = - ] || printf '%s\n' "$2" > "$home/config/persona-intensity"
+  run_session_start "$home" "$root" "$fakebin:$BASE_PATH"
+}
+
+test_persona_intensity_scales_the_closing_banner() {
+  local rec root home fakebin holder_pid standard subtle theatrical read_only
+  standard=$(persona_session_start persona-standard -)
+  subtle=$(persona_session_start persona-subtle subtle)
+  theatrical=$(persona_session_start persona-theatrical theatrical)
+
+  rec=$(new_world persona-read-only)
+  IFS='|' read -r root home fakebin <<EOF
+$rec
+EOF
+  make_fake_toolchain "$fakebin"
+  make_fake_ps_claude "$fakebin"
+  printf 'theatrical\n' > "$home/config/persona-intensity"
+  sleep 300 &
+  holder_pid=$!
+  printf '%s\n' "$holder_pid" > "$home/state/.lock"
+  read_only=$(run_session_start "$home" "$root" "$fakebin:$BASE_PATH")
+  kill "$holder_pid" 2>/dev/null || true
+  wait "$holder_pid" 2>/dev/null || true
+
+  assert_contains "$standard" "persona-intensity: standard (default)" "digest did not report the default persona intensity"
+  assert_contains "$standard" "The orb is read; as you will." "a standard locked start lost its closing"
+  [ "$(printf '%s\n' "$standard" | grep -Fc '.-"""-.')" = 1 ] || fail "a standard locked start did not print the orb banner once: $standard"
+
+  assert_contains "$subtle" "persona-intensity: subtle (config/persona-intensity)" "digest did not report the configured persona intensity"
+  assert_contains "$subtle" "The digest is read." "a subtle start did not close plainly"
+  assert_not_contains "$subtle" "The orb is read" "a subtle start kept the flavored closing"
+  assert_not_contains "$subtle" '.-"""-.' "a subtle start printed the orb banner"
+
+  assert_contains "$theatrical" "persona-intensity: theatrical (config/persona-intensity)" "digest did not report theatrical"
+  assert_contains "$theatrical" "by candle and crystal" "a theatrical start lost its incantation"
+  assert_contains "$theatrical" '.-"""-.' "a theatrical start lost the orb banner"
+
+  assert_contains "$read_only" "READ-ONLY SESSION" "the lock holder did not force a read-only start"
+  assert_contains "$read_only" "persona-intensity: theatrical (config/persona-intensity)" "a read-only digest dropped the persona line"
+  assert_not_contains "$read_only" '.-"""-.' "a read-only start printed the orb banner"
+  assert_not_contains "$read_only" "The orb is read" "a read-only start printed the closing"
+  assert_not_contains "$read_only" "by candle and crystal" "a read-only start printed the incantation"
+  pass "the persona intensity is reported and scales the closing banner, which a read-only start never prints"
+}
+
 test_context_digest_absent_empty_present() {
   local rec root home fakebin out
   rec=$(new_world context-digest)
@@ -3251,6 +3306,7 @@ test_session_lock_concurrent_single_winner
 test_output_ordering_diagnostics_lead
 test_read_once_contract_is_stated_once_before_its_subject
 test_herdr_backend_diagnostics_follow_real_session_start
+test_persona_intensity_scales_the_closing_banner
 test_session_start_relaunches_missing_pi_apprentice
 test_deferred_relaunch_is_always_reported
 test_inactive_reconcile_never_blocks_the_digest
