@@ -53,9 +53,11 @@
 # FM_TASK_INBOX_GRACE_SECS is due one delivery attempt per grace period; an
 # attempt may ring or be skipped to protect another draft in a proven pending
 # composer; an unsubmitted copy of this doorbell is retried. After
-# FM_TASK_INBOX_RING_MAX attempts without an acknowledgement it escalates; a
+# FM_TASK_INBOX_RING_MAX attempts without an acknowledgement it escalates. A
 # ring the terminal refuses because it is blocked waiting on input
-# (fm_task_inbox_ring 4) escalates at once, since re-ringing cannot type. The
+# (fm_task_inbox_ring 4) is an attempt like any other: resolving the decision
+# unblocks the terminal, so the next ring can land, and an escalation while the
+# terminal still reads blocked names that cause. The
 # caller owns the busy and recovery-grade endpoint checks: due actions deferred
 # by the caller's delivery guard consume a separate durable consecutive-poll budget,
 # FM_TASK_INBOX_BUSY_MAX. At that bound the same escalation path surfaces a
@@ -395,7 +397,7 @@ fm_task_inbox_doorbell_line() {  # <record-path>
 # failed, 3 skipped because the endpoint is positively dead or missing (nothing
 # typed; recovery owns the record), 4 refused because the terminal itself
 # reports it is blocked waiting on input (fm_backend_input_blocked; nothing
-# typed and never forced - the watcher escalates it rather than re-ringing). No
+# typed and never forced - the watcher counts it on the re-ring ladder). No
 # return value is delivery proof; the acknowledgement move is the only
 # delivery signal.
 # The skip is deliberately narrow: only an exact `pending` verdict can defer,

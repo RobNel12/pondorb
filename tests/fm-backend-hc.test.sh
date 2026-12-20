@@ -668,6 +668,76 @@ test_doorbell_reports_a_blocked_terminal_and_never_types() {
   pass "hc: a blocked terminal's doorbell refusal is reported, never typed, and rings once unblocked"
 }
 
+# The watcher's re-ring ladder on a blocked hc terminal (reported incident: a
+# steer refused while a decision held the terminal blocked was escalated on
+# first sight, and the escalation marker then silenced every later steer even
+# after the decision was resolved). A refused ring is an ordinary ladder
+# attempt: no wake while attempts remain, the next due ring is typed once the
+# terminal stops reading blocked, and only a spent budget (RING_MAX=2 here)
+# escalates, once, naming the blocked cause.
+watch_steer_check() {  # <state>
+  FAKE_HC_DIR=$D PATH="$FB:$PATH" FM_HC_BIN=$FB/hc HC_SESSION=fmtest \
+    FM_HOME=$HOMEDIR FM_ROOT_OVERRIDE=$HOMEDIR FM_STATE_OVERRIDE=$1 \
+    FM_TASK_INBOX_GRACE_SECS=0 FM_TASK_INBOX_RING_MAX=2 \
+    bash -c '. "$1" && inbox_steer_check fmtest:t1 a1' _ "$FM_TEST_ROOT/bin/fm-watch.sh" >/dev/null 2>&1
+}
+
+set_terminal_status() {  # <state>
+  jq --arg s "$1" '.status = {app: "pondorb-claude", state: $s, title: "fm-a1"}' "$D/t1.json" > "$D/t1.tmp" \
+    && mv "$D/t1.tmp" "$D/t1.json"
+}
+
+doorbells_sent() {
+  grep $'\x1fsend\x1f' "$D/log" 2>/dev/null | grep -c 'steering inbox' || true
+}
+
+test_watcher_rerings_a_blocked_refusal_and_escalates_only_when_spent() {
+  local tag state rec
+  setup_case watch-blocked
+  tag=$(hometag_of)
+  state="$HOMEDIR/state"
+  mkdir -p "$state"
+  write_terminal "$D" t1 live fm-a1 "$tag" 2.1.312 claude
+  printf 'window=fmtest:t1\nendpoint_task_id=a1\nworktree=/wt\nproject=/p\nbackend=hc\nhc_session=fmtest\nhc_terminal=t1\nkind=ship\nharness=claude\n' \
+    > "$state/a1.meta"
+  set_terminal_status blocked
+  printf '9\n' > "$D/send.exit"
+  rec=$(FM_STATE_OVERRIDE=$state bash -c '. "$1" && fm_task_inbox_write "$2" a1 "the wizard answered: alpha"' \
+    _ "$FM_TEST_ROOT/bin/fm-task-inbox-lib.sh" "$state") || fail "could not write the steer"
+  touch -t 202001010000 "$rec"
+
+  watch_steer_check "$state"
+  [ ! -s "$state/.wake-queue" ] \
+    || fail "one refused ring must not escalate while attempts remain:"$'\n'"$(cat "$state/.wake-queue")"
+  assert_equals "$(doorbells_sent)" 0 "a blocked terminal must not be typed into"
+
+  set_terminal_status idle
+  rm -f "$D/send.exit"
+  watch_steer_check "$state"
+  assert_equals "$(doorbells_sent)" 1 "the next due ring must reach the terminal once it is unblocked"
+  [ ! -s "$state/.wake-queue" ] || fail "a delivered re-ring must not wake pondorb"
+
+  mv "$rec" "$state/a1.inbox/handled/"
+  rec=$(FM_STATE_OVERRIDE=$state bash -c '. "$1" && fm_task_inbox_write "$2" a1 "second steer"' \
+    _ "$FM_TEST_ROOT/bin/fm-task-inbox-lib.sh" "$state") || fail "could not write the second steer"
+  touch -t 202001010000 "$rec"
+  set_terminal_status blocked
+  printf '9\n' > "$D/send.exit"
+  watch_steer_check "$state"
+  watch_steer_check "$state"
+  [ ! -s "$state/.wake-queue" ] \
+    || fail "refused rings within the budget must not escalate:"$'\n'"$(cat "$state/.wake-queue")"
+  watch_steer_check "$state"
+  assert_equals "$(grep -c 'unread pondorb instruction' "$state/.wake-queue" 2>/dev/null || true)" 1 \
+    "a spent budget on a blocked terminal must escalate exactly once"
+  assert_contains "$(cat "$state/.wake-queue")" "blocked waiting on input" "the escalation must name the blocked cause"
+  assert_contains "$(cat "$state/.wake-queue")" "$rec" "the escalation must name the unread record"
+  watch_steer_check "$state"
+  assert_equals "$(grep -c 'unread pondorb instruction' "$state/.wake-queue")" 1 "the escalation must not repeat"
+  assert_equals "$(doorbells_sent)" 1 "no doorbell may be typed while the terminal reads blocked"
+  pass "watcher: a blocked hc refusal is re-rung on the ladder, delivered once unblocked, and escalates only when spent"
+}
+
 fm_test_run \
   test_hc_is_spawn_capable_and_needs_app_signals \
   test_required_tool_check_uses_the_adapter_resolver \
@@ -691,4 +761,5 @@ fm_test_run \
   test_container_ensure_gates_binary_version_and_generation \
   test_send_text_submit_confirms_through_send_wait \
   test_doorbell_reports_a_blocked_terminal_and_never_types \
+  test_watcher_rerings_a_blocked_refusal_and_escalates_only_when_spent \
   test_send_delimiters_and_binary_socket_pins

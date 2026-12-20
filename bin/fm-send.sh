@@ -1289,7 +1289,14 @@ else
     1) echo "fm-send: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at $INBOX_RECORD and $ring_retry" >&2 ;;
     2) echo "fm-send: doorbell did not reach $T; the steer is durably recorded at $INBOX_RECORD and $ring_retry" >&2 ;;
     3) echo "fm-send: doorbell not typed because the agent in $T has exited; the steer is durably recorded at $INBOX_RECORD for recovery (stuck-homunculus-recovery), and the watcher will not re-ring a dead pane" >&2 ;;
-    4) echo "fm-send: doorbell refused because the terminal $T reports it is blocked waiting on input, so nothing was typed (never forced); the steer is durably recorded at $INBOX_RECORD and $ring_retry. An open or wizard-held decision on the task reads as blocked until it is resolved" >&2 ;;
+    4)
+      if [ -n "$RESOLVE_KEYS" ]; then
+        blocked_hint="The terminal's status may still be catching up with the decision this send resolved"
+      else
+        blocked_hint="An open or wizard-held decision on the task reads as blocked until it is resolved"
+      fi
+      echo "fm-send: doorbell refused because the terminal $T reports it is blocked waiting on input, so nothing was typed (never forced); the steer is durably recorded at $INBOX_RECORD and $ring_retry. $blocked_hint" >&2
+      ;;
     esac
     exit 0
   fi

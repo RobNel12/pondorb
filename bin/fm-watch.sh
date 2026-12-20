@@ -748,10 +748,6 @@ inbox_steer_check() {  # <window> <task>
         inbox_steer_escalate_unavailable "$w" "$task" "$rec"
         return 0
       fi
-      if [ "$ring_rc" -eq 4 ]; then
-        inbox_steer_escalate_unavailable "$w" "$task" "$rec" "$(inbox_steer_blocked_reason "$w" "$rec")"
-        return 0
-      fi
       if ! fm_task_inbox_record_ring "$STATE" "$task" "$rec"; then
         if [ ! -f "$rec" ]; then
           fm_task_inbox_due_action "$STATE" "$task" >/dev/null || true
@@ -779,6 +775,8 @@ inbox_steer_check() {  # <window> <task>
         || inbox_steer_escalate_unavailable "$w" "$task" "$rec" "$(inbox_steer_blocked_reason "$w" "$rec")"
       ;;
     escalate)
+      [ -n "$reason" ] || ! fm_backend_input_blocked "$backend" "$w" \
+        || reason=$(inbox_steer_blocked_reason "$w" "$rec")
       reason=${reason:-"stale: $w (unread pondorb instruction: $rec still unhandled after $count doorbell delivery attempts with an idle pane; inspect the homunculus)"}
       if [ ! -d "${rec%/*}" ] || [ ! -f "$rec" ]; then
         fm_task_inbox_due_action "$STATE" "$task" >/dev/null || true

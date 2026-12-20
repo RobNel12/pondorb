@@ -147,7 +147,7 @@ An entry the backlog proves absent counts as settled; an entry whose state canno
 `bin/fm-wizard-hold.sh`'s `settle_transferred_status_keys` owns those rules.
 
 Known limit: because every transfer event names the whole inventory, an origin with two or more open wizard calls whose keys are not task ids stays blocked after one call is answered, until every call in the inventory settles.
-Meanwhile an hc terminal refuses the doorbell to that homunculus; `fm-send` reports the refusal and the watcher escalates it as stale rather than counting it as rung.
+Meanwhile an hc terminal refuses the doorbell to that homunculus; `fm-send` reports the refusal, and the watcher keeps re-ringing on its ordinary ladder, escalating it as stale with the blocked cause once that ladder is spent.
 
 ### Checking before scout teardown (`verify`)
 

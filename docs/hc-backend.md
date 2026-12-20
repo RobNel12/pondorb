@@ -189,7 +189,7 @@ A record written before `hc_socket=` existed cannot prove absence, so its relaun
 - Submitting a message uses one bounded `hc send --wait`.
   A started turn or a still-working wait confirms it natively; otherwise the adapter falls back to the composer screen, with Enter retries only for a proven pending composer.
   A blocked terminal (exit 9) returns `unknown` without typing or retrying and is never forced.
-  The steering doorbell reads the terminal's `blocked` status first, so a refused ring is reported by `fm-send` and escalated by the watcher instead of counted as rung.
+  The steering doorbell reads the terminal's `blocked` status first, so a refused ring types nothing and `fm-send` reports it; the watcher re-rings it on its ordinary ladder and, once that ladder is spent while the terminal still reads blocked, escalates it with that cause.
   Pondorb's own OSC 7501 bridge publishes `blocked` for an open or wizard-held decision, so a homunculus waiting on one cannot be rung until that decision is resolved.
 - hc reports one foreground process per terminal.
   When that process is a launcher, the adapter also reads the rest of its process group from `ps`, which works only for terminals on the local machine.
