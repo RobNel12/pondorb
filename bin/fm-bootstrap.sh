@@ -184,9 +184,12 @@
 #          itself; a link that does not resolve is reported, not replaced.
 #          Prints one BOOTSTRAP_INFO line per file written, or "already configured", or
 #          "already resolves gate agent <name>" (nothing written) and exits 0.
-#          Any existing user choice - another agent, a differing agents.omp,
-#          an unresolvable acpx_path, an acp_registry_overrides.omp entry, a
-#          malformed acpx config - prints one GATE_AGENT line each, writes
+#          A user agents.omp that already launches a resolvable command with
+#          an `acp` argument is kept as it is.
+#          Any existing user choice - another agent, an agents.omp that does
+#          not launch a resolvable command with `acp`, an unresolvable
+#          acpx_path, an acp_registry_overrides.omp entry, a malformed acpx
+#          config - prints one GATE_AGENT line each, writes
 #          nothing, and exits 1; an absent acpx prints its MISSING line and
 #          exits 1. Never runs or restarts no-mistakes.
 #        fm-bootstrap.sh lavish-compatible
@@ -1052,6 +1055,15 @@ omp_gate_native_agent() {  # <nm-config>
   return 1
 }
 
+# Status 0 when an acpx agents.omp entry (JSON) is an argv whose command
+# resolves and gets an `acp` argument; status 1 for any other entry or JSON.
+omp_gate_entry_runs() {  # <entry-json>
+  local launcher
+  launcher=$(jq -enr --argjson e "$1" '$e | objects | .argv | arrays
+      | select((.[0] | type) == "string" and any(.[1:][]; . == "acp")) | .[0]' 2>/dev/null) \
+    && type -P -- "$launcher" >/dev/null 2>&1
+}
+
 omp_gate_override() {  # <nm-config> -> non-blank acp_registry_overrides.omp value
   local key val
   while IFS=$'\t' read -r key val; do
@@ -1067,7 +1079,7 @@ omp_gate_override() {  # <nm-config> -> non-blank acp_registry_overrides.omp val
 # one; a stale acpx_path is left for setup to report. Any other explicit agent
 # choice, or any runnable native agent under auto, keeps this silent.
 omp_gate_detect() {
-  local cfg agent configured launcher
+  local cfg agent configured
   type -P no-mistakes >/dev/null 2>&1 && omp_gate_abs_command omp >/dev/null || return 0
   cfg=$(omp_gate_nm_config)
   agent=$(omp_gate_yaml_top "$cfg" agent) || agent=
@@ -1080,10 +1092,8 @@ omp_gate_detect() {
   if [ -z "$configured" ] && ! omp_gate_abs_command acpx >/dev/null; then
     missing_tool_diagnostic acpx
   elif [ "$agent" != acp:omp ] || ! omp_gate_acpx "$cfg" >/dev/null \
-      || ! launcher=$(jq -ers 'if length == 1 then .[0].agents.omp.argv else null end
-          | select(type == "array" and (.[0] | type) == "string" and any(.[1:][]; . == "acp")) | .[0]' \
-          "$(omp_gate_acpx_config)" 2>/dev/null) \
-      || ! type -P -- "$launcher" >/dev/null 2>&1; then
+      || ! omp_gate_entry_runs "$(jq -cs 'if length == 1 then .[0].agents.omp else null end' \
+          "$(omp_gate_acpx_config)" 2>/dev/null)"; then
     echo "GATE_AGENT: no-mistakes has no runnable gate agent; omp can run its gates through acpx (setup: bin/fm-bootstrap.sh omp-gate-setup)"
   fi
 }
@@ -1211,8 +1221,8 @@ omp_gate_setup() {
       conflicts=1
     elif [ "$existing" = null ]; then
       acpx_change=1
-    elif ! jq -en --argjson have "$existing" --argjson want "$want" '$have.argv == $want.argv' >/dev/null 2>&1; then
-      echo "GATE_AGENT: $acpx_cfg already defines agents.omp as $existing; left untouched - it must launch \`$omp acp\` (bare omp waits on stdin until no-mistakes' agent_timeout); change it yourself, then rerun bin/fm-bootstrap.sh omp-gate-setup"
+    elif ! omp_gate_entry_runs "$existing"; then
+      echo "GATE_AGENT: $acpx_cfg already defines agents.omp as $existing; left untouched - its argv must start with a command that resolves and pass \`acp\`, such as \`$omp acp\` (bare omp waits on stdin until no-mistakes' agent_timeout); change it yourself, then rerun bin/fm-bootstrap.sh omp-gate-setup"
       conflicts=1
     fi
   else
@@ -1222,7 +1232,7 @@ omp_gate_setup() {
     return 1
   fi
   if [ "$acpx_change" -eq 0 ] && [ "$set_agent" -eq 0 ] && [ -z "$acpx_line" ]; then
-    echo "BOOTSTRAP_INFO: omp gate setup: already configured (agent: acp:omp through $acpx, acpx agents.omp launches $omp acp)"
+    echo "BOOTSTRAP_INFO: omp gate setup: already configured (agent: acp:omp through $acpx, acpx agents.omp launches $(jq -rn --argjson e "$existing" '$e.argv | map(tostring) | join(" ")'))"
     return 0
   fi
 

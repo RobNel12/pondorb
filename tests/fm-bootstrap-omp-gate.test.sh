@@ -236,6 +236,7 @@ test_setup_leaves_user_choices_untouched() {
   done <<'ROWS'
 a user-chosen agent^agent: claude^-^GATE_AGENT: @CFG@ sets agent: claude; left untouched
 a user-chosen acpx omp entry^template^{"agents":{"omp":{"argv":["omp"]}}}^already defines agents.omp as {"argv":["omp"]}; left untouched
+a user acpx omp entry whose command does not resolve^template^{"agents":{"omp":{"argv":["/nonexistent/omp","acp"]}}}^already defines agents.omp as {"argv":["/nonexistent/omp","acp"]}; left untouched
 an acp_registry_overrides omp entry is the disable_project_settings trap^agent: acp:omp\nacp_registry_overrides:\n  omp: /opt/omp acp^-^sets acp_registry_overrides.omp (/opt/omp acp); left untouched - with it, no-mistakes refuses every repository with disable_project_settings: true
 an unresolvable user acpx_path^agent: auto\nacpx_path: /nonexistent/acpx^-^sets acpx_path: /nonexistent/acpx, which does not resolve to an executable; left untouched
 a malformed acpx config^template^{"agents": [^is not one JSON object with an agents map; left untouched
@@ -277,6 +278,25 @@ test_setup_keeps_a_user_acpx_path_and_skips_native_homes() {
   pass "omp gate setup keeps a user acpx_path, fills an empty one, skips native homes, and needs acpx"
 }
 
+test_setup_keeps_a_working_user_acpx_omp_entry() {
+  local entry='{"agents":{"omp":{"argv":["omp","acp","--some-flag"]}}}'
+  new_case working-entry acpx
+  write_nm_config "$TEMPLATE"
+  write_acpx_config "$entry"
+  assert_equals "$GATE_LINE" "$(gate_detect)" "auto with nothing runnable must still name the setup"
+  gate_bootstrap omp-gate-setup
+  expect_code 0 "$RC" "setup with a working user acpx omp entry: $OUT"
+  assert_equals "$entry" "$(cat "$ACPX_CFG")" "a working user acpx omp entry must be left byte for byte"
+  assert_equals "agent: acp:omp" "$(grep '^agent:' "$NM_CFG")" "setup must still point no-mistakes at acp:omp"
+  assert_equals "acpx_path: $FAKEBIN/acpx" "$(grep '^acpx_path:' "$NM_CFG")" "setup must still add acpx_path"
+  assert_equals "" "$(gate_detect)" "detection must be silent once setup kept the working entry"
+  gate_bootstrap omp-gate-setup
+  expect_code 0 "$RC" "a repeated setup with a working user entry: $OUT"
+  assert_contains "$OUT" "already configured (agent: acp:omp through $FAKEBIN/acpx, acpx agents.omp launches omp acp --some-flag)" \
+    "convergence must name the launch the user entry runs"
+  pass "omp gate setup keeps a working user acpx omp entry and still sets agent and acpx_path"
+}
+
 test_consented_acpx_install_runs_setup() {
   new_case install
   cat > "$FAKEBIN/npm" <<SH
@@ -304,4 +324,5 @@ fm_test_run \
   test_setup_writes_through_symlinked_configs \
   test_setup_leaves_user_choices_untouched \
   test_setup_keeps_a_user_acpx_path_and_skips_native_homes \
+  test_setup_keeps_a_working_user_acpx_omp_entry \
   test_consented_acpx_install_runs_setup
