@@ -686,7 +686,7 @@ inbox_steer_busy() {  # <window> <backend> <task> <tail40>
 # Runs for apprentices too: their pane-staleness exemption is about quiet panes
 # being healthy, while an unacknowledged instruction can still be a stuck steer.
 inbox_steer_check() {  # <window> <task>
-  local w=$1 task=$2 action verb rec count tail40 reason='' ring_rc backend agent_state
+  local w=$1 task=$2 action verb rec count tail40 reason='' ring_rc backend agent_state cause=
   local busy_record busy_since busy_age
   action=$(fm_task_inbox_due_action "$STATE" "$task") || return 0
   verb=${action%% *}
@@ -703,6 +703,17 @@ inbox_steer_check() {  # <window> <task>
       ;;
   esac
   backend=$(window_backend "$w")
+  if [ "$verb" = unblock ]; then
+    ! fm_backend_input_blocked "$backend" "$w" || return 0
+    if ! fm_task_inbox_rearm "$STATE" "$task"; then
+      [ -f "$rec" ] || return 0
+      reason="stale: $w (steering-inbox escalation marker unremovable: ${rec%/*}/.escalated cannot be removed after the terminal stopped reading blocked, so $rec cannot be re-rung - inspect the inbox directory)"
+      fm_wake_append stale "$w" "$reason" || exit 1
+      wake "$reason"
+    fi
+    triage_log "steer-inbox re-armed: $task ${rec##*/} terminal no longer reads blocked"
+    verb=ring
+  fi
   agent_state=$(fm_backend_agent_state "$backend" "$w" 2>/dev/null || true)
   case "$agent_state" in
     dead|missing)
@@ -775,15 +786,17 @@ inbox_steer_check() {  # <window> <task>
         || inbox_steer_escalate_unavailable "$w" "$task" "$rec" "$(inbox_steer_blocked_reason "$w" "$rec")"
       ;;
     escalate)
-      [ -n "$reason" ] || ! fm_backend_input_blocked "$backend" "$w" \
-        || reason=$(inbox_steer_blocked_reason "$w" "$rec")
+      if [ -z "$reason" ] && fm_backend_input_blocked "$backend" "$w"; then
+        reason=$(inbox_steer_blocked_reason "$w" "$rec")
+        cause=blocked
+      fi
       reason=${reason:-"stale: $w (unread pondorb instruction: $rec still unhandled after $count doorbell delivery attempts with an idle pane; inspect the homunculus)"}
       if [ ! -d "${rec%/*}" ] || [ ! -f "$rec" ]; then
         fm_task_inbox_due_action "$STATE" "$task" >/dev/null || true
         return 0
       fi
       fm_wake_append stale "$w" "$reason" || exit 1
-      if ! fm_task_inbox_record_escalated "$STATE" "$task" "$rec"; then
+      if ! fm_task_inbox_record_escalated "$STATE" "$task" "$rec" "$cause"; then
         echo "error: stale wake was queued for $task but its inbox escalation marker could not be written" >&2
         exit 1
       fi

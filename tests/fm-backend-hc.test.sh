@@ -738,6 +738,60 @@ test_watcher_rerings_a_blocked_refusal_and_escalates_only_when_spent() {
   pass "watcher: a blocked hc refusal is re-rung on the ladder, delivered once unblocked, and escalates only when spent"
 }
 
+# Reported gap: once a steer escalated because the terminal stayed blocked, the
+# escalation marker silenced the inbox, so an answer sent with --resolve-key
+# (refused while the bridge still published blocked) was never delivered while
+# fm-send claimed the watcher would re-ring. The escalated inbox must stay
+# quiet while the terminal reads blocked and ring, oldest first, once it does
+# not, without a second escalation.
+test_watcher_rings_a_blocked_escalation_once_the_terminal_unblocks() {
+  local tag state rec out rc answer
+  setup_case watch-unblock
+  tag=$(hometag_of)
+  state="$HOMEDIR/state"
+  mkdir -p "$state"
+  write_terminal "$D" t1 live fm-a1 "$tag" 2.1.312 claude
+  printf 'window=fmtest:t1\nendpoint_task_id=a1\nworktree=/wt\nproject=/p\nbackend=hc\nhc_session=fmtest\nhc_terminal=t1\nkind=ship\nharness=claude\n' \
+    > "$state/a1.meta"
+  printf 'needs-decision [key=pick]: alpha or beta?\n' > "$state/a1.status"
+  set_terminal_status blocked
+  printf '9\n' > "$D/send.exit"
+  rec=$(FM_STATE_OVERRIDE=$state bash -c '. "$1" && fm_task_inbox_write "$2" a1 "keep going meanwhile"' \
+    _ "$FM_TEST_ROOT/bin/fm-task-inbox-lib.sh" "$state") || fail "could not write the steer"
+  touch -t 202001010000 "$rec"
+  watch_steer_check "$state"
+  watch_steer_check "$state"
+  watch_steer_check "$state"
+  assert_equals "$(grep -c 'unread pondorb instruction' "$state/.wake-queue" 2>/dev/null || true)" 1 \
+    "precondition: the spent ladder on a blocked terminal escalates once"
+
+  rc=0
+  out=$(FAKE_HC_DIR=$D PATH="$FB:$PATH" FM_HC_BIN=$FB/hc HC_SESSION=fmtest \
+    FM_HOME=$HOMEDIR FM_ROOT_OVERRIDE=$HOMEDIR FM_STATE_OVERRIDE=$state \
+    "$FM_TEST_ROOT/bin/fm-send.sh" a1 --resolve-key pick "the wizard answered: alpha" 2>&1) || rc=$?
+  assert_equals "$rc" 0 "the answer is durably recorded even though its doorbell was refused"
+  assert_contains "$out" "will be delivered once the terminal unblocks" \
+    "fm-send must say the answer waits for the terminal to unblock"
+  case "$out" in
+    *"watcher will re-ring"*) fail "fm-send claimed a re-ring the escalated inbox would not make: $out" ;;
+  esac
+  answer=$(grep -l 'the wizard answered: alpha' "$state/a1.inbox"/*.msg) || fail "the answer was not recorded"
+
+  watch_steer_check "$state"
+  assert_equals "$(doorbells_sent)" 0 "no doorbell may be typed while the terminal reads blocked"
+  assert_equals "$(grep -c 'unread pondorb instruction' "$state/.wake-queue")" 1 \
+    "a still-blocked escalated inbox must not escalate again"
+
+  set_terminal_status idle
+  rm -f "$D/send.exit"
+  watch_steer_check "$state"
+  assert_equals "$(doorbells_sent)" 1 "the escalated inbox must ring once the terminal stops reading blocked"
+  [ -f "$rec" ] && [ -f "$answer" ] || fail "the ring must leave both steers for the worker to read in order"
+  assert_equals "$(grep -c 'unread pondorb instruction' "$state/.wake-queue")" 1 \
+    "re-ringing an unblocked terminal must not wake pondorb again"
+  pass "watcher: a blocked escalation rings again once the terminal unblocks, delivering the later answer"
+}
+
 fm_test_run \
   test_hc_is_spawn_capable_and_needs_app_signals \
   test_required_tool_check_uses_the_adapter_resolver \
@@ -762,4 +816,5 @@ fm_test_run \
   test_send_text_submit_confirms_through_send_wait \
   test_doorbell_reports_a_blocked_terminal_and_never_types \
   test_watcher_rerings_a_blocked_refusal_and_escalates_only_when_spent \
+  test_watcher_rings_a_blocked_escalation_once_the_terminal_unblocks \
   test_send_delimiters_and_binary_socket_pins

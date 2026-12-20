@@ -148,6 +148,7 @@ An entry the backlog proves absent counts as settled; an entry whose state canno
 
 Known limit: because every transfer event names the whole inventory, an origin with two or more open wizard calls whose keys are not task ids stays blocked after one call is answered, until every call in the inventory settles.
 Meanwhile an hc terminal refuses the doorbell to that homunculus; `fm-send` reports the refusal, and the watcher keeps re-ringing on its ordinary ladder, escalating it as stale with the blocked cause once that ladder is spent.
+That escalation does not silence the inbox: once the terminal no longer reads blocked (the decision was answered, by `fm-send --resolve-key` or `fm-wizard-hold.sh answer`), the watcher's next pass re-arms the ladder and rings, so the escalated steer and every later one, such as the answer, are delivered in order.
 
 ### Checking before scout teardown (`verify`)
 
