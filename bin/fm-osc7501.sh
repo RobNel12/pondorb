@@ -71,12 +71,19 @@
 #   busy or unknown (Rovo, Antigravity) thereby still reach idle, blocked,
 #   done, and error through the signals.
 #
-# Records go to the ROOT record (no id) with app=pondorb-<harness> and
-# title=fm-<task> so `hc get .status` and the app sidebar classify the worker;
-# pondorb's own id=fm attention marks on Rex are a separate supervisor-side
-# feature (bin/fm-rex-marks.sh) and compose unchanged. Rex's activity readers
-# skip every app=pondorb-* record (bin/backends/rex.sh), so a record this
-# bridge wrote never comes back as the activity it reads. The watcher re-emits
+# Records go to the ROOT record (no id) so `hc get .status` and the app sidebar
+# classify the worker. A worker with a given name (--name, the rules in
+# bin/fm-given-name-lib.sh) shows it: app=<name> in the app alphabet (spaces
+# become hyphens, apostrophes drop), the agent label hc and the Herdr app
+# show, and title="<name> (fm-<task>)", the record label Rex shows. Without
+# one, app=pondorb-<harness> and title=fm-<task>. pondorb's own id=fm
+# attention marks on Rex are a separate supervisor-side feature
+# (bin/fm-rex-marks.sh) and compose unchanged. The title is the bridge's
+# machine identity: hc's and Rex's activity readers skip every record whose
+# title is fm-<id> or ends " (fm-<id>)", as well as every app=pondorb-* record
+# (bin/backends/hc.sh, bin/backends/rex.sh, bin/backends/rex-eventwait.lua), so
+# a record this bridge wrote never comes back as the activity it reads,
+# whatever name it shows. The watcher re-emits
 # only on change plus a heartbeat (records outlive resends, but a terminal
 # that dropped one is repaired). Its lifetime is the agent incarnation: the
 # launch runs `disarm` right after the agent command returns, and the watcher
@@ -106,11 +113,12 @@
 # so it can never be read as typed input.
 #
 # Subcommands:
-#   arm --task <id> --harness <h> --backend <b> --kind <k> --state <dir>
-#       --config <dir> [--target <t>] [--agent-bin <exe>]
+#   arm --task <id> [--name <given-name>] --harness <h> --backend <b>
+#       --kind <k> --state <dir> --config <dir> [--target <t>]
+#       [--agent-bin <exe>]
 #                                            detect + spawn watcher; exit 0
 #   watch --task <id> --kind <k> --state <dir> --harness <h> --parent <pid>
-#       [--backend <b> --target <t>] [--owned 1]
+#       [--name <given-name>] [--backend <b> --target <t>] [--owned 1]
 #                                            reporter loop; owned carries
 #                                            arm's successful write (internal)
 #   disarm --state <dir>                     retire this terminal's watcher
@@ -123,6 +131,8 @@ set -u
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=bin/fm-timeout-lib.sh
 . "$SCRIPT_DIR/fm-timeout-lib.sh"
+# shellcheck source=bin/fm-given-name-lib.sh
+. "$SCRIPT_DIR/fm-given-name-lib.sh"
 
 FM_OSC7501_MSG_MAX=${FM_OSC7501_MSG_MAX:-120}
 FM_OSC7501_TITLE_MAX=${FM_OSC7501_TITLE_MAX:-64}
@@ -136,8 +146,8 @@ FM_OSC7501_UNKNOWN_PREFIX=.osc7501-gate-
 
 usage() {
   {
-    echo "usage: fm-osc7501.sh arm --task <id> --harness <h> --backend <b> --kind <k> --state <dir> --config <dir> [--target <t>] [--agent-bin <exe>]"
-    echo "       fm-osc7501.sh watch --task <id> --kind <k> --state <dir> --harness <h> --parent <pid> [--backend <b> --target <t>]"
+    echo "usage: fm-osc7501.sh arm --task <id> [--name <given-name>] --harness <h> --backend <b> --kind <k> --state <dir> --config <dir> [--target <t>] [--agent-bin <exe>]"
+    echo "       fm-osc7501.sh watch --task <id> --kind <k> --state <dir> --harness <h> --parent <pid> [--name <given-name>] [--backend <b> --target <t>]"
     echo "       fm-osc7501.sh disarm --state <dir>"
   } >&2
   exit 2
@@ -148,6 +158,34 @@ warn() { printf 'warning: osc7501: %s\n' "$*" >&2; }
 task_ok() { # <id>
   case "$1" in '' | .* | *[!A-Za-z0-9._-]*) return 1 ;; esac
   [ "${#1}" -le 64 ]
+}
+
+# osc_app <harness> [given-name] -> the record's app: the given name in the
+# app alphabet, else pondorb-<harness>, at most FM_OSC7501_APP_MAX bytes.
+osc_app() {
+  local app
+  if [ -n "${2:-}" ] && app=$(fm_given_name_app "$2"); then
+    printf '%s' "$app"
+    return 0
+  fi
+  app="pondorb-$1"
+  app="${app:0:$FM_OSC7501_APP_MAX}"
+  printf '%s' "${app%-}"
+}
+
+# osc_title <task> [given-name] -> the record's title: "<name> (fm-<task>)"
+# when named and it fits FM_OSC7501_TITLE_MAX, else fm-<task>. Either shape
+# marks the record as this bridge's for the activity readers.
+osc_title() {
+  local title
+  if [ -n "${2:-}" ] && fm_given_name_valid "$2"; then
+    title="$2 (fm-$1)"
+    if [ "${#title}" -le "$FM_OSC7501_TITLE_MAX" ]; then
+      printf '%s' "$title"
+      return 0
+    fi
+  fi
+  printf 'fm-%s' "$1"
 }
 
 # --- record formatting --------------------------------------------------------
@@ -401,11 +439,13 @@ osc_watch() { # --task --kind --state --harness [--backend] [--target] [--owned 
   WATCH_TARGET=
   WATCH_PARENT=
   WATCH_OWNED=
+  WATCH_NAME=
   while [ $# -gt 0 ]; do
     opt=$1
     shift
     case "$opt" in
       --task) WATCH_TASK=$1 ;;
+      --name) WATCH_NAME=$1 ;;
       --kind) WATCH_KIND=$1 ;;
       --state) WATCH_STATE=$1 ;;
       --harness) WATCH_HARNESS=$1 ;;
@@ -421,9 +461,8 @@ osc_watch() { # --task --kind --state --harness [--backend] [--target] [--owned 
   case "$WATCH_PARENT" in '' | *[!0-9]*) exit 0 ;; esac
   [ -d "$WATCH_STATE" ] || exit 0
   WATCH_KIND=${WATCH_KIND:-ship}
-  FM_OSC_APP="pondorb-$WATCH_HARNESS"
-  FM_OSC_APP="${FM_OSC_APP:0:$FM_OSC7501_APP_MAX}"
-  WATCH_TITLE="fm-$WATCH_TASK"
+  FM_OSC_APP=$(osc_app "$WATCH_HARNESS" "$WATCH_NAME")
+  WATCH_TITLE=$(osc_title "$WATCH_TASK" "$WATCH_NAME")
   local dev=${FM_OSC7501_TTY:-/dev/tty} hb=0 hb_ticks last='' seq act busy_mark=0
   [ "$WATCH_OWNED" = 1 ] && last=$(osc_seq idle '' "$WATCH_TITLE" '')
   exec 3>>"$dev" 2>/dev/null || exit 0
@@ -506,20 +545,18 @@ osc_gone() {
 # exactly osc_final's emit: the signals fold with idle activity, done/error
 # survive, everything else parks at idle. The pidfile proves the record is
 # the bridge's own.
-osc_dead_final() { # <task> <kind> <harness> <state>
-  local wtask=$1 wkind=$2 wharness=$3 wstate=$4 dev
+osc_dead_final() { # <task> <kind> <harness> <state> [given-name]
+  local wtask=$1 wkind=$2 wharness=$3 wstate=$4 wname=${5:-} dev
   task_ok "$wtask" || return 0
   osc_load_libs || return 0
-  FM_OSC_APP="pondorb-$wharness"
-  FM_OSC_APP="${FM_OSC_APP:0:$FM_OSC7501_APP_MAX}"
-  FM_OSC_APP="${FM_OSC_APP%-}"
+  FM_OSC_APP=$(osc_app "$wharness" "$wname")
   osc_plan "$wtask" "${wkind:-ship}" "$wstate" idle
   case "$W_STATE" in
     done | error) ;;
     *) W_STATE=idle W_KIND='' W_MSG='' ;;
   esac
   dev=${FM_OSC7501_TTY:-/dev/tty}
-  printf '%s' "$(osc_seq "$W_STATE" "$W_KIND" "fm-$wtask" "$W_MSG")" >>"$dev" 2>/dev/null || true
+  printf '%s' "$(osc_seq "$W_STATE" "$W_KIND" "$(osc_title "$wtask" "$wname")" "$W_MSG")" >>"$dev" 2>/dev/null || true
 }
 
 # osc_retire <pidfile> <state>: stop the watcher it records - TERM a live
@@ -529,9 +566,10 @@ osc_dead_final() { # <task> <kind> <harness> <state>
 # final write is never inferred: a repeat of it is identical and harmless.
 # Returns 1, keeping the pidfile, when the watcher survives.
 osc_retire() {
-  local opid='' wtask='' wharness='' wkind=''
+  local opid='' wtask='' wharness='' wkind='' wname=''
   [ -f "$1" ] || return 0
-  read -r opid wtask _ wharness wkind <"$1" 2>/dev/null || true
+  # The given name is last: it may hold spaces, and a legacy pidfile has none.
+  read -r opid wtask _ wharness wkind wname <"$1" 2>/dev/null || true
   case "$opid" in '' | *[!0-9]*) opid='' ;; esac
   if [ -n "$opid" ] && kill -0 "$opid" 2>/dev/null \
     && ps -o command= -p "$opid" 2>/dev/null | grep -q 'fm-osc7501\.sh'; then
@@ -541,7 +579,7 @@ osc_retire() {
       osc_gone "$opid" 10 || return 1
     fi
   fi
-  osc_dead_final "$wtask" "$wkind" "$wharness" "$2"
+  osc_dead_final "$wtask" "$wkind" "$wharness" "$2" "$wname"
   rm -f "$1"
 }
 
@@ -563,13 +601,14 @@ osc_disarm() { # --state <dir>
   exit 0
 }
 
-osc_arm() { # --task --harness --backend --kind --state --config [--target] [--agent-bin]
-  local opt task='' harness='' backend='' kind='' state='' config='' target='' agent_bin=''
+osc_arm() { # --task [--name] --harness --backend --kind --state --config [--target] [--agent-bin]
+  local opt task='' name='' harness='' backend='' kind='' state='' config='' target='' agent_bin=''
   while [ $# -gt 0 ]; do
     opt=$1
     shift
     case "$opt" in
       --task) task=$1 ;;
+      --name) name=$1 ;;
       --harness) harness=$1 ;;
       --backend) backend=$1 ;;
       --kind) kind=$1 ;;
@@ -596,15 +635,14 @@ osc_arm() { # --task --harness --backend --kind --state --config [--target] [--a
   [ -w "$dev" ] || exit 0
   case "$backend" in herdr | t3code) exit 0 ;; esac
   osc_env_aware || exit 0
-  FM_OSC_APP="pondorb-$harness"
-  FM_OSC_APP="${FM_OSC_APP:0:$FM_OSC7501_APP_MAX}"
+  FM_OSC_APP=$(osc_app "$harness" "$name")
   # a leftover only a previous watcher could have written is the bridge's
   # own to retire, whatever the new launch is - a fresh worker, a natively
   # reporting agent, or reporting switched off. Panes that never armed stay
   # untouched.
   local owned=''
   if [ -n "$had_watcher" ]; then
-    printf '%s' "$(osc_seq idle '' "fm-$task" '')" >>"$dev" 2>/dev/null && owned=1
+    printf '%s' "$(osc_seq idle '' "$(osc_title "$task" "$name")" '')" >>"$dev" 2>/dev/null && owned=1
   fi
   osc_gate "$config" "$state" || exit 0
   # a natively reporting agent never sees a competing record
@@ -613,13 +651,13 @@ osc_arm() { # --task --harness --backend --kind --state --config [--target] [--a
   # every gate passed, so this pane's reporting belongs to the bridge: this
   # write is the one the new watcher inherits as its own first record
   if [ -z "$owned" ]; then
-    printf '%s' "$(osc_seq idle '' "fm-$task" '')" >>"$dev" 2>/dev/null && owned=1
+    printf '%s' "$(osc_seq idle '' "$(osc_title "$task" "$name")" '')" >>"$dev" 2>/dev/null && owned=1
   fi
   FM_OSC7501_WATCHER=1 nohup bash "$SCRIPT_DIR/fm-osc7501.sh" watch \
     --task "$task" --kind "$kind" --state "$state" --harness "$harness" \
-    --backend "$backend" --target "$target" --owned "$owned" \
+    --name "$name" --backend "$backend" --target "$target" --owned "$owned" \
     --parent "$PPID" </dev/null >/dev/null 2>&1 &
-  printf '%s %s %s %s %s\n' "$!" "$task" "$$" "$harness" "$kind" >"$pidfile" 2>/dev/null || true
+  printf '%s %s %s %s %s %s\n' "$!" "$task" "$$" "$harness" "$kind" "$name" >"$pidfile" 2>/dev/null || true
   exit 0
 }
 

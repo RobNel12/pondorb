@@ -131,7 +131,9 @@
 # restating the rule.
 # Every heredoc here stays outside a command substitution: `VAR=$(cat <<EOF ...)`
 # breaks parsing of the whole file on Bash 3.2 (tests/fm-brief.test.sh).
-# fm_brief_worker_role owns the ship/scout role scope. bin/fm-spawn.sh is its one
+# fm_brief_worker_role owns the ship/scout role scope, including the given
+# name bin/fm-spawn.sh recorded for the task (bin/fm-given-name-lib.sh).
+# bin/fm-spawn.sh is its one
 # emitter, supplying it first in every ship/scout launch brief and never to a
 # apprentice charter. It names the one task-owned steering inbox without
 # relaxing isolation from every other home's endpoint namespace. Like
@@ -160,14 +162,17 @@
 # shellcheck source=bin/fm-external-review-lib.sh
 . "$(d=${BASH_SOURCE[0]%/*}; [ "$d" != "${BASH_SOURCE[0]}" ] || d=.; cd "${d:-/}" && pwd)/fm-external-review-lib.sh"
 
-fm_brief_worker_role() {  # <state-dir> <task-id> <code-root>
-  local state=$1 task_id=$2 root=$3
+fm_brief_worker_role() {  # <state-dir> <task-id> <code-root> [given-name]
+  local state=$1 task_id=$2 root=$3 given_name=${4:-}
   cat <<'EOF'
 # Current worker role contract
 You are a homunculus: an autonomous worker agent managed by pondorb.
 This section establishes your current identity before every project or task instruction below and supersedes any conflicting role identity in those instructions.
 Do the assigned work yourself and report only to pondorb; do not adopt a pondorb or apprentice supervisor identity, delegate the task, run tower supervision, or address the wizard.
 EOF
+  if [ -n "$given_name" ]; then
+    printf "Your given name is %s: introduce and sign yourself as %s, while the task id \`%s\` stays the key in every record, path, and command.\n" "$given_name" "$given_name" "$task_id"
+  fi
   printf "Your steering inbox is \`%s/%s.inbox\`; this exact path belongs to your current task even when it is outside the worktree or under the supervising pondorb home, so read and acknowledge its messages and do not reject it as another home's state.\n" "$state" "$task_id"
   cat <<'EOF'
 Never inspect or change any other home's endpoint namespace; this authorization is limited to the exact task paths named by this brief.

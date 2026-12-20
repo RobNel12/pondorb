@@ -433,13 +433,23 @@ test_busy_state_trusts_only_the_programs_own_status() {
   # `app` is optional in hc's status record; its absence must not shift the state.
   write_terminal "$D" t3 live fm-a1 "$tag" 2.1.312 claude
   jq '.status = {state: "working"}' "$D/t3.json" > "$D/t3.tmp" && mv "$D/t3.tmp" "$D/t3.json"
+  # A named worker's bridge record shows its given name as app; its title still
+  # marks it as Pondorb's, in both shapes the bridge writes.
+  write_terminal "$D" t4 live fm-a1 "$tag" 2.1.312 claude
+  jq '.status = {app: "Merlin", state: "working", title: "Merlin (fm-a1)"}' "$D/t4.json" > "$D/t4.tmp" && mv "$D/t4.tmp" "$D/t4.json"
+  write_terminal "$D" t5 live fm-a1 "$tag" 2.1.312 claude
+  jq '.status = {app: "Merlin", state: "working", title: "fm-a1"}' "$D/t5.json" > "$D/t5.tmp" && mv "$D/t5.tmp" "$D/t5.json"
+  # A program's own title that only mentions fm- prose stays native evidence.
+  write_terminal "$D" t6 live fm-a1 "$tag" 2.1.312 claude
+  jq '.status = {app: "claude", state: "working", title: "fm-spawn refactor (fm-a1 notes)"}' "$D/t6.json" > "$D/t6.tmp" && mv "$D/t6.tmp" "$D/t6.json"
   # shellcheck disable=SC2016 # the inner shell expands it
   out=$(hc_shell '. "'"$FM_TEST_ROOT"'/bin/fm-busy-lib.sh"
-    printf "%s|%s|%s|%s|%s" "$(fm_backend_busy_state hc fmtest:t1)" "$(fm_busy_classify hc fmtest:t1 claude a1 "'"$state"'")" \
+    printf "%s|%s|%s|%s|%s|%s|%s|%s" "$(fm_backend_busy_state hc fmtest:t1)" "$(fm_busy_classify hc fmtest:t1 claude a1 "'"$state"'")" \
       "$(fm_backend_busy_state hc fmtest:t2)" "$(fm_busy_classify hc fmtest:t2 claude a1 "'"$state"'")" \
-      "$(fm_backend_busy_state hc fmtest:t3)"')
-  assert_equals "$out" "busy|busy hc-native|unknown|unknown missing|busy" \
-    "the program's own working status is native busy, with or without an app name; Pondorb's bridge record is not"
+      "$(fm_backend_busy_state hc fmtest:t3)" "$(fm_backend_busy_state hc fmtest:t4)" \
+      "$(fm_backend_busy_state hc fmtest:t5)" "$(fm_backend_busy_state hc fmtest:t6)"')
+  assert_equals "$out" "busy|busy hc-native|unknown|unknown missing|busy|unknown|unknown|busy" \
+    "the program's own working status is native busy, with or without an app name; Pondorb's bridge record is not, whatever name it shows"
   pass "hc: native busy comes from the program's own status record, never from Pondorb's status bridge"
 }
 

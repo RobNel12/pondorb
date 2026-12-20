@@ -515,18 +515,25 @@ fm_backend_hc_send_text_submit() {  # <target> <text> <retries> <enter-sleep> <s
 
 # fm_backend_hc_busy_state: hc's native agent status. `working` is busy; the
 # settled words are idle; a terminal with no reported status is unknown. A
-# record from Pondorb's own OSC 7501 bridge (app=pondorb-*, bin/fm-osc7501.sh)
-# is unknown too: it restates Pondorb's busy classification, so reading it back
-# as program evidence would let a `working` record sustain itself.
+# record from Pondorb's own OSC 7501 bridge (bin/fm-osc7501.sh: titled fm-<id>
+# or "<given name> (fm-<id>)", with that name or app=pondorb-* as its app) is
+# unknown too: it restates Pondorb's busy classification, so reading it back as
+# program evidence would let a `working` record sustain itself.
 fm_backend_hc_busy_state() {  # <target>
-  local json fields app state
+  local json fields app state title
   json=$(fm_backend_hc_get "$1") || { printf 'unknown'; return 0; }
-  fields=$(printf '%s' "$json" | jq -r '[.status.app // "", .status.state // ""] | join("\u001f")' 2>/dev/null) \
+  fields=$(printf '%s' "$json" | jq -r '[.status.app // "", .status.state // "", .status.title // ""] | join("\u001f")' 2>/dev/null) \
     || { printf 'unknown'; return 0; }
-  IFS=$FM_BACKEND_HC_FS read -r app state <<EOF
+  IFS=$FM_BACKEND_HC_FS read -r app state title <<EOF
 $fields
 EOF
   case "$app" in pondorb-*) printf 'unknown'; return 0 ;; esac
+  case "$title" in
+    *' (fm-'*')') title=${title##* (fm-}; title=${title%)} ;;
+    fm-*) title=${title#fm-} ;;
+    *) title='' ;;
+  esac
+  case "$title" in '' | *[!A-Za-z0-9._-]*) ;; *) printf 'unknown'; return 0 ;; esac
   case "$state" in
     working) printf 'busy' ;;
     idle|done) printf 'idle' ;;

@@ -793,10 +793,13 @@ test_view_renders_snapshot() {
   local home fakebin view
   home=$(make_home view)
   write_fixture "$home"
+  # A named task shows its given name with its id (bin/fm-given-name-lib.sh).
+  awk '{ print } $0 == "kind=ship" { print "given_name=Hemlock" }' "$home/state/ship-task.meta" > "$home/state/ship-task.meta.named"
+  mv -f "$home/state/ship-task.meta.named" "$home/state/ship-task.meta"
   fakebin=$(make_fakebin "$home")
   view=$(PATH="$fakebin:$PATH" FM_HOME="$home" "$VIEW")
-  assert_contains "$view" "| ship-task | working / pane | ship | alpha | tmux | present | https://github.com/kunchenguid/firstmate/pull/9" \
-    "view should render ship row from snapshot"
+  assert_contains "$view" "| Hemlock (ship-task) | working / pane | ship | alpha | tmux | present | https://github.com/kunchenguid/firstmate/pull/9" \
+    "view should render ship row, under its given name, from snapshot"
   assert_contains "$view" "| queued-task | Queued Task | alpha | ship | ship-task | -" \
     "view should render queued backlog row"
   assert_contains "$view" "| done-task | Done Task | alpha | ship | - | https://github.com/kunchenguid/firstmate/pull/7 |" \

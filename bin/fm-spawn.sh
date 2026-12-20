@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Spawn a direct report: a homunculus in a treehouse or Orca worktree, or a
 # apprentice in its isolated pondorb home.
-# Usage: fm-spawn.sh <task-id> <project-dir> --mode <no-mistakes|direct-PR|local-only> --yolo <on|off> [--branch-prefix <prefix>] [--base-branch <branch>] [--closes <issue>] [--harness <name>|harness|launch-command] [--model <name>] [--effort <level>] [--dispatch-override <reason>] [--hermes-profile <name>] [--account <entry>] [--backend <name>] [--herdr-resume-lock-wait]
-#        fm-spawn.sh <task-id> <project-dir> --scout [--base-branch <branch>] [--harness <name>|harness|launch-command] [--model <name>] [--effort <level>] [--dispatch-override <reason>] [--hermes-profile <name>] [--account <entry>] [--backend <name>] [--herdr-resume-lock-wait]
+# Usage: fm-spawn.sh <task-id> <project-dir> --mode <no-mistakes|direct-PR|local-only> --yolo <on|off> [--branch-prefix <prefix>] [--base-branch <branch>] [--closes <issue>] [--name <name>] [--harness <name>|harness|launch-command] [--model <name>] [--effort <level>] [--dispatch-override <reason>] [--hermes-profile <name>] [--account <entry>] [--backend <name>] [--herdr-resume-lock-wait]
+#        fm-spawn.sh <task-id> <project-dir> --scout [--base-branch <branch>] [--name <name>] [--harness <name>|harness|launch-command] [--model <name>] [--effort <level>] [--dispatch-override <reason>] [--hermes-profile <name>] [--account <entry>] [--backend <name>] [--herdr-resume-lock-wait]
 #        fm-spawn.sh <task-id> [<pondorb-home>] [--harness <name>|harness|launch-command] [--model <name>] [--effort <level>] [--backend <name>] --apprentice
 #   --mode and --yolo are this task's delivery contract, REQUIRED for every ship
 #   spawn and refused on --scout and --apprentice spawns. Pondorb resolves both
@@ -68,6 +68,13 @@
 #   as closes= in state/<id>.meta, which a relaunch reuses, and is refused on
 #   scouts, apprentices, relaunches, and any delivery but no-mistakes; without it
 #   nothing changes (bin/fm-dod-lib.sh's fm_closes_valid owns the check).
+#   --name is the optional given name a ship or scout homunculus goes by, such
+#   as "Merlin"; without it the task id's first word, capitalized, is used.
+#   Every launch records the resolved name as given_name=, states it in the
+#   launch brief's role section, and passes it to bin/fm-osc7501.sh as the
+#   terminal's agent label; bin/fm-given-name-lib.sh owns the rules, defaults,
+#   and an apprentice's charter-sourced name. --name is refused on apprentices,
+#   relaunches (which keep the recorded name), and batches.
 #   Ship/scout launches always put fm-dod-lib.sh's current worker role scope
 #   first in the private launch-brief overlay, including the exact task-owned
 #   steering inbox. This never rewrites a project's instruction files or a
@@ -1028,6 +1035,8 @@ fm_backlog_directory_present "$STATE" "state directory" || {
 . "$SCRIPT_DIR/fm-pr-lib.sh"
 # shellcheck source=bin/fm-dod-lib.sh
 . "$SCRIPT_DIR/fm-dod-lib.sh"
+# shellcheck source=bin/fm-given-name-lib.sh
+. "$SCRIPT_DIR/fm-given-name-lib.sh"
 # shellcheck source=bin/fm-role-lib.sh
 . "$SCRIPT_DIR/fm-role-lib.sh"
 # shellcheck source=bin/fm-trace-context-lib.sh
@@ -1076,6 +1085,8 @@ UPSTREAM_CONSENT=
 UPSTREAM_CONSENT_SET=0
 CLOSES=
 CLOSES_SET=0
+GIVEN_NAME=
+GIVEN_NAME_SET=0
 TRACEPARENT_SET=0
 ACCOUNT_ARG=
 ACCOUNT_SET=0
@@ -1138,6 +1149,10 @@ for a in "$@"; do
     closes)
       CLOSES=$a
       CLOSES_SET=1
+      ;;
+    name)
+      GIVEN_NAME=$a
+      GIVEN_NAME_SET=1
       ;;
     traceparent)
       TRACEPARENT_ARG=$a
@@ -1215,6 +1230,11 @@ for a in "$@"; do
     CLOSES=${a#--closes=}
     CLOSES_SET=1
     ;;
+  --name) want_value=name ;;
+  --name=*)
+    GIVEN_NAME=${a#--name=}
+    GIVEN_NAME_SET=1
+    ;;
   --upstream-consent) want_value="upstream-consent" ;;
   --upstream-consent=*)
     UPSTREAM_CONSENT=${a#--upstream-consent=}
@@ -1285,6 +1305,23 @@ fi
   echo "error: --account requires a non-empty value" >&2
   exit 1
 }
+# A homunculus's given name is chosen at its first spawn; an apprentice's comes
+# from its charter (bin/fm-given-name-lib.sh), and a relaunch keeps the
+# recorded one.
+if [ "$GIVEN_NAME_SET" -eq 1 ]; then
+  [ "$KIND" != apprentice ] || {
+    echo "error: --name applies to ships and scouts; an apprentice's given name comes from its charter (bin/fm-brief.sh --apprentice --name, or bin/fm-given-name.sh set)" >&2
+    exit 1
+  }
+  [ "$RELAUNCH" -eq 0 ] || {
+    echo "error: --relaunch keeps the task's recorded given name; --name cannot change it" >&2
+    exit 1
+  }
+  fm_given_name_valid "$GIVEN_NAME" || {
+    echo "error: invalid --name '$GIVEN_NAME': use 1-32 letters, digits, single spaces, hyphens, or apostrophes, starting with a letter" >&2
+    exit 1
+  }
+fi
 # An apprentice, local or remote, never launches on a declared account list, so
 # --account is refused here, before the remote route could ignore it.
 [ "$ACCOUNT_SET" -eq 0 ] || [ "$KIND" != apprentice ] || {
@@ -1425,7 +1462,7 @@ spawn_remote_apprentice() {
   local id=$1 remote host root home harness positional model effort backend out rc meta tmp
   local remote_backend remote_target remote_harness remote_herdr_session registry_lock remote_lock remote_generation
   local remote_rex_session_id remote_rex_server remote_rex_ok
-  local remote_traceparent remote_recorded_traceparent sm_primary_head sync_out sync_rc account_config
+  local remote_traceparent remote_recorded_traceparent sm_primary_head sync_out sync_rc account_config remote_given_name
   local -a launch_args
   id=${POS[0]:-}
   fm_task_id_creation_valid "$id" || {
@@ -1712,6 +1749,8 @@ spawn_remote_apprentice() {
     echo "project=$root"
     echo "harness=$harness"
     echo "kind=apprentice"
+    remote_given_name=$(fm_given_name_registry "$DATA/apprentices.md" "$id" || true)
+    [ -z "$remote_given_name" ] || echo "given_name=$remote_given_name"
     echo "mode=apprentice"
     echo "yolo=off"
     echo "tasktmp="
@@ -2301,6 +2340,10 @@ if [ "${#POS[@]}" -gt 0 ] && [ "${POS[0]}" != "$idpart" ] && case "$idpart" in *
   [ "$BASE_BRANCH_SET" -eq 0 ] || shared_args+=(--base-branch "$BASE_BRANCH")
   [ "$HERDR_RESUME_LOCK_WAIT" -eq 0 ] || shared_args+=(--herdr-resume-lock-wait)
   [ "$ACCOUNT_SET" -eq 0 ] || shared_args+=(--account "$ACCOUNT_ARG")
+  [ "$GIVEN_NAME_SET" -eq 0 ] || {
+    echo "error: --name names one homunculus; a batch names each from its own task id, so spawn a task alone to give it a name" >&2
+    exit 1
+  }
   for pair in "${POS[@]}"; do
     case "$pair" in
     *=*) : ;;
@@ -4470,6 +4513,21 @@ else
   WT=""
   BRIEF="$DATA/$ID/brief.md"
 fi
+# The given name the agent goes by (bin/fm-given-name-lib.sh): a relaunch keeps
+# the recorded one; an apprentice takes its charter's, else its registry
+# route's, and stays unnamed without either; a fresh ship or scout takes --name,
+# else the default derived from its task id. It is recorded as given_name=,
+# stated in the launch brief, and shown as the terminal's OSC 7501 label.
+if [ "$KIND" = apprentice ]; then
+  # Read fresh on every launch, so a name changed by bin/fm-given-name.sh set
+  # takes effect at the apprentice's next restart.
+  GIVEN_NAME=$(fm_given_name_charter "$BRIEF" || fm_given_name_registry "$DATA/apprentices.md" "$ID" || true)
+elif [ "$RELAUNCH" -eq 1 ]; then
+  GIVEN_NAME=$(grep '^given_name=' "$RELAUNCH_META" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
+  fm_given_name_valid "$GIVEN_NAME" || GIVEN_NAME=
+elif [ -z "$GIVEN_NAME" ]; then
+  GIVEN_NAME=$(fm_given_name_default "$ID" || true)
+fi
 if [ "$RELAUNCH" -eq 0 ] && [ "$KIND" != apprentice ] &&
   git -C "$PROJ_ABS" rev-parse --git-dir >/dev/null 2>&1 &&
   ! git -C "$PROJ_ABS" rev-parse --verify --quiet HEAD >/dev/null 2>&1; then
@@ -4624,7 +4682,7 @@ if [ "$KIND" = ship ] || [ "$KIND" = scout ]; then
   BRIEF="$DATA/$ID/launch-brief.md"
   BRIEF_TMP="$DATA/$ID/.launch-brief.md.${BASHPID:-$$}"
   {
-    fm_brief_worker_role "$STATE" "$ID" "$FM_ROOT" &&
+    fm_brief_worker_role "$STATE" "$ID" "$FM_ROOT" "$GIVEN_NAME" &&
       printf '\n' &&
       cat "$SOURCE_BRIEF" &&
       if [ "$KIND" = ship ] && [ "$MODE" = no-mistakes ]; then
@@ -7740,7 +7798,7 @@ SPAWN_META_PATH=$SPAWN_META_TMP
 preserve_relaunch_meta() {
   awk -F= '
     BEGIN {
-      split("window endpoint_task_id worktree project harness hermes_profile hermes_home kind mode yolo branch tasktmp base_branch upstream_consent closes forge backup_remote backup_prefix model effort opencode_version abacusai_version account account_provider omp_profile busy_gen spawn_gen approval_mode traceparent backend herdr_session herdr_workspace_id herdr_tab_id herdr_pane_id zellij_session zellij_tab_id zellij_pane_id orca_worktree_id terminal cmux_workspace_id cmux_surface_id paseo_terminal_id paseo_workspace_id rex_server rex_session_id rex_window_id rex_block_id t3_thread_id t3_project_id tern_session_id tern_tab_id tern_block_id hc_session hc_terminal hc_socket home projects control_relaunch_tx polytoken_session polytoken_port polytoken_credential claude_session_id", keys, " ")
+      split("window endpoint_task_id worktree project harness hermes_profile hermes_home kind given_name mode yolo branch tasktmp base_branch upstream_consent closes forge backup_remote backup_prefix model effort opencode_version abacusai_version account account_provider omp_profile busy_gen spawn_gen approval_mode traceparent backend herdr_session herdr_workspace_id herdr_tab_id herdr_pane_id zellij_session zellij_tab_id zellij_pane_id orca_worktree_id terminal cmux_workspace_id cmux_surface_id paseo_terminal_id paseo_workspace_id rex_server rex_session_id rex_window_id rex_block_id t3_thread_id t3_project_id tern_session_id tern_tab_id tern_block_id hc_session hc_terminal hc_socket home projects control_relaunch_tx polytoken_session polytoken_port polytoken_credential claude_session_id", keys, " ")
       for (i in keys) owned[keys[i]] = 1
     }
     !($1 in owned)
@@ -7759,6 +7817,7 @@ preserve_relaunch_meta() {
     esac
   fi
   echo "kind=$KIND"
+  [ -z "$GIVEN_NAME" ] || echo "given_name=$GIVEN_NAME"
   [ -z "$MODE" ] || echo "mode=$MODE"
   [ -z "$YOLO" ] || echo "yolo=$YOLO"
   [ -z "${BRANCH:-}" ] || echo "branch=$BRANCH"
@@ -8280,7 +8339,9 @@ else
       ;;
   esac
 fi
-LAUNCH="$(shell_quote "$FM_ROOT/bin/fm-osc7501.sh") arm --task $(shell_quote "$ID") --harness $(shell_quote "$HARNESS") --backend $(shell_quote "$BACKEND") --kind $(shell_quote "$KIND") --state $(shell_quote "$STATE_REAL") --config $(shell_quote "$CONFIG") --target $(shell_quote "$T") --agent-bin $(shell_quote "$OSC7501_AGENT_BIN") >/dev/null || true
+OSC7501_NAME_ARG=
+[ -z "$GIVEN_NAME" ] || OSC7501_NAME_ARG=" --name $(shell_quote "$GIVEN_NAME")"
+LAUNCH="$(shell_quote "$FM_ROOT/bin/fm-osc7501.sh") arm --task $(shell_quote "$ID")$OSC7501_NAME_ARG --harness $(shell_quote "$HARNESS") --backend $(shell_quote "$BACKEND") --kind $(shell_quote "$KIND") --state $(shell_quote "$STATE_REAL") --config $(shell_quote "$CONFIG") --target $(shell_quote "$T") --agent-bin $(shell_quote "$OSC7501_AGENT_BIN") >/dev/null || true
 $LAUNCH
 $(shell_quote "$FM_ROOT/bin/fm-osc7501.sh") disarm --state $(shell_quote "$STATE_REAL") >/dev/null 2>/dev/null || true"
 if [ "$LAVISH_AXI_HOST_CONFIG_PRESENT" = 1 ]; then

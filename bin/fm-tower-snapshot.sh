@@ -67,6 +67,8 @@
 #     generation changes while observations run, its selected metadata remains
 #     but mutable current-state, status, report, and endpoint evidence is discarded
 #     rather than attributed to the replacement generation.
+#     given_name is the display name bin/fm-given-name-lib.sh records for the
+#     task or apprentice, or null; id stays the key.
 #     Local current_state is parsed from bin/fm-coven-state.sh <id> and preserves
 #     state, source, detail, and raw line separately. Remote apprentice rows use
 #     an explicit unknown value because their endpoint liveness belongs to
@@ -249,6 +251,8 @@ esac
 . "$SCRIPT_DIR/fm-landed-lib.sh"  # FM_LANDED_JQ_DEFS: the shared landed selector
 # shellcheck source=bin/fm-merge-authority-lib.sh
 . "$SCRIPT_DIR/fm-merge-authority-lib.sh"
+# shellcheck source=bin/fm-given-name-lib.sh
+. "$SCRIPT_DIR/fm-given-name-lib.sh"
 # shellcheck source=bin/fm-hold-reason-lib.sh
 . "$SCRIPT_DIR/fm-hold-reason-lib.sh"
 
@@ -838,12 +842,16 @@ task_json_row() {  # <captured-meta> <id>
   local remote_host remote_root current_file endpoint_file observation_line
   local pr pr_source event_json current_json endpoint_exists agent_alive meta_json status_json report_json worktree_json home_json
   local last_event_raw current_state current_source pending_decision blocked_event report_present=0 pr_from_status
-  local open_decisions_tsv open_decisions_json awaiting_landing=false
+  local open_decisions_tsv open_decisions_json awaiting_landing=false given_name
 
   original_meta="$STATE/$id.meta"
   kind=$(meta_value "$meta" kind)
   [ -n "$kind" ] || kind=ship
   harness=$(meta_value "$meta" harness)
+  # The display name (bin/fm-given-name-lib.sh): an apprentice route's marker,
+  # else the task's recorded given_name=; null when neither is recorded.
+  given_name=$(fm_given_name_registry "$DATA/apprentices.md" "$id" 2>/dev/null) || given_name=$(meta_value "$meta" given_name)
+  fm_given_name_valid "$given_name" || given_name=
   mode=$(meta_value "$meta" mode)
   yolo=$(meta_value "$meta" yolo)
   project=$(meta_value "$meta" project)
@@ -943,6 +951,7 @@ task_json_row() {  # <captured-meta> <id>
 
   jq -n \
     --arg id "$id" \
+    --arg given_name "$given_name" \
     --arg kind "$kind" \
     --arg harness "$harness" \
     --arg mode "$mode" \
@@ -977,6 +986,7 @@ task_json_row() {  # <captured-meta> <id>
     --argjson report_present "$(bool_json "$report_present")" \
     '{
       id:$id,
+      given_name:($given_name | if . == "" then null else . end),
       kind:$kind,
       harness:($harness // ""),
       mode:($mode // ""),

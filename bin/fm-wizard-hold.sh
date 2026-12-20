@@ -303,7 +303,7 @@ publish_parent_hold() {  # <task-id> <occurrence> <verb> <note> [until-date]
   head="$verb [key=wizard-hold-$id-$occurrence]"
   [ -z "$until" ] || head="$head [until=$until]"
   fm_parent_channel_report "$FM_HOME" "$STATE" \
-    "$head: wizard hold $id: $(fm_parent_channel_clean_note "$note")" \
+    "$head: wizard hold $(fm_parent_channel_child_label "$FM_HOME" "$STATE" "$id"): $(fm_parent_channel_clean_note "$note")" \
     "wizard-hold-$id-$occurrence" || rc=$?
   case "$rc" in
     0|1) PARENT_HOLD_PUBLISHED=1 ;;

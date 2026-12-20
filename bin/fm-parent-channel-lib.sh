@@ -41,6 +41,8 @@
 # homunculus's status stream, so a wizard-relevant line becomes a parent wake.
 #
 # Line syntax and retry equivalence are owned by fm-classify-lib.sh.
+# A publisher names a child with fm_parent_channel_child_label, so a child with
+# a recorded given name reads "<name> (<id>)" and every other child its bare id.
 # An existing destination must be a regular, non-symlinked file; a missing one
 # is created with its directory.
 #
@@ -60,6 +62,8 @@ _FM_PARENT_CHANNEL_LIB_DIR="$(d=${BASH_SOURCE[0]%/*}; [ "$d" != "${BASH_SOURCE[0
 . "$_FM_PARENT_CHANNEL_LIB_DIR/fm-apprentice-parent-lib.sh"
 # shellcheck source=bin/fm-classify-lib.sh
 . "$_FM_PARENT_CHANNEL_LIB_DIR/fm-classify-lib.sh"
+# shellcheck source=bin/fm-given-name-lib.sh
+. "$_FM_PARENT_CHANNEL_LIB_DIR/fm-given-name-lib.sh"
 
 # shellcheck disable=SC2034 # Output globals read by sourcing callers.
 FM_PARENT_CHANNEL_ID=
@@ -143,6 +147,13 @@ fm_parent_channel_outbound_status() {  # <home> <state>
   fm_parent_channel_destination "$home" "$state" >/dev/null || return 1
   [ "$FM_PARENT_CHANNEL_ROUTE" = remote ] || return 1
   printf '%s\n' "$destination"
+}
+
+# How a parent-channel line names child <id> of <home>: "<given name> (<id>)"
+# when the child has a recorded given name (bin/fm-given-name-lib.sh), else
+# the bare id, which commands still need.
+fm_parent_channel_child_label() {  # <home> <state> <id>
+  fm_given_name_label "$2" "${FM_DATA_OVERRIDE:-$1/data}" "$3"
 }
 
 # Fold <text> onto one bounded line, so a note copied from a child ledger or a
