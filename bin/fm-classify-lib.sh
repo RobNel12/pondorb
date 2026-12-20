@@ -39,7 +39,10 @@
 # stays bounded by new appends instead of re-reading each task's whole lifetime
 # log every time. status_home_appends_record writes the per-task home-owned
 # append ledger (see "home-owned status-append ledger" below) so the wake scan
-# can treat this home's own bookkeeping bytes as already owned.
+# can treat this home's own bookkeeping bytes, and replies this home's own
+# commands already consumed, as already owned.
+# status_outcome_backstop_acknowledge_through rewrites the drain's presentation
+# manifest to acknowledge one consumed event for the outcome backstop.
 # coven_worktree_written_since reads the task's meta file and walks a bounded slice
 # of its worktree instead of a status file, so callers run it only at the moment
 # they would otherwise escalate.
@@ -2189,6 +2192,43 @@ EOF
   mv -f "$tmp" "$state/.status-presentation-cursor" || { rm -f "$tmp"; return 1; }
 }
 
+# Acknowledge <task>'s outcome backstop through <endpoint> on behalf of a
+# command that consumed the event ending there itself, so the drain does not
+# re-raise it as the newest uncovered wizard-facing event
+# (fm_pending_reply_cover_consumed in bin/fm-pending-reply-lib.sh is the caller).
+# The receipt only moves forward, so a later event still ends past it and still
+# surfaces. The manifest is rewritten exactly as a drain commit rewrites it,
+# with every task's presented offset left where it already was, under the
+# drain's own status-presentation lock; a caller must have sourced
+# bin/fm-wake-lib.sh. Any failure writes nothing and returns 1, which leaves the
+# event to the backstop as before.
+status_outcome_backstop_acknowledge_through() {  # <state> <task> <endpoint>
+  local state=$1 task=$2 endpoint=$3 lock snapshot rows='' row_task _size ident offset current
+  local wait=${FM_STATUS_PRESENTATION_LOCK_TIMEOUT:-10} rc=0
+  local STATUS_OUTCOME_BACKSTOP_ACKNOWLEDGED
+  case "$endpoint" in ''|*[!0-9]*) return 1 ;; esac
+  case "$wait" in ''|*[!0-9]*|0) wait=10 ;; esac
+  lock="$state/.status-presentation-lock"
+  fm_lock_acquire_wait_bounded "$lock" "$wait" || return 1
+  current=$(status_outcome_backstop_cursor_offset "$state/$task.status") || rc=1
+  if [ "$rc" -eq 0 ] && [ "$current" -lt "$endpoint" ]; then
+    snapshot=$(status_presentation_snapshot "$state") || rc=1
+    while [ "$rc" -eq 0 ] && IFS=$(printf '\t') read -r row_task _size ident; do
+      [ -n "$row_task" ] || continue
+      offset=$(status_presentation_cursor_offset "$state/$row_task.status") || { rc=1; break; }
+      rows="$rows$row_task"$'\t'"$offset"$'\t'"$ident"$'\n'
+    done <<EOF
+$snapshot
+EOF
+    if [ "$rc" -eq 0 ]; then
+      STATUS_OUTCOME_BACKSTOP_ACKNOWLEDGED="$task"$'\t'"$endpoint"
+      status_commit_presentation_snapshot "$state" "$rows" || rc=1
+    fi
+  fi
+  fm_lock_release "$lock" || rc=1
+  return "$rc"
+}
+
 scan_open_decisions_snapshot() {  # <state> <task-and-endpoint-snapshot>
   local state=$1 snapshot=$2 task endpoint ident f open line
   while IFS=$(printf '\t') read -r task endpoint ident; do
@@ -2521,26 +2561,32 @@ window_to_task() {
 # --resolve-key closes must not each force a wizard-facing wake solely because
 # each one appended a status line, while a worker-authored line that is not in
 # this ledger still signals.
+# The one other writer is fm_pending_reply_cover_consumed
+# (bin/fm-pending-reply-lib.sh): a correlated reply that one of this home's own
+# commands read and acted on in the same pass (the persist answer
+# bin/fm-apprentice-restart.sh gates on) is recorded line by line, so the
+# supervisor is not woken a second time for an answer already consumed.
 # fm_wake_signal_seen_current (bin/fm-wake-lib.sh) is the ONLY consumer. The
 # ledger decides whether growth wakes this home and nothing else: it never
 # removes a line from presentation, so the drain's signal annotation and its
 # UNREAD STATUS section both still print these bytes.
 # The ledger does not use lag verbs to hide a worker `resolved` line; only
-# bytes this home itself recorded as owned are ever treated as owned.
+# bytes this home itself recorded as owned are ever treated as owned, and a
+# consumed reply is recorded by its exact correlated lines, never by task.
 #
 # Path: state/.<task>.home-appends
 # Format:
 #   v1
 #   ident=<file-ident>
 #   <start><TAB><end>
-# Ranges are half-open [start, end), written in the order they were appended.
-# The only writer is fm_wake_status_append_self_announced, which records the
-# pre- and post-append size of an append-only log it just grew, so each new
-# start is at or after the last recorded end; a new range that begins exactly
-# where the last one ended extends that line instead of adding another.
+# Ranges are half-open [start, end), kept in ascending start order with
+# overlapping and touching ranges merged into one. A self-announced append
+# records the pre- and post-append size of the log it just grew, while a
+# consumed reply may record a line below a range already present, so the
+# writer sorts and merges on every record.
 # status_home_appends_covers depends on that ascending order: it walks the
 # ledger once and ignores any range starting past the point it has reached, so
-# a ledger written out of order would refuse to prove coverage and fail toward
+# a ledger found out of order would refuse to prove coverage and fail toward
 # waking, never toward silence.
 # An identity mismatch (file rotated) discards the ledger. Teardown deletes it.
 # Not a pure status-file read: status_home_appends_record writes this sidecar.
@@ -2616,28 +2662,21 @@ status_home_appends_record() {  # <status-file> <start> <end>
 }
 
 _fm_status_home_appends_merge_locked() {  # <status-file> <ledger-path> <start> <end>
-  local f=$1 path=$2 start=$3 end=$4 ident tmp line last='' body='' coalesced=0
+  local f=$1 path=$2 start=$3 end=$4 ident tmp ranges body
   local LC_ALL=C
   ident=$(_fm_open_decisions_file_ident "$f") || return 1
-  while IFS= read -r line; do
-    [ -n "$line" ] || continue
-    if [ -n "$last" ]; then body="${body}${last}"$'\n'; fi
-    last=$line
-  done <<EOF
-$(status_home_appends_ranges "$f")
-EOF
-  if [ -n "$last" ]; then
-    if [ "${last#*$'\t'}" = "$start" ]; then
-      last="${last%%$'\t'*}"$'\t'"$end"
-      coalesced=1
-    fi
-    body="${body}${last}"$'\n'
-  fi
-  if [ "$coalesced" -eq 0 ]; then
-    body="${body}${start}"$'\t'"${end}"$'\n'
-  fi
+  ranges=$(status_home_appends_ranges "$f") || return 1
+  body=$(printf '%s\n%s\t%s\n' "$ranges" "$start" "$end" \
+    | sort -t "$(printf '\t')" -k1,1n -k2,2n \
+    | awk -F '\t' '
+        NF != 2 { next }
+        have && $1 + 0 <= e + 0 { if ($2 + 0 > e + 0) e = $2; next }
+        have { printf "%s\t%s\n", s, e }
+        { s = $1; e = $2; have = 1 }
+        END { if (have) printf "%s\t%s\n", s, e }
+      ') || return 1
   tmp="$path.tmp.$$"
-  printf 'v1\nident=%s\n%s' "$ident" "$body" > "$tmp" || { rm -f "$tmp"; return 1; }
+  printf 'v1\nident=%s\n%s\n' "$ident" "$body" > "$tmp" || { rm -f "$tmp"; return 1; }
   mv -f "$tmp" "$path" || { rm -f "$tmp"; return 1; }
 }
 

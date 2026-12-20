@@ -720,7 +720,11 @@ inbox_steer_check() {  # <window> <task>
     else
       read -r count busy_since <<< "$busy_record"
       [ "$count" -gt 0 ] || return 0
-      if [ -f "$CONFIG/task-inbox-busy-bound" ]; then
+      if fm_task_inbox_picked_up "$rec"; then
+        busy_age=$(( $(date +%s) - busy_since ))
+        if [ "$busy_age" -lt "$BUSY_TURN_MAX_SECS" ]; then return 0; fi
+        reason="stale: $w (unread pondorb instruction: stuck-busy after ${busy_age}s and $count consecutive busy-deferred due doorbells since the homunculus picked up $rec; it stays unacknowledged and no doorbell was typed; inspect the homunculus)"
+      elif [ -f "$CONFIG/task-inbox-busy-bound" ]; then
         busy_age=$(( $(date +%s) - busy_since ))
         if [ "$busy_age" -lt "$BUSY_TURN_MAX_SECS" ]; then return 0; fi
         reason="stale: $w (unread pondorb instruction: stuck-busy after ${busy_age}s and $count consecutive busy-deferred due doorbells; $rec stays unhandled and no doorbell was typed; inspect the homunculus)"
@@ -4019,9 +4023,12 @@ EOF
 # surfaced. Because every wizard-relevant signal/stale already marks itself
 # surfaced when it wakes pondorb, this normally finds nothing and the heartbeat
 # is absorbed; it surfaces only an event the per-wake path absorbed by mistake -
-# the fail-safe backstop.
+# the fail-safe backstop. A span whose only wizard-relevant lines are this home's
+# own (fm_wake_status_span_actionable_owned), such as a restart persist answer
+# bin/fm-apprentice-restart.sh already consumed, is not actionable here either,
+# and its endpoint is still recorded so the next heartbeat starts past it.
 heartbeat_scan_finds_actionable() {
-  local f task record rest endpoint ident rc found=1 sig marker exclude
+  local f task record rest endpoint ident rc found=1 sig marker exclude start
   # Same self-home exclusion as scan_signals: a remote mate's parent channel
   # must not come back through the heartbeat fail-safe backstop.
   exclude=$(status_scan_parent_channel_exclude "$STATE")
@@ -4030,7 +4037,8 @@ heartbeat_scan_finds_actionable() {
     [ -e "$f" ] || [ -L "$f" ] || continue
     [ "$f" = "$exclude" ] && continue
     task=$(basename "$f"); task="${task%.status}"
-    record=$(status_span_first_actionable_record "$f" "$(hb_surfaced_offset "$task")")
+    start=$(hb_surfaced_offset "$task")
+    record=$(status_span_first_actionable_record "$f" "$start")
     rc=$?
     [ "$rc" -eq 1 ] && [ -z "$record" ] && continue
     if [ "$rc" -eq 2 ]; then
@@ -4043,7 +4051,9 @@ heartbeat_scan_finds_actionable() {
     fi
     endpoint=${record%%$'\t'*}; rest=${record#*$'\t'}; ident=${rest%%$'\t'*}
     FM_HEARTBEAT_SURFACE_ENDPOINTS="${FM_HEARTBEAT_SURFACE_ENDPOINTS}${f}"$'\t'"${endpoint}"$'\t'"${ident}"$'\n'
-    [ "$rc" -eq 0 ] && found=0
+    if [ "$rc" -eq 0 ] && ! fm_wake_status_span_actionable_owned "$f" "$start" "$endpoint"; then
+      found=0
+    fi
   done
   return "$found"
 }

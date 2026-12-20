@@ -36,6 +36,15 @@
 #      open loop owned by the ordinary pending-reply recovery ladder, not state
 #      this restart pass may close.
 #
+# The answer this command consumes as its gate is its own input, not news for
+# the supervisor, so it never wakes the supervisor as a separate status wake or
+# outcome-backstop entry. The request claims its answer from the moment it is
+# made (bin/fm-pending-reply-lib.sh's self-consumed claim), which keeps the
+# watcher quiet even when it scans before this command reads the answer, and
+# the answer is covered for good once read. A mate that times out has its claim
+# released, so a late answer wakes as usual. Only that mate's correlated answer
+# lines are claimed; anything else it appends, before or after, still wakes.
+#
 # A mate whose persist answer did not arrive or whose runtime cannot prove a
 # restart gets the ordinary re-read nudge and is reported as a nudge, never as a
 # clean reload. Once a relaunch is attempted, any failed or ambiguous result is
@@ -72,7 +81,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FM_ROOT="${FM_ROOT_OVERRIDE:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 
 usage() {
-  sed -n '2,65{s/^# \{0,1\}//;p;}' "$0"
+  sed -n '2,74{s/^# \{0,1\}//;p;}' "$0"
 }
 
 case "${1:-}" in
@@ -191,11 +200,22 @@ restart_mate() {  # <array-index>
   report_unreached "$id" "the restart outcome is unknown: $restart_reason"
 }
 
+# Runs only for a mate whose persist answer was just consumed, so that answer is
+# covered here (header), alongside the restart so it delays neither the restart
+# nor polling the other mates. Covering is best effort: a failure only leaves
+# that line to wake as an ordinary status line.
 launch_restart() {  # <array-index>
   local i=$1 result tmp
   result="$RESULT_DIR/$i.result"
   tmp="$result.tmp"
-  ( trap - EXIT; restart_mate "$i" > "$tmp"; mv -f "$tmp" "$result" ) &
+  (
+    trap - EXIT
+    fm_pending_reply_cover_consumed "$STATE" "${CORR[i]}" > /dev/null 2>&1 &
+    cover_pid=$!
+    restart_mate "$i" > "$tmp"
+    wait "$cover_pid" || true
+    mv -f "$tmp" "$result"
+  ) &
   RESTART_PID[i]=$!
   RESTART_RESULT[i]=$result
   PLAN[i]=restarting
@@ -305,8 +325,10 @@ while [ "$i" -lt "${#IDS[@]}" ]; do
     fi
   fi
 
+  # The claim outlives the wait by a margin for delivery; it lapses on its own
+  # only if this command dies holding it.
   if ! corr=$(fm_pending_reply_create "$FM_HOME" "$STATE" "$id" \
-    "$FM_APPRENTICE_PERSIST_REQUEST"); then
+    "$FM_APPRENTICE_PERSIST_REQUEST" "$(($(date +%s) + PERSIST_WAIT + 300))"); then
     REASON[i]="its answer about the open work cannot be tracked, so a clean reload could not be proven"
     i=$((i + 1))
     continue
@@ -373,6 +395,7 @@ while [ "$((pending_count + restart_active_count))" -gt 0 ]; do
         pending_count=$((pending_count - 1))
         launch_restart "$i"
       else
+        fm_pending_reply_release_claim "$STATE" "${CORR[i]}" || true
         fall_back_to_nudge "${IDS[$i]}" \
           "it did not confirm within ${PERSIST_WAIT}s that its open work is written down, so its conversation was not spent"
         PLAN[i]="done"

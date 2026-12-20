@@ -77,6 +77,23 @@
 #                           missed-report escalation, are eligible - measured
 #                           from the relevant turn's completion (request or
 #                           recovery), never from delivery or send time
+#   self_consumed_until=    present only when the requester itself consumes
+#                           the answer (see the self-consumed claim note
+#                           below); epoch the claim lapses, empty once released
+#
+# Self-consumed claim: a requester that reads the answer as the input to its
+# own next step (bin/fm-apprentice-restart.sh's persist gate) passes
+# fm_pending_reply_create a lapse epoch. Until that epoch, or until the
+# requester releases the claim, a correlated reply line in the asked task's own
+# status log is that requester's input rather than news for the supervisor:
+# fm_pending_reply_line_claimed is what the watcher's wake scan
+# (fm_wake_signal_seen_current, bin/fm-wake-lib.sh) asks, so the reply does not
+# wake the supervisor in the window before the requester has read it. Once read,
+# fm_pending_reply_cover_consumed records it in the home-owned append ledger and
+# releases the claim; a requester that stops waiting releases it with
+# fm_pending_reply_release_claim, so a late answer wakes as usual. The lapse
+# epoch bounds a requester that died holding the claim. The claim never resolves
+# or escalates anything, and any other line still wakes.
 #
 # Child result (config/reply-child-state, off by default): these three fields
 # are added only at resolution in an opted-in parent home. Answering a request
@@ -126,8 +143,9 @@
 # (bin/fm-backlog-handoff.sh's receiver wake) stayed refused forever once the
 # watcher escalated between the lost transport and the next resume.
 #
-# Sourced by bin/fm-send.sh, bin/fm-watch.sh, bin/fm-apprentice-report.sh, and
-# tests. No side effects on source. set -u / set -e safe.
+# Sourced by bin/fm-send.sh, bin/fm-watch.sh, bin/fm-apprentice-report.sh,
+# bin/fm-apprentice-restart.sh, and tests. No side effects on source.
+# set -u / set -e safe.
 #
 # Tunables (env):
 #   FM_PENDING_REPLY_GRACE_SECS   default 120; counted from the request turn's
@@ -354,10 +372,11 @@ fm_pending_reply_embed_corr() {  # <message> <corr_id> <result-var>
 
 # Create a durable pending-reply expectation. Prints corr_id on success.
 # Does not deliver anything. Fails if parent paths cannot be prepared.
-fm_pending_reply_create() {  # <parent-home> <state-dir> <task_id> <request-text>
-  local parent_home=$1 state=$2 task_id=$3 request_text=$4
+fm_pending_reply_create() {  # <parent-home> <state-dir> <task_id> <request-text> [self-consumed-until]
+  local parent_home=$1 state=$2 task_id=$3 request_text=$4 claim_until=${5-}
   local dir rec corr now summary status_path tmp
   [ -n "$parent_home" ] && [ -n "$state" ] && [ -n "$task_id" ] || return 2
+  case "$claim_until" in *[!0-9]*) return 2 ;; esac
   dir=$(fm_pending_reply_dir "$state")
   mkdir -p "$dir" || return 1
   chmod 700 "$dir" 2>/dev/null || true
@@ -412,6 +431,9 @@ wrong_home_sightings=
 wrong_home_scan_signature=
 grace_secs=$(fm_pending_reply_grace_secs)
 EOF
+  if [ -n "$claim_until" ]; then
+    printf 'self_consumed_until=%s\n' "$claim_until" >> "$tmp" || { rm -f "$tmp"; return 1; }
+  fi
   chmod 600 "$tmp" 2>/dev/null || true
   mv -f "$tmp" "$rec" || return 1
   printf '%s' "$corr"
@@ -808,6 +830,113 @@ _fm_pending_reply_try_resolve_locked() {  # <state-dir> <corr_id> [status-file-o
   # watcher tick rather than turning a settled request back into a failure.
   _fm_pending_reply_close_escalation_locked "$state" "$corr" || true
   return 0
+}
+
+# 0 when <line> of <status-file> answers a request whose live self-consumed
+# claim (header) names that same status log. Read by the watcher's wake scan;
+# a lapsed, released, or absent claim, a different log, or a line that does not
+# resolve the request is never claimed.
+fm_pending_reply_line_claimed() {  # <status-file> <line>
+  local file=$1 line=$2 corr rec lapse status
+  corr=$(fm_pending_reply_extract_corr "$line")
+  [ -n "$corr" ] || return 1
+  rec=$(fm_pending_reply_path "${file%/*}" "$corr")
+  [ -f "$rec" ] || return 1
+  lapse=$(fm_pending_reply_get "$rec" self_consumed_until)
+  case "$lapse" in ''|*[!0-9]*) return 1 ;; esac
+  [ "$(fm_pending_reply_now)" -lt "$lapse" ] || return 1
+  status=$(fm_pending_reply_get "$rec" parent_status)
+  [ -n "$status" ] && [ "$status" -ef "$file" ] || return 1
+  fm_pending_reply_line_resolves "$line" "$corr"
+}
+
+# Release a self-consumed claim (header), so the answer wakes as an ordinary
+# status line from now on. Idempotent; a record without a claim is untouched.
+fm_pending_reply_release_claim() {  # <state-dir> <corr_id>
+  local state=$1 corr=$2 lock rec rc=0
+  local STATE FM_WAKE_QUEUE FM_WAKE_QUEUE_LOCK
+  rec=$(fm_pending_reply_path "$state" "$corr")
+  [ -f "$rec" ] || return 0
+  STATE=$state
+  lock="$state/.pending-reply-$corr.lock"
+  . "$_FM_PENDING_REPLY_LIB_DIR/fm-wake-lib.sh"
+  fm_lock_acquire_wait "$lock" || return 1
+  if [ -n "$(fm_pending_reply_get "$rec" self_consumed_until)" ]; then
+    fm_pending_reply_set "$rec" self_consumed_until '' || rc=1
+  fi
+  fm_lock_release "$lock"
+  return "$rc"
+}
+
+# Mark a resolved request's correlated reply covered because the caller consumed
+# it itself, in the same pass, as the input to its own next step
+# (bin/fm-apprentice-restart.sh reads a persist answer as its restart gate).
+# Without this the same line comes back to the supervisor afterwards as a
+# separate status wake and an outcome-backstop entry for work already done.
+# Every complete line of the asked task's own status log that resolves
+# <corr_id> is recorded by exact byte range in the home-owned append ledger,
+# which keeps the watcher's signal scan quiet for those bytes alone, and the
+# drain's outcome backstop is acknowledged through the last of them
+# (both owned by bin/fm-classify-lib.sh). The request's self-consumed claim, if
+# any, is then released: the ledger now owns those bytes. Any other line -
+# earlier or later, from the same mate or not - still wakes and still surfaces,
+# and every presentation surface still prints the covered lines when it shows
+# that log.
+# An ordinary request whose answer pondorb itself must read never calls this.
+# Returns 0 when every step was recorded; on 1 whatever was not recorded wakes
+# as an ordinary status line, the safe direction.
+fm_pending_reply_cover_consumed() {  # <state-dir> <corr_id>
+  local rc=0
+  _fm_pending_reply_cover_lines "$1" "$2" || rc=1
+  fm_pending_reply_release_claim "$1" "$2" || rc=1
+  return "$rc"
+}
+
+_fm_pending_reply_cover_lines() {  # <state-dir> <corr_id>
+  local state=$1 corr=$2 rec status_file ident ranges='' start end line last_end='' task rc=0
+  local STATE FM_WAKE_QUEUE FM_WAKE_QUEUE_LOCK
+  rec=$(fm_pending_reply_path "$state" "$corr")
+  [ -f "$rec" ] || return 1
+  [ "$(fm_pending_reply_get "$rec" phase)" = resolved ] || return 1
+  status_file=$(fm_pending_reply_get "$rec" parent_status)
+  [ -f "$status_file" ] && [ -r "$status_file" ] && [ ! -L "$status_file" ] || return 1
+  ident=$(_fm_open_decisions_file_ident "$status_file") || return 1
+  # Byte offsets come from perl so the recorded ranges are exact; a final line
+  # with no newline yet is still being written and is left to wake.
+  while IFS=$(printf '\t') read -r start end line; do
+    [ -n "$start" ] || continue
+    fm_pending_reply_line_resolves "$line" "$corr" || continue
+    ranges="$ranges$start"$'\t'"$end"$'\n'
+    last_end=$end
+  done < <(LC_ALL=C perl -e '
+    open my $f, "<", $ARGV[0] or exit 1;
+    binmode $f;
+    my $offset = 0;
+    while (defined(my $line = <$f>)) {
+      my $start = $offset;
+      $offset += length $line;
+      next unless $line =~ s/\n\z//;
+      $line =~ tr/\t\0/  /;
+      print "$start\t$offset\t$line\n";
+    }
+  ' "$status_file")
+  [ -n "$last_end" ] || return 1
+  [ "$(_fm_open_decisions_file_ident "$status_file")" = "$ident" ] || return 1
+  STATE=${status_file%/*}
+  # Deliberately undirected: fm_pending_reply_try_resolve above carries this
+  # library's single directed expansion of bin/fm-wake-lib.sh. Its globals are
+  # contained by the locals above, exactly as there.
+  . "$_FM_PENDING_REPLY_LIB_DIR/fm-wake-lib.sh"
+  while IFS=$(printf '\t') read -r start end; do
+    [ -n "$start" ] || continue
+    status_home_appends_record "$status_file" "$start" "$end" || rc=1
+  done <<EOF
+$ranges
+EOF
+  task=${status_file##*/}
+  task=${task%.status}
+  status_outcome_backstop_acknowledge_through "$STATE" "$task" "$last_end" || rc=1
+  return "$rc"
 }
 
 # Observe backend busy/idle evidence for the active turn without reading chat.
