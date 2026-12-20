@@ -11,11 +11,9 @@ set -u
 # shellcheck source=tests/lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-TMP_ROOT=$(fm_test_tmproot fm-given-name)
-mkdir -p "$TMP_ROOT"
-TMP_ROOT=$(cd "$TMP_ROOT" && pwd -P)
-cleanup() { rm -rf -- "$TMP_ROOT"; }
-trap cleanup EXIT
+TMP_ROOT=$(fm_test_tmproot fm-given-name) || exit 1
+[ -n "$TMP_ROOT" ] || exit 1
+[ -d "$TMP_ROOT" ] || exit 1
 
 CLI=$ROOT/bin/fm-given-name.sh
 
