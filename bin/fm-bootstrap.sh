@@ -26,6 +26,7 @@
 #                 "APPRENTICE_LIVENESS: apprentice <id>: skipped: <reason>|respawn failed after <cause>: <reason>",
 #                 "APPRENTICE_HANDOFF: apprentice <id>: pending delivery: <n> item(s)",
 #                 "FMX: X mode on ..." or "FMX: X mode off ...",
+#                 "GATE_AGENT: <no runnable gate agent, or a setup conflict>",
 #                 "TREEHOUSE_POOL_REPORT: <pool finding or scan summary>" (only when
 #                 the config/treehouse-pool-report presence flag exists).
 #          When a RUNNING apprentice home is fast-forwarded, its target is
@@ -76,6 +77,11 @@
 #          a build failing one is OUTDATED like a below-floor build.
 #          tasks-axi and quota-axi are essential bootstrap tools.
 #          A compatible tasks-axi default backend is silent.
+#          When omp and no-mistakes are present, no-mistakes' global config
+#          leaves `agent:` auto or unset, and nothing auto resolves is runnable
+#          (judged from that file and PATH alone), acpx is MISSING; with acpx
+#          present, one GATE_AGENT line names `omp-gate-setup` instead.
+#          docs/configuration.md "No-mistakes gates on omp" owns the route.
 #          quota-axi is required for the agent-owned dispatch-profile array
 #          procedure in AGENTS.md section 4 and
 #          .agents/skills/quota-array-dispatch/SKILL.md.
@@ -162,7 +168,21 @@
 #          told to leave that work to the lock holder. Unset/0 (the default)
 #          keeps detect-only meaning unlocked, exactly as before.
 #        fm-bootstrap.sh install <tool>...
-#          Install the named tools (only ones the wizard approved).
+#          Install the named tools (only ones the wizard approved). A
+#          successful acpx install then runs omp-gate-setup.
+#        fm-bootstrap.sh omp-gate-setup
+#          Point no-mistakes gates at omp through acpx: add agents.omp
+#          (argv [<abs omp>, "acp"]) to ~/.acpx/config.json, and set
+#          `agent: acp:omp` plus `acpx_path: <abs acpx>` in
+#          ${NM_HOME:-~/.no-mistakes}/config.yaml, each only where the user
+#          chose nothing, backing up an edited file beside it. Prints one
+#          BOOTSTRAP_INFO line per file written, or "already configured", or
+#          "already resolves gate agent <name>" (nothing written) and exits 0.
+#          Any existing user choice - another agent, a differing agents.omp,
+#          an unresolvable acpx_path, an acp_registry_overrides.omp entry, a
+#          malformed acpx config - prints one GATE_AGENT line each, writes
+#          nothing, and exits 1; an absent acpx prints its MISSING line and
+#          exits 1. Never runs or restarts no-mistakes.
 #        fm-bootstrap.sh lavish-compatible
 #          Exit 0 when lavish-axi meets LAVISH_AXI_BOARD_MIN, 1 otherwise,
 #          printing nothing; bin/fm-brief.sh uses it to gate scout Lavish hosting.
@@ -876,6 +896,7 @@ install_cmd() {
     no-mistakes) echo "curl -fsSL https://raw.githubusercontent.com/kunchenguid/no-mistakes/main/docs/install.sh | sh" ;;
     gh-axi|chrome-devtools-axi|lavish-axi) echo "npm install -g $1 && $1 setup hooks" ;;
     tasks-axi|quota-axi) echo "npm install -g $1" ;;
+    acpx) echo "npm install -g acpx@latest  # then bin/fm-bootstrap.sh omp-gate-setup points no-mistakes gates at omp" ;;
     *) return 1 ;;
   esac
 }
@@ -911,6 +932,287 @@ missing_tool_diagnostic() {
     return 0
   fi
   echo "MISSING: $tool (install: $(install_cmd "$tool"))"
+}
+
+# ---- no-mistakes gate agent on omp ----------------------------------------
+# docs/configuration.md "No-mistakes gates on omp" owns the route this sets up
+# and the traps it avoids. Detection reads only local files and PATH: it never
+# runs no-mistakes, acpx, or omp, and never touches the network.
+# The native binaries and ACP aliases no-mistakes' `agent: auto` resolves,
+# in its own order (its global-config reference owns the list).
+OMP_GATE_NATIVE_BINS="claude codex grok opencode acli pi copilot agy"
+
+omp_gate_nm_config() { printf '%s/config.yaml\n' "${NM_HOME:-$HOME/.no-mistakes}"; }
+omp_gate_acpx_config() { printf '%s/.acpx/config.json\n' "$HOME"; }
+
+# Absolute path of an executable name or path, or status 1 when it does not
+# resolve to an executable file.
+omp_gate_abs_command() {  # <name-or-path>
+  local p
+  p=$(type -P -- "$1" 2>/dev/null) && [ -n "$p" ] || return 1
+  case "$p" in /*) ;; *) p="$PWD/$p" ;; esac
+  printf '%s\n' "$p"
+}
+
+# Value of one top-level key of a YAML file, unquoted and with any trailing
+# comment removed; an empty value introducing a block sequence prints [list].
+# Status 1 when the file or key is absent.
+omp_gate_yaml_top() {  # <file> <key>
+  [ -f "$1" ] || return 1
+  awk -v key="$2" '
+    function clean(v) {
+      sub(/[[:space:]]+#.*$/, "", v); sub(/^#.*$/, "", v)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", v)
+      if (v ~ /^".*"$/ || v ~ /^\047.*\047$/) v = substr(v, 2, length(v) - 2)
+      return v
+    }
+    pending {
+      if ($0 ~ /^[[:space:]]*(#.*)?$/) next
+      print (($0 ~ /^[[:space:]]*-/) ? "[list]" : ""); done = 1; exit
+    }
+    index($0, key ":") == 1 {
+      v = clean(substr($0, length(key) + 2))
+      if (v == "") { pending = 1; next }
+      print v; done = 1; exit
+    }
+    END { if (pending && !done) print ""; exit (done || pending) ? 0 : 1 }
+  ' "$1"
+}
+
+# "<key><TAB><value>" for each child of one top-level block mapping; a flow
+# mapping on the parent line prints "[flow]<TAB>[flow]" for each child key it
+# names.
+omp_gate_yaml_children() {  # <file> <parent>
+  [ -f "$1" ] || return 0
+  awk -v parent="$2" '
+    function clean(v) {
+      sub(/[[:space:]]+#.*$/, "", v)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", v)
+      if (v ~ /^".*"$/ || v ~ /^\047.*\047$/) v = substr(v, 2, length(v) - 2)
+      return v
+    }
+    /^[^[:space:]#]/ {
+      inblock = (index($0, parent ":") == 1)
+      if (inblock) {
+        rest = clean(substr($0, length(parent) + 2))
+        if (rest ~ /^\{/) {
+          gsub(/[{}]/, "", rest)
+          n = split(rest, pairs, ",")
+          for (i = 1; i <= n; i++) {
+            k = pairs[i]; sub(/:.*$/, "", k)
+            printf "%s\t[flow]\n", clean(k)
+          }
+        }
+      }
+      next
+    }
+    inblock && /^[[:space:]]+[^[:space:]#]/ {
+      line = $0; sub(/^[[:space:]]+/, "", line)
+      k = line; sub(/[[:space:]]*:.*$/, "", k)
+      v = line; if (!sub(/^[^:]*:/, "", v)) next
+      printf "%s\t%s\n", clean(k), clean(v)
+    }
+  ' "$1"
+}
+
+# The acpx binary no-mistakes would run: its acpx_path when set, else acpx on
+# PATH. Prints the absolute path; status 1 when it does not resolve.
+omp_gate_acpx() {  # <nm-config>
+  local configured
+  configured=$(omp_gate_yaml_top "$1" acpx_path) || configured=
+  omp_gate_abs_command "${configured:-acpx}"
+}
+
+# The first gate agent `agent: auto` would resolve - a native binary on PATH, an
+# agent_path_override that resolves, or an ACP alias whose command and acpx both
+# resolve. Status 1 when none does.
+omp_gate_native_agent() {  # <nm-config>
+  local cfg=$1 bin key val alias
+  for bin in $OMP_GATE_NATIVE_BINS; do
+    type -P "$bin" >/dev/null 2>&1 && { printf '%s\n' "$bin"; return 0; }
+  done
+  while IFS=$'\t' read -r key val; do
+    [ -n "$val" ] && type -P -- "$val" >/dev/null 2>&1 && { printf '%s\n' "$key"; return 0; }
+  done < <(omp_gate_yaml_children "$cfg" agent_path_override)
+  omp_gate_acpx "$cfg" >/dev/null || return 1
+  for alias in cursor devin; do
+    bin=$alias
+    [ "$alias" = cursor ] && bin=cursor-agent
+    while IFS=$'\t' read -r key val; do
+      [ "$key" = "$alias" ] && [ -n "$val" ] && bin=${val%% *}
+    done < <(omp_gate_yaml_children "$cfg" acp_registry_overrides)
+    type -P -- "$bin" >/dev/null 2>&1 && { printf '%s\n' "$alias"; return 0; }
+  done
+  return 1
+}
+
+omp_gate_override() {  # <nm-config> -> non-blank acp_registry_overrides.omp value
+  local key val
+  while IFS=$'\t' read -r key val; do
+    [ "$key" = omp ] && [ -n "$val" ] && { printf '%s\n' "$val"; return 0; }
+  done < <(omp_gate_yaml_children "$1" acp_registry_overrides)
+  return 1
+}
+
+# Startup detection: only when omp and no-mistakes are present, no-mistakes is
+# left on `agent: auto`, and auto resolves nothing runnable. An explicit agent
+# choice, or any runnable native agent, keeps this silent.
+omp_gate_detect() {
+  local cfg agent
+  type -P no-mistakes >/dev/null 2>&1 && type -P omp >/dev/null 2>&1 || return 0
+  cfg=$(omp_gate_nm_config)
+  agent=$(omp_gate_yaml_top "$cfg" agent) || agent=
+  case "$agent" in ''|auto) ;; *) return 0 ;; esac
+  omp_gate_native_agent "$cfg" >/dev/null && return 0
+  if omp_gate_acpx "$cfg" >/dev/null; then
+    echo "GATE_AGENT: no-mistakes has no runnable gate agent; omp can run its gates through acpx (setup: bin/fm-bootstrap.sh omp-gate-setup)"
+  else
+    missing_tool_diagnostic acpx
+  fi
+}
+
+omp_gate_yaml_scalar() {  # <value> -> plain when safe, else single-quoted
+  case "$1" in
+    *[!A-Za-z0-9/._+-]*) printf "'%s'" "${1//\'/\'\'}" ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
+omp_gate_backup() {  # <file> -> prints the backup path
+  local backup
+  backup="$1.fm-backup-$(date -u +%Y%m%dT%H%M%SZ).$$"
+  cp -p "$1" "$backup" || return 1
+  printf '%s\n' "$backup"
+}
+
+# Replace <file> atomically with the output of <command...>, which reads the
+# current file (empty when absent) on stdin. An existing file keeps its mode and
+# is first backed up beside itself, named in OMP_GATE_BACKUP. Status 1 leaves
+# <file> as it was.
+omp_gate_rewrite() {  # <file> <command...>
+  local file=$1 dir tmp src=/dev/null
+  shift
+  OMP_GATE_BACKUP=
+  dir=${file%/*}
+  mkdir -p "$dir" || return 1
+  tmp=$(mktemp "$dir/.${file##*/}.XXXXXX") || return 1
+  if [ -e "$file" ]; then
+    src=$file
+    if ! OMP_GATE_BACKUP=$(omp_gate_backup "$file") || ! cp -p "$file" "$tmp"; then
+      rm -f "$tmp"
+      return 1
+    fi
+  fi
+  if ! "$@" < "$src" > "$tmp" || ! mv -f "$tmp" "$file"; then
+    rm -f "$tmp"
+    return 1
+  fi
+}
+
+omp_gate_acpx_edit() {  # <want-json>: add agents.omp to the config on stdin
+  jq -n --argjson want "$1" '([inputs][0] // {}) | .agents = ((.agents // {}) + {omp: $want})'
+}
+
+omp_gate_nm_edit() {  # <set-agent 0|1> <acpx_path line or empty>
+  awk -v set_agent="$1" -v acpx_line="$2" '
+    BEGIN { agent_done = !set_agent; acpx_done = (acpx_line == "") }
+    !agent_done && index($0, "agent:") == 1 { print "agent: acp:omp"; agent_done = 1; next }
+    !acpx_done && /^#[[:space:]]*acpx_path:/ { print; print acpx_line; acpx_done = 1; next }
+    { print }
+    END {
+      if (!agent_done) print "agent: acp:omp"
+      if (!acpx_done) print acpx_line
+    }
+  '
+}
+
+# Consent-gated setup. Writes acpx's omp agent entry and no-mistakes'
+# `agent: acp:omp` plus `acpx_path` only where the user has chosen nothing;
+# every existing choice is reported and left untouched, and one conflict
+# leaves both files untouched. Never restarts the no-mistakes daemon: it
+# re-reads its config on every run.
+omp_gate_setup() {
+  local cfg acpx_cfg omp acpx agent native configured_acpx override existing want
+  local conflicts=0 acpx_change=0 set_agent=0 acpx_line=''
+  cfg=$(omp_gate_nm_config)
+  acpx_cfg=$(omp_gate_acpx_config)
+  if ! omp=$(omp_gate_abs_command omp); then
+    echo "error: omp gate setup needs omp on PATH" >&2
+    return 1
+  fi
+  if ! type -P jq >/dev/null 2>&1; then
+    echo "MISSING: jq (install: $(install_cmd jq))"
+    return 1
+  fi
+  agent=$(omp_gate_yaml_top "$cfg" agent) || agent=
+  case "$agent" in
+    ''|auto)
+      if native=$(omp_gate_native_agent "$cfg"); then
+        echo "BOOTSTRAP_INFO: omp gate setup: no-mistakes already resolves gate agent $native; nothing changed"
+        return 0
+      fi
+      set_agent=1
+      ;;
+    acp:omp) ;;
+    *)
+      echo "GATE_AGENT: $cfg sets agent: $agent; left untouched - to run gates on omp instead, change it to agent: acp:omp yourself, then rerun bin/fm-bootstrap.sh omp-gate-setup"
+      conflicts=1
+      ;;
+  esac
+  configured_acpx=$(omp_gate_yaml_top "$cfg" acpx_path) || configured_acpx=
+  if ! acpx=$(omp_gate_acpx "$cfg"); then
+    if [ -n "$configured_acpx" ]; then
+      echo "GATE_AGENT: $cfg sets acpx_path: $configured_acpx, which does not resolve to an executable; left untouched - correct or remove it, then rerun bin/fm-bootstrap.sh omp-gate-setup"
+      conflicts=1
+    else
+      missing_tool_diagnostic acpx
+      return 1
+    fi
+  fi
+  [ -n "$configured_acpx" ] || acpx_line="acpx_path: $(omp_gate_yaml_scalar "$acpx")"
+  if override=$(omp_gate_override "$cfg"); then
+    echo "GATE_AGENT: $cfg sets acp_registry_overrides.omp ($override); left untouched - with it, no-mistakes refuses every repository with disable_project_settings: true, pondorb included; remove that entry yourself, then rerun bin/fm-bootstrap.sh omp-gate-setup"
+    conflicts=1
+  fi
+  want=$(jq -cn --arg omp "$omp" '{argv: [$omp, "acp"]}')
+  if [ -e "$acpx_cfg" ] || [ -L "$acpx_cfg" ]; then
+    if ! existing=$(jq -cs 'if length == 1 and (.[0] | type) == "object"
+        and ((.[0].agents // {}) | type) == "object"
+      then .[0].agents.omp // null else error("shape") end' "$acpx_cfg" 2>/dev/null); then
+      echo "GATE_AGENT: $acpx_cfg is not one JSON object with an agents map; left untouched - fix it, then rerun bin/fm-bootstrap.sh omp-gate-setup"
+      conflicts=1
+    elif [ "$existing" = null ]; then
+      acpx_change=1
+    elif ! jq -en --argjson have "$existing" --argjson want "$want" '$have.argv == $want.argv' >/dev/null 2>&1; then
+      echo "GATE_AGENT: $acpx_cfg already defines agents.omp as $existing; left untouched - it must launch \`$omp acp\` (bare omp waits on stdin until no-mistakes' agent_timeout); change it yourself, then rerun bin/fm-bootstrap.sh omp-gate-setup"
+      conflicts=1
+    fi
+  else
+    acpx_change=1
+  fi
+  if [ "$conflicts" -ne 0 ]; then
+    return 1
+  fi
+  if [ "$acpx_change" -eq 0 ] && [ "$set_agent" -eq 0 ] && [ -z "$acpx_line" ]; then
+    echo "BOOTSTRAP_INFO: omp gate setup: already configured (agent: acp:omp through $acpx, acpx agents.omp launches $omp acp)"
+    return 0
+  fi
+
+  if [ "$acpx_change" -eq 1 ]; then
+    if ! omp_gate_rewrite "$acpx_cfg" omp_gate_acpx_edit "$want"; then
+      echo "error: omp gate setup could not write $acpx_cfg" >&2
+      return 1
+    fi
+    echo "BOOTSTRAP_INFO: omp gate setup: added agents.omp ($omp acp) to $acpx_cfg${OMP_GATE_BACKUP:+ (backup: $OMP_GATE_BACKUP)}"
+  fi
+  if [ "$set_agent" -eq 1 ] || [ -n "$acpx_line" ]; then
+    if ! omp_gate_rewrite "$cfg" omp_gate_nm_edit "$set_agent" "$acpx_line"; then
+      echo "error: omp gate setup could not write $cfg" >&2
+      return 1
+    fi
+    echo "BOOTSTRAP_INFO: omp gate setup: set agent: acp:omp${acpx_line:+ and $acpx_line} in $cfg${OMP_GATE_BACKUP:+ (backup: $OMP_GATE_BACKUP)}; no-mistakes applies it on its next run"
+  fi
+  return 0
 }
 
 # Required-tool detection follows the RESOLVED backend, not a one-size default:
@@ -1473,9 +1775,16 @@ if [ "${1:-}" = "install" ]; then
     fi
     cmd=${cmd%%  #*}
     echo "installing $t: $cmd"
-    eval "$cmd"
+    if eval "$cmd" && [ "$t" = acpx ]; then
+      omp_gate_setup || true
+    fi
   done
   exit 0
+fi
+
+if [ "${1:-}" = "omp-gate-setup" ]; then
+  omp_gate_setup
+  exit
 fi
 
 # This is the first mutating sweep at a locked session boundary. Detect-only
@@ -1560,6 +1869,7 @@ detect_local_tools() {
   if command -v no-mistakes >/dev/null 2>&1 && ! tool_version_at_least no-mistakes "$NO_MISTAKES_MIN"; then
     echo "OUTDATED: no-mistakes (installed: $(tool_version no-mistakes); requires $NO_MISTAKES_MIN; upgrade: $(upgrade_cmd no-mistakes))"
   fi
+  omp_gate_detect
   if command -v gh-axi >/dev/null 2>&1 && ! tool_version_at_least gh-axi "$GH_AXI_MIN"; then
     echo "OUTDATED: gh-axi (installed: $(tool_version gh-axi); requires $GH_AXI_MIN; upgrade: $(upgrade_cmd gh-axi))"
   fi
