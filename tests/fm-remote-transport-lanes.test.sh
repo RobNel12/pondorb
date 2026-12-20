@@ -26,9 +26,9 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 # shellcheck source=bin/fm-timeout-lib.sh
 . "$ROOT/bin/fm-timeout-lib.sh"
 
-TMP_ROOT=$(fm_test_tmproot fm-remote-transport-lanes)
-mkdir -p "$TMP_ROOT"
-TMP_ROOT=$(cd "$TMP_ROOT" && pwd -P)
+TMP_ROOT=$(fm_test_tmproot fm-remote-transport-lanes) || exit 1
+[ -n "$TMP_ROOT" ] || exit 1
+[ -d "$TMP_ROOT" ] || exit 1
 REMOTE_ROOT="$TMP_ROOT/remote-root"
 HOME_A="$TMP_ROOT/home-a"
 HOME_B="$TMP_ROOT/home-b"
@@ -43,7 +43,7 @@ cleanup_lane_fixture() {
   if [ -f "$STATE_ROOT/worker.pid" ]; then
     fm_remote_job_stop_worker_tree "$(cat "$STATE_ROOT/worker.pid")" || true
   fi
-  rm -rf -- "$TMP_ROOT"
+  fm_test_cleanup
 }
 trap cleanup_lane_fixture EXIT
 
