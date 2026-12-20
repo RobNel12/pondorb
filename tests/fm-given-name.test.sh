@@ -156,7 +156,10 @@ t_spawn_refuses_bad_name_usage() {
   out=$(FM_HOME=$home FM_SPAWN_NO_GUARD=1 "$ROOT/bin/fm-spawn.sh" demo-task --apprentice --name Merlin 2>&1) \
     && fail "spawn: --name was accepted on an apprentice"
   assert_contains "$out" "an apprentice's given name comes from its charter" "spawn: --name on an apprentice points at the charter"
-  [ -z "$(ls "$home/state" 2>/dev/null | grep -v '^\.' || true)" ] || fail "spawn: a refused --name left task records behind"
+  local record
+  for record in "$home/state"/*; do
+    [ ! -e "$record" ] || fail "spawn: a refused --name left task record $record behind"
+  done
   pass "spawn: --name is validated and refused on apprentices before anything is recorded"
 }
 
