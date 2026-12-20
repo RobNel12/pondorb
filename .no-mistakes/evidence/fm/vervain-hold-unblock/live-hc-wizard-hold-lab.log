@@ -1,0 +1,93 @@
+lab core session fm-hclab-wizhold-1739066-21135 ready (server pid 1739239)
+hc lab session=fm-hclab-wizhold-1739066-21135 socket=/tmp/fm-hc-lab-1000/fm-hclab-wizhold-1739066-21135.sock
+task mugwort-acp-omp-trial -> terminal fm-hclab-wizhold-1739066-21135:t1 (homunculus = cat >> /tmp/fm-hclab-wh.wAIeNG/mugwort-acp-omp-trial.typed)
+open needs-decision -> hc status: {"app":"pondorb-opencode","kind":"question","msg":"Needs your decision: which acpx omp agent config ","state":"blocked","title":"fm-mugwort-acp-omp-trial"}
+
+=== pondorb registers the wizard call and transfers the key (hold + complete) [21:20:13]
+mandragora-acp-omp-config
+complete: mugwort-acp-omp-trial wizard-call inventory reviewed (mandragora-acp-omp-config)
+--- mugwort-acp-omp-trial.status:
+working: trial underway
+needs-decision [key=acpx-omp-agent]: which acpx omp agent config
+wizard-held [key=acpx-omp-agent] [at=1797801620]: tracked by mandragora-acp-omp-config
+hc status after transfer: {"app":"pondorb-opencode","kind":"question","msg":"Needs your decision: tracked by mandragora-acp-omp-config","state":"blocked","title":"fm-mugwort-acp-omp-trial"}
+
+=== S2 (adversarial): plain fm-send while the terminal reads blocked [21:20:23]
+fm-send rc=0
+fm-send output: ●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+●  WATCHER DOWN - SUPERVISION IS OFF
+●  1 task(s) in flight, but no watcher has a fresh beacon (last beat: never, grace 300s).
+●  Trust the emitted supervision protocol for this harness; do not use shell & for watcher repair.
+●  This is a supervision warning only; the requested message WILL still be sent.
+●  repair missing watcher supervision according to the session-start block for this harness; do not use shell &.
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+fm-send: doorbell refused because the terminal fm-hclab-wizhold-1739066-21135:t1 reports it is blocked waiting on input, so nothing was typed (never forced); the steer is durably recorded at /tmp/fm-hclab-wh.wAIeNG/home/state/mugwort-acp-omp-trial.inbox/001.msg and the watcher will re-ring. An open or wizard-held decision on the task reads as blocked until it is resolved
+doorbells typed into homunculus: 0
+001.msg
+handled
+
+=== S3: watcher ladder while blocked (RING_MAX=2, GRACE=0) [21:20:28]
+poll 1: due-next=quiet typed=0
+poll 2: due-next=quiet typed=0
+poll 3: due-next=quiet typed=0
+poll 4: due-next=quiet typed=0
+--- wake queue:
+1797801630	1	stale	fm-hclab-wizhold-1739066-21135:t1	stale: fm-hclab-wizhold-1739066-21135:t1 (unread pondorb instruction: /tmp/fm-hclab-wh.wAIeNG/home/state/mugwort-acp-omp-trial.inbox/001.msg is unhandled and the terminal reports it is blocked waiting on input, so the doorbell was refused and nothing was typed; answer or resolve the decision holding the task, or inspect the homunculus)
+--- .escalated: 001.msg blocked
+
+=== S1: wizard answers; pondorb runs fm-wizard-hold.sh answer [21:20:31]
+answered: mandragora-acp-omp-config
+--- mugwort-acp-omp-trial.status:
+working: trial underway
+needs-decision [key=acpx-omp-agent]: which acpx omp agent config
+wizard-held [key=acpx-omp-agent] [at=1797801620]: tracked by mandragora-acp-omp-config
+resolved [key=acpx-omp-agent] [at=1797801635]: wizard-held task mandragora-acp-omp-config answered
+hc status flipped to idle after 837ms: {"app":"pondorb-opencode","state":"idle","title":"fm-mugwort-acp-omp-trial"}
+
+=== S3b: watcher re-arms the blocked escalation and rings once unblocked [21:20:37]
+doorbells typed into homunculus: 1
+stale wakes in queue: 1
+
+=== S1b: plain fm-send carrying the answer [21:20:46]
+fm-send rc=0 output: WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+WARNING: queued wakes pending - drain them with bin/fm-wake-drain.sh before anything else.
+doorbells typed: before=1 after=2
+--- homunculus typed log:
+: Pondorb instruction waiting: list "$FM_TASK_INBOX"/*.msg in your 'mugwort-acp-omp-trial.inbox' steering inbox, read and act on each in numeric order, then mv each into its handled/.
+: Pondorb instruction waiting: list "$FM_TASK_INBOX"/*.msg in your 'mugwort-acp-omp-trial.inbox' steering inbox, read and act on each in numeric order, then mv each into its handled/.
+--- hc read (screen):
+task sage-lab-trial -> terminal fm-hclab-wizhold-1739066-21135:t2 (homunculus = cat >> /tmp/fm-hclab-wh.wAIeNG/sage-lab-trial.typed)
+
+=== S5: --resolve-key on a key transferred to exactly one call [21:20:59]
+hc status before: {"app":"pondorb-opencode","kind":"question","msg":"Needs your decision: tracked by sage-lab-call","state":"blocked","title":"fm-sage-lab-trial"}
+fm-send rc=0 output: WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+WARNING: queued wakes pending - drain them with bin/fm-wake-drain.sh before anything else.
+fm-send: doorbell refused because the terminal fm-hclab-wizhold-1739066-21135:t2 reports it is blocked waiting on input, so nothing was typed (never forced); the steer is durably recorded at /tmp/fm-hclab-wh.wAIeNG/home/state/sage-lab-trial.inbox/001.msg and the watcher will re-ring. The terminal's status may still be catching up with the decision this send resolved
+--- sage-lab-trial.status:
+working: trial
+needs-decision [key=sage-choice]: pick sage route
+wizard-held [key=sage-choice] [at=1797801666]: tracked by sage-lab-call
+resolved [key=sage-choice] [at=1797801678]: wizard-held task sage-lab-call answered
+  state: done
+  hold_kind: captain
+hc status after: {"app":"pondorb-opencode","state":"idle","title":"fm-sage-lab-trial"}
+doorbells typed at enqueue: 0
+doorbells typed after one watcher poll: 1
+task yarrow-lab-pair -> terminal fm-hclab-wizhold-1739066-21135:t3 (homunculus = cat >> /tmp/fm-hclab-wh.wAIeNG/yarrow-lab-pair.typed)
+
+=== S6 (adversarial): --resolve-key on a key transferred to two calls [21:21:33]
+fm-send rc=1 output: WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+WARNING: queued wakes pending - drain them with bin/fm-wake-drain.sh before anything else.
+error: --resolve-key 'pair-shape' was transferred to several wizard calls (yarrow-call-a,yarrow-call-b), so the key cannot name which one this answer settles; still open: yarrow-call-a yarrow-call-b. Answer the call with bin/fm-wizard-hold.sh answer <task>, then deliver the answer with a plain fm-send; nothing was sent.
+  no decision or blocker is open in /tmp/fm-hclab-wh.wAIeNG/home/state/yarrow-lab-pair.status.
+  resend, your message preserved:
+    FM_HOME=/tmp/fm-hclab-wh.wAIeNG/home FM_STATE_OVERRIDE=/tmp/fm-hclab-wh.wAIeNG/home/state {run-worktree}/bin/fm-send.sh yarrow-lab-pair --resolve-key '<key>' Answer\ for\ call\ A
+    FM_HOME=/tmp/fm-hclab-wh.wAIeNG/home FM_STATE_OVERRIDE=/tmp/fm-hclab-wh.wAIeNG/home/state {run-worktree}/bin/fm-send.sh yarrow-lab-pair Answer\ for\ call\ A   # deliver without closing anything
+yarrow-call-a: queued
+yarrow-call-b: queued
+inbox records: 0
+
+=== teardown [21:21:55]
+fm-hc-lab: could not read complete tower-state snapshot; refusing unverified teardown
+TEARDOWN FAILED
+lab processes left for fm-hclab-wizhold-1739066-21135: 0
