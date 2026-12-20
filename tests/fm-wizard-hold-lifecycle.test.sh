@@ -2962,6 +2962,75 @@ SH
   pass "--resolve-key answers a call through its transfer and records the steer"
 }
 
+# `complete` names its whole inventory in every transfer, so a homunculus key
+# moved to two calls cannot say which call it belongs to. Answering by that key
+# must refuse rather than feed the answer to whichever call is still open, and
+# must name the calls and the answer path instead.
+test_resolve_key_refuses_a_several_call_transfer() {
+  local home id fb rc=0 out
+  home=$(make_home resolve-several-calls)
+  id=sample-two-call-trial
+  tasks_in "$home" add "$id" "Trial two calls" --kind ship --repo sample --start >/dev/null \
+    || fail "could not create the transferring ship"
+  write_origin_meta "$home" "$id" ship
+  printf 'needs-decision [key=first-question]: first\nneeds-decision [key=second-question]: second\n' \
+    > "$home/state/$id.status"
+  run_wizard "$home" hold sample-call-a --title "First call" --reason "wizard first call pending" \
+    --repo sample --origin "$id" >/dev/null \
+    && run_wizard "$home" hold sample-call-b --title "Second call" --reason "wizard second call pending" \
+      --repo sample --origin "$id" >/dev/null \
+    && run_wizard "$home" complete "$id" sample-call-a sample-call-b >/dev/null \
+    || fail "could not transfer the ship's decisions"
+  printf 'Answer for the first call.\n' > "$home/first.txt"
+  run_wizard "$home" answer sample-call-a --decision-file "$home/first.txt" >/dev/null \
+    || fail "could not answer the first call"
+
+  fb="$home/fakebin"
+  printf '#!/bin/sh\nexit 0\n' > "$fb/tmux"
+  chmod +x "$fb/tmux"
+  out=$(env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$home" FM_HOME="$home" \
+    FM_STATE_OVERRIDE="$home/state" FM_DATA_OVERRIDE="$home/data" FM_SEND_SETTLE=0 \
+    "$ROOT/bin/fm-send.sh" "$id" --resolve-key first-question "Answer for the first call." 2>&1) || rc=$?
+  [ "$rc" -ne 0 ] || fail "an answer keyed into a two-call transfer was accepted: $out"
+  assert_contains "$out" "sample-call-b" "the refusal must name the still-open call"
+  assert_contains "$out" "fm-wizard-hold.sh answer" "the refusal must name the answer path"
+  assert_not_contains "$(tasks_in "$home" show sample-call-b --full)" "state: done" \
+    "the first call's answer settled the second call"
+  [ -z "$(find "$home/state" -path "*/$id.inbox/*.msg" 2>/dev/null)" ] \
+    || fail "a refused answer still reached the homunculus's inbox"
+  pass "--resolve-key refuses a key transferred to several calls instead of answering the wrong one"
+}
+
+# A call answered before `complete` transfers its key leaves no later settle
+# event, so `complete` must close that transfer itself or the homunculus reads
+# as waiting on the wizard forever; re-running `complete` closes nothing twice.
+test_complete_closes_a_transfer_whose_inventory_already_settled() {
+  local home id
+  home=$(make_home complete-settled-inventory)
+  id=sample-early-answer
+  tasks_in "$home" add "$id" "Trial an early answer" --kind ship --repo sample --start >/dev/null \
+    || fail "could not create the transferring ship"
+  write_origin_meta "$home" "$id" ship
+  printf 'needs-decision [key=early-question]: which way\n' > "$home/state/$id.status"
+  run_wizard "$home" hold sample-early-call --title "Early call" --reason "wizard early call pending" \
+    --repo sample --origin "$id" >/dev/null \
+    || fail "could not hold the call"
+  printf 'This way.\n' > "$home/early.txt"
+  run_wizard "$home" answer sample-early-call --decision-file "$home/early.txt" >/dev/null \
+    || fail "could not answer the call"
+  run_wizard "$home" complete "$id" sample-early-call >/dev/null \
+    || fail "complete refused an already answered inventory"
+  grep -q '^wizard-held \[key=early-question\]' "$home/state/$id.status" \
+    || fail "precondition: complete did not transfer the open key"
+  [ -z "$(transferred_keys_held "$home" "$id" early-question)" ] \
+    || fail "complete left a key wizard-held whose whole inventory was already settled"
+  run_wizard "$home" complete "$id" sample-early-call >/dev/null \
+    || fail "re-running complete failed"
+  [ "$(grep -c '^resolved \[key=early-question\]' "$home/state/$id.status")" = 1 ] \
+    || fail "re-running complete closed the key again: $(cat "$home/state/$id.status")"
+  pass "complete closes a transfer whose inventory was already settled, once"
+}
+
 test_answer_words_are_opt_in
 test_hold_reason_round_trips_awkward_characters
 test_uninventoried_report_decision_refuses_completion
@@ -2994,6 +3063,8 @@ test_board_answer_reaches_the_keyed_answer_intake
 test_chat_channel_feeds_the_same_keyed_answer_intake
 test_settling_a_call_unblocks_the_transferring_homunculus
 test_resolve_key_answers_through_the_transfer
+test_resolve_key_refuses_a_several_call_transfer
+test_complete_closes_a_transfer_whose_inventory_already_settled
 test_origin_slug_validation_precedes_path_construction
 test_status_resolution_over_an_open_hold_is_signalled
 test_legitimate_holds_produce_no_divergence_signal

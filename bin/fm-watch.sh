@@ -646,6 +646,10 @@ window_label() {
 # shellcheck source=bin/fm-watch-key-lib.sh
 . "$SCRIPT_DIR/fm-watch-key-lib.sh"
 
+inbox_steer_blocked_reason() {  # <window> <record>
+  printf 'stale: %s (unread pondorb instruction: %s is unhandled and the terminal reports it is blocked waiting on input, so the doorbell was refused and nothing was typed; answer or resolve the decision holding the task, or inspect the homunculus)' "$1" "$2"
+}
+
 inbox_steer_escalate_unavailable() {  # <window> <task> <record> [reason]
   local w=$1 task=$2 rec=$3 reason=${4:-}
   reason=${reason:-"stale: $w (unread pondorb instruction: $rec is unhandled and the worker's agent has exited or its endpoint is missing, so the doorbell was not typed; recover the homunculus)"}
@@ -745,8 +749,7 @@ inbox_steer_check() {  # <window> <task>
         return 0
       fi
       if [ "$ring_rc" -eq 4 ]; then
-        inbox_steer_escalate_unavailable "$w" "$task" "$rec" \
-          "stale: $w (unread pondorb instruction: $rec is unhandled and the terminal reports it is blocked waiting on input, so the doorbell was refused and nothing was typed; answer or resolve the decision holding the task, or inspect the homunculus)"
+        inbox_steer_escalate_unavailable "$w" "$task" "$rec" "$(inbox_steer_blocked_reason "$w" "$rec")"
         return 0
       fi
       if ! fm_task_inbox_record_ring "$STATE" "$task" "$rec"; then
@@ -772,6 +775,8 @@ inbox_steer_check() {  # <window> <task>
         wake "$reason"
       fi
       triage_log "steer-inbox retry ring: $task ${rec##*/} result=$ring_rc"
+      [ "$ring_rc" -ne 4 ] \
+        || inbox_steer_escalate_unavailable "$w" "$task" "$rec" "$(inbox_steer_blocked_reason "$w" "$rec")"
       ;;
     escalate)
       reason=${reason:-"stale: $w (unread pondorb instruction: $rec still unhandled after $count doorbell delivery attempts with an idle pane; inspect the homunculus)"}

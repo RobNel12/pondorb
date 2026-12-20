@@ -1839,64 +1839,81 @@ publish_parent_resolution_then_retire() {  # <task-id> <occurrence> <note>
 # own task (the key as a task id, or the legacy <origin>-decision-<key>
 # identity) follows that task alone; any other key follows the whole inventory
 # its transfer names and closes only once none of it is an open wizard call.
-# An entry that resolves to no task counts as settled; one whose state cannot
-# be read keeps the key held and is reported. Only origins whose recorded
-# inventory resolves to the settled task are touched, and a key already closed
-# past its transfer is left alone, so a retry appends nothing twice. The close
-# is this home's own bookkeeping and goes through the self-announced append.
+# An entry the backlog proves absent - under its own id and its legacy
+# identity - counts as settled; one whose state cannot be read keeps the key
+# held and is reported. Only origins whose recorded inventory resolves to the
+# settled task are touched, and a key already closed past its transfer is left
+# alone, so a retry appends nothing twice. `complete` runs the same check for
+# its own origin with no settled task, so a transfer whose inventory had
+# already settled closes at once rather than waiting on an event that already
+# happened. The close is this home's own bookkeeping and goes through the
+# self-announced append.
 settle_transferred_status_keys() {  # <task-id> <how>
-  local id=$1 how=$2 meta origin status_file key note tracked entry rid rc
-  local names owner owner_state all_state close_lines append_rc
+  local meta origin
   for meta in "$STATE"/*.meta; do
     [ -f "$meta" ] && [ -n "$(meta_value "$meta" decision_keys)" ] || continue
     origin=${meta##*/}
     origin=${origin%.meta}
-    status_file="$STATE/$origin.status"
-    [ -f "$status_file" ] && [ ! -L "$status_file" ] || continue
-    close_lines=()
-    for key in $(status_log_key_tokens "$status_file"); do
-      note=$(status_key_held_note "$status_file" "$key")
-      tracked=${note#tracked by }
-      [ -n "$note" ] && [ "$tracked" != "$note" ] || continue
-      names=0 owner='' owner_state='' all_state=settled
-      for entry in $(printf '%s' "$tracked" | tr ',' ' '); do
-        rc=0
-        rid=$(resolve_entry "$origin" "$entry" 2>/dev/null) || rc=$?
-        case "$rc" in
-          0) rid=${rid%% *} ;;
-          1) continue ;;
-          *) all_state=unknown; continue ;;
-        esac
-        [ "$rid" != "$id" ] || names=1
-        rc=0
-        (command_open "$rid") 2>/dev/null || rc=$?
-        case "$rc" in
-          0) rc=open ;;
-          1) rc=settled ;;
-          *) rc=unknown ;;
-        esac
-        [ "$rc" = settled ] || [ "$all_state" = unknown ] || all_state=$rc
-        if [ "$rid" = "$key" ] || [ "$rid" = "$(legacy_hold_id "$origin" "$key")" ]; then
-          owner=$rid
-          owner_state=$rc
-        fi
-      done
-      [ "$names" = 1 ] || continue
-      [ -z "$owner" ] || all_state=$owner_state
-      case "$all_state" in
-        settled) close_lines+=("resolved [key=$key]: wizard-held task $id $how") ;;
-        unknown)
-          printf 'actionable: %s/%s stays wizard-held: the state of a task it was transferred to (%s) could not be read\n' \
-            "$origin" "$key" "$tracked" >&2
-          ;;
-      esac
-    done
-    [ "${#close_lines[@]}" -gt 0 ] || continue
-    append_rc=0
-    fm_wake_status_append_self_announced "$STATE" "$status_file" "${close_lines[@]}" || append_rc=$?
-    [ "$append_rc" -ne 2 ] \
-      || fail "wizard-held task $id is settled, but closing its transferred decision on $origin failed; retry the same command"
+    settle_origin_transferred_keys "$origin" "$1" "wizard-held task $1 $2"
   done
+}
+
+inventory_entry_absent() {  # <origin> <entry>
+  local id rc
+  for id in "$2" "$(legacy_hold_id "$1" "$2")"; do
+    rc=0
+    (command_open "$id" --distinguish-absent) 2>/dev/null || rc=$?
+    [ "$rc" -eq 3 ] || return 1
+  done
+}
+
+settle_origin_transferred_keys() {  # <origin> <settled-task-id-or-empty> <close-note>
+  local origin=$1 id=$2 close_note=$3 status_file key note tracked entry rid rc
+  local names owner owner_state all_state close_lines=() append_rc
+  status_file="$STATE/$origin.status"
+  [ -f "$status_file" ] && [ ! -L "$status_file" ] || return 0
+  for key in $(status_log_key_tokens "$status_file"); do
+    note=$(status_key_held_note "$status_file" "$key")
+    tracked=${note#tracked by }
+    [ -n "$note" ] && [ "$tracked" != "$note" ] || continue
+    names=0 owner='' owner_state='' all_state=settled
+    for entry in $(printf '%s' "$tracked" | tr ',' ' '); do
+      rc=0
+      rid=$(resolve_entry "$origin" "$entry" 2>/dev/null) || rc=$?
+      case "$rc" in
+        0) rid=${rid%% *} ;;
+        1) inventory_entry_absent "$origin" "$entry" || all_state=unknown; continue ;;
+        *) all_state=unknown; continue ;;
+      esac
+      [ "$rid" != "$id" ] || names=1
+      rc=0
+      (command_open "$rid") 2>/dev/null || rc=$?
+      case "$rc" in
+        0) rc=open ;;
+        1) rc=settled ;;
+        *) rc=unknown ;;
+      esac
+      [ "$rc" = settled ] || [ "$all_state" = unknown ] || all_state=$rc
+      if [ "$rid" = "$key" ] || [ "$rid" = "$(legacy_hold_id "$origin" "$key")" ]; then
+        owner=$rid
+        owner_state=$rc
+      fi
+    done
+    [ -z "$id" ] || [ "$names" = 1 ] || continue
+    [ -z "$owner" ] || all_state=$owner_state
+    case "$all_state" in
+      settled) close_lines+=("resolved [key=$key]: $close_note") ;;
+      unknown)
+        printf 'actionable: %s/%s stays wizard-held: the state of a task it was transferred to (%s) could not be read\n' \
+          "$origin" "$key" "$tracked" >&2
+        ;;
+    esac
+  done
+  [ "${#close_lines[@]}" -gt 0 ] || return 0
+  append_rc=0
+  fm_wake_status_append_self_announced "$STATE" "$status_file" "${close_lines[@]}" || append_rc=$?
+  [ "$append_rc" -ne 2 ] \
+    || fail "the transferred decision on $origin is settled, but closing it failed; retry the same command"
 }
 
 command_reconcile_requests() {
@@ -2324,6 +2341,7 @@ EOF
         fm_wake_status_append_self_announced "$STATE" "$status_file" "${transfers[@]}" || transfer_rc=$?
         [ "$transfer_rc" -ne 2 ] || fail "cannot append the wizard-held transfer for $origin"
       fi
+      settle_origin_transferred_keys "$origin" '' "every wizard call it was transferred to was already settled"
     fi
   fi
   printf 'complete: %s wizard-call inventory reviewed%s%s%s\n' "$origin" "${keys:+ ($keys)}" \

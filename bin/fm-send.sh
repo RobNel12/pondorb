@@ -209,7 +209,7 @@
 # feeds bin/fm-wizard-hold.sh's one keyed-answer intake for any key that names
 # a wizard-held task in this home - the key as a task id itself, through
 # the legacy `<task>-decision-<key>` identity for pre-collapse rows, or through
-# the task the key's `wizard-held` transfer names (fm_send_hold_resolved_id
+# the single call the key's `wizard-held` transfer names (fm_send_hold_resolved_id
 # below owns the lookup). fm-send
 # closes nothing itself; it hands the intake `<task-id>\t<answer>\t<label>`
 # exactly as every other channel does, and the intake owns what that means.
@@ -624,12 +624,13 @@ RESOLVE_CLOSE_MAX=$FM_LINE_CAP_DEFAULT
 # identity - a wizard call IS a task held for the wizard), then the legacy
 # derived `<task>-decision-<key>` identity for pre-collapse rows, then the
 # inventory the key's still-current `wizard-held [key=<key>]: tracked by
-# <inventory>` transfer names (fm-wizard-hold.sh `complete` writes it), when
-# exactly one of its entries is still answerable. Several answerable entries
-# are ambiguous and refused with their ids named, since any of them can be
-# answered by passing its id as the key. Answerable means not closed and still
-# carrying the wizard-hold annotations tasks-axi preserves even past a
-# hold-until date.
+# <inventory>` transfer names (fm-wizard-hold.sh `complete` writes it), only
+# when that inventory is a single call. `complete` names the whole inventory in
+# every transfer, so a several-call inventory cannot say which call owns the
+# key: that returns 2 with the still-open calls named, and the answer goes
+# through `fm-wizard-hold.sh answer <task>` plus a plain send instead.
+# Answerable means not closed and still carrying the wizard-hold annotations
+# tasks-axi preserves even past a hold-until date.
 fm_send_hold_answerable() { # <id>
   local show state hold_kind
   show=$(FM_HOME="$FM_HOME" FM_DATA_OVERRIDE='' "$SCRIPT_DIR/fm-tasks-axi.sh" show "$1" --full 2>/dev/null) || return 1
@@ -638,7 +639,7 @@ fm_send_hold_answerable() { # <id>
   [ "$state" != "done" ] && [ "$hold_kind" = captain ]
 }
 fm_send_hold_resolved_id() { # <task-id> <decision-key>
-  local id note tracked found=''
+  local id note tracked open=''
   command -v tasks-axi >/dev/null 2>&1 || return 1
   for id in "$2" "$1-decision-$2"; do
     fm_send_hold_answerable "$id" || continue
@@ -648,22 +649,28 @@ fm_send_hold_resolved_id() { # <task-id> <decision-key>
   note=$(status_key_held_note "$STATE/$1.status" "$2")
   tracked=${note#tracked by }
   [ -n "$note" ] && [ "$tracked" != "$note" ] || return 1
-  for id in $(printf '%s' "$tracked" | tr ',' ' '); do
-    case "$id" in '' | *[!A-Za-z0-9._-]*) continue ;; esac
-    if fm_send_hold_answerable "$id"; then
-      found="${found}${found:+ }$id"
-    elif fm_send_hold_answerable "$1-decision-$id"; then
-      found="${found}${found:+ }$1-decision-$id"
-    fi
-  done
-  case "$found" in
-  '') return 1 ;;
-  *' '*)
-    echo "error: --resolve-key '$2' was transferred to several still-open wizard-held tasks ($found); pass the one this answer settles as the key." >&2
-    return 1
+  case "$tracked" in
+  *,*)
+    for id in $(printf '%s' "$tracked" | tr ',' ' '); do
+      case "$id" in '' | *[!A-Za-z0-9._-]*) continue ;; esac
+      if fm_send_hold_answerable "$id"; then
+        open="${open}${open:+ }$id"
+      elif fm_send_hold_answerable "$1-decision-$id"; then
+        open="${open}${open:+ }$1-decision-$id"
+      fi
+    done
+    [ -n "$open" ] || return 1
+    echo "error: --resolve-key '$2' was transferred to several wizard calls ($tracked), so the key cannot name which one this answer settles; still open: $open. Answer the call with bin/fm-wizard-hold.sh answer <task>, then deliver the answer with a plain fm-send; nothing was sent." >&2
+    return 2
     ;;
   esac
-  printf '%s\n' "$found"
+  case "$tracked" in '' | *[!A-Za-z0-9._-]*) return 1 ;; esac
+  for id in "$tracked" "$1-decision-$tracked"; do
+    fm_send_hold_answerable "$id" || continue
+    printf '%s\n' "$id"
+    return 0
+  done
+  return 1
 }
 
 # The still-open keys in a folded "<key>\t<verb>\t<note>" open set, one per line.
@@ -758,6 +765,7 @@ if [ -n "$RESOLVE_KEYS" ]; then
   resolve_open_set=$(status_open_decisions "$RESOLVE_STATUS_FILE")
   resolve_resend_args=
   resolve_refused_keys=
+  resolve_unowned_keys=
   for k in $RESOLVE_KEYS; do
     case "$resolve_open_set" in
     "$k"$'\t'* | *$'\n'"$k"$'\t'*)
@@ -769,11 +777,15 @@ if [ -n "$RESOLVE_KEYS" ]; then
     # Not open in the status log. A decision already transferred to its durable
     # wizard-held task is exactly this case, and it is answerable - just
     # through the other ledger - so check there before refusing.
-    if resolved_hold_id=$(fm_send_hold_resolved_id "$RESOLVE_TASK_ID" "$k"); then
+    resolve_hold_rc=0
+    resolved_hold_id=$(fm_send_hold_resolved_id "$RESOLVE_TASK_ID" "$k") || resolve_hold_rc=$?
+    if [ "$resolve_hold_rc" -eq 0 ]; then
       RESOLVE_HOLD_KEYS="${RESOLVE_HOLD_KEYS}${RESOLVE_HOLD_KEYS:+ }$resolved_hold_id"
       resolve_resend_args="$resolve_resend_args --resolve-key $k"
       continue
     fi
+    [ "$resolve_hold_rc" -eq 2 ] \
+      || resolve_unowned_keys="${resolve_unowned_keys}${resolve_unowned_keys:+ }$k"
     resolve_refused_keys="${resolve_refused_keys}${resolve_refused_keys:+ }$k"
     resolve_resend_args="$resolve_resend_args --resolve-key '<key>'"
   done
@@ -786,8 +798,8 @@ if [ -n "$RESOLVE_KEYS" ]; then
   # costs the text they typed.
   if [ -n "$resolve_refused_keys" ]; then
     {
-      for k in $resolve_refused_keys; do
-        echo "error: --resolve-key '$k': no open decision or blocker with that key in $RESOLVE_STATUS_FILE, and no wizard-held task '$k', '$RESOLVE_TASK_ID-decision-$k', or one its wizard-held transfer names still open (already closed or mistyped); nothing was sent."
+      for k in $resolve_unowned_keys; do
+        echo "error: --resolve-key '$k': no open decision or blocker with that key in $RESOLVE_STATUS_FILE, and no wizard-held task '$k', '$RESOLVE_TASK_ID-decision-$k', or the single call its wizard-held transfer names still open (already closed or mistyped); nothing was sent."
       done
       resolve_open_keys=$(fm_send_open_set_keys "$resolve_open_set")
       if [ -n "$resolve_open_keys" ]; then

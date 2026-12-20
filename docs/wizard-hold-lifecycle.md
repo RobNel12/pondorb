@@ -142,7 +142,12 @@ The event names the reviewed inventory.
 While that event is the origin's newest word on the key, readers of the origin's status still treat it as waiting on the wizard: the OSC 7501 bridge publishes it question-blocked, and an hc terminal in that state refuses the steering doorbell.
 So settling the call - an answer, a release, an evidence-backed reconcile close, or a PR settlement - appends `resolved [key=<key>]` to the origin's status in the same act.
 A key follows its own task when the inventory holds one (the key as a task id, or the legacy derived identity); any other key closes only once no entry of the inventory its event names is still an open wizard call.
+An entry the backlog proves absent counts as settled; an entry whose state cannot be read keeps the key held and is reported.
+`complete` applies the same check right after its transfer events, so a key whose inventory had already settled (answered before `complete`, or `complete` re-run as the `verify` repair) closes at once.
 `bin/fm-wizard-hold.sh`'s `settle_transferred_status_keys` owns those rules.
+
+Known limit: because every transfer event names the whole inventory, an origin with two or more open wizard calls whose keys are not task ids stays blocked after one call is answered, until every call in the inventory settles.
+Meanwhile an hc terminal refuses the doorbell to that homunculus; `fm-send` reports the refusal and the watcher escalates it as stale rather than counting it as rung.
 
 ### Checking before scout teardown (`verify`)
 
@@ -256,8 +261,8 @@ Two channels feed that one intake today, and both are ordinary callers rather th
 
 - For a key the status log still owns, that script's header owns the status-log close.
 - A key the status log no longer owns is resolved to a still-open wizard-held task and fed as one keyed line.
-  The script tries the key as a task id first, then the legacy derived identity, then the one still-open task the key's `wizard-held` transfer event names.
-  Several still-open candidates are refused by name, because the answer must settle exactly one call.
+  The script tries the key as a task id first, then the legacy derived identity, then the call the key's `wizard-held` transfer event names when that inventory holds exactly one call.
+  An inventory of several calls cannot say which call owns the key, so the send is refused with the still-open calls named; answer the right call with `bin/fm-wizard-hold.sh answer <task>` and deliver the answer with a plain `fm-send`.
 
 `bin/fm-procevent.sh` is the captured-result channel:
 
