@@ -1090,9 +1090,11 @@ omp_gate_backup() {  # <file> -> prints the backup path
 # is first backed up beside itself, named in OMP_GATE_BACKUP. Status 1 leaves
 # <file> as it was.
 omp_gate_rewrite() {  # <file> <command...>
-  local file=$1 dir tmp src=/dev/null
+  local file dir tmp src=/dev/null
+  file=$(fm_cursor_canonical_path "$1") || return 1
   shift
   OMP_GATE_BACKUP=
+  [ ! -L "$file" ] || return 1
   dir=${file%/*}
   mkdir -p "$dir" || return 1
   tmp=$(mktemp "$dir/.${file##*/}.XXXXXX") || return 1
@@ -1175,7 +1177,7 @@ omp_gate_setup() {
     conflicts=1
   fi
   want=$(jq -cn --arg omp "$omp" '{argv: [$omp, "acp"]}')
-  if [ -e "$acpx_cfg" ] || [ -L "$acpx_cfg" ]; then
+  if [ -e "$acpx_cfg" ]; then
     if ! existing=$(jq -cs 'if length == 1 and (.[0] | type) == "object"
         and ((.[0].agents // {}) | type) == "object"
       then .[0].agents.omp // null else error("shape") end' "$acpx_cfg" 2>/dev/null); then

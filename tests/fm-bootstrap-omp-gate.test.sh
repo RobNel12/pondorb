@@ -164,6 +164,31 @@ test_setup_writes_exact_entries_and_converges() {
   pass "omp gate setup writes the exact entries, backs up edits, and converges on a rerun"
 }
 
+test_setup_writes_through_symlinked_configs() {
+  local dots
+  new_case symlinked acpx
+  dots="$CASE/dotfiles"
+  mkdir -p "$dots" "${NM_CFG%/*}" "${ACPX_CFG%/*}"
+  printf '%s\n' "$TEMPLATE" > "$dots/nm.yaml"
+  ln -s "$dots/nm.yaml" "$NM_CFG"
+  ln -s ../../dotfiles/acpx.json "$ACPX_CFG"
+  gate_bootstrap omp-gate-setup
+  expect_code 0 "$RC" "setup through symlinked configs: $OUT"
+  [ -L "$NM_CFG" ] && [ -L "$ACPX_CFG" ] || fail "setup must keep both config symlinks"
+  assert_contains "$(cat "$dots/nm.yaml")" "agent: acp:omp" "the no-mistakes link target must receive the edit"
+  assert_equals '{"agents":{"omp":{"argv":["'"$FAKEBIN"'/omp","acp"]}}}' "$(jq -c . "$dots/acpx.json")" \
+    "a dangling acpx link must be written at its target"
+
+  new_case symlink-loop acpx
+  mkdir -p "${NM_CFG%/*}"
+  ln -s config.yaml "$NM_CFG"
+  gate_bootstrap omp-gate-setup
+  expect_code 1 "$RC" "setup through a looping symlink: $OUT"
+  assert_contains "$OUT" "could not write $NM_CFG" "an unresolvable link must be reported"
+  [ -L "$NM_CFG" ] || fail "an unresolvable link must be left in place"
+  pass "omp gate setup writes through symlinked configs and keeps the links"
+}
+
 test_setup_leaves_user_choices_untouched() {
   local n=0 label nm acpx expect before
   while IFS='^' read -r label nm acpx expect; do
@@ -241,6 +266,7 @@ SH
 fm_test_run \
   test_detection_fires_only_without_a_runnable_gate_agent \
   test_setup_writes_exact_entries_and_converges \
+  test_setup_writes_through_symlinked_configs \
   test_setup_leaves_user_choices_untouched \
   test_setup_keeps_a_user_acpx_path_and_skips_native_homes \
   test_consented_acpx_install_runs_setup
