@@ -6,7 +6,8 @@
 -- It streams one TAB-separated line per event on a watched block and leaves
 -- every policy decision to the bash caller. A record Pondorb wrote itself
 -- (app=pondorb: attention marks, validation progress, the wedge alarm; and
--- app=pondorb-<harness>: the worker-side status bridge) is never streamed,
+-- the worker-side status bridge, titled fm-<id> or "<given name> (fm-<id>)"
+-- with app=<given name> or legacy app=pondorb-<harness>) is never streamed,
 -- so it can never read as the worker's own state.
 --   <block-id>\t<state>\t<kind>\t<app>\t<owner-pid>\t<msg>   program_status_changed
 --   <block-id>\tgone\t\t\t\t<why>                          child_exited, block_closed
@@ -38,7 +39,11 @@ rex.on("terminal.program_status_changed", function(ctx, ev)
   end
   local record = ev.record or {}
   local app = record.app or ""
-  if app == "pondorb" or app:sub(1, 10) == "pondorb-" then
+  if app == "pondorb" or app:sub(1, 8) == "pondorb-" then
+    return
+  end
+  local title = tostring(record.title or "")
+  if title:match("^fm%-[%w%._%-]+$") or title:match(" %(fm%-[%w%._%-]+%)$") then
     return
   end
   local owner = record.owner or {}

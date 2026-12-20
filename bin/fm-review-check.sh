@@ -115,7 +115,7 @@ META_TMP=
 fm_lock_release "$META_LOCK"
 META_LOCK_HELD=0
 
-READY_LINE="done [key=child-review-$ID]: child $ID review ready: $URL"
+READY_LINE="done [key=child-review-$ID]: child $(fm_parent_channel_child_label "$FM_HOME" "$STATE" "$ID") review ready: $URL"
 [ -z "$MODE" ] || READY_LINE="$READY_LINE mode=$(fm_parent_channel_clean_note "$MODE")"
 READY_RC=0
 fm_parent_channel_report "$FM_HOME" "$STATE" "$READY_LINE" || READY_RC=$?

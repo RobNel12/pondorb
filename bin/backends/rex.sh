@@ -922,6 +922,8 @@ fm_backend_rex_owner_trusted() {  # <target> <owner-pid>
 # fm_backend_rex_trusted_record: the block's governing trusted OSC 7501 record
 # as "<state>\t<kind>\t<app>\t<msg>" (working, then blocked, error, done,
 # idle), or nothing when no record passes fm_backend_rex_owner_trusted.
+# Pondorb's own records never qualify: app=pondorb or pondorb-*, or the
+# bin/fm-osc7501.sh bridge's title fm-<id> or "<given name> (fm-<id>)".
 fm_backend_rex_trusted_record() {  # <target>
   local status live
   status=$(fm_backend_rex_block_call "$1" program_status) || return 0
@@ -929,6 +931,7 @@ fm_backend_rex_trusted_record() {  # <target>
   jq -rn --argjson s "$status" --argjson live "$live" --arg mark "$FM_BACKEND_REX_MARK_APP" '
     def clean: tostring | gsub("[\t\r\n]"; " ");
     [$s.records[]? | select((.app // "") as $a | $a != $mark and ($a | startswith($mark + "-") | not)
+      and ((.title // "") | tostring | test("^(fm-[A-Za-z0-9._-]+|.+ \\(fm-[A-Za-z0-9._-]+\\))$") | not)
       and (.owner.pid as $p | $p != null and ($live | index($p)) != null))] as $trusted
     | first(("working", "blocked", "error", "done", "idle") as $want
         | $trusted[] | select(.state == $want)
@@ -1344,8 +1347,9 @@ fm_backend_rex_wait_transition() {  # <session> <timeout_secs> <state_dir> <wind
     msg=$(printf '%s' "$line" | cut -f6)
     fm_backend_rex_id_valid block "$block" || continue
     # Pondorb's own records (bin/fm-rex-marks.sh, the wedge alarm, and the
-    # bin/fm-osc7501.sh bridge's app=pondorb-<harness> root record) are
-    # never the worker's state; rex-eventwait.lua drops them too.
+    # bin/fm-osc7501.sh bridge's root record) are never the worker's state;
+    # rex-eventwait.lua drops them, matching the bridge by its title, and this
+    # app check repeats the part the stream line still carries.
     case "$app" in "$FM_BACKEND_REX_MARK_APP" | "$FM_BACKEND_REX_MARK_APP"-*) continue ;; esac
     case "$(fm_transition_policy "$to")" in
       actionable|absorb)
@@ -1396,8 +1400,9 @@ fm_backend_rex_wait_transition() {  # <session> <timeout_secs> <state_dir> <wind
 # Pondorb's own records (app=pondorb, id=fm and its validation-progress
 # child id=fm/validate on a worker pane, id=fm-wedge on the supervisor pane)
 # never overwrite a harness's report and a harness never overwrites them.
-# Those records, and the worker-side bridge's app=pondorb-<harness> root
-# record (bin/fm-osc7501.sh), never count as the worker's own state.
+# Those records, and the worker-side bridge's root record (bin/fm-osc7501.sh,
+# recognized by its fm-<id> title whatever given name its app shows), never
+# count as the worker's own state.
 # Clearing id=fm also removes id=fm/validate. A worker record's title is the
 # task's tab label, which Rex shows as the record's label. Rex drops a `working` or `blocked` record when its
 # owning process exits or at the next OSC 133 prompt mark, while `done` and

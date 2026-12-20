@@ -691,6 +691,7 @@ A backend spawn refusal from a missing dependency, version gate, or unauthentica
 Task meta records `backend=` only for a non-default backend; an absent `backend=` means `tmux`, preserving existing default-path meta files.
 
 - Every new task records `endpoint_task_id=` as the cleanup binding between the metadata filename and its opaque runtime endpoint.
+- A named task records `given_name=`, its display name (see [Given names](#given-names)).
 
 - A herdr task additionally records `herdr_session=`, `herdr_workspace_id=`, `herdr_tab_id=`, and `herdr_pane_id=`.
 
@@ -750,6 +751,7 @@ The local `config/rex-tint` file opts in to a subtle background tint on waiting 
 Pondorb launches a homunculus-side OSC 7501 Program Status Protocol bridge so supporting terminals can display task status even when the harness does not report it natively.
 [`bin/fm-osc7501.sh`](../bin/fm-osc7501.sh)'s header owns passive terminal eligibility and input safety, native-reporter exclusion, signal precedence and activity sources, record fields, and watcher lifecycle.
 The local `config/osc7501-status` file gates the feature per home: `on` (the default when absent) or `off`; an unrecognized word reads as off and warns once per value in the next homunculus pane that passes the header's writable-tty and known-aware-terminal gates.
+A named homunculus or apprentice reports under its [given name](#given-names), so hc and the Herdr app label it "Merlin" rather than `pondorb-<harness>`.
 
 ### Zellij sessions
 
@@ -1672,8 +1674,18 @@ For `no-mistakes` projects, seeding initializes only projects newly cloned into 
 
 After creating an apprentice, move existing main-backlog queued items that you have judged in-scope with `fm-backlog-handoff.sh <apprentice-id> <item-key>...`; it refuses In flight, Done, or non-apprentice homes, and its [script header](../bin/fm-backlog-handoff.sh) owns route-specific wake outcomes and retries.
 Set `FM_APPRENTICE_CHARTER` to seed from inline charter text when no filled charter brief exists; set `FM_APPRENTICE_SCOPE` when the routing scope should differ from the charter text.
+Set `FM_APPRENTICE_NAME` (or scaffold the charter with `fm-brief.sh <id> --apprentice ... --name <name>`) to give the apprentice a [given name](#given-names).
 
 The seeded home's `data/charter.md` owns the standard apprentice lifecycle and escalation contract; the route file points to it through the existing `home:` field instead of adding another pointer.
+
+### Given names
+
+Every homunculus and apprentice can go by a given name such as "Merlin" instead of "pondorb"; the id stays the key in every record, route, and command.
+A ship or scout takes `fm-spawn.sh --name <name>`, else its task id's first word, capitalized (`hemlock-arcane-voice` goes by "Hemlock").
+An apprentice takes the `# Given name` section of its charter, which `FM_APPRENTICE_NAME` or `fm-brief.sh --apprentice --name` writes; its route summary then starts with `[name: <name>]`, and an unnamed apprentice goes by its id.
+`fm-given-name.sh set <apprentice-id> <name>` names or renames a registered apprentice without re-seeding; it takes effect at the apprentice's next restart.
+The name appears in the homunculus's launch brief and the apprentice's charter, as the terminal's OSC 7501 agent label, in parent-channel outcome lines as `<name> (<id>)`, and in `fm-tower-view.sh`.
+[`bin/fm-given-name-lib.sh`](../bin/fm-given-name-lib.sh)'s header owns the name rules and where each name is recorded.
 
 ### Identity markers and upgrades
 

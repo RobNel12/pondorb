@@ -1178,7 +1178,33 @@ t_hc_terminal_with_inherited_herdr_markers() {
   pass "known-aware: an hc terminal reports despite inherited HERDR markers"
 }
 
+# A named worker reports under its given name: app=<name> in the app alphabet
+# and a "<name> (fm-<task>)" title, from the arm-time clear through the
+# watcher's records to the final record retirement writes from the pidfile.
+t_given_name_labels_records() {
+  local d=$TMP_ROOT/named title_b64
+  mkhome "$d"
+  start_term "$d"
+  env "${CLEAN_UNSET[@]}" HC_TERMINAL_ID=x FM_OSC7501_TTY="$TERM_SLAVE" FM_OSC7501_INTERVAL=1 \
+    bash "$SCRIPT" arm --task t15 --name "Mary Ann" --harness opencode --agent-bin opencode \
+    --backend tmux --kind ship --state "$d/state" --config "$d/config"
+  title_b64=$(printf 'Mary Ann (fm-t15)' | base64 | tr -d '\n')
+  wait_cap "state=idle:app=Mary-Ann:title=$title_b64" "$d/cap" 60 \
+    || fail "named: arm-time record does not carry the given name"
+  busy_rec "$d/state" t15 busy
+  wait_cap "state=working:app=Mary-Ann:title=$title_b64" "$d/cap" 60 \
+    || fail "named: the watcher's working record does not carry the given name"
+  : >"$d/cap"
+  env "${CLEAN_UNSET[@]}" FM_OSC7501_TTY="$TERM_SLAVE" bash "$SCRIPT" disarm --state "$d/state"
+  wait_cap "state=idle:app=Mary-Ann:title=$title_b64" "$d/cap" 60 \
+    || fail "named: retirement's final record lost the given name"
+  grep -F 'app=pondorb-' "$d/cap" >/dev/null && fail "named: a record fell back to app=pondorb-<harness>"
+  stop_term
+  pass "given name: every record of a named worker shows its name, never pondorb-<harness>"
+}
+
 fm_test_run \
+  t_given_name_labels_records \
   t_unknown_terminal_preserves_input \
   t_ghostty_arms_watcher \
   t_status_transitions_and_final_done \

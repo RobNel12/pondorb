@@ -5,6 +5,13 @@
 # Summary and scope keep their semicolons and parentheses: the registry parser
 # (bin/fm-apprentice-registry-lib.sh) anchors on the generated suffix markers,
 # so only line breaks and whitespace runs are collapsed onto the one route line.
+# A charter whose `# Given name` section names the apprentice leads the summary
+# with a `[name: <name>] ` marker; bin/fm-given-name-lib.sh owns the name rules
+# and the marker, and an invalid name refuses the summary (return 1).
+
+_FM_APPRENTICE_CHARTER_LIB_DIR="$(d=${BASH_SOURCE[0]%/*}; [ "$d" != "${BASH_SOURCE[0]}" ] || d=.; cd "${d:-/}" && pwd)"
+# shellcheck source=bin/fm-given-name-lib.sh
+. "$_FM_APPRENTICE_CHARTER_LIB_DIR/fm-given-name-lib.sh"
 
 normalize_registry_text() {
   awk '
@@ -28,11 +35,23 @@ brief_section_text() {
 }
 
 registry_summary_for_brief() {
-  local brief=$1
+  local brief=$1 name='' summary
+  if fm_given_name_charter_has_section "$brief"; then
+    name=$(fm_given_name_charter "$brief") || {
+      echo "error: apprentice charter $brief has an invalid # Given name; use 1-32 letters, digits, single spaces, hyphens, or apostrophes, starting with a letter" >&2
+      return 1
+    }
+  fi
   if [ -n "${FM_APPRENTICE_CHARTER:-}" ]; then
-    printf '%s\n' "$FM_APPRENTICE_CHARTER" | normalize_registry_text
+    summary=$(printf '%s\n' "$FM_APPRENTICE_CHARTER" | normalize_registry_text)
   else
-    brief_section_text "$brief" "Charter" | normalize_registry_text
+    summary=$(brief_section_text "$brief" "Charter" | normalize_registry_text)
+  fi
+  # A name with no summary stays empty, so the callers' empty-charter refusal holds.
+  if [ -n "$name" ] && [ -n "$summary" ]; then
+    printf '[name: %s] %s\n' "$name" "$summary"
+  else
+    printf '%s\n' "$summary"
   fi
 }
 

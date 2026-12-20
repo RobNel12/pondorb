@@ -140,7 +140,7 @@ Opt-in: with `config/rex-status-marks` set to `on`, the wizard sees which homunc
 Each record's title is the task's tab label, `fm-<id>`, so Rex labels it with the name Pondorb gave the tab rather than a branch or the agent's terminal title.
 Each new record that needs the wizard also carries an OSC 777 desktop notification titled with the tab label, because Rex sounds and notifications follow each pane's root program status, not a child record.
 The attention-mark writer never writes the root record: the harness or the [homunculus-side status bridge](configuration.md#osc-7501-homunculus-status-reporting) owns it, and a second root report for the same turn makes Rex notify twice.
-Pondorb's own records - attention marks and the bridge's `app=pondorb-<harness>` root record - never count as the homunculus's state, for busy detection or for push escalation.
+Pondorb's own records - attention marks and the bridge's root record, recognized by its `fm-<id>` title whatever given name it shows - never count as the homunculus's state, for busy detection or for push escalation.
 The notification fires once per change, never on a repeated sync.
 Rex has no API to set a record, so the mark is one small write to the pane's terminal device; a `working` or `blocked` record is dropped when the agent's shell prints its next prompt or exits, and the next sync writes it again.
 The watcher runs `fm-rex-marks.sh sync` once per poll only while `config/rex-status-marks` or `config/rex-tint` exists or a cached record remains, and cleanup clears a cached mark before closing the pane.

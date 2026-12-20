@@ -16,7 +16,7 @@
 # PR instead of shipping a new one).
 # Usage: fm-brief.sh <task-id> <repo-name> --mode <no-mistakes|direct-PR|local-only> [--branch-prefix <prefix>] [--base-branch <branch>] [--forge <none|gerrit|forgejo|external> [--shape squash]] [--pr <auto|manual>] [--closes <issue>] [--herdr-lab]
 #        fm-brief.sh <task-id> [<repo-name>] --scout [--base-branch <branch>] [--herdr-lab]
-#        fm-brief.sh <task-id> --apprentice {<project>...|--no-projects}
+#        fm-brief.sh <task-id> --apprentice {<project>...|--no-projects} [--name <name>]
 #   --scout writes the scout contract instead: the deliverable is a report at
 #   data/<task-id>/report.md (no branch, no push, no PR) and the worktree is scratch.
 #   It offers the Lavish review loop only when `fm-bootstrap.sh lavish-compatible`
@@ -32,6 +32,12 @@
 #   omitting both still fails loudly so an accidental omission is never silent.
 #   Set FM_APPRENTICE_CHARTER='<charter>' to fill the charter text.
 #   Set FM_APPRENTICE_SCOPE='<scope>' to write a routing scope distinct from the charter text.
+#   --name <name> (or FM_APPRENTICE_NAME='<name>') gives the apprentice a given
+#   name, written as the charter's "# Given name" section, which tells it to
+#   introduce itself by that name; bin/fm-given-name-lib.sh owns the name
+#   rules. Without one the charter is unnamed and the apprentice goes by its
+#   id. Refused on ship and scout briefs: a homunculus is named at spawn
+#   (bin/fm-spawn.sh --name).
 #   --herdr-lab is mandatory when the task will issue Herdr lifecycle commands.
 #   It adds the hard isolation contract backed by bin/fm-herdr-lab.sh.
 #   The flag must be explicit because {TASK} and {PONDORB_SPEC} are filled
@@ -193,6 +199,8 @@ esac
 . "$SCRIPT_DIR/fm-role-lib.sh"
 # shellcheck source=bin/fm-watch-doorbell.sh
 . "$SCRIPT_DIR/fm-watch-doorbell.sh"
+# shellcheck source=bin/fm-given-name-lib.sh
+. "$SCRIPT_DIR/fm-given-name-lib.sh"
 PAUSED_VERB=${FM_CLASSIFY_PAUSED_VERB:-$FM_CLASSIFY_PAUSED_VERB_DEFAULT}
 IFS= read -r -d '' HOMUNCULUS_PAUSE_INSTRUCTIONS <<EOF || true
    Use \`$PAUSED_VERB: {why}\` - distinct from \`blocked:\` - when deliberately waiting for work or an external condition expected to clear on its own.
@@ -250,6 +258,8 @@ UPSTREAM_CONSENT=
 UPSTREAM_CONSENT_SET=0
 CLOSES=
 CLOSES_SET=0
+GIVEN_NAME=
+GIVEN_NAME_SET=0
 PROJECT_DIR=
 PROJECT_DIR_SET=0
 POS=()
@@ -268,6 +278,7 @@ for a in "$@"; do
       pr) PR_TEXT=$a; PR_TEXT_SET=1 ;;
       upstream-consent) UPSTREAM_CONSENT=$a; UPSTREAM_CONSENT_SET=1 ;;
       closes) CLOSES=$a; CLOSES_SET=1 ;;
+      name) GIVEN_NAME=$a; GIVEN_NAME_SET=1 ;;
       project) PROJECT_DIR=$a; PROJECT_DIR_SET=1 ;;
       *) echo "error: internal parser state for --$want_value" >&2; exit 1 ;;
     esac
@@ -295,6 +306,8 @@ for a in "$@"; do
     --upstream-consent=*) UPSTREAM_CONSENT=${a#--upstream-consent=}; UPSTREAM_CONSENT_SET=1 ;;
     --closes) want_value="closes" ;;
     --closes=*) CLOSES=${a#--closes=}; CLOSES_SET=1 ;;
+    --name) want_value="name" ;;
+    --name=*) GIVEN_NAME=${a#--name=}; GIVEN_NAME_SET=1 ;;
     --project) want_value="project" ;;
     --project=*) PROJECT_DIR=${a#--project=}; PROJECT_DIR_SET=1 ;;
     # yolo never reaches the worker: it is pondorb's merge authority, not a
@@ -447,6 +460,20 @@ if [ "$NO_PROJECTS" -eq 1 ] && [ "$KIND" != apprentice ]; then
   exit 1
 fi
 
+if [ "$GIVEN_NAME_SET" -eq 1 ] && [ "$KIND" != apprentice ]; then
+  echo "error: --name applies only to --apprentice charters; a homunculus is named at spawn with bin/fm-spawn.sh --name" >&2
+  exit 1
+fi
+if [ "$KIND" = apprentice ] && [ "$GIVEN_NAME_SET" -eq 0 ] && [ -n "${FM_APPRENTICE_NAME:-}" ]; then
+  GIVEN_NAME=$FM_APPRENTICE_NAME
+fi
+if [ -n "$GIVEN_NAME" ] || [ "$GIVEN_NAME_SET" -eq 1 ]; then
+  fm_given_name_valid "$GIVEN_NAME" || {
+    echo "error: invalid given name '$GIVEN_NAME': use 1-32 letters, digits, single spaces, hyphens, or apostrophes, starting with a letter" >&2
+    exit 1
+  }
+fi
+
 # The optional home-local include is read before anything is written, so an
 # unusable file never leaves a partial scaffold behind.
 BRIEF_INCLUDE_FILE="$CONFIG/brief-include.md"
@@ -591,10 +618,14 @@ else
   PROJECT_CLONES_BODY=$(printf '%s\n' "$APPRENTICE_PROJECTS" | tr ' ' '\n' | sed 's/^/- /')
   PROJECT_CLONES_NOTE="The projects above are local clones for work you supervise; they are not an exclusive ownership claim."
 fi
+GIVEN_NAME_BLOCK=
+if [ -n "$GIVEN_NAME" ]; then
+  GIVEN_NAME_BLOCK="$(fm_given_name_charter_section "$ID" "$GIVEN_NAME")"$'\n\n'
+fi
 cat > "$BRIEF" <<EOF
 You are a persistent apprentice managed by the main pondorb. Work on your own; do not wait for a human.
 
-# Charter
+${GIVEN_NAME_BLOCK}# Charter
 $APPRENTICE_CHARTER
 
 # Routing scope
