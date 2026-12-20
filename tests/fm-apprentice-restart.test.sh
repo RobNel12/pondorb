@@ -1003,6 +1003,12 @@ signal_quiet() {  # <state> <status-file>: 0 when the file would NOT wake
   FM_STATE_OVERRIDE="$1" bash -c '. "$1"; fm_wake_signal_seen_current "$2" "$3"' \
     _ "$ROOT/bin/fm-wake-lib.sh" "$1" "$2"
 }
+# 0 when the watcher's attended heartbeat backstop would find nothing to surface.
+heartbeat_quiet() {  # <state>
+  FM_STATE_OVERRIDE="$1" FM_HOME="${1%/state}" \
+    bash -c '. "$1"; STATE="$2"; ! heartbeat_scan_finds_actionable' \
+    _ "$ROOT/bin/fm-watch.sh" "$1"
+}
 mark_announced() {  # <state> <status-file>
   FM_STATE_OVERRIDE="$1" bash -c '. "$1"; fm_wake_status_mark_current "$2" "$3"' \
     _ "$ROOT/bin/fm-wake-lib.sh" "$1" "$2"
@@ -1059,11 +1065,16 @@ test_consumed_answer_does_not_wake_again() {
   drain=$(run_drain "$dir") || fail "the drain failed after the restart: $drain"
   assert_not_contains "$drain" "STATUS OUTCOME BACKSTOP" \
     "the consumed persist answer came back through the outcome backstop"
+  heartbeat_quiet "$state" \
+    || fail "the consumed persist answer came back through the heartbeat backstop"
 
   # A later line from the same mate is new work and must still wake and surface.
   printf 'done: an unrelated finding after the restart\n' >> "$status"
   if signal_quiet "$state" "$status"; then
     fail "a later unrelated line was hidden behind the consumed answer"
+  fi
+  if heartbeat_quiet "$state"; then
+    fail "a later unrelated line was hidden from the heartbeat backstop"
   fi
   drain=$(run_drain "$dir") || fail "the drain failed after the later line: $drain"
   assert_contains "$drain" "sm1 done: an unrelated finding after the restart" \
@@ -1099,6 +1110,9 @@ SH
     || fail "a watcher scan before the pass read the answer hid the unrelated line with it"
   if signal_quiet "$state" "$status"; then
     fail "an unrelated line written before the consumed answer was hidden with it"
+  fi
+  if heartbeat_quiet "$state"; then
+    fail "an unrelated line written before the consumed answer was hidden from the heartbeat backstop"
   fi
   pass "T18b an unrelated line written before the consumed answer still wakes"
 }

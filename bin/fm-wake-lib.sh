@@ -3385,19 +3385,51 @@ fm_wake_signal_seen_current() {  # <state> <file> [<sig>]
 # Reached only for growth the ledger alone does not cover, so an ordinary wake
 # pays one span read and stops at its first unclaimed line.
 _fm_wake_status_growth_claimed() {  # <file> <start> <end>
-  local file=$1 start=$2 end=$3 s e line reached=$2
-  if ! command -v fm_pending_reply_line_claimed >/dev/null 2>&1; then
-    # Deliberately undirected: bin/fm-pending-reply-lib.sh already directs its
-    # own expansion of this library. The watcher has it loaded already.
-    # shellcheck disable=SC1091
-    . "$FM_WAKE_LIB_DIR/fm-pending-reply-lib.sh" || return 1
-  fi
+  local file=$1 end=$3 s e line reached=$2
+  _fm_wake_require_pending_reply || return 1
   while IFS=$(printf '\t') read -r s e line; do
     [ "$s" != partial ] || return 1
     reached=$e
     status_home_appends_covers "$file" "$s" "$e" && continue
     fm_pending_reply_line_claimed "$file" "$line" || return 1
-  done < <(_fm_status_read_span "$file" "$start" "$((end - start))" | LC_ALL=C perl -e '
+  done < <(_fm_wake_status_span_lines "$file" "$2" "$end")
+  # A span that could not be read in full proves nothing, so it wakes.
+  [ "$reached" = "$end" ]
+}
+
+# The heartbeat backstop's twin of the predicate above (bin/fm-watch.sh
+# heartbeat_scan_finds_actionable): 0 when every complete wizard-relevant or
+# wizard-held line of <file> in [start, end) is in the owned-append ledger or
+# claimed by its requester, so a reply one of this home's own commands consumed
+# does not come back at the next heartbeat. Other lines are ignored here because
+# they never made the span actionable. Any other wizard-relevant line, an
+# unfinished last line, or a short read is not owned, so it still surfaces.
+fm_wake_status_span_actionable_owned() {  # <file> <start> <end>
+  local file=$1 end=$3 s e line reached=$2
+  _fm_wake_require_classify || return 1
+  _fm_wake_require_pending_reply || return 1
+  while IFS=$(printf '\t') read -r s e line; do
+    [ "$s" != partial ] || return 1
+    reached=$e
+    status_is_wizard_relevant "$line" || status_is_wizard_held "$line" || continue
+    status_home_appends_covers "$file" "$s" "$e" && continue
+    fm_pending_reply_line_claimed "$file" "$line" || return 1
+  done < <(_fm_wake_status_span_lines "$file" "$2" "$end")
+  [ "$reached" = "$end" ]
+}
+
+_fm_wake_require_pending_reply() {
+  command -v fm_pending_reply_line_claimed >/dev/null 2>&1 && return 0
+  # Deliberately undirected: bin/fm-pending-reply-lib.sh already directs its
+  # own expansion of this library. The watcher has it loaded already.
+  # shellcheck disable=SC1091
+  . "$FM_WAKE_LIB_DIR/fm-pending-reply-lib.sh"
+}
+
+# <start><TAB><end><TAB><line> for each line of <file> in [start, end), with
+# exact byte offsets; an unfinished last line prints `partial` and stops.
+_fm_wake_status_span_lines() {  # <file> <start> <end>
+  _fm_status_read_span "$1" "$2" "$(($3 - $2))" | LC_ALL=C perl -e '
     my $offset = shift;
     while (defined(my $line = <STDIN>)) {
       my $start = $offset;
@@ -3406,9 +3438,7 @@ _fm_wake_status_growth_claimed() {  # <file> <start> <end>
       $line =~ tr/\t\0/  /;
       print "$start\t$offset\t$line\n";
     }
-  ' "$start")
-  # A span that could not be read in full proves nothing, so it wakes.
-  [ "$reached" = "$end" ]
+  ' "$2"
 }
 
 fm_wake_status_reported_commit() {  # <state> <status-file> <reported-signature>
