@@ -1,0 +1,63 @@
+
+===== S4 adversarial: user already chose agent: claude (claude not installed) - must not overwrite
+--- files before:
+6841f45a2339d459 ./.no-mistakes/config.yaml
+--- detect:
+(no gate lines)
+--- $ bin/fm-bootstrap.sh omp-gate-setup
+GATE_AGENT: /tmp/fm-lab.k8ZPvt/c/s4/home/.no-mistakes/config.yaml sets agent: claude; left untouched - to run gates on omp instead, change it to agent: acp:omp yourself, then rerun bin/fm-bootstrap.sh omp-gate-setup
+[exit 1]
+--- files after:
+6841f45a2339d459 ./.no-mistakes/config.yaml
+UNCHANGED: every file byte-identical, no backups
+
+===== S5 adversarial: acp_registry_overrides.omp present (disable_project_settings trap) - must report, not remove
+--- files before:
+e8db724124603721 ./.no-mistakes/config.yaml
+--- detect:
+GATE_AGENT: no-mistakes has no runnable gate agent; omp can run its gates through acpx (setup: bin/fm-bootstrap.sh omp-gate-setup)
+--- $ bin/fm-bootstrap.sh omp-gate-setup
+GATE_AGENT: /tmp/fm-lab.k8ZPvt/c/s5/home/.no-mistakes/config.yaml sets acp_registry_overrides.omp (~/.local/bin/omp acp); left untouched - with it, no-mistakes refuses every repository with disable_project_settings: true, pondorb included; remove that entry yourself, then rerun bin/fm-bootstrap.sh omp-gate-setup
+[exit 1]
+--- files after:
+e8db724124603721 ./.no-mistakes/config.yaml
+UNCHANGED: every file byte-identical, no backups
+
+===== S6 adversarial: existing ~/.acpx agents.omp = [omp] without acp (hang trap), agent: auto - must not overwrite
+--- files before:
+6ddacc25daa020e6 ./.acpx/config.json
+28302e30f37ce97a ./.no-mistakes/config.yaml
+--- detect:
+GATE_AGENT: no-mistakes has no runnable gate agent; omp can run its gates through acpx (setup: bin/fm-bootstrap.sh omp-gate-setup)
+--- $ bin/fm-bootstrap.sh omp-gate-setup
+GATE_AGENT: /tmp/fm-lab.k8ZPvt/c/s6/home/.acpx/config.json already defines agents.omp as {"argv":["omp"]}; left untouched - its argv must start with a command that resolves and pass `acp`, such as `/tmp/fm-lab.k8ZPvt/bin/omp acp` (bare omp waits on stdin until no-mistakes' agent_timeout); change it yourself, then rerun bin/fm-bootstrap.sh omp-gate-setup
+[exit 1]
+--- files after:
+6ddacc25daa020e6 ./.acpx/config.json
+28302e30f37ce97a ./.no-mistakes/config.yaml
+UNCHANGED: every file byte-identical, no backups
+
+===== S6b: agent: acp:omp already set but acpx agents.omp lacks acp - detection must flag it
+--- detect:
+GATE_AGENT: no-mistakes has no runnable gate agent; omp can run its gates through acpx (setup: bin/fm-bootstrap.sh omp-gate-setup)
+
+===== S7: a native gate agent (claude) is on PATH, agent: auto - detection silent, setup writes nothing
+--- files before:
+28302e30f37ce97a ./.no-mistakes/config.yaml
+--- detect:
+(no gate lines)
+--- $ bin/fm-bootstrap.sh omp-gate-setup
+BOOTSTRAP_INFO: omp gate setup: no-mistakes already resolves gate agent claude; nothing changed
+[exit 0]
+UNCHANGED: every file byte-identical
+
+===== S8 adversarial: ~/.no-mistakes/config.yaml is a dotfiles symlink - link must survive, target edited
+$ bin/fm-bootstrap.sh omp-gate-setup
+BOOTSTRAP_INFO: omp gate setup: added agents.omp (/tmp/fm-lab.k8ZPvt/bin/omp acp) to /tmp/fm-lab.k8ZPvt/c/s8/home/.acpx/config.json
+BOOTSTRAP_INFO: omp gate setup: set agent: acp:omp and acpx_path: /tmp/fm-lab.k8ZPvt/npm/bin/acpx in /tmp/fm-lab.k8ZPvt/c/s8/home/.no-mistakes/config.yaml (backup: /tmp/fm-lab.k8ZPvt/c/s8/dotfiles/nm.yaml.fm-backup-20261220T204736Z.1135341); no-mistakes applies it on its next run
+[exit 0]
+--- ls -l ~/.no-mistakes/config.yaml:
+config.yaml -> ../../dotfiles/nm.yaml
+--- grep agent/acpx_path in dotfiles/nm.yaml:
+3:agent: acp:omp
+7:acpx_path: /tmp/fm-lab.k8ZPvt/npm/bin/acpx

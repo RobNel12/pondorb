@@ -1,0 +1,13 @@
+$ # S1: fresh lab HOME, real omp + no-mistakes on PATH, no acpx, no native agent, no no-mistakes config
+$ FM_BOOTSTRAP_DETECT_ONLY=1 bin/fm-bootstrap.sh
+MISSING: treehouse (install: curl -fsSL https://kunchenguid.github.io/treehouse/install.sh | sh)
+MISSING: gh-axi (install: npm install -g gh-axi && gh-axi setup hooks)
+MISSING: chrome-devtools-axi (install: npm install -g chrome-devtools-axi && chrome-devtools-axi setup hooks)
+MISSING: tasks-axi (install: npm install -g tasks-axi)
+MISSING: quota-axi (install: npm install -g quota-axi)
+MISSING: acpx (install: npm install -g acpx@latest  # then bin/fm-bootstrap.sh omp-gate-setup points no-mistakes gates at omp)
+PRESENTATION_UNAVAILABLE: lavish-axi (requires >=0.1.77; install: npm install -g lavish-axi && lavish-axi setup hooks) - nonvisual work may proceed with plain-text decisions and reports; install or upgrade before using Lavish
+[exit 0]
+$ ls -a $HOME
+.
+..

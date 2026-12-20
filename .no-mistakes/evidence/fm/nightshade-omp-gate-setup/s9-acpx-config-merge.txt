@@ -1,0 +1,11 @@
+===== S9: existing ~/.acpx/config.json with other user settings - setup merges agents.omp, keeps the rest
+$ cat ~/.acpx/config.json  # before
+{"defaultAgent":"codex","agents":{"claude":{"argv":["claude-agent-acp"]}},"ttl":600}
+$ bin/fm-bootstrap.sh omp-gate-setup
+BOOTSTRAP_INFO: omp gate setup: added agents.omp (/tmp/fm-lab.k8ZPvt/bin/omp acp) to /tmp/fm-lab.k8ZPvt/c/s9/home/.acpx/config.json (backup: /tmp/fm-lab.k8ZPvt/c/s9/home/.acpx/config.json.fm-backup-20261220T204747Z.1138770)
+BOOTSTRAP_INFO: omp gate setup: set agent: acp:omp and acpx_path: /tmp/fm-lab.k8ZPvt/npm/bin/acpx in /tmp/fm-lab.k8ZPvt/c/s9/home/.no-mistakes/config.yaml (backup: /tmp/fm-lab.k8ZPvt/c/s9/home/.no-mistakes/config.yaml.fm-backup-20261220T204747Z.1138770); no-mistakes applies it on its next run
+[exit 0]
+$ jq -c . ~/.acpx/config.json  # after
+{"defaultAgent":"codex","agents":{"claude":{"argv":["claude-agent-acp"]},"omp":{"argv":["/tmp/fm-lab.k8ZPvt/bin/omp","acp"]}},"ttl":600}
+$ HOME=lab acpx config show | jq -c "{defaultAgent,ttl,agents}"  # acpx itself parses the merged file
+{"defaultAgent":"codex","ttl":600,"agents":{"claude":{"argv":["claude-agent-acp"]},"omp":{"argv":["/tmp/fm-lab.k8ZPvt/bin/omp","acp"]}}}

@@ -1,0 +1,40 @@
+# S3: run the acpx that setup recorded as acpx_path, under the lab HOME whose ~/.acpx/config.json setup wrote
+# (lab ~/.omp symlinks to the machine's existing omp login; no credentials changed)
+$ acpx_path from config.yaml: /tmp/fm-lab.k8ZPvt/npm/bin/acpx
+$ HOME=lab /tmp/fm-lab.k8ZPvt/npm/bin/acpx --approve-all --timeout 150 --cwd /tmp/fm-lab.k8ZPvt/cwd config show
+{
+  "defaultAgent": "codex",
+  "defaultPermissions": "approve-reads",
+  "nonInteractivePermissions": "deny",
+  "authPolicy": "skip",
+  "ttl": 300,
+  "timeout": null,
+  "queueMaxDepth": 16,
+  "format": "text",
+  "agents": {
+    "omp": {
+      "argv": [
+        "/tmp/fm-lab.k8ZPvt/bin/omp",
+        "acp"
+      ]
+    }
+  },
+  "authMethods": [],
+  "disableExec": false,
+  "paths": {
+    "global": "/tmp/fm-lab.k8ZPvt/home/.acpx/config.json",
+    "project": "/tmp/fm-lab.k8ZPvt/cwd/.acpxrc.json"
+  },
+  "loaded": {
+    "global": true,
+    "project": false
+  }
+}
+$ time HOME=lab /tmp/fm-lab.k8ZPvt/npm/bin/acpx --approve-all --timeout 150 --cwd /tmp/fm-lab.k8ZPvt/cwd omp exec 'Reply with exactly the single word GATEOK and nothing else.'
+[client] initialize (running)
+
+[client] session/new (running)
+GATEOK
+
+[done] end_turn
+[exit 0; elapsed 4s]

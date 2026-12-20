@@ -1,0 +1,13 @@
+1..7
+ok - omp gate detection speaks only when omp is present and no-mistakes has no runnable gate agent
+ok - omp gate setup writes the exact entries, backs up edits, and converges on a rerun
+ok - omp gate setup writes through symlinked configs and keeps the links
+ok - omp gate setup reports every existing user choice and leaves both files untouched
+ok - omp gate setup keeps a user acpx_path, fills an empty one, skips native homes, and needs acpx
+ok - omp gate setup keeps a working user acpx omp entry and still sets agent and acpx_path
+ok - a consented acpx install configures the omp gate
+FM_TEST_COMPLETE
+
+real	0m23.002s
+user	0m8.804s
+sys	0m13.644s

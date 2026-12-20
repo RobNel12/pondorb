@@ -1,0 +1,52 @@
+$ # S2: wizard consents to the MISSING acpx line -> bin/fm-bootstrap.sh install acpx (npm prefix confined to the lab)
+$ cat ~/.no-mistakes/config.yaml   # before
+# no-mistakes global configuration
+# Options: auto, claude, codex, grok, rovodev, opencode, pi, copilot, cursor, devin, acp:<target>
+agent: auto
+
+# Optional path to the user-installed acpx binary for acp:<target> agents and ACP aliases
+# acpx_path: acpx
+
+# Optional ACP target command overrides for acp:<target> agents and ACP aliases
+# acp_registry_overrides:
+#   local-gemini: node /opt/mock-acp-agent.mjs
+
+agent_timeout: "30m"
+$ FM_BOOTSTRAP_DETECT_ONLY=1 bin/fm-bootstrap.sh | grep -E "acpx|GATE_AGENT"   # before
+MISSING: acpx (install: npm install -g acpx@latest  # then bin/fm-bootstrap.sh omp-gate-setup points no-mistakes gates at omp)
+$ bin/fm-bootstrap.sh install acpx
+installing acpx: npm install -g acpx@latest
+
+added 43 packages in 4s
+
+1 package is looking for funding
+  run `npm fund` for details
+BOOTSTRAP_INFO: omp gate setup: added agents.omp (/tmp/fm-lab.k8ZPvt/bin/omp acp) to /tmp/fm-lab.k8ZPvt/home/.acpx/config.json
+BOOTSTRAP_INFO: omp gate setup: set agent: acp:omp and acpx_path: /tmp/fm-lab.k8ZPvt/npm/bin/acpx in /tmp/fm-lab.k8ZPvt/home/.no-mistakes/config.yaml (backup: /tmp/fm-lab.k8ZPvt/home/.no-mistakes/config.yaml.fm-backup-20261220T204650Z.1114695); no-mistakes applies it on its next run
+[exit 0]
+$ cat ~/.acpx/config.json
+{
+  "agents": {
+    "omp": {
+      "argv": [
+        "/tmp/fm-lab.k8ZPvt/bin/omp",
+        "acp"
+      ]
+    }
+  }
+}
+
+$ diff before/after ~/.no-mistakes/config.yaml
+config.yaml
+config.yaml.fm-backup-20261220T204650Z.1114695
+3c3
+< agent: auto
+---
+> agent: acp:omp
+6a7
+> acpx_path: /tmp/fm-lab.k8ZPvt/npm/bin/acpx
+$ FM_BOOTSTRAP_DETECT_ONLY=1 bin/fm-bootstrap.sh | grep -E "acpx|GATE_AGENT"   # after (expect nothing)
+[grep exit 1 - 1 means no gate lines]
+$ bin/fm-bootstrap.sh omp-gate-setup   # rerun converges
+BOOTSTRAP_INFO: omp gate setup: already configured (agent: acp:omp through /tmp/fm-lab.k8ZPvt/npm/bin/acpx, acpx agents.omp launches /tmp/fm-lab.k8ZPvt/bin/omp acp)
+[exit 0]
