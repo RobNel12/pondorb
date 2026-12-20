@@ -55,7 +55,10 @@
 # On pane backends, the composer pre-check before the ring is ADVISORY only: when
 # the composer visibly holds pending text the ring is skipped with a notice and
 # the watcher re-rings an ordinary record later; no composer verdict is
-# delivery proof on this plane, and a failed ring never fails the send.
+# delivery proof on this plane, and a failed ring never fails the send. Every
+# ring outcome other than a rung doorbell is named on stderr, including a
+# terminal that refuses the ring because it reports it is blocked waiting on
+# input (fm_task_inbox_ring owns the outcomes).
 #
 # TYPED - the LOCAL text submitted directly instead of through the inbox. On a
 # pane backend, a harness-native invocation (a leading "/", or a leading "$" to
@@ -204,8 +207,10 @@
 #
 # Chat is also a channel that carries keyed wizard answers, so the same flag
 # feeds bin/fm-wizard-hold.sh's one keyed-answer intake for any key that names
-# a wizard-held task in this home - the key as a task id itself, or through
-# the legacy `<task>-decision-<key>` identity for pre-collapse rows. fm-send
+# a wizard-held task in this home - the key as a task id itself, through
+# the legacy `<task>-decision-<key>` identity for pre-collapse rows, or through
+# the task the key's `wizard-held` transfer names (fm_send_hold_resolved_id
+# below owns the lookup). fm-send
 # closes nothing itself; it hands the intake `<task-id>\t<answer>\t<label>`
 # exactly as every other channel does, and the intake owns what that means.
 # This is what lets an answer reach a decision that has already been
@@ -617,22 +622,48 @@ RESOLVE_CLOSE_MAX=$FM_LINE_CAP_DEFAULT
 # Resolve a --resolve-key key that the status log no longer owns to the
 # wizard-held task that carries it: the key as a task id itself (the collapsed
 # identity - a wizard call IS a task held for the wizard), then the legacy
-# derived `<task>-decision-<key>` identity for pre-collapse rows. Answerable
-# means not closed and still carrying the wizard-hold annotations tasks-axi
-# preserves even past a hold-until date.
+# derived `<task>-decision-<key>` identity for pre-collapse rows, then the
+# inventory the key's still-current `wizard-held [key=<key>]: tracked by
+# <inventory>` transfer names (fm-wizard-hold.sh `complete` writes it), when
+# exactly one of its entries is still answerable. Several answerable entries
+# are ambiguous and refused with their ids named, since any of them can be
+# answered by passing its id as the key. Answerable means not closed and still
+# carrying the wizard-hold annotations tasks-axi preserves even past a
+# hold-until date.
+fm_send_hold_answerable() { # <id>
+  local show state hold_kind
+  show=$(FM_HOME="$FM_HOME" FM_DATA_OVERRIDE='' "$SCRIPT_DIR/fm-tasks-axi.sh" show "$1" --full 2>/dev/null) || return 1
+  state=$(printf '%s\n' "$show" | sed -n 's/^  state: //p' | head -1)
+  hold_kind=$(printf '%s\n' "$show" | sed -n 's/^  hold_kind: //p' | head -1)
+  [ "$state" != "done" ] && [ "$hold_kind" = captain ]
+}
 fm_send_hold_resolved_id() { # <task-id> <decision-key>
-  local show id state hold_kind
+  local id note tracked found=''
   command -v tasks-axi >/dev/null 2>&1 || return 1
   for id in "$2" "$1-decision-$2"; do
-    show=$(FM_HOME="$FM_HOME" FM_DATA_OVERRIDE='' "$SCRIPT_DIR/fm-tasks-axi.sh" show "$id" --full 2>/dev/null) || continue
-    state=$(printf '%s\n' "$show" | sed -n 's/^  state: //p' | head -1)
-    hold_kind=$(printf '%s\n' "$show" | sed -n 's/^  hold_kind: //p' | head -1)
-    [ "$state" != "done" ] || continue
-    [ "$hold_kind" = captain ] || continue
+    fm_send_hold_answerable "$id" || continue
     printf '%s\n' "$id"
     return 0
   done
-  return 1
+  note=$(status_key_held_note "$STATE/$1.status" "$2")
+  tracked=${note#tracked by }
+  [ -n "$note" ] && [ "$tracked" != "$note" ] || return 1
+  for id in $(printf '%s' "$tracked" | tr ',' ' '); do
+    case "$id" in '' | *[!A-Za-z0-9._-]*) continue ;; esac
+    if fm_send_hold_answerable "$id"; then
+      found="${found}${found:+ }$id"
+    elif fm_send_hold_answerable "$1-decision-$id"; then
+      found="${found}${found:+ }$1-decision-$id"
+    fi
+  done
+  case "$found" in
+  '') return 1 ;;
+  *' '*)
+    echo "error: --resolve-key '$2' was transferred to several still-open wizard-held tasks ($found); pass the one this answer settles as the key." >&2
+    return 1
+    ;;
+  esac
+  printf '%s\n' "$found"
 }
 
 # The still-open keys in a folded "<key>\t<verb>\t<note>" open set, one per line.
@@ -756,7 +787,7 @@ if [ -n "$RESOLVE_KEYS" ]; then
   if [ -n "$resolve_refused_keys" ]; then
     {
       for k in $resolve_refused_keys; do
-        echo "error: --resolve-key '$k': no open decision or blocker with that key in $RESOLVE_STATUS_FILE, and no wizard-held task '$k' or '$RESOLVE_TASK_ID-decision-$k' still open (already closed or mistyped); nothing was sent."
+        echo "error: --resolve-key '$k': no open decision or blocker with that key in $RESOLVE_STATUS_FILE, and no wizard-held task '$k', '$RESOLVE_TASK_ID-decision-$k', or one its wizard-held transfer names still open (already closed or mistyped); nothing was sent."
       done
       resolve_open_keys=$(fm_send_open_set_keys "$resolve_open_set")
       if [ -n "$resolve_open_keys" ]; then
@@ -1233,7 +1264,7 @@ else
     if [ -n "$FIRE_AND_FORGET_ID" ] \
       && [ -e "${FM_CONFIG_OVERRIDE:-$FM_HOME/config}/wait-no-turns" ]; then
       case "$ring_rc" in
-      1|2)
+      1|2|4)
         if fm_task_inbox_mark_retry "$STATE" "$INBOX_TASK_ID" "$INBOX_RECORD"; then
           ring_retry="the watcher will ring it once more"
         else
@@ -1246,6 +1277,7 @@ else
     1) echo "fm-send: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at $INBOX_RECORD and $ring_retry" >&2 ;;
     2) echo "fm-send: doorbell did not reach $T; the steer is durably recorded at $INBOX_RECORD and $ring_retry" >&2 ;;
     3) echo "fm-send: doorbell not typed because the agent in $T has exited; the steer is durably recorded at $INBOX_RECORD for recovery (stuck-homunculus-recovery), and the watcher will not re-ring a dead pane" >&2 ;;
+    4) echo "fm-send: doorbell refused because the terminal $T reports it is blocked waiting on input, so nothing was typed (never forced); the steer is durably recorded at $INBOX_RECORD and $ring_retry. An open or wizard-held decision on the task reads as blocked until it is resolved" >&2 ;;
     esac
     exit 0
   fi

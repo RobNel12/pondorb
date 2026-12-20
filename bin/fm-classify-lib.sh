@@ -1292,6 +1292,39 @@ EOF
   printf '%s' "$verb"
 }
 
+# The note of the `wizard-held` close that last moved <key>, printed only while
+# that close is still the newest transition the fold reads for the key: a later
+# resolved line, a reopening needs-decision or blocked, or a ship/scout terminal
+# clear ends it. fm-wizard-hold.sh's `complete` writes that note and owns its
+# grammar; this reader owns only which line is current. Lines are selected the
+# same way status_key_closing_verb selects them.
+status_key_held_note() {  # <status-file> <key>
+  local f=$1 want=$2 line resolve held kind note='' candidates
+  local _FM_FOLD_ACTION _FM_FOLD_KEY _FM_FOLD_VERB _FM_FOLD_NOTE
+  [ -f "$f" ] && [ -r "$f" ] && [ ! -L "$f" ] || return 0
+  [ -n "$want" ] || return 0
+  kind=$(_fm_status_kind "$f")
+  resolve=${FM_CLASSIFY_RESOLVE_VERB:-$FM_CLASSIFY_RESOLVE_VERB_DEFAULT}
+  held=${FM_CLASSIFY_WIZARD_HELD_VERB:-$FM_CLASSIFY_WIZARD_HELD_VERB_DEFAULT}
+  candidates=$(grep -E \
+    "^[[:space:]]*(needs-decision|blocked|done|failed|$resolve|$held)[[:space:]:[]" \
+    "$f") || [ "$?" -eq 1 ] || candidates=$(cat "$f")
+  while IFS= read -r line || [ -n "$line" ]; do
+    _fm_decision_fold_action "$line" "$resolve" "$held" "$kind"
+    case "$_FM_FOLD_ACTION" in
+      clear) note='' ;;
+      open|close)
+        [ "$_FM_FOLD_KEY" = "$want" ] || continue
+        note=
+        [ "$_FM_FOLD_VERB" != "$held" ] || note=$_FM_FOLD_NOTE
+        ;;
+    esac
+  done <<EOF
+$candidates
+EOF
+  [ -z "$note" ] || printf '%s\n' "$note"
+}
+
 # The status file inside <state> that is this home's outbound parent channel
 # rather than a self-home task status log, printed; empty when there is none.
 # Only a remote mate home resolves one - its state/parent-replies.status is the

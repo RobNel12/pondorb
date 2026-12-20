@@ -139,6 +139,10 @@ An entry with no recorded origin, such as a hold made before origins were record
 With a non-empty inventory, `complete` appends a `wizard-held [key=<key>]` transfer event for every still-open keyed status decision.
 The event names the reviewed inventory.
 `bin/fm-classify-lib.sh` recognizes it as closing the live status copy without claiming that the wizard has answered it.
+While that event is the origin's newest word on the key, readers of the origin's status still treat it as waiting on the wizard: the OSC 7501 bridge publishes it question-blocked, and an hc terminal in that state refuses the steering doorbell.
+So settling the call - an answer, a release, an evidence-backed reconcile close, or a PR settlement - appends `resolved [key=<key>]` to the origin's status in the same act.
+A key follows its own task when the inventory holds one (the key as a task id, or the legacy derived identity); any other key closes only once no entry of the inventory its event names is still an open wizard call.
+`bin/fm-wizard-hold.sh`'s `settle_transferred_status_keys` owns those rules.
 
 ### Checking before scout teardown (`verify`)
 
@@ -252,7 +256,8 @@ Two channels feed that one intake today, and both are ordinary callers rather th
 
 - For a key the status log still owns, that script's header owns the status-log close.
 - A key the status log no longer owns is resolved to a still-open wizard-held task and fed as one keyed line.
-  The script tries the key as a task id first, then the legacy derived identity.
+  The script tries the key as a task id first, then the legacy derived identity, then the one still-open task the key's `wizard-held` transfer event names.
+  Several still-open candidates are refused by name, because the answer must settle exactly one call.
 
 `bin/fm-procevent.sh` is the captured-result channel:
 

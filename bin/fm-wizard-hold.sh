@@ -167,7 +167,9 @@
 # alone and named in the output,
 # the inventory is unioned idempotently into the metadata, and every still-open
 # keyed status decision is transferred to its durable owner with a
-# `wizard-held [key=...]` status close naming the inventory. Later review
+# `wizard-held [key=...]` status close naming the inventory. Settling that call
+# by any path below appends the matching `resolved [key=...]` close to the
+# origin's status (settle_transferred_status_keys owns when). Later review
 # passes may add ids. A post-teardown visual review can complete against the
 # surviving report and tasks without recreating task state.
 # `verify` is read-only and is called by scout teardown, so teardown cannot
@@ -1815,11 +1817,86 @@ reconcile_request_retire() {  # <task-id>
 publish_parent_resolution_then_retire() {  # <task-id> <occurrence> <note>
   local id=$1 occurrence=$2 note=$3 request
   request=$(reconcile_request_path "$id")
+  settle_transferred_status_keys "$id" "$note"
   publish_parent_hold "$id" "$occurrence" resolved "$note"
   if [ -e "$request" ] && [ "$PARENT_HOLD_PUBLISHED" != 1 ]; then
     fail "could not publish the answered wizard-held task $id to its parent"
   fi
   reconcile_request_retire "$id"
+}
+
+# --- the origin's transferred status keys follow the call they moved to ------
+#
+# `complete` closes each open keyed status decision with a `wizard-held
+# [key=<key>]: tracked by <inventory>` line, and that line stays the origin's
+# newest word on the key until something else lands. Every reader of the
+# origin's status keeps treating it as waiting on the wizard: the OSC 7501
+# bridge (bin/fm-osc7501.sh) publishes it question-blocked, and a terminal that
+# honours that state refuses the doorbell that would deliver the answer. So
+# when a call those keys moved to settles - answered, released, reconciled, or
+# settled by its PR - this appends the same `resolved [key=<key>]` close an
+# answer-time `fm-send --resolve-key` writes. A key whose inventory holds its
+# own task (the key as a task id, or the legacy <origin>-decision-<key>
+# identity) follows that task alone; any other key follows the whole inventory
+# its transfer names and closes only once none of it is an open wizard call.
+# An entry that resolves to no task counts as settled; one whose state cannot
+# be read keeps the key held and is reported. Only origins whose recorded
+# inventory resolves to the settled task are touched, and a key already closed
+# past its transfer is left alone, so a retry appends nothing twice. The close
+# is this home's own bookkeeping and goes through the self-announced append.
+settle_transferred_status_keys() {  # <task-id> <how>
+  local id=$1 how=$2 meta origin status_file key note tracked entry rid rc
+  local names owner owner_state all_state close_lines append_rc
+  for meta in "$STATE"/*.meta; do
+    [ -f "$meta" ] && [ -n "$(meta_value "$meta" decision_keys)" ] || continue
+    origin=${meta##*/}
+    origin=${origin%.meta}
+    status_file="$STATE/$origin.status"
+    [ -f "$status_file" ] && [ ! -L "$status_file" ] || continue
+    close_lines=()
+    for key in $(status_log_key_tokens "$status_file"); do
+      note=$(status_key_held_note "$status_file" "$key")
+      tracked=${note#tracked by }
+      [ -n "$note" ] && [ "$tracked" != "$note" ] || continue
+      names=0 owner='' owner_state='' all_state=settled
+      for entry in $(printf '%s' "$tracked" | tr ',' ' '); do
+        rc=0
+        rid=$(resolve_entry "$origin" "$entry" 2>/dev/null) || rc=$?
+        case "$rc" in
+          0) rid=${rid%% *} ;;
+          1) continue ;;
+          *) all_state=unknown; continue ;;
+        esac
+        [ "$rid" != "$id" ] || names=1
+        rc=0
+        (command_open "$rid") 2>/dev/null || rc=$?
+        case "$rc" in
+          0) rc=open ;;
+          1) rc=settled ;;
+          *) rc=unknown ;;
+        esac
+        [ "$rc" = settled ] || [ "$all_state" = unknown ] || all_state=$rc
+        if [ "$rid" = "$key" ] || [ "$rid" = "$(legacy_hold_id "$origin" "$key")" ]; then
+          owner=$rid
+          owner_state=$rc
+        fi
+      done
+      [ "$names" = 1 ] || continue
+      [ -z "$owner" ] || all_state=$owner_state
+      case "$all_state" in
+        settled) close_lines+=("resolved [key=$key]: wizard-held task $id $how") ;;
+        unknown)
+          printf 'actionable: %s/%s stays wizard-held: the state of a task it was transferred to (%s) could not be read\n' \
+            "$origin" "$key" "$tracked" >&2
+          ;;
+      esac
+    done
+    [ "${#close_lines[@]}" -gt 0 ] || continue
+    append_rc=0
+    fm_wake_status_append_self_announced "$STATE" "$status_file" "${close_lines[@]}" || append_rc=$?
+    [ "$append_rc" -ne 2 ] \
+      || fail "wizard-held task $id is settled, but closing its transferred decision on $origin failed; retry the same command"
+  done
 }
 
 command_reconcile_requests() {
@@ -1995,6 +2072,7 @@ Settlement policy: $(jq -r .on "$policy") -> $action"
   if [ "$action" = close ]; then close_answered "$id" 0
   else tasks_axi unhold "$id" >/dev/null; fi
   remove_interrupted_answer_stamp "$id"
+  settle_transferred_status_keys "$id" "settled by its PR"
   publish_parent_hold "$id" "$occurrence" resolved "PR $event: $url ($action)"
   [ "$PARENT_HOLD_PUBLISHED" = 1 ] || fail "could not publish PR settlement for $id"
   reconcile_request_retire "$id"
@@ -2066,6 +2144,7 @@ reconcile_close() {
       || fail "task $id was not closed by reconciliation"
     occurrence=$(resolution_record_count "$body")
     remove_interrupted_answer_stamp "$id"
+    settle_transferred_status_keys "$id" reconciled
     publish_parent_hold "$id" "$occurrence" resolved reconciled
     [ "$PARENT_HOLD_PUBLISHED" = 1 ] \
       || fail "could not publish the reconciled wizard-held task $id to its parent"
@@ -2089,6 +2168,7 @@ reconcile_close() {
   task_show_or_fail "$id" "task $id disappeared after closing"
   body_has_resolution_record "$(show_field "$show" body)" \
     || fail "wizard-held task $id did not retain its durable resolution record"
+  settle_transferred_status_keys "$id" reconciled
   publish_parent_hold "$id" "$occurrence" resolved reconciled
   [ "$PARENT_HOLD_PUBLISHED" = 1 ] \
     || fail "could not publish the reconciled wizard-held task $id to its parent"

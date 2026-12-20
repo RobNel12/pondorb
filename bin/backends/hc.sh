@@ -513,6 +513,15 @@ fm_backend_hc_send_text_submit() {  # <target> <text> <retries> <enter-sleep> <s
   esac
 }
 
+# fm_backend_hc_input_blocked: 0 when the terminal's status record, whoever
+# wrote it (Pondorb's own OSC 7501 bridge included), is `blocked` - the state
+# in which `hc send` refuses with exit 9 before typing anything.
+fm_backend_hc_input_blocked() {  # <target>
+  local json
+  json=$(fm_backend_hc_get "$1") || return 1
+  [ "$(printf '%s' "$json" | jq -r '.status.state // empty' 2>/dev/null)" = blocked ]
+}
+
 # fm_backend_hc_busy_state: hc's native agent status. `working` is busy; the
 # settled words are idle; a terminal with no reported status is unknown. A
 # record from Pondorb's own OSC 7501 bridge (bin/fm-osc7501.sh: titled fm-<id>

@@ -611,6 +611,63 @@ test_required_tool_check_uses_the_adapter_resolver() {
   pass "hc: the bootstrap tool check resolves hc exactly as the adapter does"
 }
 
+# A terminal whose status reads blocked - Pondorb's own OSC 7501 bridge
+# publishes that for an open or wizard-held decision - refuses `hc send` (exit
+# 9) before typing. The doorbell must report that refusal rather than count it
+# as rung: the ring returns its refused outcome without sending anything, and
+# fm-send names the refusal on stderr while still recording the steer. Once
+# the terminal is no longer blocked the same steer rings.
+test_doorbell_reports_a_blocked_terminal_and_never_types() {
+  local tag out rc state
+  setup_case doorbell
+  tag=$(hometag_of)
+  state="$HOMEDIR/state"
+  mkdir -p "$state"
+  write_terminal "$D" t1 live fm-a1 "$tag" 2.1.312 claude
+  jq '.status = {app: "pondorb-claude", state: "blocked", title: "fm-a1"}' "$D/t1.json" > "$D/t1.tmp" \
+    && mv "$D/t1.tmp" "$D/t1.json"
+  printf '9\n' > "$D/send.exit"
+  printf 'window=fmtest:t1\nendpoint_task_id=a1\nworktree=/wt\nproject=/p\nbackend=hc\nhc_session=fmtest\nhc_terminal=t1\nkind=ship\nharness=claude\n' \
+    > "$state/a1.meta"
+
+  out=$(STATE_DIR=$state hc_shell '
+    . "'"$FM_TEST_ROOT"'/bin/fm-task-inbox-lib.sh"
+    rec=$(fm_task_inbox_write "$STATE_DIR" a1 "first steer") || exit 91
+    rc=0
+    fm_task_inbox_ring hc fmtest:t1 "$rec" fm-a1 || rc=$?
+    printf "rc=%s" "$rc"')
+  assert_equals "$out" rc=4 "a ring into a blocked terminal must report the refusal"
+  if grep -q $'\x1fsend\x1f' "$D/log"; then
+    fail "a ring into a blocked terminal must type nothing"
+  fi
+
+  rc=0
+  out=$(FAKE_HC_DIR=$D PATH="$FB:$PATH" FM_HC_BIN=$FB/hc HC_SESSION=fmtest \
+    FM_HOME=$HOMEDIR FM_ROOT_OVERRIDE=$HOMEDIR FM_STATE_OVERRIDE=$state \
+    "$FM_TEST_ROOT/bin/fm-send.sh" a1 "second steer" 2>&1) || rc=$?
+  assert_equals "$rc" 0 "a steer whose doorbell was refused is still durably recorded"
+  assert_contains "$out" "doorbell refused" "fm-send must name a refused doorbell"
+  assert_contains "$out" "blocked waiting on input" "fm-send must name the blocked cause"
+  [ -n "$(find "$state/a1.inbox" -maxdepth 1 -name '*.msg' -exec grep -l 'second steer' {} +)" ] \
+    || fail "the refused steer was not recorded"
+  if grep -q $'\x1fsend\x1f' "$D/log"; then
+    fail "fm-send typed into a blocked terminal"
+  fi
+
+  jq '.status = {app: "pondorb-claude", state: "idle", title: "fm-a1"}' "$D/t1.json" > "$D/t1.tmp" \
+    && mv "$D/t1.tmp" "$D/t1.json"
+  rm -f "$D/send.exit"
+  out=$(STATE_DIR=$state hc_shell '
+    . "'"$FM_TEST_ROOT"'/bin/fm-task-inbox-lib.sh"
+    rc=0
+    fm_task_inbox_ring hc fmtest:t1 "$STATE_DIR/a1.inbox/001.msg" fm-a1 || rc=$?
+    printf "rc=%s" "$rc"')
+  assert_equals "$out" rc=0 "an unblocked terminal rings"
+  grep $'\x1fsend\x1f' "$D/log" | grep -q 'steering inbox' \
+    || fail "the doorbell was not sent once the terminal unblocked"
+  pass "hc: a blocked terminal's doorbell refusal is reported, never typed, and rings once unblocked"
+}
+
 fm_test_run \
   test_hc_is_spawn_capable_and_needs_app_signals \
   test_required_tool_check_uses_the_adapter_resolver \
@@ -633,4 +690,5 @@ fm_test_run \
   test_endpoint_validation_binds_hc_meta \
   test_container_ensure_gates_binary_version_and_generation \
   test_send_text_submit_confirms_through_send_wait \
+  test_doorbell_reports_a_blocked_terminal_and_never_types \
   test_send_delimiters_and_binary_socket_pins

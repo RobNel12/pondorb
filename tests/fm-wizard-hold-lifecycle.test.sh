@@ -2792,6 +2792,176 @@ SH
   pass "marked hold reasons round-trip through public reads, tower, startup, and return without changing other fields"
 }
 
+# The keyed decisions `complete` transferred from a homunculus's status to a
+# wizard-held task, read through the real status fold.
+transferred_keys_held() {  # <home> <origin> <key>
+  bash -c '. "$1"; status_key_held_note "$2" "$3"' _ \
+    "$ROOT/bin/fm-classify-lib.sh" "$1/state/$2.status" "$3"
+}
+
+# Pondorb's own OSC 7501 bridge over <origin>'s status, idle activity, writing
+# records to <cap>. Prints the watcher pid.
+start_status_bridge() {  # <home> <origin> <cap>
+  local home=$1 id=$2 cap=$3
+  printf 'g1\n' > "$home/state/$id.busy-gen"
+  printf 'v1 gen=g1 seq=1 state=idle source=fm-spawn event=test ts=%s\n' "$(date +%s)" \
+    > "$home/state/$id.busy-state"
+  : > "$cap"
+  env -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET -u HC_SCOPE -u HC_SESSION -u HC_SOCKET \
+    -u HERDR_ENV -u HERDR_PANE_ID -u HERDR_SESSION -u HERDR_SOCKET_PATH -u HERDR_TAB_ID \
+    -u HERDR_WORKSPACE_ID -u REX_BLOCK -u REX_SESSION -u TERM_PROGRAM \
+    FM_OSC7501_TTY="$cap" FM_OSC7501_INTERVAL=1 \
+    bash "$ROOT/bin/fm-osc7501.sh" watch --task "$id" --kind ship --state "$home/state" \
+    --harness opencode --parent "$$" >/dev/null 2>&1 &
+  printf '%s\n' "$!"
+}
+
+# 0 once the newest record the bridge wrote to <cap> is <state=...>.
+bridge_reaches() {  # <cap> <state=X>
+  local i=0
+  while [ "$(grep -o 'state=[a-z]*' "$1" 2>/dev/null | tail -1)" != "$2" ]; do
+    [ "$i" -lt 100 ] || return 1
+    sleep 0.1
+    i=$((i + 1))
+  done
+}
+
+# A homunculus whose keyed question was transferred to a wizard-held task kept
+# reading as waiting on the wizard after the wizard answered: nothing closed
+# its key, so its status bridge kept publishing question-blocked, and a
+# terminal honouring that refuses every steering doorbell. Settling the call
+# closes the key once; a key with no task of its own waits for its whole
+# inventory, while a key whose task is in the inventory follows that task.
+test_settling_a_call_unblocks_the_transferring_homunculus() {
+  local home id pair cap wpid open
+  home=$(make_home settle-unblocks)
+  id=sample-agent-trial
+  tasks_in "$home" add "$id" "Trial the sample agent" --kind ship --repo sample --start >/dev/null \
+    || fail "could not create the transferring ship"
+  write_origin_meta "$home" "$id" ship
+  printf 'working: trial underway\nneeds-decision [key=agent-choice]: which agent config\n' \
+    > "$home/state/$id.status"
+  run_wizard "$home" hold sample-agent-config --title "Choose the agent config" \
+    --reason "wizard agent config choice pending" --repo sample --origin "$id" >/dev/null \
+    || fail "could not hold the agent config call"
+  run_wizard "$home" complete "$id" sample-agent-config >/dev/null \
+    || fail "could not transfer the ship's decision"
+  [ -n "$(transferred_keys_held "$home" "$id" agent-choice)" ] \
+    || fail "precondition: the decision was not transferred to the held call"
+
+  cap="$home/bridge.cap"
+  wpid=$(start_status_bridge "$home" "$id" "$cap")
+  if ! bridge_reaches "$cap" state=blocked; then
+    kill "$wpid" 2>/dev/null
+    fail "precondition: the transferred decision did not read as question-blocked"
+  fi
+  grep -F 'state=blocked:kind=question' "$cap" >/dev/null \
+    || { kill "$wpid" 2>/dev/null; fail "precondition: the transferred decision was not a question"; }
+
+  printf 'Use the acpx agent.\n' > "$home/decision.txt"
+  run_wizard "$home" answer sample-agent-config --decision-file "$home/decision.txt" >/dev/null \
+    || { kill "$wpid" 2>/dev/null; fail "answer failed"; }
+  if ! bridge_reaches "$cap" state=idle; then
+    kill "$wpid" 2>/dev/null
+    fail "the answered call left the ship's status bridge blocked: $(tail -n 3 "$cap")"
+  fi
+  kill "$wpid" 2>/dev/null
+  wait "$wpid" 2>/dev/null || true
+  [ -z "$(transferred_keys_held "$home" "$id" agent-choice)" ] \
+    || fail "the answered call left the ship's key wizard-held"
+  open=$(bash -c '. "$1"; status_open_decisions "$2"' _ "$ROOT/bin/fm-classify-lib.sh" "$home/state/$id.status")
+  [ -z "$open" ] || fail "closing the transferred key reopened a decision: $open"
+  run_wizard "$home" answer sample-agent-config --decision-file "$home/decision.txt" >/dev/null \
+    || fail "the identical answer retry failed"
+  [ "$(grep -c '^resolved \[key=agent-choice\]' "$home/state/$id.status")" = 1 ] \
+    || fail "the answer retry closed the transferred key twice: $(cat "$home/state/$id.status")"
+  [ -z "$(run_wizard "$home" diverged)" ] || fail "closing the transferred key reported a record divergence"
+
+  pair=sample-pair-trial
+  tasks_in "$home" add "$pair" "Trial the sample pair" --kind ship --repo sample --start >/dev/null \
+    || fail "could not create the paired ship"
+  write_origin_meta "$home" "$pair" ship
+  printf 'needs-decision [key=pair-shape]: which pair shape\nneeds-decision [key=sample-pair-order]: which order\n' \
+    > "$home/state/$pair.status"
+  run_wizard "$home" hold sample-pair-shape-call --title "Choose the pair shape" \
+    --reason "wizard pair shape pending" --repo sample --origin "$pair" >/dev/null \
+    && run_wizard "$home" hold sample-pair-order --title "Choose the pair order" \
+      --reason "wizard pair order pending" --repo sample --origin "$pair" >/dev/null \
+    && run_wizard "$home" complete "$pair" sample-pair-shape-call sample-pair-order >/dev/null \
+    || fail "could not transfer the paired decisions"
+  printf 'First the left one.\n' > "$home/order.txt"
+  run_wizard "$home" answer sample-pair-order --decision-file "$home/order.txt" >/dev/null \
+    || fail "could not answer the order call"
+  [ -z "$(transferred_keys_held "$home" "$pair" sample-pair-order)" ] \
+    || fail "a key whose own task was answered stayed wizard-held"
+  [ -n "$(transferred_keys_held "$home" "$pair" pair-shape)" ] \
+    || fail "a key closed while another call of its inventory was still open"
+  printf 'Square.\n' > "$home/shape.txt"
+  run_wizard "$home" answer sample-pair-shape-call --decision-file "$home/shape.txt" >/dev/null \
+    || fail "could not answer the shape call"
+  [ -z "$(transferred_keys_held "$home" "$pair" pair-shape)" ] \
+    || fail "a key stayed wizard-held after its whole inventory settled"
+  pass "settling a wizard call closes the decision its homunculus transferred, once"
+}
+
+# The answer path in chat: a key transferred to a wizard-held task with its own
+# id is answerable by the homunculus's key, closes the call and the key, and
+# the steer carrying it is recorded. Ringing an unblocked terminal is pinned in
+# tests/fm-backend-hc.test.sh.
+test_resolve_key_answers_through_the_transfer() {
+  local home id fb show
+  home=$(make_home resolve-through-transfer)
+  id=sample-omp-trial
+  tasks_in "$home" add "$id" "Trial the omp agent" --kind ship --repo sample --start >/dev/null \
+    || fail "could not create the transferring ship"
+  write_origin_meta "$home" "$id" ship
+  printf 'needs-decision [key=acpx-omp-agent]: how to reach the omp agent\n' > "$home/state/$id.status"
+  run_wizard "$home" hold sample-omp-config --title "Choose the omp agent config" \
+    --reason "wizard omp agent choice pending" --repo sample --origin "$id" >/dev/null \
+    && run_wizard "$home" complete "$id" sample-omp-config >/dev/null \
+    || fail "could not transfer the ship's decision"
+
+  fb="$home/fakebin"
+  cat > "$fb/tmux" <<'SH'
+#!/usr/bin/env bash
+set -u
+case "${1:-}" in
+  send-keys)
+    shift
+    literal=0
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        -t) shift 2 ;;
+        -l) literal=1; shift ;;
+        *) break ;;
+      esac
+    done
+    [ "$literal" = 1 ] && printf '%s' "${1:-}" >> "$FM_SEND_LOG"
+    exit 0 ;;
+  display-message)
+    for a in "$@"; do case "$a" in *cursor_y*) printf '1\n'; exit 0 ;; esac; done
+    printf 'fakepane\n'; exit 0 ;;
+  capture-pane) printf '╭────╮\n│    │\n╰────╯\n'; exit 0 ;;
+esac
+exit 0
+SH
+  chmod +x "$fb/tmux"
+  : > "$home/send.log"
+  env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$home" FM_HOME="$home" \
+    FM_STATE_OVERRIDE="$home/state" FM_DATA_OVERRIDE="$home/data" \
+    FM_SEND_LOG="$home/send.log" FM_SEND_SETTLE=0 \
+    "$ROOT/bin/fm-send.sh" "$id" --resolve-key acpx-omp-agent "use acpx" > "$home/send.out" 2>&1 \
+    || fail "an answer keyed by the homunculus's transferred key was refused: $(cat "$home/send.out")"
+  show=$(tasks_in "$home" show sample-omp-config --full)
+  assert_contains "$show" "state: done" "the answer left the held call open"
+  assert_contains "$show" "Answer: use acpx" "the held call lost the answer"
+  [ -z "$(transferred_keys_held "$home" "$id" acpx-omp-agent)" ] \
+    || fail "the answered key stayed wizard-held on the homunculus"
+  grep -qF "use acpx" "$home/state/$id.inbox/001.msg" \
+    || fail "the answer never reached the homunculus's inbox"
+  pass "--resolve-key answers a call through its transfer and records the steer"
+}
+
 test_answer_words_are_opt_in
 test_hold_reason_round_trips_awkward_characters
 test_uninventoried_report_decision_refuses_completion
@@ -2822,6 +2992,8 @@ test_unbound_source_closes_no_hold
 test_legacy_identities_keep_working
 test_board_answer_reaches_the_keyed_answer_intake
 test_chat_channel_feeds_the_same_keyed_answer_intake
+test_settling_a_call_unblocks_the_transferring_homunculus
+test_resolve_key_answers_through_the_transfer
 test_origin_slug_validation_precedes_path_construction
 test_status_resolution_over_an_open_hold_is_signalled
 test_legitimate_holds_produce_no_divergence_signal
