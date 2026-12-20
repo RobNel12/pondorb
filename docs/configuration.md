@@ -12,7 +12,7 @@ Start with the directory layout, then use the setting reference for the behavior
 | Homunculus permissions, accounts, or environment | [Codex approval review](#codex-automatic-approval-review), [Claude permission mode](#claude-permission-mode-configclaude-permission-mode), [Codex permission mode](#codex-permission-mode-configcodex-permission-mode), [persistent managed-policy failover](#persistent-managed-policy-failover), [homunculus account pin](#homunculus-account-pin-configclaude-account-configpi-account), [several Claude accounts](#several-claude-accounts-configclaude-accounts), [several Codex accounts](#several-codex-accounts-configcodex-accounts), [homunculus tool exclusions](#homunculus-tool-exclusions-configcoven-exclude-tools), [homunculus launch environment](#homunculus-launch-environment-configlaunch-env-allowlist), and its [Orca environment source](#orca-environment-source-configlaunch-env-tmux-session) |
 | Launching a primary session or using a built-in skill | [Requirements](#requirements) and [built-in skills](#built-in-skills) |
 | Backlog, preferences, and memory | [Backlog backend](#backlog-backend-taskstoml--configbacklog-backend), [wizard preferences](#wizard-preferences-datawizardmd--datawizard-sharedmd), [external memory tiers](#external-memory-tiers-memory-layering-section), [record export](#record-export-configrecord-export-root), [startup memory budget](#startup-memory-budget-configstartup-memory-budget), and [inscribe guard](#inscribe-guard-configinscribe-guard) |
-| Supervision and presentation | [Pi supervision branch](#pi-supervision-branch), [supervision host](#supervision-host-configsupervision-host), [Codex native Stop park](#codex-native-stop-park-configcodex-stop-park), [away standing-order dispatch](#away-standing-order-dispatch-configaway-standing-dispatch), [warm-cache compaction](#warm-cache-compaction-configwarm-compact), [freshness gate](#freshness-gate-configfm-ask-freshness), and [Calm preference](#calm-preference-configcalm) |
+| Supervision and presentation | [Pi supervision branch](#pi-supervision-branch), [supervision host](#supervision-host-configsupervision-host), [Codex native Stop park](#codex-native-stop-park-configcodex-stop-park), [away standing-order dispatch](#away-standing-order-dispatch-configaway-standing-dispatch), [warm-cache compaction](#warm-cache-compaction-configwarm-compact), [freshness gate](#freshness-gate-configfm-ask-freshness), [Calm preference](#calm-preference-configcalm), and [persona intensity](#persona-intensity-configpersona-intensity) |
 | Persistent apprentices | [Apprentice routes](#apprentice-routes-dataapprenticesmd) |
 | Review bots on owned GitHub pull requests | [Contribution review bots](#contribution-review-bots-configcontribution-review-bots) |
 | Replies on GitHub issues the home opened | Enable [`config/contribution-issue-replies`](#issue-replies-configcontribution-issue-replies) only if you accept the prompt injection risk of letting anyone, including untrusted non-maintainers, wake the agent with a reply. |
@@ -202,6 +202,25 @@ The file's contents are trimmed of surrounding whitespace, so `spaceship` with o
 The extension reads this file at load and re-reads it on every `session_start`, so a mid-session change takes effect at the next session rather than mid-run.
 [`calm.md`](calm.md#spaceship-variant-configcalm-ship) owns what each presentation renders and how long it stays on screen.
 This file is local to each Pondorb home and is not part of apprentice inherited configuration.
+
+## Persona intensity (config/persona-intensity)
+
+The optional local, gitignored `config/persona-intensity` file sets how strongly Pondorb speaks as the scrying-orb familiar.
+Its first line holds one word, with surrounding whitespace ignored.
+
+| Value or file state | Result |
+| --- | --- |
+| `subtle` | Plain wording: no arcane seasoning or themed outcome phrases (the required address to the wizard stays), a plain session-start closing, a plain `/scry` digest, and an unadorned `/scry lavish` board. |
+| `standard` | Today's light seasoning, themed outcome phrases such as "The scroll awaits your seal" with the full PR URL, a small orb banner at session start, and spellbook headings and ornament on `/scry` reports. |
+| `theatrical` | `standard` plus a fuller voice: folio numbering on `/scry` reports, illuminated capitals on the board, and one extra incantation line at session start. |
+| Absent, empty, unreadable, or unrecognized | Defaults to `standard`; the session-start digest's `persona-intensity:` line names an unrecognized value. |
+
+At every intensity, flavor stays in wizard-facing chat and script output, never in commits, PR or issue text, code, or briefs.
+It never replaces technical detail: every themed outcome line still carries its plain fact, such as the full PR URL or the actual blocker reason.
+Bad news and serious findings carry no flavor, and the exact no-op reply `Wizard, the wards hold.` is the same at every intensity.
+[`bin/fm-pondorb-voice.sh`](../bin/fm-pondorb-voice.sh) owns the phrases, banner, and headings each level produces.
+A change applies from the next session start, `/scry` report, or reply that reads it.
+The file is inherited into apprentice homes through the [primary-authoritative configuration contract](../.agents/skills/apprentice-provisioning/SKILL.md), so an apprentice's reports match the primary's voice.
 
 ## Pi bash timeout cap
 
@@ -1685,7 +1704,7 @@ Every homunculus and apprentice can go by a given name such as "Merlin" instead 
 A ship or scout takes `fm-spawn.sh --name <name>`, else its task id's first word, capitalized (`hemlock-arcane-voice` goes by "Hemlock").
 An apprentice takes the `# Given name` section of its charter, which `FM_APPRENTICE_NAME` or `fm-brief.sh --apprentice --name` writes; its route summary then starts with `[name: <name>]`, and an unnamed apprentice goes by its id.
 `fm-given-name.sh set <apprentice-id> <name>` names or renames a registered apprentice without re-seeding; it takes effect at the apprentice's next restart.
-The name appears in the homunculus's launch brief and the apprentice's charter, as the terminal's OSC 7501 agent label, in parent-channel outcome lines as `<name> (<id>)`, and in `fm-tower-view.sh`.
+The name appears in the homunculus's launch brief and the apprentice's charter, as the terminal's OSC 7501 agent label, in parent-channel outcome lines as `<name> (<id>)`, in `fm-tower-view.sh`, and on `/scry` Afoot rows and the `/scry lavish` board.
 [`bin/fm-given-name-lib.sh`](../bin/fm-given-name-lib.sh)'s header owns the name rules and where each name is recorded.
 
 ### Identity markers and upgrades

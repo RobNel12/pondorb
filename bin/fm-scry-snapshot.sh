@@ -31,7 +31,10 @@
 # from every readable apprentice ledger, independently of that home's
 # scry_state. Each row's name is the durable task title when nonblank and
 # its durable task id otherwise, so renderers always receive a task-identifying
-# label instead of having to substitute run status. A home classified
+# label instead of having to substitute run status. A main row's given_name
+# is the task's recorded given name (bin/fm-given-name-lib.sh, through the
+# canonical snapshot) or null; an apprentice child's is null. Each apprentices[]
+# row carries its apprentice's recorded given name the same way. A home classified
 # wizard_decision because it has an open
 # wizard hold still contributes each working child as its own Afoot row;
 # the home row on apprentices[] keeps the decision and gate classification.
@@ -151,8 +154,9 @@ Default collection performs bounded concurrent remote-ledger reads for registere
 remote homes under one shared snapshot budget and may refresh the parent-side cache.
 --include-prs additionally performs live GitHub discovery and checks.
 
-Default fields: schema, home, generated, prs, in_flight{id,kind,state,repo,name,doing},
-  apprentices{id,state,doing,provenance,freshness,age_seconds,contradiction,reason},
+Default fields: schema, home, generated, prs,
+  in_flight{id,kind,given_name,state,repo,name,doing},
+  apprentices{id,given_name,state,doing,provenance,freshness,age_seconds,contradiction,reason},
   apprentice_reconcile{id,spawn_gen,host,kind,ids},
   decisions_open{id,key,verb,summary,question,owner}, landed{id,what,artifact,owner},
   gates{id,title,blocked_by,reason,owner,filed}, reports{id,path}, recorded_prs{id,url},
@@ -478,6 +482,7 @@ MODEL=$(printf '%s' "$SNAP" | jq \
   | ($done | map(.id)) as $done_ids
   | ([.tasks[] | select(.kind != "apprentice") | .id]) as $live_ids
   | ([.tasks[] | select(.kind != "apprentice" and .current_state.state == "working") | .id]) as $working_ids
+  | ([.tasks[] | select((.given_name | type) == "string") | {key:.id, value:.given_name}] | from_entries) as $given_names
   | ($live_ids + $done_ids) as $rel_ids
   | ([ .tasks[]
        | select(.endpoint.exists == false or .endpoint.agent_alive == "dead")
@@ -501,13 +506,13 @@ MODEL=$(printf '%s' "$SNAP" | jq \
              else .current.state end)
          } ]) as $apprentice_views
   | ([ if .apprentice_current.registry.available == false then
-         {id:"(registry)",state:"unknown",doing:(.apprentice_current.registry.reason // "Registered apprentice table unavailable"),
+         {id:"(registry)",given_name:null,state:"unknown",doing:(.apprentice_current.registry.reason // "Registered apprentice table unavailable"),
           provenance:(.apprentice_current.registry.provenance // "registered-table"),
           freshness:(.apprentice_current.registry.freshness.status // "unavailable"),
           age_seconds:null,contradiction:false,reason:(.apprentice_current.registry.reason // "Registered apprentice table unavailable")}
        else empty end ]
      + [ $apprentice_views[]
-       | {id,state:.scry_state,
+       | {id,given_name:($given_names[.id] // null),state:.scry_state,
           doing:((if .scry_state == "active_child_work" then
                     ([.active_children[] | .id + ": " + (.doing // .state)] | join("; "))
                   elif .scry_state == "wizard_decision" then
@@ -525,6 +530,7 @@ MODEL=$(printf '%s' "$SNAP" | jq \
        | select(.backlog.current_role != "program")
        | select(.backlog.current_role != "held" or .current_state.state == "working")
        | {id, kind,
+        given_name:(.given_name // null),
         state: .current_state.state,
         repo:(.backlog.repo // .project // null),
         name:((.backlog.title // "") as $name
@@ -536,6 +542,7 @@ MODEL=$(printf '%s' "$SNAP" | jq \
          | $m.active_children[]?
          | {id:($m.id + "/" + .id),
             kind:(.kind // "apprentice"),
+            given_name:null,
             state:(.state // "working"),
             repo:(.repo // null),
             name:((.name // "") as $name

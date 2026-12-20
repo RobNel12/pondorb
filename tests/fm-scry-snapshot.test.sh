@@ -2563,7 +2563,7 @@ test_afoot_and_gate_rows_carry_the_durable_name_and_filed_date() {
 EOF
   fm_write_meta "$home/state/main-ship.meta" \
     "window=pondorb:fm-main-ship" "worktree=$home/projects/main-wt" "project=pondorb" \
-    "harness=claude" "kind=ship" "mode=no-mistakes"
+    "harness=claude" "kind=ship" "mode=no-mistakes" "given_name=Hemlock"
   record_claude_state "$home/state" main-ship busy
   printf 'working: no-mistakes review round 2\n' > "$home/state/main-ship.status"
 
@@ -2583,10 +2583,12 @@ EOF
   printf '%s' "$json" | jq -e '
     (.in_flight | any(.id == "main-ship"
       and .name == "Rename the tower board rows"
+      and .given_name == "Hemlock"
       and (.doing | type == "string") and (.doing | length) > 0
       and .doing != .name))
       and (.in_flight | any(.id == "named-mate/mate-child"
         and .name == "Tighten the ledger contract"
+        and .given_name == null
         and (.doing | type == "string") and (.doing | length) > 0
         and .doing != .name))
       and (.gates | any(.id == "newer-gate" and .filed == "2026-07-10"))
@@ -2594,6 +2596,29 @@ EOF
       and (.gates | any(.id == "undated-gate" and .filed == null))
   ' >/dev/null || fail "durable Afoot names or gate filed dates are missing: $json"
   pass "Afoot rows carry the durable task name and gates carry their filed date"
+}
+
+test_apprentice_rows_carry_the_recorded_given_name() {
+  local home named unnamed fakebin json
+  home=$(make_home apprentice-given-name)
+  : > "$home/data/apprentices.md"
+  named="$TMP_ROOT/apprentice-given-name-ember"
+  unnamed="$TMP_ROOT/apprentice-given-name-plain"
+  make_valid_apprentice_home ember-mate "$named"
+  make_valid_apprentice_home plain-mate "$unnamed"
+  printf -- '- ember-mate - [name: Ember] fixture domain (home: %s; scope: fixture; projects: sample; added 2026-07-13)\n' \
+    "$named" >> "$home/data/apprentices.md"
+  append_apprentice_registry "$home" plain-mate "$unnamed"
+  fm_write_apprentice_meta "$home/state/ember-mate.meta" "$named" "pondorb:fm-ember-mate" sample
+  fm_write_apprentice_meta "$home/state/plain-mate.meta" "$unnamed" "pondorb:fm-plain-mate" sample
+
+  fakebin=$(make_fakebin "$home")
+  json=$(run "$home" "$fakebin" --json) || fail "the given-name scry failed"
+  printf '%s' "$json" | jq -e '
+    (.apprentices | any(.id == "ember-mate" and .given_name == "Ember"))
+      and (.apprentices | any(.id == "plain-mate" and .given_name == null))
+  ' >/dev/null || fail "apprentice rows did not carry the recorded given name: $json"
+  pass "apprentice rows carry the registry given name and an unnamed apprentice carries null"
 }
 
 test_gate_text_carries_the_full_gate_title_and_reason() {
@@ -3560,6 +3585,7 @@ fm_test_run \
   test_nameless_legacy_summary_uses_its_durable_identifier \
   test_newest_filed_gates_are_selected_before_snapshot_bounds \
   test_afoot_and_gate_rows_carry_the_durable_name_and_filed_date \
+  test_apprentice_rows_carry_the_recorded_given_name \
   test_gate_text_carries_the_full_gate_title_and_reason \
   test_mixed_apprentice_roles_partial_state_and_wizard_readiness \
   test_main_wizard_readiness_matches_apprentice_projection \
