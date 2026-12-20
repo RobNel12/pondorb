@@ -3,9 +3,10 @@
 #
 # Startup detection must speak only when omp is present and no-mistakes, left
 # on `agent: auto`, has nothing runnable, or sets `agent: acp:omp` without a
-# resolvable acpx or an acpx omp entry launching `<omp> acp`: then acpx is
-# reported missing through the ordinary MISSING/install line, or, with acpx
-# present, a GATE_AGENT line names the consent-gated setup.
+# resolvable acpx or an acpx omp entry whose resolvable command gets `acp`:
+# then acpx is reported missing through the ordinary MISSING/install line when
+# no acpx_path names another one, or else a GATE_AGENT line names the
+# consent-gated setup.
 # `fm-bootstrap.sh omp-gate-setup` (also run by
 # `fm-bootstrap.sh install acpx`) writes acpx's omp agent entry and
 # no-mistakes' `agent: acp:omp` plus `acpx_path`, leaves every existing user
@@ -109,6 +110,14 @@ test_detection_fires_only_without_a_runnable_gate_agent() {
         write_nm_config "agent: acp:omp"
         write_acpx_config '{"agents":{"omp":{"argv":["'"$FAKEBIN"'/omp"]}}}'
         ;;
+      acp-omp-path-entry)
+        write_nm_config "agent: acp:omp"
+        write_acpx_config '{"agents":{"omp":{"argv":["omp","acp","--some-flag"]}}}'
+        ;;
+      acp-omp-gone-entry)
+        write_nm_config "agent: acp:omp"
+        write_acpx_config '{"agents":{"omp":{"argv":["/nonexistent/omp","acp"]}}}'
+        ;;
       *) write_nm_config "$(printf '%b' "$config")" ;;
     esac
     if [ "$config" = override ]; then
@@ -137,8 +146,12 @@ a native agent on PATH keeps an acp:omp gap reported^acpx claude^agent: acp:omp^
 acp:omp without the acpx omp entry names the setup^acpx^agent: acp:omp^gate
 acp:omp with an acpx omp entry lacking acp names the setup^acpx^acp-omp-bare-entry^gate
 acp:omp without acpx reports acpx missing^^agent: acp:omp^missing
-acp:omp with an unresolvable acpx_path reports acpx missing^acpx^agent: acp:omp\nacpx_path: /nonexistent/acpx^missing
+acp:omp with an acpx omp entry whose command does not resolve names the setup^acpx^acp-omp-gone-entry^gate
+acp:omp with an unresolvable acpx_path and acpx on PATH names the setup^acpx^agent: acp:omp\nacpx_path: /nonexistent/acpx^gate
+acp:omp with an unresolvable acpx_path and no acpx names the setup^^agent: acp:omp\nacpx_path: /nonexistent/acpx^gate
+auto with an unresolvable acpx_path and acpx on PATH names the setup^acpx^agent: auto\nacpx_path: /nonexistent/acpx^gate
 acp:omp with acpx and the acpx omp entry keeps detection silent^acpx^acp-omp-entry^silent
+acp:omp with a working PATH-relative acpx omp entry keeps detection silent^acpx^acp-omp-path-entry^silent
 ROWS
   pass "omp gate detection speaks only when omp is present and no-mistakes has no runnable gate agent"
 }

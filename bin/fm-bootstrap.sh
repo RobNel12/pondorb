@@ -80,10 +80,11 @@
 #          When omp and no-mistakes are present and no-mistakes' global config
 #          either leaves `agent:` auto or unset with nothing auto resolves
 #          runnable, or sets `agent: acp:omp` (judged from local config files
-#          and PATH alone), acpx is MISSING when it does not resolve; with acpx
-#          present, one GATE_AGENT line names `omp-gate-setup` instead, unless
-#          the agent is acp:omp and ~/.acpx/config.json already launches
-#          `<omp> acp` as agents.omp.
+#          and PATH alone), acpx is MISSING when no acpx_path is set and acpx
+#          is not on PATH; otherwise one GATE_AGENT line names `omp-gate-setup`
+#          instead, unless the agent is acp:omp, acpx resolves, and
+#          ~/.acpx/config.json's agents.omp argv starts with a command that
+#          resolves and passes `acp`.
 #          docs/configuration.md "No-mistakes gates on omp" owns the route.
 #          quota-axi is required for the agent-owned dispatch-profile array
 #          procedure in AGENTS.md section 4 and
@@ -1061,12 +1062,13 @@ omp_gate_override() {  # <nm-config> -> non-blank acp_registry_overrides.omp val
 
 # Startup detection: only when omp and no-mistakes are present and no-mistakes
 # either is left on `agent: auto` with nothing runnable, or sets `agent: acp:omp`
-# without a resolvable acpx or an acpx agents.omp entry launching `<omp> acp`.
-# Any other explicit agent choice, or any runnable native agent under auto,
-# keeps this silent.
+# without a resolvable acpx or an acpx agents.omp argv whose resolvable command
+# gets an `acp` argument. acpx is MISSING only when no acpx_path names another
+# one; a stale acpx_path is left for setup to report. Any other explicit agent
+# choice, or any runnable native agent under auto, keeps this silent.
 omp_gate_detect() {
-  local cfg agent omp
-  type -P no-mistakes >/dev/null 2>&1 && omp=$(omp_gate_abs_command omp) || return 0
+  local cfg agent configured launcher
+  type -P no-mistakes >/dev/null 2>&1 && omp_gate_abs_command omp >/dev/null || return 0
   cfg=$(omp_gate_nm_config)
   agent=$(omp_gate_yaml_top "$cfg" agent) || agent=
   case "$agent" in
@@ -1074,10 +1076,14 @@ omp_gate_detect() {
     acp:omp) ;;
     *) return 0 ;;
   esac
-  if ! omp_gate_acpx "$cfg" >/dev/null; then
+  configured=$(omp_gate_yaml_top "$cfg" acpx_path) || configured=
+  if [ -z "$configured" ] && ! omp_gate_abs_command acpx >/dev/null; then
     missing_tool_diagnostic acpx
-  elif [ "$agent" != acp:omp ] || ! jq -es --arg omp "$omp" \
-      'length == 1 and .[0].agents.omp.argv == [$omp, "acp"]' "$(omp_gate_acpx_config)" >/dev/null 2>&1; then
+  elif [ "$agent" != acp:omp ] || ! omp_gate_acpx "$cfg" >/dev/null \
+      || ! launcher=$(jq -ers 'if length == 1 then .[0].agents.omp.argv else null end
+          | select(type == "array" and (.[0] | type) == "string" and any(.[1:][]; . == "acp")) | .[0]' \
+          "$(omp_gate_acpx_config)" 2>/dev/null) \
+      || ! type -P -- "$launcher" >/dev/null 2>&1; then
     echo "GATE_AGENT: no-mistakes has no runnable gate agent; omp can run its gates through acpx (setup: bin/fm-bootstrap.sh omp-gate-setup)"
   fi
 }
