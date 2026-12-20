@@ -1115,7 +1115,8 @@ test_answer_after_the_pass_gave_up_still_wakes() {
   out=$(FM_TEST_PERSIST_WAIT=0 run_restart "$dir" sm1); rc=$?
 
   expect_code 3 "$rc" "an unconfirmed persist is a fallback, not a success"$'\n'"$out"
-  corr=$(basename "$(ls "$state/pending-replies"/* | head -1)")
+  local pending=("$state/pending-replies"/*)
+  corr=${pending[0]##*/}
   printf 'done [corr=%s]: open records written down, late\n' "$corr" >> "$status"
   if signal_quiet "$state" "$status"; then
     fail "an answer the pass stopped waiting for was hidden from the supervisor"
