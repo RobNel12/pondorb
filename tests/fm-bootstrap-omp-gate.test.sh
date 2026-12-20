@@ -224,6 +224,13 @@ test_setup_keeps_a_user_acpx_path_and_skips_native_homes() {
   assert_equals "agent: acp:omp"$'\n'"acpx_path: $CASE/my-acpx" "$(cat "$NM_CFG")" \
     "a resolvable user acpx_path must be kept and none added"
 
+  new_case empty-acpx-path acpx
+  write_nm_config "$TEMPLATE"$'\nacpx_path: ""'
+  gate_bootstrap omp-gate-setup
+  expect_code 0 "$RC" "setup with an empty acpx_path: $OUT"
+  assert_equals "${TEMPLATE/agent: auto/agent: acp:omp}"$'\n'"acpx_path: $FAKEBIN/acpx" "$(cat "$NM_CFG")" \
+    "an empty acpx_path must be filled in place, never duplicated"
+
   new_case native-home acpx claude
   write_nm_config "$TEMPLATE"
   gate_bootstrap omp-gate-setup
@@ -239,7 +246,7 @@ test_setup_keeps_a_user_acpx_path_and_skips_native_homes() {
   expect_code 1 "$RC" "setup without acpx"
   assert_equals "$MISSING_ACPX" "$OUT" "setup without acpx must report it missing"
   assert_equals "$TEMPLATE" "$(cat "$NM_CFG")" "setup without acpx must write nothing"
-  pass "omp gate setup keeps a user acpx_path, skips native homes, and needs acpx"
+  pass "omp gate setup keeps a user acpx_path, fills an empty one, skips native homes, and needs acpx"
 }
 
 test_consented_acpx_install_runs_setup() {

@@ -175,8 +175,10 @@
 #          (argv [<abs omp>, "acp"]) to ~/.acpx/config.json, and set
 #          `agent: acp:omp` plus `acpx_path: <abs acpx>` in
 #          ${NM_HOME:-~/.no-mistakes}/config.yaml, each only where the user
-#          chose nothing, backing up an edited file beside it. Prints one
-#          BOOTSTRAP_INFO line per file written, or "already configured", or
+#          chose nothing, filling an empty acpx_path in place. A symlinked
+#          config is edited at its link target, which is backed up beside
+#          itself; a link that does not resolve is reported, not replaced.
+#          Prints one BOOTSTRAP_INFO line per file written, or "already configured", or
 #          "already resolves gate agent <name>" (nothing written) and exits 0.
 #          Any existing user choice - another agent, a differing agents.omp,
 #          an unresolvable acpx_path, an acp_registry_overrides.omp entry, a
@@ -1086,8 +1088,10 @@ omp_gate_backup() {  # <file> -> prints the backup path
 }
 
 # Replace <file> atomically with the output of <command...>, which reads the
-# current file (empty when absent) on stdin. An existing file keeps its mode and
-# is first backed up beside itself, named in OMP_GATE_BACKUP. Status 1 leaves
+# current file (empty when absent) on stdin. A symlink is followed and its
+# target (even a dangling one) is the file replaced, so the link survives. An
+# existing target keeps its mode and is first backed up beside itself, named in
+# OMP_GATE_BACKUP. Status 1, also for a link chain that does not resolve, leaves
 # <file> as it was.
 omp_gate_rewrite() {  # <file> <command...>
   local file dir tmp src=/dev/null
@@ -1115,13 +1119,20 @@ omp_gate_acpx_edit() {  # <want-json>: add agents.omp to the config on stdin
   jq -n --argjson want "$1" '([inputs][0] // {}) | .agents = ((.agents // {}) + {omp: $want})'
 }
 
+# Sets agent: and acpx_path: on the config on stdin, replacing an existing
+# top-level key line; a new acpx_path follows its commented template line.
 omp_gate_nm_edit() {  # <set-agent 0|1> <acpx_path line or empty>
   awk -v set_agent="$1" -v acpx_line="$2" '
-    BEGIN { agent_done = !set_agent; acpx_done = (acpx_line == "") }
-    !agent_done && index($0, "agent:") == 1 { print "agent: acp:omp"; agent_done = 1; next }
-    !acpx_done && /^#[[:space:]]*acpx_path:/ { print; print acpx_line; acpx_done = 1; next }
-    { print }
+    { line[NR] = $0; if (index($0, "acpx_path:") == 1) has_acpx = 1 }
     END {
+      agent_done = !set_agent; acpx_done = (acpx_line == "")
+      for (i = 1; i <= NR; i++) {
+        l = line[i]
+        if (!agent_done && index(l, "agent:") == 1) { print "agent: acp:omp"; agent_done = 1; continue }
+        if (!acpx_done && has_acpx && index(l, "acpx_path:") == 1) { print acpx_line; acpx_done = 1; continue }
+        if (!acpx_done && !has_acpx && l ~ /^#[[:space:]]*acpx_path:/) { print l; print acpx_line; acpx_done = 1; continue }
+        print l
+      }
       if (!agent_done) print "agent: acp:omp"
       if (!acpx_done) print acpx_line
     }

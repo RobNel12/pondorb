@@ -1522,7 +1522,7 @@ The working route is no-mistakes' `acp:omp` agent through the [acpx](https://git
 
 Session-start bootstrap detects the gap from that config file and `PATH` alone, without running any of the tools: when omp and no-mistakes are present, `agent:` is `auto` or unset, and no native agent or ACP alias that `auto` resolves is runnable, it reports acpx as a missing tool, or names the setup command when acpx is already installed.
 After consent, `bin/fm-bootstrap.sh install acpx` installs acpx and then runs `bin/fm-bootstrap.sh omp-gate-setup`, which writes the pieces above with absolute paths resolved at that moment; the script header owns its exact output.
-Setup adds `agents.omp` to an existing acpx config without touching other entries, changes `agent:` only from `auto` or unset, adds `acpx_path` only when none is set, backs up each file it edits beside it, and writes nothing on a rerun or when a native agent is runnable.
+Setup adds `agents.omp` to an existing acpx config without touching other entries, changes `agent:` only from `auto` or unset, adds `acpx_path` only when none is set (filling an empty one in place), edits a symlinked config at its link target, backs up each file it edits beside it, and writes nothing on a rerun or when a native agent is runnable.
 An existing user choice - a different `agent:`, an `agents.omp` entry with different arguments, an `acpx_path` that does not resolve, or an `acp_registry_overrides.omp` entry - is reported with its manual remedy, and both files are left untouched.
 no-mistakes re-reads its config on every run, so setup never restarts its daemon.
 
