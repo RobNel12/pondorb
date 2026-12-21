@@ -27,8 +27,9 @@
 # rule #1 "never run state-changing git in projects/", and it is narrow: it only
 # runs for mode=local-only tasks, only after the wizard approves (or yolo=on
 # auto-approves), and only as a clean fast-forward. A diverged branch needs a
-# rebase and a new task/approval record under bin/fm-dod-lib.sh's head-latching
-# contract before landing. See AGENTS.md prime directives,
+# rebase and a re-recorded ready head under bin/fm-dod-lib.sh's head-latching
+# contract (outside an apprentice home, a new task/approval record) before
+# landing. See AGENTS.md prime directives,
 # project management, and task lifecycle.
 # The task's existing per-task control lock serializes the wizard-hold check
 # through that fast-forward. A still-held or unreadable row refuses before the

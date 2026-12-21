@@ -60,6 +60,12 @@ make_task() {  # <home> <task> <project-path> [spawn-gen]
     || fail "fixture task $task was not accepted as ready"
 }
 
+# <task>'s worker in <home> reports ready again with the [at=] stamp <at>.
+report_ready() {  # <home> <task> <project-path> <at>
+  FM_HOME="$1" fm_dod_accept_ship_done ship local-only "$T/wt-$2" "$3" \
+    "done [at=$4]: ready in branch fm/$2" "$1/state" "$2" "$1/state/$2.meta"
+}
+
 approve() {  # <apprentice-id> <task> <head>
   FM_HOME="$MAIN" bash "$ROOT/bin/fm-apprentice-land-approve.sh" "$@"
 }
@@ -177,6 +183,67 @@ test_stale_approval_refuses() {
   land "$KAR" t1 >/dev/null 2>&1 || fail 'the re-approved landing failed'
   [ "$(git -C "$PLAY" rev-parse refs/heads/main)" = "$y" ] || fail 'the re-approved landing did not land the new head'
   pass 'a newer ready head or a relaunch makes an approval stale until main approves again'
+}
+
+# A worker that rebases its ready branch and reports ready again moves the
+# ready head, so main approves the rebased commit without a new task; the old
+# head's approval never lands it, and the approval still binds that exact head.
+test_rebased_ready_report_replaces_the_ready_head() {
+  local a b c moved out
+  make_tower rebase
+  seed kar "$KAR" "Sandbox=$PLAY" >/dev/null || fail 'seed failed'
+  make_task "$KAR" t1 "$KAR/projects/Sandbox"
+  a=$X
+  approve kar t1 "$a" >/dev/null || fail 'approving the first ready head failed'
+  git -C "$PLAY" commit -q --allow-empty -m 'main moved on'
+  moved=$(git -C "$PLAY" rev-parse HEAD)
+  git -C "$WT" rebase -q main || fail 'the fixture rebase failed'
+  b=$(git -C "$WT" rev-parse HEAD)
+  [ "$b" != "$a" ] || fail 'the rebase did not produce a new head'
+
+  refused 'a re-read of the first ready report' report_ready "$KAR" t1 "$KAR/projects/Sandbox" 1790000000
+  [ "$(fm_dod_local_done_head "$META")" = "$a" ] || fail 're-reading the first ready report moved the ready head'
+  out=$(report_ready "$KAR" t1 "$KAR/projects/Sandbox" 1790000100) || fail "the rebased ready report was refused: $out"
+  [ "$(fm_dod_local_done_head "$META")" = "$b" ] || fail 'the rebased ready report did not record the new head'
+  [ "$(grep -c '^local_done_head=' "$META")" = 1 ] || fail 'the ready record holds more than one head'
+
+  refused 'landing on the old head approval' land "$KAR" t1
+  assert_contains "$REFUSAL" 'stale or for other work' 'old-approval refusal unclear'
+  assert_play_untouched "$moved" 'old-head approval'
+  refused 'approving the old head after the re-report' approve kar t1 "$a"
+  assert_contains "$REFUSAL" "is ready at $b" 'old-head approval refusal unclear'
+  out=$(approve kar t1 "$b") || fail "approving the rebased head failed: $out"
+
+  git -C "$WT" commit -q --allow-empty -m 'after approval'
+  c=$(git -C "$WT" rev-parse HEAD)
+  refused 'a branch moved after approval' land "$KAR" t1
+  assert_play_untouched "$moved" 'moved branch'
+  [ "$(fm_dod_local_done_head "$META")" = "$b" ] || fail 'a branch move changed the ready head'
+  [ "$c" != "$b" ] || fail 'the post-approval commit did not move the branch'
+  git -C "$WT" reset -q --hard "$b"
+
+  out=$(land "$KAR" t1 2>&1) || fail "the approved rebased landing failed: $out"
+  [ "$(git -C "$PLAY" rev-parse refs/heads/main)" = "$b" ] || fail 'the play copy did not land exactly the rebased head'
+  [ -z "$(git -C "$PLAY" status --porcelain)" ] || fail 'the landing left the play copy dirty'
+  pass 'a rebased ready report replaces the ready head; only an approval of that exact head lands it'
+}
+
+# A newer ready report whose head is not the task branch's tip never moves the
+# ready head, even in a routed apprentice home.
+test_ready_report_off_the_task_branch_keeps_the_ready_head() {
+  local a
+  make_tower offbranch
+  seed kar "$KAR" "Sandbox=$PLAY" >/dev/null || fail 'seed failed'
+  make_task "$KAR" t1 "$KAR/projects/Sandbox"
+  a=$X
+  git -C "$WT" checkout -q -b side
+  git -C "$WT" commit -q --allow-empty -m 'side work'
+  refused 'a ready report from another branch' report_ready "$KAR" t1 "$KAR/projects/Sandbox" 1790000100
+  assert_contains "$REFUSAL" 'differs from the recorded head' 'off-branch refusal unclear'
+  [ "$(fm_dod_local_done_head "$META")" = "$a" ] || fail 'an off-branch report moved the ready head'
+  refused 'approving the off-branch head' approve kar t1 "$(git -C "$WT" rev-parse HEAD)"
+  assert_play_untouched "$BASE" 'off-branch report'
+  pass 'a ready report at a head off the task branch keeps the recorded ready head'
 }
 
 test_dirty_wrong_branch_and_diverged_targets_refuse() {
@@ -345,5 +412,6 @@ EOF
 
 fm_test_run test_seed_grants_only_the_single_designated_checkout test_failed_seed_removes_only_its_link \
   test_main_approval_lets_the_apprentice_land_the_exact_head test_stale_approval_refuses \
+  test_rebased_ready_report_replaces_the_ready_head test_ready_report_off_the_task_branch_keeps_the_ready_head \
   test_dirty_wrong_branch_and_diverged_targets_refuse test_wrong_owner_cannot_be_approved_or_land \
   test_remote_routes_never_take_local_only_work test_handoff_moves_local_only_work_only_to_the_route_owner
