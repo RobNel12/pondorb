@@ -3692,6 +3692,26 @@ Two `bin/fm-send.sh fm-<id>` steers, one before and one after the relaunch, were
 Retirement removes the remote home, and with it the route state that holds the busy records omp arms, so the host-local teardown skips retiring those records once that state directory is gone.
 `tests/fm-remote-apprentice-omp.test.sh` is the portable regression for the remote gates and retirement; repeat the commands above after an omp or Herdr upgrade to refresh this record.
 
+### No-mistakes gate agent
+
+Verified on 2026-12-20 on Linux x86_64 with no-mistakes 1.106.1, acpx 0.27.1 (Node 22.22.1), and omp 19.8.6, on a machine with no native no-mistakes agent installed.
+[`configuration.md`](../configuration.md#no-mistakes-gates-on-omp) owns the route; this record holds the evidence for it.
+The configuration under test was `~/.acpx/config.json` set to `{"agents":{"omp":{"argv":["<abs omp>","acp"]}}}` and `~/.no-mistakes/config.yaml` with `agent: acp:omp` and `acpx_path: <abs acpx>`, with no `acp_registry_overrides` entry and no daemon restart.
+Each throwaway repository had a local bare remote, a canary `AGENTS.md` asking reviewers to write BANANA, and `no-mistakes init --skip-user-skill`, and ran `no-mistakes axi run --intent - --wait 9m`:
+
+| `disable_project_settings` | Outcome | review / test / document | Wall time | Canary |
+|---|---|---|---|---|
+| off | passed-with-skips (PR and CI skipped for the local remote) | 11.7 s / 38.9 s / 11.6 s | 64 s | review output contains BANANA: the repository's `AGENTS.md` loaded |
+| on | passed-with-skips (same skips) | 7.5 s / 40.9 s / 10.8 s | 60 s | absent from every step log: project instruction files suppressed |
+
+Every agent step logged `acp:omp ... status=success`, and omp's session records show the default role `anthropic/claude-opus-5-5` at thinking `high` on every assistant message.
+The two failing shapes were observed on the same versions:
+
+- With `acp_registry_overrides.omp: <abs omp> acp`, a `disable_project_settings: true` repository was refused in about 1 s with `gate agent "acp:omp" does not neutralize the target repository's project agent-instruction files (AGENTS.md/CLAUDE.md); refusing to launch it in the target checkout.`
+- With no acpx `omp` entry and no override, a repository without `disable_project_settings` hung in review on `acpx ... omp exec --file -` running bare `omp` stuck reading stdin, and `acpx --approve-all --format quiet omp exec "Reply with exactly: PONG"` likewise ran until `timeout 120` returned 124, while the same command with the acpx entry returned in 6.5 s.
+
+`tests/fm-bootstrap-omp-gate.test.sh` is the portable regression for detection and setup; repeat the two runs above after a no-mistakes, acpx, or omp upgrade to refresh this record.
+
 ## Busy inbox escalation
 
 Verified at `2026-10-03T19:20:07Z` on commit `23b0232908a5adc7fbf7339ef48c34a091a7a799` with Claude Code `2.1.288 (Claude Code)` on Herdr `0.9.1`, protocol `22`, in a named isolated lab session through `bin/fm-herdr-lab.sh`.

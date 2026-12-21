@@ -1529,6 +1529,34 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md) for the pondorb-specific local test po
 
 Portable shard evidence and coverage rules are in [fm-test-portable-shards.md](fm-test-portable-shards.md); [herdr-backend.md](herdr-backend.md#destructive-lab-safety) owns the real-Herdr lane's isolation boundary, and [runtime-backends.md](verification/runtime-backends.md#herdr) owns active evidence.
 
+## No-mistakes gates on omp
+
+no-mistakes launches its own gate agent, independent of the harness that runs Pondorb and its homunculi.
+On a machine whose only agent CLI is omp, no-mistakes' default `agent: auto` finds nothing runnable, so every gate fails before its first step.
+The working route is no-mistakes' `acp:omp` agent through the [acpx](https://github.com/openclaw/acpx) ACP bridge, which needs three local pieces:
+
+- acpx, installed with `npm install -g acpx@latest`.
+- `~/.acpx/config.json` defining the omp agent as `{"agents":{"omp":{"argv":["<absolute omp path>","acp"]}}}`.
+- `~/.no-mistakes/config.yaml` (under `NM_HOME` when set) with `agent: acp:omp` and `acpx_path: <absolute acpx path>`, and no `acp_registry_overrides.omp` entry.
+
+Session-start bootstrap detects the gap from those config files and `PATH` alone, without running any of the tools. When omp and no-mistakes are present and either `agent:` is `auto` or unset with no native agent or ACP alias that `auto` resolves runnable, or `agent:` is `acp:omp` but acpx does not resolve or `~/.acpx/config.json` has no `agents.omp` whose `argv` starts with a command that resolves and passes `acp`, it reports acpx as a missing tool when no `acpx_path` is set and acpx is not on `PATH`, and otherwise names the setup command, which also reports an `acpx_path` that does not resolve.
+Any other explicit `agent:` choice keeps detection silent.
+After consent, `bin/fm-bootstrap.sh install acpx` installs acpx and then runs `bin/fm-bootstrap.sh omp-gate-setup`, which writes the pieces above with absolute paths resolved at that moment; the script header owns its exact output.
+Setup adds `agents.omp` to an existing acpx config without touching other entries, keeps a user `agents.omp` whose `argv` starts with a command that resolves and passes `acp`, changes `agent:` only from `auto` or unset, adds `acpx_path` only when none is set (filling an empty one in place), edits a symlinked config at its link target, backs up each file it edits beside it, and writes nothing on a rerun or when `agent:` is `auto` or unset and `auto` already resolves a runnable agent.
+An existing user choice - a different `agent:`, an `agents.omp` entry that does not launch a resolvable command with `acp`, an `acpx_path` that does not resolve, or an `acp_registry_overrides.omp` entry - is reported with its manual remedy, and both files are left untouched.
+no-mistakes re-reads its config on every run, so setup never restarts its daemon.
+
+Two configurations look runnable but fail:
+
+- An `acp_registry_overrides.omp` entry such as `omp: /path/to/omp acp` makes `acp:omp` run, but no-mistakes then refuses, before any step, every repository that sets `disable_project_settings: true`, pondorb included, because only its own default `acp:omp` launch has a verified way to keep the repository's agent instruction files out of the gate.
+- Without the acpx `omp` agent entry, a repository without `disable_project_settings` gets the default `acpx omp` launch; acpx has no built-in omp target, so it starts bare `omp`, which waits on stdin, and the gate hangs until `agent_timeout`.
+  `no-mistakes doctor` still reports `acp:omp` as runnable in that state, because it checks only that the binaries resolve.
+
+no-mistakes exposes no reasoning-effort setting for ACP agents, so the gate runs on omp's default model role (`modelRoles.default` in omp's own config), and changing that role changes the gate's model and thinking level.
+`agent_config` under the key `acp:omp` can set only a `model`, which no-mistakes passes to acpx as `--model`, and no-mistakes' run records name no model for ACP invocations.
+acpx project config wins over the global file, so a repository that commits `.acpxrc.json` can redefine the `omp` agent for the `acpx omp` launch; the `disable_project_settings` launch does not read that agents map.
+[runtime-backends.md](verification/runtime-backends.md#no-mistakes-gate-agent) records the verified versions.
+
 ## Wizard Preferences (data/wizard.md / data/wizard-shared.md)
 
 Domain-local preferences for one wizard's tower live locally in each home's `data/wizard.md`; it is gitignored and printed in the session-start context digest after `data/projects.md` and optional `data/apprentices.md`.
@@ -2833,6 +2861,7 @@ Every home requires:
 This section is the single owner of that universal toolchain list; backend guides' prerequisites point here and add only their backend-specific tools.
 
 In that list, no-mistakes runs the validation pipeline, gh-axi and chrome-devtools-axi cover GitHub and browser operations, and tasks-axi plus quota-axi back backlog mutations and quota-aware array dispatch.
+When omp is the only agent CLI no-mistakes could run, bootstrap also asks for acpx; [No-mistakes gates on omp](#no-mistakes-gates-on-omp) owns that conditional requirement.
 Lavish is a presentation-only dependency for visual decisions and reports; nonvisual work can proceed with plain text when it is unavailable.
 
 **Backend requirements**
