@@ -92,6 +92,7 @@ For a contribution wake or linked-issue filing, go directly to Contribution foll
 ## Lavish board mode
 
 `/scry lavish` adds one deliverable beside the unchanged chat digest: the interactive tower board, a self-contained Lavish page in the tower's arcane night-indigo, amethyst, candle-gold, and parchment look where the wizard answers Wizard's Call items directly instead of replying in chat.
+`build` binds the page as a spellbook at the home's persona intensity, so the composer never styles it.
 `bin/fm-scry-board.sh` owns every board mechanic - the stable board path, fm-scry-board.v1 payload validation, template injection, live Lavish session verification and ended-session reopening, the any-origin answer binding, and listener registration - so the per-invocation work is composing the payload and running its `build`.
 
 Compose the payload from the same snapshot with the same ranking judgment as the chat digest, plus these board rules:
@@ -107,6 +108,7 @@ Compose the payload from the same snapshot with the same ranking judgment as the
 - `foreseen_more` counts omitted queued rows only, while `foreseen_warning_more` counts omitted warning rows only; keep both counts separate whenever the board payload truncates Foreseen Next.
 - Every Afoot row copies the task-identifying `in_flight.name` from the snapshot into an explicit `name` field, which the board leads with while keeping the run status on its second line.
   The snapshot command's header owns its durable-title-or-id normalization; never replace the projected label with run status or invent another label.
+  Copy the row's `in_flight.given_name` into `given_name` as well; the board shows it ahead of the name.
 - The board never truncates a Foreseen Next title or reason; it wraps them in full.
   In lavish mode, gather the snapshot with `--fields gate-text`, copy each gate's untruncated `title_full` into the row's `title`, and compose the row's `reason` from `reason_full` without shortening it, while the chat digest keeps the gate's bounded `title` and `reason`.
 - Every Foreseen Next row copies the snapshot gate's durable filed date into `filed`, and the board orders the section by it, newest filed first.
@@ -145,7 +147,8 @@ Only the exact answer value `merge` authorizes a merge; an answer carrying a fre
 ## Chat-response contract
 
 This skill is the one owner of the `/scry` chat-response format; the snapshot and classifier own the data that feeds it, and no other file restates this contract.
-Every `/scry` chat response renders EXACTLY these four sections, in THIS order, and nothing else structural (there is no Slumbering section):
+Every `/scry` chat response renders EXACTLY these four sections, in THIS order, and nothing else structural (there is no Slumbering section).
+Title them with the four lines `bin/fm-pondorb-voice.sh scry-headings` prints, which style these names as spellbook headings at the home's persona intensity; the file-mode report uses the same headings.
 
 1. **Wizard's Call** - ONLY unsuppressed items that need the wizard's own action now: a decision to make, a PR to approve or merge, a credential or login to provide, or a blocker only the wizard can clear.
    Deferred or aged holds follow the presentation safety rule above instead.
@@ -155,7 +158,7 @@ Every `/scry` chat response renders EXACTLY these four sections, in THIS order, 
    When the section is empty but coverage is incomplete, say that no decision is recorded and give the checked/known count; a missing coverage field is also unverified.
 2. **Recently Landed** - the bounded current recent-completions baseline: merged PRs, completed scouts, and finished local-only merges across the main tower and every registered apprentice home.
    Empty-state: "No recent completions are in the current baseline."
-3. **Afoot** - live work progressing on its own, one line of current state per direct report.
+3. **Afoot** - live work progressing on its own, one line of current state per direct report, led by the row's `given_name` when the snapshot carries one.
    Empty-state: "Nothing is afoot."
 4. **Foreseen Next** - queued or gated work waiting on the tower or a date, deferred or aged wizard-hold safety gates, plus action-free tower-integrity warnings.
    Empty-state: "Nothing is queued."

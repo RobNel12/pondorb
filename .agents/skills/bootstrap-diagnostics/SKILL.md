@@ -1,7 +1,7 @@
 ---
 name: bootstrap-diagnostics
 description: >-
-  Load when the session-start digest's bootstrap or network-checks section, or a standalone bin/fm-bootstrap.sh or bin/fm-startup-network.sh run, prints an actionable diagnostic line - MISSING, MISSING_MANUAL, OUTDATED, PRESENTATION_UNAVAILABLE, BACKEND_INVALID, NEEDS_GH_AUTH, TANGLE, STARTUP_MEMORY_BUDGET, COVEN_DISPATCH invalid, TOWER_SYNC, NETWORK_CHECKS, HOME_SUMMARY, BACKLOG_RECONCILE, APPRENTICE_SYNC, APPRENTICE_LIVENESS, APPRENTICE_HANDOFF, NUDGE_APPRENTICES, RECORD_HYGIENE, or FMX - or reports that an interrupted backlog cleanup may have left an endpoint or local copy.
+  Load when the session-start digest's bootstrap or network-checks section, or a standalone bin/fm-bootstrap.sh or bin/fm-startup-network.sh run, prints an actionable diagnostic line - MISSING, MISSING_MANUAL, OUTDATED, PRESENTATION_UNAVAILABLE, BACKEND_INVALID, NEEDS_GH_AUTH, TANGLE, STARTUP_MEMORY_BUDGET, COVEN_DISPATCH invalid, TOWER_SYNC, NETWORK_CHECKS, HOME_SUMMARY, BACKLOG_RECONCILE, APPRENTICE_SYNC, APPRENTICE_LIVENESS, APPRENTICE_HANDOFF, NUDGE_APPRENTICES, RECORD_HYGIENE, GATE_AGENT, or FMX - or reports that an interrupted backlog cleanup may have left an endpoint or local copy.
   A silent bootstrap section, or any other BOOTSTRAP_INFO fact, means no skill load.
 user-invocable: false
 metadata:
@@ -24,6 +24,12 @@ When any diagnostic needs wizard attention, report the plain consequence and req
   For `treehouse`, the floor is 3.0.1 because 3.0.0 quarantines pre-3.0 slots, drops lease holders, and cannot read v5 state; pondorb park and apprentice spawn also need `lease` and clone-scoped pools; the requirement also covers `treehouse get` support for both `--lease` and `--root`.
   For `tasks-axi`, the requirement also covers the separate feature probe (`bin/fm-tasks-axi-lib.sh` owns the definition); `config/backlog-backend=manual` only suppresses the verbose `BOOTSTRAP_INFO: tasks-axi available` fact, not this report.
   For `quota-axi`, bootstrap requires it because pondorb reads its current output directly before resolving every coven-dispatch profile array; without it, report the requirement and do not choose around an unexamined candidate.
+- `MISSING: acpx (install: ...)` and `GATE_AGENT: no-mistakes has no runnable gate agent; ...` - no-mistakes on this machine has no agent it can run, so every validation pipeline fails before its first step, or, with `agent: acp:omp` but no acpx omp entry, hangs until `agent_timeout`; omp can run it through acpx ([`docs/configuration.md`](../../../docs/configuration.md#no-mistakes-gates-on-omp) owns the route).
+  Ask the wizard once, naming both effects: acpx gets installed if missing, and two user-level config files change - `~/.acpx/config.json` gains an omp agent entry and no-mistakes' own config switches its gate agent to omp - each backed up beside itself, and a symlinked one edited at its link target.
+  On approval run `bin/fm-bootstrap.sh install acpx`, which also runs the setup, or `bin/fm-bootstrap.sh omp-gate-setup` when acpx is already installed.
+  Gates then run on omp's default model and thinking level, which no-mistakes cannot change for this route.
+- `GATE_AGENT: <config file> ...; left untouched - <remedy>` - setup found a choice the user already made and changed nothing; relay the consequence and the printed remedy to the wizard, and never edit, remove, or overwrite that entry yourself.
+  An `acp_registry_overrides.omp` entry is the serious one: with it, no-mistakes refuses every repository that sets `disable_project_settings: true`, pondorb included.
 - `PRESENTATION_UNAVAILABLE: lavish-axi ...` - explain that visual presentation is unavailable and continue nonvisual work with plain-text decisions and reports; do not hold unrelated dispatch for installation consent.
   Do not use Lavish until it satisfies the floor owned by `bin/fm-bootstrap.sh`; when visual work needs it, request consent for the printed install or upgrade command, then rerun bootstrap to confirm compatibility before using it.
   Scout briefs check the same floor when scaffolded and ask for a text report instead of a Lavish loop, so scaffold a visual scout only after that rerun confirms compatibility.

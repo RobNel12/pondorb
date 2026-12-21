@@ -19,9 +19,9 @@ set -u
 # shellcheck source=tests/lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-TMP_ROOT=$(fm_test_tmproot fm-parent-channel-scan-exclusion)
-mkdir -p "$TMP_ROOT"
-TMP_ROOT=$(cd "$TMP_ROOT" && pwd -P)
+TMP_ROOT=$(fm_test_tmproot fm-parent-channel-scan-exclusion) || exit 1
+[ -n "$TMP_ROOT" ] || exit 1
+[ -d "$TMP_ROOT" ] || exit 1
 
 # The real drain asserts watcher liveness through fm-guard.sh, whose tangle
 # check warns when FM_ROOT sits on a feature branch; point it at a fresh
@@ -30,9 +30,6 @@ TMP_ROOT=$(cd "$TMP_ROOT" && pwd -P)
 FM_ROOT_OVERRIDE="$(fm_test_tmproot fm-parent-channel-scan-exclusion-root)"
 export FM_ROOT_OVERRIDE
 mkdir -p "$FM_ROOT_OVERRIDE"
-
-cleanup() { rm -rf -- "$TMP_ROOT"; }
-trap cleanup EXIT
 
 # seed_remote_mate <dir>: build a remote mate home whose state dir carries one
 # genuine task log and the outbound parent channel, with one wizard-facing

@@ -1062,6 +1062,50 @@ SH
   pass "watcher: opted-in busy steer survives restarts silently until the time bound, then escalates once"
 }
 
+# A homunculus busy acting on a steer it marked picked up is not stuck after the
+# deferral count; it escalates only once busy past the time bound. A pickup mark
+# on a different record does not shield the unmarked oldest one.
+test_watcher_picked_up_busy_steer() {
+  local dir real_date check
+  dir=$(busy_case busy-picked-up)
+  mkdir -p "$dir/config"
+  real_date=$(command -v date)
+  cat > "$dir/fakebin/date" <<SH
+#!/usr/bin/env bash
+if [ "\${1:-}" = +%s ]; then
+  cat "$dir/now"
+else
+  exec "$real_date" "\$@"
+fi
+SH
+  chmod +x "$dir/fakebin/date"
+  printf '2000000000\n' > "$dir/now"
+  : > "$dir/state/t1.inbox/002.seen"
+  busy_steer_check "$dir" "" 2 600
+  busy_steer_check "$dir" "" 2 600
+  grep -q 'stuck-busy after 2 consecutive busy-deferred due doorbells' "$dir/state/.wake-queue" \
+    || fail "a pickup mark on another record shielded the unmarked steer from the count bound"
+  : > "$dir/state/.wake-queue"
+  rm -f "$dir/state/t1.inbox/.escalated" "$dir/state/t1.inbox/.busy-state"
+  : > "$dir/state/t1.inbox/001.seen"
+  for check in 1 2 3; do
+    busy_steer_check "$dir" "" 2 600
+    [ ! -s "$dir/state/.wake-queue" ] || fail "a picked-up busy steer escalated after $check deferrals, before the time bound"
+  done
+  printf '%s\n' 2000000600 > "$dir/now"
+  busy_steer_check "$dir" "" 2 600
+  grep -q 'stuck-busy after 600s and 4 consecutive busy-deferred due doorbells since the homunculus picked up' "$dir/state/.wake-queue" \
+    || fail "a picked-up steer left busy past the time bound did not escalate:"$'\n'"$(cat "$dir/state/.wake-queue")"
+  busy_steer_check "$dir" "" 2 600
+  [ "$(wc -l < "$dir/state/.wake-queue" | tr -d ' ')" = 1 ] || fail "picked-up busy escalation repeated"
+  [ ! -s "$dir/send.log" ] || fail "picked-up busy steer typed into the pane"
+  mv "$dir/state/t1.inbox/001.msg" "$dir/state/t1.inbox/handled/"
+  busy_steer_check "$dir" "" 2 600
+  [ ! -e "$dir/state/t1.inbox/001.seen" ] && [ ! -e "$dir/state/t1.inbox/002.seen" ] \
+    || fail "pickup marks outlived the emptied inbox"
+  pass "watcher: a picked-up busy steer waits for the time bound, an unmarked one still escalates by count"
+}
+
 test_watcher_busy_time_bound_unreadable() {
   local dir
   dir=$(busy_case busy-time-unreadable)
@@ -1575,6 +1619,7 @@ test_watcher_waits_on_busy_pane
 test_watcher_busy_bound_poll_loop
 test_watcher_busy_time_bound
 test_watcher_busy_time_bound 60 99
+test_watcher_picked_up_busy_steer
 test_watcher_busy_time_bound_unreadable
 test_watcher_busy_time_legacy_record
 test_watcher_busy_budget_resets_on_ring_and_ack

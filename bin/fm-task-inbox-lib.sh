@@ -25,6 +25,9 @@
 # Layout under <state-dir>:
 #   <task>.inbox/NNN.msg       one durable steer, numeric sequence, atomic rename
 #   <task>.inbox/handled/      the worker's `mv` here IS the acknowledgement
+#   <task>.inbox/NNN.seen      optional pickup marker the worker touches when it
+#                              begins acting on NNN.msg (fm_task_inbox_picked_up);
+#                              not an acknowledgement, pruned once the inbox empties
 #   <task>.inbox/.seq.lock     serializes sequence allocation across writers
 #                              (the session and the away daemon)
 #   <task>.inbox/.ring-state   watcher re-ring ladder: "<msg>\t<count>\t<epoch>"
@@ -72,6 +75,11 @@
 # busy-deferred due check; the reason includes elapsed seconds and deferral count.
 # An allowed due check or acknowledgement resets both the count and start time.
 # Legacy two-field busy records start their time bound on the next busy check.
+# A record the worker marked picked up (NNN.seen) has demonstrably begun, so a
+# busy endpoint acting on it is not stuck by deferral count alone: the watcher
+# applies that same BUSY_TURN_MAX_SECS time bound to it whatever the flag says,
+# so only a picked-up record left busy far past the bound escalates. A record
+# never marked keeps the configured count or time rule unchanged.
 # fm-busy-lib.sh owns the backend-specific delivery guard.
 # Fire-and-forget retries remain outside escalation. A positively
 # dead or missing endpoint skips delivery and the ladder and escalates directly.
@@ -169,6 +177,11 @@ fm_task_inbox_record_busy() {  # <state-dir> <task-id> <record-path>
     return 1
   fi
   printf '%s %s' "$count" "$since"
+}
+
+# Whether the worker marked <record> picked up (touched NNN.seen beside it).
+fm_task_inbox_picked_up() {  # <record-path>
+  [ -e "${1%.msg}.seen" ]
 }
 
 fm_task_inbox_clear_busy() {  # <state-dir> <task-id>
@@ -554,7 +567,7 @@ fm_task_inbox_due_action() {  # <state-dir> <task-id>
   dir=$(fm_task_inbox_dir "$1" "$2")
   if ! oldest=$(fm_task_inbox_oldest_unhandled "$1" "$2"); then
     # Normally all absent; test first so an idle poll forks no rm per task.
-    for mark in "$dir/.ring-state" "$dir/.escalated" "$dir/.busy-state"; do
+    for mark in "$dir/.ring-state" "$dir/.escalated" "$dir/.busy-state" "$dir"/*.seen; do
       if [ -e "$mark" ] || [ -L "$mark" ]; then rm -f "$mark" 2>/dev/null || true; fi
     done
     # The one retry ring exists only while config/wait-no-turns is present.

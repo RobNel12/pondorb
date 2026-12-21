@@ -22,6 +22,7 @@ Cross-harness provider and credential identity is owned by `references/common/mo
 | Autonomy | `--auto-approve` owns approval (omp forces `tools.approvalMode: yolo` for the session under it); the overlay pins `plan.defaultOnStartup: false`, `prewalk.enabled: false`, `retry.usageReservePolicy: auto`. |
 | Trust | No project-trust gate at all; a fresh profile shows a provider-login wizard instead, suppressed by `OMP_SKIP_SETUP=1`. |
 | Resume | `-c/--continue` and `-r/--resume` exist but carry no verified pane-resume contract; use deterministic relaunch. |
+| no-mistakes gate | no-mistakes runs omp only as its `acp:omp` agent through acpx, which needs an acpx `omp` agent entry launching `omp acp`; [No-mistakes gates on omp](../../../../../docs/configuration.md#no-mistakes-gates-on-omp) owns the route, the bootstrap setup, and its traps. |
 
 Keep the instructions as one positional argument; a second positional never surfaced as a submitted message.
 The openai-codex models reach an extension-registered tool through omp's `xd://` virtual-file bridge: the model reads `xd://fm_watch_arm_omp` for the description and writes `xd://fm_watch_arm_omp` to invoke it, so a transcript or rpc stream shows a `write` to that path rather than a direct `fm_watch_arm_omp` call; both are the same invocation (verified 18.1.11).

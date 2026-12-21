@@ -794,6 +794,77 @@ test_spawn_unverified_apprentice_harness_refused() {
   pass "B6 spawn: an unverified resolved apprentice harness is refused (guard intact)"
 }
 
+# respawn_undetected <world> <id> <home> <errfile>
+# Re-runs the apprentice spawn the liveness sweep issues, with no harness pin
+# and own-harness detection answering unknown: no harness marker and a blinded
+# ancestry walk, as in a sweep detached from the primary's agent process.
+respawn_undetected() {
+  local world=$1 id=$2 home=$3 err=$4 rc=0
+  env -u CLAUDECODE -u PI_CODING_AGENT -u FM_PI_HARNESS -u GROK_AGENT -u CURSOR_AGENT \
+    -u CURSOR_INVOKED_AS -u GEMINI_CLI -u ATLASSIAN_AGENT_TYPE -u ROVODEV_CLI -u FM_OMP_HARNESS \
+    -u FM_HERMES_HARNESS -u FM_SUPERVISION_ACTOR -u FM_SUPERVISION_PRIMARY_HARNESS \
+    PATH="$world/tmux-$id/fakebin:$BLIND_BIN:$BASE_PATH" TMUX='' \
+    FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$world/home" HOME="$world/home/user-home" CLAUDE_CONFIG_DIR='' \
+    FM_STATE_OVERRIDE="$world/home/state" FM_DATA_OVERRIDE="$world/home/data" \
+    FM_PROJECTS_OVERRIDE="$world/home/projects" FM_CONFIG_OVERRIDE="$world/home/config" \
+    FM_SPAWN_NO_GUARD=1 \
+    "$ROOT/bin/fm-spawn.sh" "$id" "$home" --apprentice >/dev/null 2>"$err" || rc=$?
+  return "$rc"
+}
+
+# A dead apprentice respawned with no harness pin while detection cannot name
+# the primary's harness comes back on the harness its own record names, when
+# that harness is verified for apprentices.
+test_respawn_unknown_detection_uses_recorded_verified_harness() {
+  local w sm meta err rc
+  w="$TMP_ROOT/respawn-recorded"
+  sm="$w/sm"
+  make_seeded_home "$sm" sm
+  spawn_apprentice "$w" sm "$sm" codex
+  meta="$w/home/state/sm.meta"
+  [ "$(meta_harness "$meta")" = codex ] || fail "recorded: first spawn did not record codex"
+  [ ! -e "$w/home/config/apprentice-harness" ] && [ ! -e "$w/home/config/coven-harness" ] \
+    || fail "recorded: fixture must leave the harness unpinned"
+  : > "$w/tmux-sm/fakebin/.spawn-window"
+  err="$w/respawn.err"
+  rc=0
+  respawn_undetected "$w" sm "$sm" "$err" || rc=$?
+  assert_not_contains "$(cat "$err")" "no launch template" \
+    "recorded: an unpinned respawn with unknown detection must use the recorded verified harness"
+  [ "$rc" -eq 0 ] || fail "recorded: respawn failed ($rc): $(cat "$err")"
+  [ "$(meta_harness "$meta")" = codex ] \
+    || fail "recorded: respawn launched on '$(meta_harness "$meta")', expected the recorded codex"
+  [ -s "$w/tmux-sm/fakebin/.spawn-window" ] || fail "recorded: respawn opened no endpoint"
+  pass "B6a respawn: unknown detection with no pin falls back to the recorded verified harness"
+}
+
+# The fallback never widens what launches: a recorded homunculus/scout-only or
+# unverified harness still refuses, names the rejected value, and opens nothing.
+test_respawn_unknown_detection_refuses_unverified_recorded_harness() {
+  local w sm meta err rc recorded
+  w="$TMP_ROOT/respawn-refused"
+  sm="$w/sm"
+  make_seeded_home "$sm" sm
+  spawn_apprentice "$w" sm "$sm" codex
+  meta="$w/home/state/sm.meta"
+  [ "$(meta_harness "$meta")" = codex ] || fail "refused: first spawn did not record codex"
+  for recorded in muse rovo bogus; do
+    printf 'harness=%s\n' "$recorded" >> "$meta"
+    : > "$w/tmux-sm/fakebin/.spawn-window"
+    err="$w/respawn-$recorded.err"
+    rc=0
+    respawn_undetected "$w" sm "$sm" "$err" || rc=$?
+    [ "$rc" -ne 0 ] || fail "refused: a recorded $recorded harness was launched for an apprentice"
+    assert_contains "$(cat "$err")" "no launch template for harness 'unknown'" \
+      "refused: recorded $recorded must not replace the unknown detection"
+    assert_contains "$(cat "$err")" "recorded harness '$recorded' is not verified for apprentices" \
+      "refused: the error names the rejected recorded $recorded"
+    [ ! -s "$w/tmux-sm/fakebin/.spawn-window" ] || fail "refused: recorded $recorded opened an endpoint"
+    [ "$(meta_harness "$meta")" = "$recorded" ] || fail "refused: the record was rewritten despite the refusal"
+  done
+  pass "B6b respawn: an unverified or homunculus-only recorded harness still refuses with no launch"
+}
+
 test_spawn_cursor_apprentice_launches_with_its_primary_contract() {
   local w sm fakebin launchlog launch meta rc
   w="$TMP_ROOT/spawn-cursor-apprentice"
@@ -2978,6 +3049,8 @@ test_spawn_backward_compat_coven_fallback
 test_spawn_bare_backward_compat
 test_spawn_explicit_harness_wins
 test_spawn_unverified_apprentice_harness_refused
+test_respawn_unknown_detection_uses_recorded_verified_harness
+test_respawn_unknown_detection_refuses_unverified_recorded_harness
 test_spawn_cursor_apprentice_launches_with_its_primary_contract
 test_spawn_backend_precedence_over_inherited_config
 test_spawn_explicit_backend_precedence_over_env_and_inherited_config

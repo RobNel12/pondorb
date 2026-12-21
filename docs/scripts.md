@@ -25,6 +25,7 @@ The shared no-mistakes gate lifecycle boundary is summarized in [architecture.md
 | `fm-update.sh`           | Guarded self-update of pondorb and local or remote apprentice homes, reconciling redundant divergence and classifying every live apprentice left on the target commit for restart or fallback nudge |
 | `fm-upstream-sync.sh`    | Optional, manual: merge upstream firstmate into this fork through a flavored `upstream-flavored` snapshot branch, so upstream changes arrive in pondorb vocabulary |
 | `fm-pondorb-flavor.py`   | Retell a firstmate tree in pondorb's wizard vocabulary, renaming content and paths while protecting other tools' wire values |
+| `fm-pondorb-voice.sh`    | Speak at the home's [persona intensity](configuration.md#persona-intensity-configpersona-intensity): themed outcome lines, the session-start orb banner, and `/scry` spellbook headings |
 | `fm-apprentice-restart.sh` | Persist open conversational work, then restart eligible apprentices or report the fallback outcome |
 | `fm-apprentice-restart-lib.sh` | Shared apprentice restart capability and persistence-request contract |
 | `fm-on.sh`               | Execute one tracked Pondorb command in a configured remote apprentice home, using its job worker except for the doctor bootstrap |

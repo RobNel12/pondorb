@@ -12,7 +12,7 @@ Start with the directory layout, then use the setting reference for the behavior
 | Homunculus permissions, accounts, or environment | [Codex approval review](#codex-automatic-approval-review), [Claude permission mode](#claude-permission-mode-configclaude-permission-mode), [Codex permission mode](#codex-permission-mode-configcodex-permission-mode), [persistent managed-policy failover](#persistent-managed-policy-failover), [homunculus account pin](#homunculus-account-pin-configclaude-account-configpi-account), [several Claude accounts](#several-claude-accounts-configclaude-accounts), [several Codex accounts](#several-codex-accounts-configcodex-accounts), [homunculus tool exclusions](#homunculus-tool-exclusions-configcoven-exclude-tools), [homunculus launch environment](#homunculus-launch-environment-configlaunch-env-allowlist), and its [Orca environment source](#orca-environment-source-configlaunch-env-tmux-session) |
 | Launching a primary session or using a built-in skill | [Requirements](#requirements) and [built-in skills](#built-in-skills) |
 | Backlog, preferences, and memory | [Backlog backend](#backlog-backend-taskstoml--configbacklog-backend), [wizard preferences](#wizard-preferences-datawizardmd--datawizard-sharedmd), [external memory tiers](#external-memory-tiers-memory-layering-section), [record export](#record-export-configrecord-export-root), [startup memory budget](#startup-memory-budget-configstartup-memory-budget), and [inscribe guard](#inscribe-guard-configinscribe-guard) |
-| Supervision and presentation | [Pi supervision branch](#pi-supervision-branch), [supervision host](#supervision-host-configsupervision-host), [Codex native Stop park](#codex-native-stop-park-configcodex-stop-park), [away standing-order dispatch](#away-standing-order-dispatch-configaway-standing-dispatch), [warm-cache compaction](#warm-cache-compaction-configwarm-compact), [freshness gate](#freshness-gate-configfm-ask-freshness), and [Calm preference](#calm-preference-configcalm) |
+| Supervision and presentation | [Pi supervision branch](#pi-supervision-branch), [supervision host](#supervision-host-configsupervision-host), [Codex native Stop park](#codex-native-stop-park-configcodex-stop-park), [away standing-order dispatch](#away-standing-order-dispatch-configaway-standing-dispatch), [warm-cache compaction](#warm-cache-compaction-configwarm-compact), [freshness gate](#freshness-gate-configfm-ask-freshness), [Calm preference](#calm-preference-configcalm), and [persona intensity](#persona-intensity-configpersona-intensity) |
 | Persistent apprentices | [Apprentice routes](#apprentice-routes-dataapprenticesmd) |
 | Review bots on owned GitHub pull requests | [Contribution review bots](#contribution-review-bots-configcontribution-review-bots) |
 | Replies on GitHub issues the home opened | Enable [`config/contribution-issue-replies`](#issue-replies-configcontribution-issue-replies) only if you accept the prompt injection risk of letting anyone, including untrusted non-maintainers, wake the agent with a reply. |
@@ -202,6 +202,25 @@ The file's contents are trimmed of surrounding whitespace, so `spaceship` with o
 The extension reads this file at load and re-reads it on every `session_start`, so a mid-session change takes effect at the next session rather than mid-run.
 [`calm.md`](calm.md#spaceship-variant-configcalm-ship) owns what each presentation renders and how long it stays on screen.
 This file is local to each Pondorb home and is not part of apprentice inherited configuration.
+
+## Persona intensity (config/persona-intensity)
+
+The optional local, gitignored `config/persona-intensity` file sets how strongly Pondorb speaks as the scrying-orb familiar.
+Its first line holds one word, with surrounding whitespace ignored.
+
+| Value or file state | Result |
+| --- | --- |
+| `subtle` | Plain wording: no arcane seasoning or themed outcome phrases (the required address to the wizard stays), a plain session-start closing, a plain `/scry` digest, and an unadorned `/scry lavish` board. |
+| `standard` | Today's light seasoning, themed outcome phrases such as "The scroll awaits your seal" with the full PR URL, a small orb banner at session start, and spellbook headings and ornament on `/scry` reports. |
+| `theatrical` | `standard` plus a fuller voice: folio numbering on `/scry` reports, illuminated capitals on the board, and one extra incantation line at session start. |
+| Absent, empty, unreadable, or unrecognized | Defaults to `standard`; the session-start digest's `persona-intensity:` line names an unrecognized value. |
+
+At every intensity, flavor stays in wizard-facing chat and script output, never in commits, PR or issue text, code, or briefs.
+It never replaces technical detail: every themed outcome line still carries its plain fact, such as the full PR URL or the actual blocker reason.
+Bad news and serious findings carry no flavor, and the exact no-op reply `Wizard, the wards hold.` is the same at every intensity.
+[`bin/fm-pondorb-voice.sh`](../bin/fm-pondorb-voice.sh) owns the phrases, banner, and headings each level produces.
+A change applies from the next session start, `/scry` report, or reply that reads it.
+The file is inherited into apprentice homes through the [primary-authoritative configuration contract](../.agents/skills/apprentice-provisioning/SKILL.md), so an apprentice's reports match the primary's voice.
 
 ## Pi bash timeout cap
 
@@ -912,6 +931,7 @@ The time bound starts at the first consecutive busy-deferred due check for the o
 Its start is durable across watcher restarts, and an allowed due check or acknowledgement resets it with the deferral count.
 At the bound, the alert names elapsed busy seconds and the deferred doorbell count without typing into the busy homunculus.
 This does not mark the instruction read or handled.
+An instruction the homunculus has marked picked up (it touches `NNN.seen` beside `NNN.msg` as it begins acting, per its instructions) always uses this time bound, with or without the file, so a long action on a steer is not reported stuck after two busy checks; an instruction never marked picked up keeps the rule this file selects.
 `bin/fm-task-inbox-lib.sh` owns the durable record and legacy-record transition.
 The flag is a home-local preference and is not inherited by apprentice homes.
 
@@ -1509,6 +1529,34 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md) for the pondorb-specific local test po
 
 Portable shard evidence and coverage rules are in [fm-test-portable-shards.md](fm-test-portable-shards.md); [herdr-backend.md](herdr-backend.md#destructive-lab-safety) owns the real-Herdr lane's isolation boundary, and [runtime-backends.md](verification/runtime-backends.md#herdr) owns active evidence.
 
+## No-mistakes gates on omp
+
+no-mistakes launches its own gate agent, independent of the harness that runs Pondorb and its homunculi.
+On a machine whose only agent CLI is omp, no-mistakes' default `agent: auto` finds nothing runnable, so every gate fails before its first step.
+The working route is no-mistakes' `acp:omp` agent through the [acpx](https://github.com/openclaw/acpx) ACP bridge, which needs three local pieces:
+
+- acpx, installed with `npm install -g acpx@latest`.
+- `~/.acpx/config.json` defining the omp agent as `{"agents":{"omp":{"argv":["<absolute omp path>","acp"]}}}`.
+- `~/.no-mistakes/config.yaml` (under `NM_HOME` when set) with `agent: acp:omp` and `acpx_path: <absolute acpx path>`, and no `acp_registry_overrides.omp` entry.
+
+Session-start bootstrap detects the gap from those config files and `PATH` alone, without running any of the tools. When omp and no-mistakes are present and either `agent:` is `auto` or unset with no native agent or ACP alias that `auto` resolves runnable, or `agent:` is `acp:omp` but acpx does not resolve or `~/.acpx/config.json` has no `agents.omp` whose `argv` starts with a command that resolves and passes `acp`, it reports acpx as a missing tool when no `acpx_path` is set and acpx is not on `PATH`, and otherwise names the setup command, which also reports an `acpx_path` that does not resolve.
+Any other explicit `agent:` choice keeps detection silent.
+After consent, `bin/fm-bootstrap.sh install acpx` installs acpx and then runs `bin/fm-bootstrap.sh omp-gate-setup`, which writes the pieces above with absolute paths resolved at that moment; the script header owns its exact output.
+Setup adds `agents.omp` to an existing acpx config without touching other entries, keeps a user `agents.omp` whose `argv` starts with a command that resolves and passes `acp`, changes `agent:` only from `auto` or unset, adds `acpx_path` only when none is set (filling an empty one in place), edits a symlinked config at its link target, backs up each file it edits beside it, and writes nothing on a rerun or when `agent:` is `auto` or unset and `auto` already resolves a runnable agent.
+An existing user choice - a different `agent:`, an `agents.omp` entry that does not launch a resolvable command with `acp`, an `acpx_path` that does not resolve, or an `acp_registry_overrides.omp` entry - is reported with its manual remedy, and both files are left untouched.
+no-mistakes re-reads its config on every run, so setup never restarts its daemon.
+
+Two configurations look runnable but fail:
+
+- An `acp_registry_overrides.omp` entry such as `omp: /path/to/omp acp` makes `acp:omp` run, but no-mistakes then refuses, before any step, every repository that sets `disable_project_settings: true`, pondorb included, because only its own default `acp:omp` launch has a verified way to keep the repository's agent instruction files out of the gate.
+- Without the acpx `omp` agent entry, a repository without `disable_project_settings` gets the default `acpx omp` launch; acpx has no built-in omp target, so it starts bare `omp`, which waits on stdin, and the gate hangs until `agent_timeout`.
+  `no-mistakes doctor` still reports `acp:omp` as runnable in that state, because it checks only that the binaries resolve.
+
+no-mistakes exposes no reasoning-effort setting for ACP agents, so the gate runs on omp's default model role (`modelRoles.default` in omp's own config), and changing that role changes the gate's model and thinking level.
+`agent_config` under the key `acp:omp` can set only a `model`, which no-mistakes passes to acpx as `--model`, and no-mistakes' run records name no model for ACP invocations.
+acpx project config wins over the global file, so a repository that commits `.acpxrc.json` can redefine the `omp` agent for the `acpx omp` launch; the `disable_project_settings` launch does not read that agents map.
+[runtime-backends.md](verification/runtime-backends.md#no-mistakes-gate-agent) records the verified versions.
+
 ## Wizard Preferences (data/wizard.md / data/wizard-shared.md)
 
 Domain-local preferences for one wizard's tower live locally in each home's `data/wizard.md`; it is gitignored and printed in the session-start context digest after `data/projects.md` and optional `data/apprentices.md`.
@@ -1684,7 +1732,7 @@ Every homunculus and apprentice can go by a given name such as "Merlin" instead 
 A ship or scout takes `fm-spawn.sh --name <name>`, else its task id's first word, capitalized (`hemlock-arcane-voice` goes by "Hemlock").
 An apprentice takes the `# Given name` section of its charter, which `FM_APPRENTICE_NAME` or `fm-brief.sh --apprentice --name` writes; its route summary then starts with `[name: <name>]`, and an unnamed apprentice goes by its id.
 `fm-given-name.sh set <apprentice-id> <name>` names or renames a registered apprentice without re-seeding; it takes effect at the apprentice's next restart.
-The name appears in the homunculus's launch brief and the apprentice's charter, as the terminal's OSC 7501 agent label, in parent-channel outcome lines as `<name> (<id>)`, and in `fm-tower-view.sh`.
+The name appears in the homunculus's launch brief and the apprentice's charter, as the terminal's OSC 7501 agent label, in parent-channel outcome lines as `<name> (<id>)`, in `fm-tower-view.sh`, and on `/scry` Afoot rows and the `/scry lavish` board.
 [`bin/fm-given-name-lib.sh`](../bin/fm-given-name-lib.sh)'s header owns the name rules and where each name is recorded.
 
 ### Identity markers and upgrades
@@ -1885,6 +1933,8 @@ mate <apprentice-id>: <harness> [<model>] [<effort>]
 Override ids use letters, digits, dots, underscores, and hyphens, and matching is case-sensitive.
 A mate line replaces the default line for that exact apprentice id, so raising the default pin cannot migrate an apprentice the wizard pinned separately.
 Precedence is the override for that apprentice's id, then the default line, then `config/coven-harness`, then the primary's own harness.
+When that chain reaches the primary's own harness and detection cannot name it, as in a session-start liveness sweep or watcher tick running detached from the primary's agent process, an apprentice respawn uses the `harness=` its own task record names, but only an adapter verified for apprentices.
+A recorded unverified or homunculus/scout-only adapter refuses as before, naming the rejected value, and nothing launches; a first spawn with no task record is unchanged.
 An override whose harness token is `default` skips the file's default line and falls back to `config/coven-harness`, then the primary's own harness, contributing no model or effort.
 Blank lines and `#` comments stay legal anywhere, and a mate line is honored wherever it sits in the file.
 In a file that declares an override, a second default line, two overrides for one id, an override with no tokens or more than three, or a `mate` keyword naming an invalid apprentice id is an actionable error: resolution exits nonzero naming the file's line number and prints no token, so malformed pin config cannot resolve to a fallback in silence.
@@ -2811,6 +2861,7 @@ Every home requires:
 This section is the single owner of that universal toolchain list; backend guides' prerequisites point here and add only their backend-specific tools.
 
 In that list, no-mistakes runs the validation pipeline, gh-axi and chrome-devtools-axi cover GitHub and browser operations, and tasks-axi plus quota-axi back backlog mutations and quota-aware array dispatch.
+When omp is the only agent CLI no-mistakes could run, bootstrap also asks for acpx; [No-mistakes gates on omp](#no-mistakes-gates-on-omp) owns that conditional requirement.
 Lavish is a presentation-only dependency for visual decisions and reports; nonvisual work can proceed with plain text when it is unavailable.
 
 **Backend requirements**
@@ -4054,7 +4105,7 @@ FM_INACTIVE_RECONCILE_BUDGET_SECS=10  # 1..30-second scan deadline; wedged-scan 
 FM_CHECK_INTERVAL=300   # seconds between slow checks (authenticated merge polls, custom checks, or Relay dispatch)
 FM_TASK_INBOX_GRACE_SECS=90   # seconds an unhandled steering-inbox message may sit before the watcher attempts doorbell delivery on an idle endpoint; also the minimum spacing between attempts
 FM_TASK_INBOX_RING_MAX=3      # watcher delivery attempts without an acknowledgement before the task surfaces as a stale wake for recovery
-FM_TASK_INBOX_BUSY_MAX=2      # consecutive busy-deferred due polls before a stuck-busy stale wake unless config/task-inbox-busy-bound selects the time bound above; 1..999999999, at most 9 decimal digits, otherwise 2; policy: bin/fm-task-inbox-lib.sh
+FM_TASK_INBOX_BUSY_MAX=2      # consecutive busy-deferred due polls before a stuck-busy stale wake unless config/task-inbox-busy-bound, or the homunculus's pickup mark on that instruction, selects the time bound above; 1..999999999, at most 9 decimal digits, otherwise 2; policy: bin/fm-task-inbox-lib.sh
 FM_CHECK_TIMEOUT=30     # seconds allowed per slow check script; a cut check wakes with its output so far plus `timed out after <seconds>s`
 FM_MAIL_CHECK_BUDGET=15   # seconds allowed for one standing mail poll, from .env or environment; valid 5..25, cut to fit FM_CHECK_TIMEOUT (docs/configuration.md "Mail plane")
 FM_MAIL_POLL_MAX_WAKES=20   # per-poll wake cap for a mail poll; valid 1..200, keeps a flood from flooding pondorb

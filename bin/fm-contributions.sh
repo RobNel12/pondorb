@@ -72,7 +72,8 @@
 # is capped at five seconds. A first attempt killed at that bound or deadline is
 # budget refusal; a killed retry retains the genuine failure that caused it.
 # HTTP 5xx, 429, secondary-rate-limit 403, connection, DNS and TLS failures are
-# retried once when that bound still has time. Other failures are reported
+# retried once when that bound still has time, after a one-second pause when at
+# least two seconds of the bound would remain. Other failures are reported
 # immediately, including a 404, which is how a lost login reads on a private
 # repository. A pull observation has three
 # dependent waves: core, six independent reads (seven when FM_CONTRIBUTIONS_REPLY_AGE
@@ -470,6 +471,9 @@ forge() {
     fi
     failed_rc=$rc
     failed_why=$why
+    # An immediate retry tends to hit the same brief outage. Pause one second
+    # first when at least two seconds of the read bound would still remain.
+    [ $((read_deadline - $(date +%s))) -lt 3 ] || sleep 1
   done
 }
 
