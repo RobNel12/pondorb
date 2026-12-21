@@ -1678,6 +1678,19 @@ fm_backend_worktree_path() {  # <backend> <worktree-id>
   esac
 }
 
+# fm_backend_input_blocked: 0 when <target>'s terminal itself reports that it
+# is blocked waiting on input and refuses typed text, 1 otherwise (including
+# when that cannot be read). Only hc publishes such a state; every other
+# backend answers 1 without any read. The steering doorbell
+# (bin/fm-task-inbox-lib.sh) uses it to report a refused ring rather than count
+# one that typed nothing.
+fm_backend_input_blocked() {  # <backend> <target>
+  case "$1" in
+    hc) fm_backend_source hc && fm_backend_hc_input_blocked "$2" ;;
+    *) return 1 ;;
+  esac
+}
+
 # fm_backend_busy_state: native busy/idle/unknown for Herdr, Rex, T3 Code, and
 # Tern; backends without a native primitive report unknown. Recorded-task consumers
 # use fm-busy-lib.sh's shared classifier, which owns native-state precedence

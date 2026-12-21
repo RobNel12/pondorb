@@ -139,6 +139,16 @@ An entry with no recorded origin, such as a hold made before origins were record
 With a non-empty inventory, `complete` appends a `wizard-held [key=<key>]` transfer event for every still-open keyed status decision.
 The event names the reviewed inventory.
 `bin/fm-classify-lib.sh` recognizes it as closing the live status copy without claiming that the wizard has answered it.
+While that event is the origin's newest word on the key, readers of the origin's status still treat it as waiting on the wizard: the OSC 7501 bridge publishes it question-blocked, and an hc terminal in that state refuses the steering doorbell.
+So settling the call - an answer, a release, an evidence-backed reconcile close, or a PR settlement - appends `resolved [key=<key>]` to the origin's status in the same act.
+A key follows its own task when the inventory holds one (the key as a task id, or the legacy derived identity); any other key closes only once no entry of the inventory its event names is still an open wizard call.
+An entry the backlog proves absent counts as settled; an entry whose state cannot be read keeps the key held and is reported.
+`complete` applies the same check right after its transfer events, so a key whose inventory had already settled (answered before `complete`, or `complete` re-run as the `verify` repair) closes at once.
+`bin/fm-wizard-hold.sh`'s `settle_transferred_status_keys` owns those rules.
+
+Known limit: because every transfer event names the whole inventory, an origin with two or more open wizard calls whose keys are not task ids stays blocked after one call is answered, until every call in the inventory settles.
+Meanwhile an hc terminal refuses the doorbell to that homunculus; `fm-send` reports the refusal, and the watcher keeps re-ringing on its ordinary ladder, escalating it as stale with the blocked cause once that ladder is spent.
+That escalation does not silence the inbox: once the terminal no longer reads blocked (the decision was answered, by `fm-send --resolve-key` or `fm-wizard-hold.sh answer`), the watcher's next pass re-arms the ladder and rings, so the escalated steer and every later one, such as the answer, are delivered in order.
 
 ### Checking before scout teardown (`verify`)
 
@@ -252,7 +262,8 @@ Two channels feed that one intake today, and both are ordinary callers rather th
 
 - For a key the status log still owns, that script's header owns the status-log close.
 - A key the status log no longer owns is resolved to a still-open wizard-held task and fed as one keyed line.
-  The script tries the key as a task id first, then the legacy derived identity.
+  The script tries the key as a task id first, then the legacy derived identity, then the call the key's `wizard-held` transfer event names when that inventory holds exactly one call.
+  An inventory of several calls cannot say which call owns the key, so the send is refused with the still-open calls named; answer the right call with `bin/fm-wizard-hold.sh answer <task>` and deliver the answer with a plain `fm-send`.
 
 `bin/fm-procevent.sh` is the captured-result channel:
 
@@ -577,6 +588,8 @@ The suite does not test the accepted merge-to-cleanup re-hold window or asynchro
 - Answer-time resolution works through a bound channel with task-id keys.
   This includes the `release` mode, mode-matched replay idempotence, and the refusal of drifted, mode-mismatched, absent, unheld, and already-closed keys.
 - The chat channel reaches the same intake.
+- `test_settling_a_call_unblocks_the_transferring_homunculus` pins the transferred-key close: answering the call clears the origin's question-blocked bridge state, a retried answer closes nothing twice, a key closes with its own task, and an inventory-wide key closes only after its whole inventory settles.
+  `test_complete_closes_a_transfer_whose_inventory_already_settled` pins the same close when `complete` runs after the answer, and `test_resolve_key_answers_through_the_transfer` and `test_resolve_key_refuses_a_several_call_transfer` pin the chat channel's single-call transfer lookup and its several-call refusal.
 - `test_answer_words_are_opt_in` verifies default intake and records, both without configuration and with pre-existing settings only.
 - With answer words enabled, `test_option_answers_keep_their_displayed_words` exercises the option-word guard: `answer` refuses a decision file that is only an option selection, the intake skips an option selection with an empty or blank label and closes it once the label arrives, a blank label on a free-text answer is not recorded as displayed words, the record keeps the raw selection with its displayed meaning, each answered fixture exposes one `Selected answer:` field cut at the first newline of a multi-line decision, and a reconciled close exposes none.
 - `test_release_is_attended_only` exercises the attended-only release: the away posture record and the away daemon flag each refuse `answer --release` and a `release` intake line without writing, while no record and a quiet record release, and a closing answer is not gated.

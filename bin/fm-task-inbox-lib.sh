@@ -33,7 +33,8 @@
 #   <task>.inbox/.ring-state   watcher re-ring ladder: "<msg>\t<count>\t<epoch>"
 #   <task>.inbox/.busy-state   consecutive busy deferrals: "<msg>\t<count>\t<since-epoch>"
 #   <task>.inbox/.escalated    oldest-message name already surfaced as stale,
-#                              so later polls suppress another escalation
+#                              so later polls suppress another escalation;
+#                              "<msg>\tblocked" when the terminal was blocked
 #   <task>.inbox/.retry-ring   name of a fire-and-forget record still owed its
 #                              one retry ring (fm_task_inbox_mark_retry)
 #
@@ -56,7 +57,16 @@
 # FM_TASK_INBOX_GRACE_SECS is due one delivery attempt per grace period; an
 # attempt may ring or be skipped to protect another draft in a proven pending
 # composer; an unsubmitted copy of this doorbell is retried. After
-# FM_TASK_INBOX_RING_MAX attempts without an acknowledgement it escalates. The
+# FM_TASK_INBOX_RING_MAX attempts without an acknowledgement it escalates. A
+# ring the terminal refuses because it is blocked waiting on input
+# (fm_task_inbox_ring 4) is an attempt like any other: resolving the decision
+# unblocks the terminal, so the next ring can land, and an escalation while the
+# terminal still reads blocked names that cause. Such a blocked escalation does
+# not silence the inbox for good: while it is the oldest record's marker the due
+# action is `unblock`, and the watcher, probing the backend only then, stays
+# quiet while the terminal reads blocked and otherwise re-arms a fresh ladder
+# and rings at once, so the oldest record and every later one (an answer that
+# resolved the decision, say) are delivered in order. The
 # caller owns the busy and recovery-grade endpoint checks: due actions deferred
 # by the caller's delivery guard consume a separate durable consecutive-poll budget,
 # FM_TASK_INBOX_BUSY_MAX. At that bound the same escalation path surfaces a
@@ -84,11 +94,12 @@
 # Retry ring (fm_task_inbox_mark_retry): only while config/wait-no-turns is
 # present. A fire-and-forget record never enters the ladder, but when
 # fm-send's ring at enqueue did not land
-# (fm_task_inbox_ring returned 1 or 2) it marks the record, and one grace later
+# (fm_task_inbox_ring returned 1, 2, or 4) it marks the record, and one grace later
 # the due action is `retry`: once the worker has no open decision of its own,
 # the watcher rings once more and spends the mark
-# whatever the result, so the record never rings a third time and never
-# escalates. A waiting worker does not poll its inbox (bin/fm-brief.sh), so
+# whatever the result, so the record never rings a third time and escalates
+# only when that retry is refused too (4), since a refused ring stays silent
+# otherwise. A waiting worker does not poll its inbox (bin/fm-brief.sh), so
 # without this retry the record could sit unread until a checkpoint. A pending ordinary record's
 # ladder rings the same inbox, so the retry waits behind it, and an
 # acknowledged record drops its mark. The remote steer leg has no watcher
@@ -403,8 +414,11 @@ fm_task_inbox_doorbell_line() {  # <record-path>
 # Returns 0 rang, 1 skipped because the composer PROVENLY holds pending text
 # other than our own doorbell (the watcher re-rings later), 2 the backend send
 # failed, 3 skipped because the endpoint is positively dead or missing (nothing
-# typed; recovery owns the record). No return value is delivery proof; the
-# acknowledgement move is the only delivery signal.
+# typed; recovery owns the record), 4 refused because the terminal itself
+# reports it is blocked waiting on input (fm_backend_input_blocked; nothing
+# typed and never forced - the watcher counts it on the re-ring ladder). No
+# return value is delivery proof; the acknowledgement move is the only
+# delivery signal.
 # The skip is deliberately narrow: only an exact `pending` verdict can defer,
 # because there our Enter could submit someone's real half-typed content.
 # `pending-unproven` and `unknown` still ring - the worst outcome is a garbled
@@ -425,6 +439,7 @@ fm_task_inbox_ring() {  # <backend> <target> <record-path> [expected-label]
   if ! line=$(fm_task_inbox_doorbell_line "$rec"); then
     return 2
   fi
+  ! fm_backend_input_blocked "$backend" "$target" || return 4
   cstate=$(fm_backend_composer_state "$backend" "$target" "$label" 2>/dev/null) || cstate=unknown
   case "$cstate" in
     pending)
@@ -445,9 +460,12 @@ fm_task_inbox_ring() {  # <backend> <target> <record-path> [expected-label]
   if ! verdict=$(fm_backend_send_text_submit "$backend" "$target" "$line" 2 0.4 0.3 "$label" 2>/dev/null); then
     return 2
   fi
-  # The verdict is read only to report a failed keystroke; every other value
-  # (empty, pending, unknown, ...) is deliberately ignored, never proof.
+  # The verdict is read only to report a failed keystroke or a refusal; every
+  # other value (empty, pending, unknown, ...) is deliberately ignored, never
+  # proof. A terminal that turned blocked after the check above refuses the
+  # send the same way and reports an unproven verdict, so ask once more.
   [ "$verdict" != send-failed ] || return 2
+  [ "$verdict" = empty ] || ! fm_backend_input_blocked "$backend" "$target" || return 4
   return 0
 }
 
@@ -539,11 +557,13 @@ fm_task_inbox_clear_retry() {  # <state-dir> <task-id> <record-path>
 #                             or already escalated for the current oldest)
 #   ring <record-path>        one doorbell re-ring is due
 #   escalate <record-path> <count>   attempt budget spent; surface as stale
+#   unblock <record-path>     already escalated because the terminal was
+#                             blocked; ring again once it no longer reads blocked
 #   retry <record-path>       a fire-and-forget record's one retry ring is due
 # An empty inbox also resets the ladder bookkeeping so the next message starts
 # a fresh ladder.
 fm_task_inbox_due_action() {  # <state-dir> <task-id>
-  local dir oldest base now grace max ladder rec_base count last mark
+  local dir oldest base now grace max ladder rec_base count last mark cause
   dir=$(fm_task_inbox_dir "$1" "$2")
   if ! oldest=$(fm_task_inbox_oldest_unhandled "$1" "$2"); then
     # Normally all absent; test first so an idle poll forks no rm per task.
@@ -582,8 +602,12 @@ EOF
   fi
   case "$count" in ''|*[!0-9]*) count=0 ;; esac
   case "$last" in ''|*[!0-9]*) last=0 ;; esac
-  if [ "$(cat "$dir/.escalated" 2>/dev/null || true)" = "$base" ]; then
-    printf 'quiet'
+  if cause=$(fm_task_inbox_escalation_cause "$1" "$2" "$oldest"); then
+    if [ "$cause" = blocked ]; then
+      printf 'unblock %s' "$oldest"
+    else
+      printf 'quiet'
+    fi
     return 0
   fi
   max=$(fm_task_inbox_ring_max)
@@ -627,13 +651,36 @@ EOF
 # Mark the current oldest as escalated after its stale wake is durably queued,
 # suppressing another wake on later polls. Wake-before-marker ordering favors
 # at-least-once recovery: a crash or marker failure can cause a rare duplicate;
-# stuck-homunculus-recovery owns the message from here.
-fm_task_inbox_record_escalated() {  # <state-dir> <task-id> <record-path>
+# stuck-homunculus-recovery owns the message from here. A `blocked` cause
+# records a blocked-terminal escalation, which the due action re-arms (`unblock`).
+fm_task_inbox_record_escalated() {  # <state-dir> <task-id> <record-path> [cause]
   local dir
   dir=$(fm_task_inbox_dir "$1" "$2")
   [ -d "$dir" ] || return 0
-  if ! { printf '%s\n' "${3##*/}" > "$dir/.escalated"; } 2>/dev/null; then
+  if ! { if [ -n "${4:-}" ]; then printf '%s\t%s\n' "${3##*/}" "$4"; else printf '%s\n' "${3##*/}"; fi \
+    > "$dir/.escalated"; } 2>/dev/null; then
     [ -d "$dir" ] || return 0
     return 1
   fi
+}
+
+# Print the escalation cause recorded for <record-path> (empty when none was
+# named); fail when the record is not the escalated one.
+fm_task_inbox_escalation_cause() {  # <state-dir> <task-id> <record-path>
+  local dir marker cause
+  dir=$(fm_task_inbox_dir "$1" "$2")
+  marker=$(cat "$dir/.escalated" 2>/dev/null) || return 1
+  IFS=$(printf '\t') read -r marker cause <<EOF
+$marker
+EOF
+  [ "$marker" = "${3##*/}" ] || return 1
+  printf '%s' "$cause"
+}
+
+# Re-arm a fresh ladder for the oldest record once its blocked escalation no
+# longer holds. Fails when the escalation marker cannot be removed.
+fm_task_inbox_rearm() {  # <state-dir> <task-id>
+  local dir
+  dir=$(fm_task_inbox_dir "$1" "$2")
+  rm -f "$dir/.escalated" "$dir/.ring-state" 2>/dev/null
 }
