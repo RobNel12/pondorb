@@ -103,8 +103,9 @@
 # launch whose busy record never advanced past the fm-spawn seed is
 # indistinguishable, from the record alone, between "still reading its
 # brief" and "parked on an interactive prompt the harness never gets past
-# without a human" - a Claude/Gemini/Pi workspace-trust dialog, a sign-in or
-# auth-method picker, or a first-run setup menu. Left alone this reads as
+# without a human" - a Claude/Gemini/Pi workspace-trust dialog, Claude's
+# bypass-permissions warning, a sign-in or auth-method picker, or a first-run
+# setup menu. Left alone this reads as
 # ordinary busy for the full BUSY_TURN_MAX_SECS (one hour) before the
 # separate wedge-suspect bound even looks at it. The signature table matches
 # each harness's own verified rendered dialog text (see
