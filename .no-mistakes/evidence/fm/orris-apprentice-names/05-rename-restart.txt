@@ -1,0 +1,46 @@
+$ bin/fm-given-name.sh set-icon circe ✨
+error: invalid icon: the icon must be one emoji that is always drawn two columns wide, such as 🧙, 🧙‍♀️, or 🔮; some symbols, such as ✨, ⭐, and ⚡, are refused as typed
+[exit 1]
+
+$ bin/fm-given-name.sh set-icon circe 🧙‍♂️
+gave circe the icon 🧙‍♂️; from its next restart a Claude Code apprentice shows "🧙‍♂️ Circe" as its tab title; other harnesses keep their own
+[exit 0]
+
+$ bin/fm-given-name.sh set-icon hemlock-mate 🔮
+error: apprentice hemlock-mate has no given name to show an icon beside; name it first with: fm-given-name.sh set hemlock-mate <name>
+[exit 1]
+
+$ bin/fm-given-name.sh set hemlock-mate Hemlock-the-Wise
+named hemlock-mate Hemlock-the-Wise; it introduces itself by that name from its next restart
+[exit 0]
+
+$ bin/fm-given-name.sh set-icon hemlock-mate 🔮
+gave hemlock-mate the icon 🔮; from its next restart a Claude Code apprentice shows "🔮 Hemlock-the-Wise" as its tab title; other harnesses keep their own
+[exit 0]
+
+/tmp/fm-lab-homes.NFupJD/circe/data/charter.md:# Given name
+/tmp/fm-lab-homes.NFupJD/circe/data/charter.md-Circe
+/tmp/fm-lab-homes.NFupJD/circe/data/charter.md-Icon: 🧙‍♂️
+/tmp/fm-lab.l2II7U/data/circe/brief.md:# Given name
+/tmp/fm-lab.l2II7U/data/circe/brief.md-Circe
+/tmp/fm-lab.l2II7U/data/circe/brief.md-Icon: 🧙‍♂️
+/tmp/fm-lab-homes.NFupJD/hemlock/data/charter.md:# Given name
+/tmp/fm-lab-homes.NFupJD/hemlock/data/charter.md-Hemlock-the-Wise
+/tmp/fm-lab-homes.NFupJD/hemlock/data/charter.md-Icon: 🔮
+$ cat /tmp/fm-lab.l2II7U/data/apprentices.md
+- circe - [name: Circe] Keep the lab spellbook tidy. (home: /tmp/fm-lab-homes.NFupJD/circe; scope: Keep the lab spellbook tidy.; projects: ; added 2026-12-23)
+- hemlock-mate - [name: Hemlock-the-Wise] Keep the lab spellbook tidy. (home: /tmp/fm-lab-homes.NFupJD/hemlock; scope: Keep the lab spellbook tidy.; projects: ; added 2026-12-23)
+- owlmate - [name: Morgana] Inline charter (home: /tmp/fm-lab-homes.NFupJD/owl; scope: Inline charter; projects: ; added 2026-12-23)
+[exit 0]
+
+$ bin/fm-control.sh circe relaunch
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.l2II7U
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.l2II7U
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+warning: apprentice circe sync skipped before launch: primary default-branch commit cannot be resolved
+relaunched circe harness=claude from=claude model=default effort=default backend=tmux endpoint=pondorb:fm-circe worktree=/tmp/fm-lab-homes.NFupJD/circe
+[exit 0]
+
+fm-circe  tab title: ✳ 🧙‍♂️ Circe
+fm-hemlock-mate  tab title: ✳ 🧙 Hemlock
+fm-owlmate  tab title: ✳ 🦉 Morgana

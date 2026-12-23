@@ -1,0 +1,31 @@
+hc composer controls (fresh idle Claude; icon title vs ASCII title; ASCII title after an auth error)
+== icon title=🧙‍♀️ Morwen verdict=unknown
+▎ https://code.claude.com/docs/en/permission-modes
+                                                                                                                                                                                    ◐ medium · /effort
+──── 🧙‍♀️ Morwen ─
+❯ Try "edit <filepath> to…"
+────
+  ⏸ manual mode on · ? for shortcuts · ← for agents
+== plain title=Morwen verdict=unknown
+⚠ Remote managed settings failed to load (authentication rejected (401)) · no remote policy applied · /status for details
+                                                                                                                                                                                    ◐ medium · /effort
+──── Morwen ─
+❯ Try "fix lint errors"
+────
+  ⏸ manual mode on · ? for shortcuts · ← for agents
+== plainerr title=Morwen verdict=empty
+· Tempering… (running SessionStart hook · 10s)
+                                                                                                                                                                            Not logged in · run /login
+──── Morwen ─
+❯ 
+────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt
+
+== icon title over a composer with no placeholder, polled
+      5 iconmsg change=empty base=unknown prompt-row=[❯ ]
+      7 iconmsg change=unknown base=unknown prompt-row=[❯ Once fixed, send a message]
+      5 monomsg change=empty base=unknown prompt-row=[❯ ]
+      7 monomsg change=unknown base=unknown prompt-row=[❯ Once fixed, send a message]
+== typed draft under the icon title
+❯ draft
+verdict=unknown (must not be empty)

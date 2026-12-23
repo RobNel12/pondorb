@@ -1,0 +1,23 @@
+## titles after launch
+fm-circe  tab title: ✳ 🧙‍♀️ Circe
+fm-hemlock-mate  tab title: ✳ 🧙 Hemlock
+fm-owlmate  tab title: ✳ 🦉 Morgana
+## pre-names apprentice: charter/registry left unwritten
+unchanged
+## composer verdict on real idle panes
+circe: empty
+hemlock-mate: empty
+owlmate: empty
+## steer circe
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.l2II7U
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+[exit 0]
+  Pondorb operational input.
+  ⎿  Invalid API key · Fix external API key
+❯ : Pondorb instruction waiting: list "$FM_TASK_INBOX"/*.msg in your 'circe.inbox' steering inbox, read and act on each
+  in numeric order, then mv each into its handled/.
+  ⎿  Invalid API key · Fix external API key
+───────────────────────────────────────────────────────────────────────────────────────────────────────────── 🧙‍♀️ Circe ─
+❯ Once fixed, send a message
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)

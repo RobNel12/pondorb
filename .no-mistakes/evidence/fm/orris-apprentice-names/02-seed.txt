@@ -1,0 +1,100 @@
+$ env FM_APPRENTICE_ICON=🔮 bin/fm-home-seed.sh circe /tmp/fm-lab-homes.NFupJD/circe --no-projects
+Note: switching to '696d06d5dfea263c549f95432bd6a8d179e98bdf'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+error: FM_APPRENTICE_ICON='🔮' disagrees with the icon in /tmp/fm-lab.l2II7U/data/circe/brief.md; edit its # Given name section or use bin/fm-given-name.sh set-icon after seeding
+[exit 1]
+
+$ env FM_APPRENTICE_ICON=🧙‍♀️ bin/fm-home-seed.sh circe /tmp/fm-lab-homes.NFupJD/circe --no-projects
+Note: switching to '696d06d5dfea263c549f95432bd6a8d179e98bdf'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+home=/tmp/fm-lab-homes.NFupJD/circe
+[exit 0]
+
+$ bin/fm-home-seed.sh hemlock-mate /tmp/fm-lab-homes.NFupJD/hemlock --no-projects
+Note: switching to '696d06d5dfea263c549f95432bd6a8d179e98bdf'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+home=/tmp/fm-lab-homes.NFupJD/hemlock
+[exit 0]
+
+$ env FM_APPRENTICE_CHARTER=Inline charter FM_APPRENTICE_NAME=Morgana FM_APPRENTICE_ICON=🦉 bin/fm-home-seed.sh owlmate /tmp/fm-lab-homes.NFupJD/owl --no-projects
+Note: switching to '696d06d5dfea263c549f95432bd6a8d179e98bdf'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+scaffolded: /tmp/fm-lab.l2II7U/data/owlmate/brief.md (apprentice charter)
+home=/tmp/fm-lab-homes.NFupJD/owl
+[exit 0]
+
+$ cat /tmp/fm-lab.l2II7U/data/apprentices.md
+- circe - [name: Circe] Keep the lab spellbook tidy. (home: /tmp/fm-lab-homes.NFupJD/circe; scope: Keep the lab spellbook tidy.; projects: ; added 2026-12-23)
+- hemlock-mate - [name: Hemlock] Keep the lab spellbook tidy. (home: /tmp/fm-lab-homes.NFupJD/hemlock; scope: Keep the lab spellbook tidy.; projects: ; added 2026-12-23)
+- owlmate - [name: Morgana] Inline charter (home: /tmp/fm-lab-homes.NFupJD/owl; scope: Inline charter; projects: ; added 2026-12-23)
+[exit 0]
+
+$ sed -n /^# Given name/,/^Your/p /tmp/fm-lab-homes.NFupJD/circe/data/charter.md
+# Given name
+Circe
+Icon: 🧙‍♀️
+
+Introduce and sign yourself as Circe, never as Pondorb.
+Your apprentice id `circe` stays the key in every record, route, and command.
+[exit 0]
+

@@ -1,0 +1,15 @@
+ok - claude (2.1.357 (Claude Code)): real idle composer classifies empty
+ok - claude (2.1.357 (Claude Code)): the same idle pane read cursorless is not pending (verdict: empty)
+# harness absent, not verified here: codex
+# harness absent, not verified here: opencode
+# harness absent, not verified here: pi
+# harness absent, not verified here: grok
+# harness absent, not verified here: kimi
+# harness absent, not verified here: muse
+ok - claude-named (2.1.357 (Claude Code)): real idle composer classifies empty
+ok - claude-named (2.1.357 (Claude Code)): the same idle pane read cursorless is not pending (verdict: empty)
+ok - claude-icon-named (2.1.357 (Claude Code)): real idle composer classifies empty
+ok - claude-icon-named (2.1.357 (Claude Code)): the same idle pane read cursorless is not pending (verdict: empty)
+ok - strict posture live: a blank shell row classifies unknown and injection defers
+# harness absent, not verified here: zellij (false-positive regression not exercised)
+ok - live composer-matrix guard verified 7 live surface(s)

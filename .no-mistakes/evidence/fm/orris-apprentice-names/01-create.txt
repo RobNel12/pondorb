@@ -1,0 +1,67 @@
+## create: chosen name+icon, defaults, refusals
+$ bin/fm-brief.sh circe --apprentice --no-projects --name Circe --icon 🧙‍♀️
+scaffolded: /tmp/fm-lab.l2II7U/data/circe/brief.md (apprentice charter; replace {TASK})
+[exit 0]
+
+$ bin/fm-brief.sh hemlock-mate --apprentice --no-projects
+scaffolded: /tmp/fm-lab.l2II7U/data/hemlock-mate/brief.md (apprentice charter; replace {TASK})
+[exit 0]
+
+--- circe brief section
+# Given name
+Circe
+Icon: 🧙‍♀️
+
+Introduce and sign yourself as Circe, never as Pondorb.
+Your apprentice id `circe` stays the key in every record, route, and command.
+
+# Charter
+--- hemlock-mate brief section
+# Given name
+Hemlock
+Icon: 🧙
+
+Introduce and sign yourself as Hemlock, never as Pondorb.
+Your apprentice id `hemlock-mate` stays the key in every record, route, and command.
+
+# Charter
+$ bin/fm-brief.sh 7zip --apprentice --no-projects
+error: apprentice id '7zip' gives no default given name (its first word must start with a letter); pass --name <name>
+[exit 1]
+
+brief written for 7zip? ls: cannot access '/tmp/fm-lab.l2II7U/data/7zip': No such file or directory
+$ bin/fm-brief.sh 7zip --apprentice --no-projects --name Zipper
+scaffolded: /tmp/fm-lab.l2II7U/data/7zip/brief.md (apprentice charter; replace {TASK})
+[exit 0]
+
+icon='' error: invalid icon: the icon must be one emoji that is always drawn two columns wide, such as 🧙, 🧙‍♀️, or 🔮; some symbols, such as ✨, ⭐, and ⚡, are refused as typed
+[exit 1]
+icon=W error: invalid icon: the icon must be one emoji that is always drawn two columns wide, such as 🧙, 🧙‍♀️, or 🔮; some symbols, such as ✨, ⭐, and ⚡, are refused as typed
+[exit 1]
+icon=🛡 error: invalid icon: the icon must be one emoji that is always drawn two columns wide, such as 🧙, 🧙‍♀️, or 🔮; some symbols, such as ✨, ⭐, and ⚡, are refused as typed
+[exit 1]
+icon=✨ error: invalid icon: the icon must be one emoji that is always drawn two columns wide, such as 🧙, 🧙‍♀️, or 🔮; some symbols, such as ✨, ⭐, and ⚡, are refused as typed
+[exit 1]
+icon=🧙🧙 error: invalid icon: the icon must be one emoji that is always drawn two columns wide, such as 🧙, 🧙‍♀️, or 🔮; some symbols, such as ✨, ⭐, and ⚡, are refused as typed
+[exit 1]
+icon=🧙\ x error: invalid icon: the icon must be one emoji that is always drawn two columns wide, such as 🧙, 🧙‍♀️, or 🔮; some symbols, such as ✨, ⭐, and ⚡, are refused as typed
+[exit 1]
+icon=$'\E]0;x\a' error: invalid icon: the icon must be one emoji that is always drawn two columns wide, such as 🧙, 🧙‍♀️, or 🔮; some symbols, such as ✨, ⭐, and ⚡, are refused as typed
+[exit 1]
+icon=\'\;id\;\' error: invalid icon: the icon must be one emoji that is always drawn two columns wide, such as 🧙, 🧙‍♀️, or 🔮; some symbols, such as ✨, ⭐, and ⚡, are refused as typed
+[exit 1]
+icon=🇬🇧 error: invalid icon: the icon must be one emoji that is always drawn two columns wide, such as 🧙, 🧙‍♀️, or 🔮; some symbols, such as ✨, ⭐, and ⚡, are refused as typed
+[exit 1]
+icon=🧙‍ error: invalid icon: the icon must be one emoji that is always drawn two columns wide, such as 🧙, 🧙‍♀️, or 🔮; some symbols, such as ✨, ⭐, and ⚡, are refused as typed
+[exit 1]
+brief written for badicon? ls: cannot access '/tmp/fm-lab.l2II7U/data/badicon': No such file or directory
+icon=🧙 [exit 0] Icon: 🧙
+icon=🧙‍♂️ [exit 0] Icon: 🧙‍♂️
+icon=🧙🏽‍♀️ [exit 0] Icon: 🧙🏽‍♀️
+icon=🔮 [exit 0] Icon: 🔮
+icon=🛡️ [exit 0] Icon: 🛡️
+icon=🦉 [exit 0] Icon: 🦉
+$ bin/fm-brief.sh ship1 --scout --icon 🧙
+error: --icon applies only to --apprentice charters; a homunculus has no icon
+[exit 1]
+

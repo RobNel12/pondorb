@@ -1,0 +1,14 @@
+$ hc get t1
+{"address":"t1","argv":["/bin/bash"],"cols":200,"created_ms":1798017554192,"cwd":"/tmp/fm-lab-homes.NFupJD/morwen","die_with_parent":false,"exit_code":null,"finished_ms":null,"foreground":{"argv":["claude","--dangerously-skip-permissions","--add-dir","/tmp/fm-lab.l2II7U/state/morwen.inbox","--settings","/tmp/fm-lab.l2II7U/state/morwen.claude-settings.json","--name","🧙‍♀️ Morwen",": Pondorb operational input waiting: read '/tmp/fm-lab-homes.NFupJD/morwen/state/operational-inbox/1798017557-175348f0c550c308.msg' and handle its contents as Pondorb operational input."],"cwd":"/tmp/fm-lab-homes.NFupJD/morwen","name":"claude","pid":2694460},"identity":"ghostty 1.3.2-dev","keep":false,"labels":{"herdr.space":"fm-2ndmate-morwen-979e8dcb","herdr.tab":"pondorb-a0c1f59e-fm-morwen","pondorb.home":"pondorb-a0c1f59e","pondorb.task":"fm-morwen"},"name":null,"notify":false,"parent":null,"pid":2687922,"reason":null,"reported":true,"rm":false,"rows":120,"screen":"exact","signal":null,"state":"live","status":{"app":"claude-code","kind":"auth","msg":"Not logged in · Please run /login","state":"blocked"},"status_ms":1798017576200,"template":null,"title":"🧙‍♀️ Morwen","turn":1}
+
+$ hc read t1 (tail)
+ ▝▝   ▝▝   /tmp/fm-lab-homes.NFupJD/morwen
+❯ : Pondorb operational input waiting: read '/tmp/fm-lab-homes.NFupJD/morwen/state/operational-inbox/1798017557-175348f0c550c308.msg' and handle its contents as Pondorb operational input.
+  ⎿  Not logged in · Please run /login
+                                                                                                                                                                            Not logged in · run /login
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 🧙‍♀️ Morwen ─
+❯ Once fixed, send a message
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)
+
+hc composer verdict: unknown

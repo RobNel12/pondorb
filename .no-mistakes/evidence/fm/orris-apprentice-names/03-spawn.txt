@@ -1,0 +1,27 @@
+$ fm-spawn.sh circe <home> --harness claude --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.l2II7U
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+●  WATCHER DOWN - SUPERVISION IS OFF
+●  1 task(s) in flight, but no watcher has a fresh beacon (last beat: never, grace 300s).
+●  Trust the emitted supervision protocol for this harness; do not use shell & for watcher repair.
+●  This is a supervision warning only; the guarded operation WILL still run.
+●  watcher supervision needs Stop-owned automatic recovery; inspect the hook registration and startup status before ending the turn.
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+warning: apprentice circe sync skipped before launch: primary default-branch commit cannot be resolved
+spawned circe harness=claude kind=apprentice mode=apprentice yolo=off window=pondorb:fm-circe worktree=/tmp/fm-lab-homes.NFupJD/circe
+The work is afoot: circe has its instructions.
+[exit 0]
+$ fm-spawn.sh hemlock-mate <home> --harness claude --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.l2II7U
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+warning: apprentice hemlock-mate sync skipped before launch: primary default-branch commit cannot be resolved
+spawned hemlock-mate harness=claude kind=apprentice mode=apprentice yolo=off window=pondorb:fm-hemlock-mate worktree=/tmp/fm-lab-homes.NFupJD/hemlock
+The work is afoot: hemlock-mate has its instructions.
+[exit 0]
+$ fm-spawn.sh owlmate <home> --harness claude --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.l2II7U
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+warning: apprentice owlmate sync skipped before launch: primary default-branch commit cannot be resolved
+spawned owlmate harness=claude kind=apprentice mode=apprentice yolo=off window=pondorb:fm-owlmate worktree=/tmp/fm-lab-homes.NFupJD/owl
+The work is afoot: owlmate has its instructions.
+[exit 0]
