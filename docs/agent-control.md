@@ -61,9 +61,9 @@ For a typed exit, `exit` reads the composer's state before typing the exit comma
 It names the discarded text on stderr before any key is sent, and refuses untouched when that text cannot be captured.
 It deletes the text with the adapter's verified clear key (Claude and muse; other adapters refuse), waiting up to `FM_CONTROL_SETTLE_WAIT` after each press for the composer to redraw, and refuses without another press as soon as a read is anything but `pending` or `empty`.
 It still requires the composer to read `empty` before the exit command is typed.
-`interrupt` and `exit` both read the screen before their first key and refuse, naming the dialog as `blocked on a prompt`, when it shows a recognised dialog, so neither the interrupt key a busy agent gets first nor the `--discard-composer` clear key reaches it.
-`exit` also refuses when the Enter that submits its exit command opens such a dialog.
-Neither verb sends Escape or chooses an option, so closing the dialog is left to the operator.
+`exit` reads the screen before its first key and refuses, naming the dialog as `blocked on a prompt`, when it shows a recognised dialog, so neither the interrupt key a busy agent gets first nor the `--discard-composer` clear key reaches it.
+`exit` also refuses when the Enter that submits its exit command opens such a dialog, and it never sends Escape or chooses an option, so closing the dialog is left to the operator.
+`interrupt` refuses the same way only at Claude's bypass-permissions warning and workspace-trust dialog, where its Escape closes Claude; at every other recognised dialog it delivers its key as usual.
 A stopped agent whose pane still shows the dialog text is not refused.
 [`fm_composer_blocking_dialog`](../bin/fm-composer-lib.sh) owns the recognised set; see the evidence for [Claude's exit picker](verification/runtime-backends.md#claude-background-task-exit-picker), [Claude's launch dialogs](verification/runtime-backends.md#claude-launch-dialogs), and [Codex's hook review and browser](verification/runtime-backends.md#hook-review-and-browser-composer-classification).
 T3 Code has no composer and its `/mcp` tools offer no session stop, so `exit` refuses there before sending anything ([`t3code-backend.md`](t3code-backend.md#current-lifecycle-and-safety)).

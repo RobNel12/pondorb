@@ -480,14 +480,24 @@ refuse_blocking_prompt() {  # <dialog-name>
   esac
 }
 
-# refuse_open_dialog: read the screen once before the first key of a verb. An
-# interrupt key reaches a dialog as an answer too, and on Claude's launch
-# dialogs it closes Claude.
-refuse_open_dialog() {
+# refuse_open_dialog: read the screen once before the first key of a verb.
+# `exit` refuses at every recognized dialog. `interrupt` refuses only at
+# Claude's launch dialogs, where its Escape closes Claude; at the others its
+# key is still the way out.
+refuse_open_dialog() {  # [launch-only]
+  local dialog
   : > "$FM_COMPOSER_DIALOG_SINK" \
     || die "task $ID's dialog check could not be recorded"
   fm_backend_composer_state "$BACKEND" "$T" "$LABEL" >/dev/null 2>&1 || true
-  [ ! -s "$FM_COMPOSER_DIALOG_SINK" ] || refuse_blocking_prompt "$(cat "$FM_COMPOSER_DIALOG_SINK")"
+  [ -s "$FM_COMPOSER_DIALOG_SINK" ] || return 0
+  dialog=$(cat "$FM_COMPOSER_DIALOG_SINK")
+  if [ "${1:-}" = launch-only ]; then
+    case "$dialog" in
+      'Claude bypass-permissions warning'|'Claude workspace-trust dialog') ;;
+      *) return 0 ;;
+    esac
+  fi
+  refuse_blocking_prompt "$dialog"
 }
 
 # rendered_matches <ere>: whether any row of the visible viewport matches.
@@ -1492,7 +1502,7 @@ case "$VERB" in
       dead|missing) die "no agent is running at task $ID's recorded endpoint (state: $state); there is nothing to interrupt" ;;
       *) die "task $ID's endpoint reads '$state' rather than a positively classified state; refusing to send a lifecycle key into an unattributed endpoint" ;;
     esac
-    refuse_open_dialog
+    refuse_open_dialog launch-only
     proof=$(do_interrupt)
     echo "interrupt-delivered $ID harness=$HARNESS backend=$BACKEND verified=$proof"
     ;;

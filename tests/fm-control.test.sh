@@ -1181,6 +1181,22 @@ test_exit_refuses_an_open_background_picker() {
   pass "fm-control exit: an already-open background-task picker is not typed into"
 }
 
+# interrupt refuses only at Claude's launch dialogs. At any other recognized
+# dialog its key is still the way out, so it is delivered as before.
+test_interrupt_still_reaches_the_background_picker() {
+  local dir out rc
+  dir=$(new_case interrupt-picker)
+  add_task "$dir" t1 claude
+  alive_as "$dir" claude
+  exit_picker_screen > "$dir/fake/pane"
+  out=$(run_control "$dir" t1 interrupt); rc=$?
+  expect_code 0 "$rc" "interrupt at the exit picker should deliver its key"$'\n'"$out"
+  assert_not_contains "$out" "blocked on a prompt" "interrupt must not refuse at the exit picker"
+  assert_equals "$(keys_sent "$dir")" "Escape" "interrupt should send Claude's Escape into the picker"
+  [ ! -s "$dir/fake/literal" ] || fail "interrupt must type no text into the picker"
+  pass "fm-control interrupt: a non-launch dialog still gets the interrupt key"
+}
+
 # Claude Code 2.1.357's launch dialogs, from real captures. Both default to
 # "No, exit", and Enter or Escape closes Claude, so a launch still seeded busy
 # by fm-spawn must not get exit's interrupt-first Escape, nor interrupt's, nor
@@ -1603,6 +1619,7 @@ test_busy_agent_is_interrupted_before_the_exit_command
 test_idle_agent_is_not_interrupted
 test_exit_drops_meta_busy_gen_with_the_sidecar
 test_exit_refuses_an_open_background_picker
+test_interrupt_still_reaches_the_background_picker
 test_claude_launch_dialogs_get_no_control_key
 test_exit_refuses_the_confirming_enter
 test_exit_names_a_picker_that_renders_after_the_submit
