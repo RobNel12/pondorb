@@ -1,0 +1,25 @@
+ubuntu@vps-8d4e0216:<lab>/sm$ export GOTMPDIR=/tmp/fm-sm-imports/go
+tmp
+ubuntu@vps-8d4e0216:<lab>/sm$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:<lab>/sm$ export FM_HOME='<lab>/sm
+'
+ubuntu@vps-8d4e0216:<lab>/sm$ . '/tmp/fm-sm-imports+a4a0e729c168ce2
+27fe5be06ed86f144ce1b7f5a346cf8e72072b13790d7206b/launch.s1798062940.2073866.207
+04.sh'
+
+────────────────────────────────────────────────────────────────────────────────
+  Allow external CLAUDE.md file imports?
+
+  This project's CLAUDE.md or .claude/rules imports files outside the current
+  working directory. Never allow this for third-party repositories.
+
+  External imports:
+    <lab>/outside.md
+
+  Important: Only use Claude Code with files you trust. Accessing untrusted
+  files may pose security risks https://code.claude.com/docs/en/security
+
+  ❯ No, disable external imports
+    Yes, allow external imports
+
+  enter to confirm · esc to disable

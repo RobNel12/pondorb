@@ -1,0 +1,33 @@
+case adddir, 2.1.357 (Claude Code), isolated Claude config dir
+$ bin/fm-spawn.sh rtwo-adddir <lab>/sm claude --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <lab>/home
+warning: apprentice rtwo-adddir sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+fm-config-inherit: warning: skipped claude-permission-mode for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+spawned rtwo-adddir harness=claude kind=apprentice mode=apprentice yolo=off window=pondorb:fm-rtwo-adddir worktree=<lab>/sm
+warning: the start of rtwo-adddir could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window pondorb:fm-rtwo-adddir before relaunching it.
+--- exit=0 after 46s
+--- pane fm-rtwo-adddir now:
+ubuntu@vps-8d4e0216:<lab>/sm$ export GOTMPDIR=/tmp/fm-rtwo-add
+dir/gotmp
+ubuntu@vps-8d4e0216:<lab>/sm$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:<lab>/sm$ export FM_HOME='/tmp/fmr2.NZiVPo
+/adddir/sm'
+ubuntu@vps-8d4e0216:<lab>/sm$ . '/tmp/fm-rtwo-adddir+be398799b
+e4a0eb2f3b912c7d282e05f64ee5d4b9986bdef5fddf89d060b40cc/launch.s1798063460.23613
+31.22708.sh'
+────────────────────────────────────────────────────────────────────────────────
+ Adding a new directory:
+ <lab>~/rtwo-adddir.inbox
+ This session hasn't worked here before. Is this a directory you created or one
+ you trust?
+ Claude Code'll be able to read, edit, and execute files here. Its skills,
+ commands, and agents load and can run commands, and so can the git settings of
+ its repository. Your answer holds for this session.
+ Learn more
+ ❯ No, exit
+   Yes, add it
+ enter to confirm · esc to exit
+--- record: kept
+--- busy record: busy fm-spawn launch-brief 1
+--- status:

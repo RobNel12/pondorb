@@ -1,0 +1,35 @@
+case imports, 2.1.357 (Claude Code), isolated Claude config dir
+$ bin/fm-spawn.sh sm-imports <lab>/sm claude --apprentice
+warning: apprentice sm-imports sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+fm-config-inherit: warning: skipped claude-permission-mode for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+spawned sm-imports harness=claude kind=apprentice mode=apprentice yolo=off window=pondorb:fm-sm-imports worktree=<lab>/sm
+warning: the start of sm-imports could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window pondorb:fm-sm-imports before relaunching it.
+--- exit=0 after 13s
+--- pane fm-sm-imports now:
+ubuntu@vps-8d4e0216:<lab>/sm$ export GOTMPDIR=/tmp/fm-sm-imports/go
+tmp
+ubuntu@vps-8d4e0216:<lab>/sm$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:<lab>/sm$ export FM_HOME='<lab>/sm
+'
+ubuntu@vps-8d4e0216:<lab>/sm$ . '/tmp/fm-sm-imports+a4a0e729c168ce2
+27fe5be06ed86f144ce1b7f5a346cf8e72072b13790d7206b/launch.s1798062940.2073866.207
+04.sh'
+────────────────────────────────────────────────────────────────────────────────
+  Allow external CLAUDE.md file imports?
+  This project's CLAUDE.md or .claude/rules imports files outside the current
+  working directory. Never allow this for third-party repositories.
+  External imports:
+    <lab>/outside.md
+  Important: Only use Claude Code with files you trust. Accessing untrusted
+  files may pose security risks https://code.claude.com/docs/en/security
+  ❯ No, disable external imports
+    Yes, allow external imports
+  enter to confirm · esc to disable
+--- record: kept
+--- busy record:
+busy fm-spawn launch-brief 1--- status:
+--- acceptance written: none
+--- live-dialog recognizer on the real pane: NO match
+--- same pane, footer reworded to 'esc to cancel': match
+--- same pane, footer row removed: match

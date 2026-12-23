@@ -1,0 +1,82 @@
+case imports, 2.1.357 (Claude Code), isolated Claude config dir
+$ bin/fm-spawn.sh rtwo-imports <lab>/sm claude --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <lab>/home
+warning: apprentice rtwo-imports sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+fm-config-inherit: warning: skipped claude-permission-mode for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+error: Claude stopped at its external CLAUDE.md imports dialog in window pondorb:fm-rtwo-imports, so rtwo-imports was not started; Pondorb sends that dialog no key. Open Claude in <lab>/sm by hand with the Claude config directory this launch uses (<lab>/cfg) and choose 'Yes, allow external imports'; a retry needs that answer, and declining blocks later spawns for that project. Then run bin/fm-spawn.sh rtwo-imports --apprentice
+--- exit=1 after 15s
+--- pane fm-rtwo-imports now:
+can't find window: fm-rtwo-imports
+--- record: absent
+--- busy record: missing
+--- status:
+failed [at=1798063468]: Claude stopped at its external CLAUDE.md imports dialog in window pondorb:fm-rtwo-imports, so rtwo-imports was not started; Pondorb sends that dialog no key. Open Claude in <lab>/sm by hand with the Claude config directory this launch uses (<lab>/cfg) and choose 'Yes, allow external imports'; a retry needs that answer, and declining blocks later spawns for that project. Then run bin/fm-spawn.sh rtwo-imports --apprentice
+--- answers recorded: 0
+(remedy followed by hand: Claude opened in <lab>/sm, 'Yes, allow external imports' chosen)
+
+────────────────────────────────────────────────────────────────────────────────
+  Allow external CLAUDE.md file imports?
+
+  This project's CLAUDE.md or .claude/rules imports files outside the current
+  working directory. Never allow this for third-party repositories.
+
+  External imports:
+    <lab>/outside.md
+
+  Important: Only use Claude Code with files you trust. Accessing untrusted
+  files may pose security risks https://code.claude.com/docs/en/security
+
+  ❯ No, disable external imports
+    Yes, allow external imports
+
+  enter to confirm · esc to disable
+
+
+
+
+
+
+
+
+
+
+
+
+
+--- approved: {"<lab>/home":null,"{run-worktree}":null,"<lab>/sm":true}
+$ bin/fm-spawn.sh rtwo-imports <lab>/sm claude --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <lab>/home
+warning: apprentice rtwo-imports sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+fm-config-inherit: warning: skipped claude-permission-mode for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+spawned rtwo-imports harness=claude kind=apprentice mode=apprentice yolo=off window=pondorb:fm-rtwo-imports worktree=<lab>/sm
+The work is afoot: rtwo-imports has its instructions.
+--- exit=0 after 6s
+--- pane fm-rtwo-imports now:
+ubuntu@vps-8d4e0216:<lab>/sm$ export GOTMPDIR=/tmp/fm-rtwo-im
+ports/gotmp
+ubuntu@vps-8d4e0216:<lab>/sm$ export COMPACT_ADVISER_DISABLE=
+1
+ubuntu@vps-8d4e0216:<lab>/sm$ export FM_HOME='/tmp/fmr2.NZiVP
+o/imports/sm'
+ubuntu@vps-8d4e0216:<lab>/sm$ . '/tmp/fm-rtwo-imports+ce5d27f
+364fc4ac805f99a73d0b768a6537b2d043ed05e660a14d73528a5b536/launch.s1798063476.237
+7286.3474.sh'
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   <lab>/sm
+❯ : Pondorb operational input waiting: read '<lab>/sm/state/
+  operational-inbox/1798063478-a5c84e6b7112e7a8.msg' and handle its contents as
+  Pondorb operational input.
+  ⎿  Not logged in · Please run /login
+────────────────────────────────────────────────────────────────────── 🧙 Rtwo ─
+❯ Once fixed, send a message
+────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · ← for agents
+                                                    Not logged in · run /login
+                                                            ◐ medium · /effort
+--- record: kept
+--- busy record: idle claude-hook stop-failure 3
+--- status:
+failed [at=1798063468]: Claude stopped at its external CLAUDE.md imports dialog in window pondorb:fm-rtwo-imports, so rtwo-imports was not started; Pondorb sends that dialog no key. Open Claude in <lab>/sm by hand with the Claude config directory this launch uses (<lab>/cfg) and choose 'Yes, allow external imports'; a retry needs that answer, and declining blocks later spawns for that project. Then run bin/fm-spawn.sh rtwo-imports --apprentice

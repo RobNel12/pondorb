@@ -1,0 +1,92 @@
+case stale, 2.1.357 (Claude Code), isolated Claude config dir
+$ bin/fm-spawn.sh rtwo-stale <lab>/sm claude --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <lab>/home
+warning: apprentice rtwo-stale sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+fm-config-inherit: warning: skipped claude-permission-mode for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+spawned rtwo-stale harness=claude kind=apprentice mode=apprentice yolo=off window=pondorb:fm-rtwo-stale worktree=<lab>/sm
+The work is afoot: rtwo-stale has its instructions.
+--- exit=0 after 15s
+--- pane fm-rtwo-stale now:
+ubuntu@vps-8d4e0216:<lab>/sm$ export GOTMPDIR=/tmp/fm-rtwo-stal
+e/gotmp
+ubuntu@vps-8d4e0216:<lab>/sm$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:<lab>/sm$ export FM_HOME='/tmp/fmr2.NZiVPo/
+stale/sm'
+ubuntu@vps-8d4e0216:<lab>/sm$ . '/tmp/fm-rtwo-stale+9202592f9ef
+ca97f6df3dcd39e04f74abace608e22b89a6325550d72368e2e04/launch.s1798063461.2361315
+.20665.sh'
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   <lab>/sm
+❯ : Pondorb operational input waiting: read '<lab>/sm/state/op
+  erational-inbox/1798063465-e1590822348943dd.msg' and handle its contents as
+  Pondorb operational input.
+  ⎿  Not logged in · Please run /login
+────────────────────────────────────────────────────────────────────── 🧙 Rtwo ─
+❯ Once fixed, send a message
+────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · ← for agents
+                                                    Not logged in · run /login
+                                                            ◐ medium · /effort
+--- record: kept
+--- busy record: busy claude-hook user-prompt-submit 2
+--- status:
+(Claude quit by hand; pane process now bash)
+(old imports dialog text printed in the pane)
+────────────────────────────────────────────────────────────────────────────────
+  Allow external CLAUDE.md file imports?
+  This project's CLAUDE.md or .claude/rules imports files outside the current
+  working directory. Never allow this for third-party repositories.
+  External imports:
+    /tmp/lab/outside.md
+  Important: Only use Claude Code with files you trust. Accessing untrusted
+  files may pose security risks https://code.claude.com/docs/en/security
+  ❯ No, disable external imports
+    Yes, allow external imports
+  enter to confirm · esc to disable
+ubuntu@vps-8d4e0216:<lab>/sm$
+$ bin/fm-spawn.sh rtwo-stale --relaunch
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <lab>/home
+warning: apprentice rtwo-stale sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+fm-config-inherit: warning: skipped claude-permission-mode for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+spawned rtwo-stale harness=claude kind=apprentice mode=apprentice yolo=off window=pondorb:fm-rtwo-stale worktree=<lab>/sm
+The work is afoot: rtwo-stale has its instructions.
+--- exit=0 after 7s
+--- pane fm-rtwo-stale now:
+────────────────────────────────────────────────────────────────────────────────
+  Allow external CLAUDE.md file imports?
+  This project's CLAUDE.md or .claude/rules imports files outside the current
+  working directory. Never allow this for third-party repositories.
+  External imports:
+    /tmp/lab/outside.md
+  Important: Only use Claude Code with files you trust. Accessing untrusted
+  files may pose security risks https://code.claude.com/docs/en/security
+  ❯ No, disable external imports
+    Yes, allow external imports
+  enter to confirm · esc to disable
+ubuntu@vps-8d4e0216:<lab>/sm$ export GOTMPDIR=/tmp/fm-rtwo-stal
+e/gotmp
+ubuntu@vps-8d4e0216:<lab>/sm$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:<lab>/sm$ export FM_HOME='/tmp/fmr2.NZiVPo/
+stale/sm'
+ubuntu@vps-8d4e0216:<lab>/sm$ . '/tmp/fm-rtwo-stale+9202592f9ef
+ca97f6df3dcd39e04f74abace608e22b89a6325550d72368e2e04/launch.s1798063475.2375947
+.7876.sh'
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   <lab>/sm
+❯ : Pondorb operational input waiting: read '<lab>/sm/state/op
+  erational-inbox/1798063476-2fe3ecda11761ae4.msg' and handle its contents as
+  Pondorb operational input.
+  ⎿  Not logged in · Please run /login
+────────────────────────────────────────────────────────────────────── 🧙 Rtwo ─
+❯ Once fixed, send a message
+────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · ← for agents
+                                                    Not logged in · run /login
+                                                            ◐ medium · /effort
+--- record: kept
+--- busy record: idle claude-hook stop-failure 3
+--- status:

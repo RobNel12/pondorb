@@ -1,0 +1,91 @@
+case ok, 2.1.357 (Claude Code), isolated Claude config dir
+$ bin/fm-spawn.sh rtwo-ok <lab>/sm claude --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <lab>/home
+warning: apprentice rtwo-ok sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+fm-config-inherit: warning: skipped claude-permission-mode for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+spawned rtwo-ok harness=claude kind=apprentice mode=apprentice yolo=off window=pondorb:fm-rtwo-ok worktree=<lab>/sm
+The work is afoot: rtwo-ok has its instructions.
+--- exit=0 after 15s
+--- pane fm-rtwo-ok now:
+ubuntu@vps-8d4e0216:<lab>/sm$ export GOTMPDIR=/tmp/fm-rtwo-ok/gotm
+p
+ubuntu@vps-8d4e0216:<lab>/sm$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:<lab>/sm$ export FM_HOME='<lab>/
+sm'
+ubuntu@vps-8d4e0216:<lab>/sm$ . '/tmp/fm-rtwo-ok+0f057a2b1d6c476c1
+d82824d46e341ffbc7286881f928f9870af290a80337949/launch.s1798063460.2361305.11053
+.sh'
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   <lab>/sm
+❯ : Pondorb operational input waiting: read '<lab>/sm/state/opera
+  tional-inbox/1798063465-a741dfa3a3bcaec1.msg' and handle its contents as
+  Pondorb operational input.
+  ⎿  Not logged in · Please run /login
+────────────────────────────────────────────────────────────────────── 🧙 Rtwo ─
+❯ Once fixed, send a message
+────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · ← for agents
+                                                    Not logged in · run /login
+                                                            ◐ medium · /effort
+--- record: kept
+--- busy record: idle claude-hook stop-failure 3
+--- status:
+(Claude quit by hand; pane process now bash)
+(Claude config no longer trusts the granted directories)
+$ bin/fm-control.sh rtwo-ok relaunch
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <lab>/home
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <lab>/home
+warning: apprentice rtwo-ok sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+fm-config-inherit: warning: skipped claude-permission-mode for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+warning: the start of rtwo-ok could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window pondorb:fm-rtwo-ok before relaunching it.
+relaunched rtwo-ok harness=claude from=claude model=default effort=default backend=tmux endpoint=pondorb:fm-rtwo-ok worktree=<lab>/sm
+--- exit=0 after 41s
+--- pane fm-rtwo-ok now:
+ubuntu@vps-8d4e0216:<lab>/sm$ export GOTMPDIR=/tmp/fm-rtwo-ok/gotm
+p
+ubuntu@vps-8d4e0216:<lab>/sm$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:<lab>/sm$ export FM_HOME='<lab>/
+sm'
+ubuntu@vps-8d4e0216:<lab>/sm$ . '/tmp/fm-rtwo-ok+0f057a2b1d6c476c1
+d82824d46e341ffbc7286881f928f9870af290a80337949/launch.s1798063460.2361305.11053
+.sh'
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   <lab>/sm
+❯ : Pondorb operational input waiting: read '<lab>/sm/state/opera
+  tional-inbox/1798063465-a741dfa3a3bcaec1.msg' and handle its contents as
+  Pondorb operational input.
+  ⎿  Not logged in · Please run /login
+────────────────────────────────────────────────────────────────────── 🧙 Rtwo ─
+❯ Once fixed, send a message
+────────────────────────────────────────────────────────────────────────────────
+  ctrl+c again to exit                              Not logged in · run /login
+                                                            ◐ medium · /effort
+Resume this session with:
+claude --resume 13145cb7-e6d6-4f69-85e6-cc22f7919c39
+^Cubuntu@vps-8d4e0216:<lab>/sm$ export GOTMPDIR=/tmp/fm-rtwo-ok/go
+tmp
+ubuntu@vps-8d4e0216:<lab>/sm$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:<lab>/sm$ export FM_HOME='<lab>/
+sm'
+ubuntu@vps-8d4e0216:<lab>/sm$ . '/tmp/fm-rtwo-ok+0f057a2b1d6c476c1
+d82824d46e341ffbc7286881f928f9870af290a80337949/launch.s1798063476.2377531.8755.
+sh'
+────────────────────────────────────────────────────────────────────────────────
+ Adding a new directory:
+ <lab>~/rtwo-ok.inbox
+ This session hasn't worked here before. Is this a directory you created or one
+ you trust?
+ Claude Code'll be able to read, edit, and execute files here. Its skills,
+ commands, and agents load and can run commands, and so can the git settings of
+ its repository. Your answer holds for this session.
+ Learn more
+ ❯ No, exit
+   Yes, add it
+ enter to confirm · esc to exit
+--- record: kept
+--- busy record: busy fm-spawn launch-brief 1
+--- status:

@@ -1,0 +1,32 @@
+case int, 2.1.357 (Claude Code), isolated Claude config dir
+$ bin/fm-spawn.sh sm-int <lab>/sm claude --apprentice
+warning: apprentice sm-int sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+fm-config-inherit: warning: skipped claude-permission-mode for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+(TERM sent to the spawn while it waits)
+error: spawn of sm-int was interrupted after launch delivery began; verified preserved: its paired task record is present
+--- exit=143 after 14s
+--- pane fm-sm-int now:
+ubuntu@vps-8d4e0216:<lab>/sm$ export GOTMPDIR=/tmp/fm-sm-int/gotmp
+ubuntu@vps-8d4e0216:<lab>/sm$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:<lab>/sm$ export FM_HOME='<lab>/sm
+'
+ubuntu@vps-8d4e0216:<lab>/sm$ . '/tmp/fm-sm-int+5e0e6ae982a9406993c
+a9786dd99abae76fc23225ada88164784ce80bd4144e3/launch.s1798062889.2041715.6800.sh
+'
+────────────────────────────────────────────────────────────────────────────────
+ Adding a new directory:
+ <lab>~/sm-int.inbox
+ This session hasn't worked here before. Is this a directory you created or one
+ you trust?
+ Claude Code'll be able to read, edit, and execute files here. Its skills,
+ commands, and agents load and can run commands, and so can the git settings of
+ its repository. Your answer holds for this session.
+ Learn more
+ ❯ No, exit
+   Yes, add it
+ enter to confirm · esc to exit
+--- record: kept
+--- busy record:
+busy fm-spawn launch-brief 1--- status:
+--- pane process: claude

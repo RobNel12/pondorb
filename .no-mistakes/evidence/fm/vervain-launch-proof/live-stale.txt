@@ -1,0 +1,73 @@
+case stale, 2.1.357 (Claude Code), isolated Claude config dir
+$ bin/fm-spawn.sh sm-stale <lab>/sm claude --apprentice
+warning: apprentice sm-stale sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+fm-config-inherit: warning: skipped claude-permission-mode for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+spawned sm-stale harness=claude kind=apprentice mode=apprentice yolo=off window=pondorb:fm-sm-stale worktree=<lab>/sm
+The work is afoot: sm-stale has its instructions.
+--- exit=0 after 14s
+--- pane fm-sm-stale now:
+ubuntu@vps-8d4e0216:<lab>/sm$ export GOTMPDIR=/tmp/fm-sm-stale/gotm
+p
+ubuntu@vps-8d4e0216:<lab>/sm$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:<lab>/sm$ export FM_HOME='<lab>/sm
+'
+ubuntu@vps-8d4e0216:<lab>/sm$ . '/tmp/fm-sm-stale+e3eeff6d60aa98154
+4297c2a92b60270c51f536117424adef757e6cf782f32d8/launch.s1798062889.2041578.23796
+.sh'
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   <lab>/sm
+❯ : Pondorb operational input waiting: read '<lab>/sm/state/operat
+  ional-inbox/1798062893-af8120feef948967.msg' and handle its contents as
+  Pondorb operational input.
+  ⎿  Not logged in · Please run /login
+──────────────────────────────────────────────────────────────────────── 🧙 Sm ─
+❯ Once fixed, send a message
+────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · ← for agents
+                                                    Not logged in · run /login
+                                                            ◐ medium · /effort
+--- record: kept
+--- busy record:
+idle claude-hook stop-failure 3--- status:
+--- pane before relaunch:
+Allow external CLAUDE.md file imports?
+ > No, disable external imports
+   Yes, allow external imports
+ubuntu@vps-8d4e0216:<lab>/sm$
+$ bin/fm-spawn.sh sm-stale --relaunch
+warning: apprentice sm-stale sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+fm-config-inherit: warning: skipped claude-permission-mode for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+spawned sm-stale harness=claude kind=apprentice mode=apprentice yolo=off window=pondorb:fm-sm-stale worktree=<lab>/sm
+The work is afoot: sm-stale has its instructions.
+--- exit=0 after 7s
+--- pane fm-sm-stale now:
+Allow external CLAUDE.md file imports?
+ > No, disable external imports
+   Yes, allow external imports
+ubuntu@vps-8d4e0216:<lab>/sm$ export GOTMPDIR=/tmp/fm-sm-stale/gotm
+p
+ubuntu@vps-8d4e0216:<lab>/sm$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:<lab>/sm$ export FM_HOME='<lab>/sm
+'
+ubuntu@vps-8d4e0216:<lab>/sm$ . '/tmp/fm-sm-stale+e3eeff6d60aa98154
+4297c2a92b60270c51f536117424adef757e6cf782f32d8/launch.s1798062903.2056471.2285.
+sh'
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   <lab>/sm
+❯ : Pondorb operational input waiting: read '<lab>/sm/state/operat
+  ional-inbox/1798062905-dbc8158bc155e425.msg' and handle its contents as
+  Pondorb operational input.
+  ⎿  Not logged in · Please run /login
+──────────────────────────────────────────────────────────────────────── 🧙 Sm ─
+❯ Once fixed, send a message
+────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · ← for agents
+                                                    Not logged in · run /login
+                                                            ◐ medium · /effort
+--- record: kept
+--- busy record:
+idle claude-hook stop-failure 3--- status:

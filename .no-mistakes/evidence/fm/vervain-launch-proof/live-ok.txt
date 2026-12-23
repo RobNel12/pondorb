@@ -1,0 +1,74 @@
+case ok, 2.1.357 (Claude Code), isolated Claude config dir
+$ bin/fm-spawn.sh sm-ok <lab>/sm claude --apprentice
+warning: apprentice sm-ok sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+fm-config-inherit: warning: skipped claude-permission-mode for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+spawned sm-ok harness=claude kind=apprentice mode=apprentice yolo=off window=pondorb:fm-sm-ok worktree=<lab>/sm
+The work is afoot: sm-ok has its instructions.
+--- exit=0 after 5s
+--- pane fm-sm-ok now:
+ubuntu@vps-8d4e0216:<lab>/sm$ export GOTMPDIR=/tmp/fm-sm-ok/gotmp
+ubuntu@vps-8d4e0216:<lab>/sm$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:<lab>/sm$ export FM_HOME='<lab>/sm
+'
+ubuntu@vps-8d4e0216:<lab>/sm$ . '/tmp/fm-sm-ok+e989793249a3001bc835
+ecbc7e96a9ce02ab512db2d201ae9f73d06a9e4b404a/launch.s1798062940.2073856.19689.sh
+'
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   <lab>/sm
+❯ : Pondorb operational input waiting: read '<lab>/sm/state/operat
+  ional-inbox/1798062941-618e5d18d50d73ab.msg' and handle its contents as
+  Pondorb operational input.
+  ⎿  Not logged in · Please run /login
+──────────────────────────────────────────────────────────────────────── 🧙 Sm ─
+❯ Once fixed, send a message
+────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · ← for agents
+                                                    Not logged in · run /login
+                                                            ◐ medium · /effort
+--- record: kept
+--- busy record:
+idle claude-hook stop-failure 3--- status:
+(Claude quit by hand)
+$ bin/fm-control.sh sm-ok relaunch   (Claude no longer trusts the --add-dir directories)
+warning: apprentice sm-ok sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+fm-config-inherit: warning: skipped claude-permission-mode for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+warning: the start of sm-ok could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window pondorb:fm-sm-ok before relaunching it.
+relaunched sm-ok harness=claude from=claude model=default effort=default backend=tmux endpoint=pondorb:fm-sm-ok worktree=<lab>/sm
+--- exit=0 after 15s
+--- pane fm-sm-ok now:
+❯ : Pondorb operational input waiting: read '<lab>/sm/state/operat
+  ional-inbox/1798062941-618e5d18d50d73ab.msg' and handle its contents as
+  Pondorb operational input.
+  ⎿  Not logged in · Please run /login
+──────────────────────────────────────────────────────────────────────── 🧙 Sm ─
+❯ Once fixed, send a message
+────────────────────────────────────────────────────────────────────────────────
+  ctrl+c again to exit                              Not logged in · run /login
+                                                            ◐ medium · /effort
+Resume this session with:
+claude --resume dadb0034-8268-4e01-83d8-025743722e30
+ubuntu@vps-8d4e0216:<lab>/sm$ export GOTMPDIR=/tmp/fm-sm-ok/gotmp
+ubuntu@vps-8d4e0216:<lab>/sm$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:<lab>/sm$ export FM_HOME='<lab>/sm
+'
+ubuntu@vps-8d4e0216:<lab>/sm$ . '/tmp/fm-sm-ok+e989793249a3001bc835
+ecbc7e96a9ce02ab512db2d201ae9f73d06a9e4b404a/launch.s1798062949.2079168.23518.sh
+'
+────────────────────────────────────────────────────────────────────────────────
+ Adding a new directory:
+ <lab>~/sm-ok.inbox
+ This session hasn't worked here before. Is this a directory you created or one
+ you trust?
+ Claude Code'll be able to read, edit, and execute files here. Its skills,
+ commands, and agents load and can run commands, and so can the git settings of
+ its repository. Your answer holds for this session.
+ Learn more
+ ❯ No, exit
+   Yes, add it
+ enter to confirm · esc to exit
+--- record: kept
+--- busy record:
+busy fm-spawn launch-brief 1--- status:

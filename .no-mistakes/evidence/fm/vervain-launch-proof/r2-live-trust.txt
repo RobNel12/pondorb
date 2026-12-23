@@ -1,0 +1,14 @@
+case trust, 2.1.357 (Claude Code), isolated Claude config dir
+$ bin/fm-spawn.sh rtwo-trust <lab>/sm claude --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <lab>/home
+warning: apprentice rtwo-trust sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+fm-config-inherit: warning: skipped claude-permission-mode for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+error: Claude stopped at its workspace-trust dialog for <lab>/sm in window pondorb:fm-rtwo-trust, so rtwo-trust was not started; Pondorb sends that dialog no key. The trust registered before launch did not reach the Claude config directory this launch uses (<lab>/cfg); open Claude in <lab>/sm by hand with that config directory and trust the folder, then run bin/fm-spawn.sh rtwo-trust --apprentice
+--- exit=1 after 15s
+--- pane fm-rtwo-trust now:
+can't find window: fm-rtwo-trust
+--- record: absent
+--- busy record: missing
+--- status:
+failed [at=1798063468]: Claude stopped at its workspace-trust dialog for <lab>/sm in window pondorb:fm-rtwo-trust, so rtwo-trust was not started; Pondorb sends that dialog no key. The trust registered before launch did not reach the Claude config directory this launch uses (<lab>/cfg); open Claude in <lab>/sm by hand with that config directory and trust the folder, then run bin/fm-spawn.sh rtwo-trust --apprentice

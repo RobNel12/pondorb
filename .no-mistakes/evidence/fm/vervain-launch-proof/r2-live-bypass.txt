@@ -1,0 +1,14 @@
+case bypass, 2.1.357 (Claude Code), isolated Claude config dir
+$ bin/fm-spawn.sh rtwo-bypass <lab>/sm claude --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <lab>/home
+warning: apprentice rtwo-bypass sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+error: Claude stopped at its bypass-permissions warning in window pondorb:fm-rtwo-bypass, so rtwo-bypass was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, <lab>/cfg (run CLAUDE_CONFIG_DIR='<lab>/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to <lab>~/claude-permission-mode so Claude launches without bypass mode, then run bin/fm-spawn.sh rtwo-bypass --apprentice
+--- exit=1 after 15s
+--- pane fm-rtwo-bypass now:
+can't find window: fm-rtwo-bypass
+--- record: absent
+--- busy record: missing
+--- status:
+failed [at=1798063468]: Claude stopped at its bypass-permissions warning in window pondorb:fm-rtwo-bypass, so rtwo-bypass was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, <lab>/cfg (run CLAUDE_CONFIG_DIR='<lab>/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to <lab>~/claude-permission-mode so Claude launches without bypass mode, then run bin/fm-spawn.sh rtwo-bypass --apprentice
+--- acceptance written: none

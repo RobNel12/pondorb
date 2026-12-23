@@ -1,0 +1,35 @@
+case int, 2.1.357 (Claude Code), isolated Claude config dir
+$ bin/fm-spawn.sh rtwo-int <lab>/sm claude --apprentice
+(TERM sent to the spawn while it waits)
+(signalled: bash {run-worktree}/bin/fm-spawn.sh rtwo-int /tmp/fmr2.NZiV)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <lab>/home
+warning: apprentice rtwo-int sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+fm-config-inherit: warning: skipped claude-permission-mode for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+error: spawn of rtwo-int was interrupted after launch delivery began; verified preserved: its paired task record is present
+--- exit=143 after 6s
+--- pane fm-rtwo-int now:
+ubuntu@vps-8d4e0216:<lab>/sm$ export GOTMPDIR=/tmp/fm-rtwo-int/go
+tmp
+ubuntu@vps-8d4e0216:<lab>/sm$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:<lab>/sm$ export FM_HOME='/tmp/fmr2.NZiVPo/in
+t/sm'
+ubuntu@vps-8d4e0216:<lab>/sm$ . '/tmp/fm-rtwo-int+0a486e3ca2cf2bd
+02be9d573d2525c939d4f404077db1b7f4ef989e7014e8410/launch.s1798063526.2403917.742
+2.sh'
+────────────────────────────────────────────────────────────────────────────────
+ Adding a new directory:
+ <lab>~/rtwo-int.inbox
+ This session hasn't worked here before. Is this a directory you created or one
+ you trust?
+ Claude Code'll be able to read, edit, and execute files here. Its skills,
+ commands, and agents load and can run commands, and so can the git settings of
+ its repository. Your answer holds for this session.
+ Learn more
+ ❯ No, exit
+   Yes, add it
+ enter to confirm · esc to exit
+--- record: kept
+--- busy record: busy fm-spawn launch-brief 1
+--- status:
+--- pane process: claude

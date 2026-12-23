@@ -1,0 +1,21 @@
+case dead, 2.1.357 (Claude Code), isolated Claude config dir
+$ bin/fm-spawn.sh sm-dead <lab>/sm claude --apprentice
+warning: apprentice sm-dead sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+fm-config-inherit: warning: skipped claude-permission-mode for <lab>/sm/config: destination does not allow inherited item (not gitignored or guard failed)
+spawned sm-dead harness=claude kind=apprentice mode=apprentice yolo=off window=pondorb:fm-sm-dead worktree=<lab>/sm
+warning: the start of sm-dead could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window pondorb:fm-sm-dead before relaunching it.
+--- exit=0 after 35s
+--- pane fm-sm-dead now:
+ubuntu@vps-8d4e0216:<lab>/sm$ export GOTMPDIR=/tmp/fm-sm-dead/gotmp
+ubuntu@vps-8d4e0216:<lab>/sm$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:<lab>/sm$ export FM_HOME='<lab>/sm
+'
+ubuntu@vps-8d4e0216:<lab>/sm$ . '/tmp/fm-sm-dead+93cb46509c66debc3c
+bb8af2b809134e760d76f4b6033aa517f16d0bf5e482a3/launch.s1798062889.2041568.12948.
+sh'
+error: unknown option '--no-such-option'
+ubuntu@vps-8d4e0216:<lab>/sm$
+--- record: kept
+--- busy record:
+busy fm-spawn launch-brief 1--- status:
