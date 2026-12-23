@@ -44,7 +44,7 @@ registry_summary_for_brief() {
     }
     fm_given_name_charter_icon "$brief" >/dev/null || {
       [ "$?" -eq 1 ] || {
-        echo "error: apprentice charter $brief has an invalid icon in its # Given name section; use one emoji such as $FM_GIVEN_ICON_DEFAULT" >&2
+        echo "error: apprentice charter $brief has an invalid icon in its # Given name section: $FM_GIVEN_ICON_RULE" >&2
         return 1
       }
     }

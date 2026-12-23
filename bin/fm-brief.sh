@@ -501,7 +501,7 @@ if [ "$KIND" = apprentice ] && [ "$GIVEN_ICON_SET" -eq 0 ] && [ -n "${FM_APPRENT
 fi
 if [ "$GIVEN_ICON_SET" -eq 1 ]; then
   fm_given_name_icon_valid "$GIVEN_ICON" || {
-    echo "error: invalid icon: use one emoji such as $FM_GIVEN_ICON_DEFAULT, 🧙‍♀️, or 🧙‍♂️" >&2
+    echo "error: invalid icon: $FM_GIVEN_ICON_RULE" >&2
     exit 1
   }
 fi

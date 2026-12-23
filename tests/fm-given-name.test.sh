@@ -145,6 +145,33 @@ t_brief_icon() {
   pass "brief: --icon records a valid icon beside the name; invalid and ship-brief icons refuse"
 }
 
+t_icon_refusal_is_actionable() {
+  local home=$TMP_ROOT/icon-refusal charter out caller icon
+  mkdir -p "$home/data" "$home/state"
+  charter=$home/charter.md
+  printf '# Given name\nCirce\nIcon: ✨\n\n# Charter\nOwn the lore.\n' >"$charter"
+  for caller in set-icon brief charter; do
+    case "$caller" in
+      set-icon) out=$(FM_HOME=$home "$CLI" set-icon circe ✨ 2>&1) ;;
+      brief) out=$(FM_HOME=$home FM_APPRENTICE_CHARTER='x' "$ROOT/bin/fm-brief.sh" circe --apprentice --no-projects --icon ✨ 2>&1) ;;
+      # shellcheck disable=SC2016 # expanded by the inner shell
+      charter) out=$(bash -c '. "$1/bin/fm-apprentice-charter-lib.sh"; registry_summary_for_brief "$2"' _ "$ROOT" "$charter" 2>&1) ;;
+    esac && fail "$caller: a symbol the icon rule refuses was accepted"
+    assert_contains "$out" "one emoji that is always drawn two columns wide" "$caller: the refusal states the rule"
+    for icon in 🧙 🧙‍♀️ 🔮 ✨ ⭐ ⚡; do
+      assert_contains "$out" "$icon" "$caller: the refusal names $icon"
+    done
+  done
+  for icon in 🧙 🧙‍♀️ 🔮; do
+    FM_HOME=$home FM_APPRENTICE_CHARTER='x' "$ROOT/bin/fm-brief.sh" "ok-$(printf '%s' "$icon" | cksum | cut -d' ' -f1)" \
+      --apprentice --no-projects --name Circe --icon "$icon" >/dev/null || fail "the refusal suggests $icon, which is refused"
+  done
+  for icon in ✨ ⭐ ⚡; do
+    ! icon_valid "$icon" || fail "the refusal says $icon is refused, but it is accepted"
+  done
+  pass "icon refusal: every caller states the rule, its examples are accepted, and its counterexamples are refused"
+}
+
 t_set_icon_without_reseed() {
   local home=$TMP_ROOT/icon apprentice=$TMP_ROOT/icon-home out f
   mkdir -p "$home/data" "$home/state" "$apprentice/data"
@@ -153,7 +180,7 @@ t_set_icon_without_reseed() {
   printf -- '- circe - [name: Circe] Own the lore. (home: %s; scope: lore; projects: ; added 2026-12-23)\n' "$apprentice" >"$home/data/apprentices.md"
   grep -qx 'Icon: 🧙' "$home/data/circe/brief.md" || fail "brief: the default icon is not recorded at creation"
   out=$(FM_HOME=$home "$CLI" set-icon circe 🧙‍♀️) || fail "set-icon: changing the icon failed"
-  assert_contains "$out" 'its tab shows "🧙‍♀️ Circe" from its next restart' "set-icon: reports the new tab title"
+  assert_contains "$out" 'a Claude Code apprentice shows "🧙‍♀️ Circe" as its tab title' "set-icon: promises the tab title only on Claude Code"
   assert_equals "$(sed -n 1p "$home/data/apprentices.md")" \
     "- circe - [name: Circe] Own the lore. (home: $apprentice; scope: lore; projects: ; added 2026-12-23)" \
     "set-icon: the route is unchanged"
@@ -268,6 +295,7 @@ fm_test_run \
   t_charter_scaffold_and_registry_marker \
   t_icon_rules \
   t_brief_icon \
+  t_icon_refusal_is_actionable \
   t_set_renames_without_reseed \
   t_set_icon_without_reseed \
   t_worker_role_states_name \

@@ -19,8 +19,10 @@
 # of the Unicode 15 emoji data, optionally followed by U+FE0F or, on an emoji
 # that takes one (Emoji_Modifier_Base), a skin tone (U+1F3FB-U+1F3FF). An emoji
 # from U+1F000-U+1FAFF that is drawn as text by default (🛡), and any symbol from
-# U+2600-U+27BF or U+2B00-U+2BFF, is refused without that follower, because bare
-# it can be one column wide. Every element is therefore a two-column emoji, and
+# U+2600-U+27BF or U+2B00-U+2BFF, is refused without that follower, because many
+# of them are one column wide bare; the symbol blocks are refused whole, so the
+# always-wide ✨ is too. FM_GIVEN_ICON_RULE is the wording every refusal shows.
+# Every element is therefore a two-column emoji, and
 # the icon holds no ASCII byte, control, C1, bidi, or separator character, which
 # keeps it one line and safe in a terminal title, a shell command line, and a
 # JSON string. The icon is recorded only in the charter, as an `Icon: <icon>`
@@ -58,6 +60,7 @@
 FM_GIVEN_NAME_MAX=32
 FM_GIVEN_NAME_SECTION='# Given name'
 FM_GIVEN_ICON_DEFAULT='🧙'
+FM_GIVEN_ICON_RULE='the icon must be one emoji that is always drawn two columns wide, such as 🧙, 🧙‍♀️, or 🔮; some symbols, such as ✨, ⭐, and ⚡, are refused as typed'
 FM_GIVEN_ICON_MAX_BYTES=32
 FM_GIVEN_ICON_LINE_PREFIX='Icon: '
 

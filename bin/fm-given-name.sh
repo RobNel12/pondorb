@@ -56,7 +56,7 @@ check_name() {  # <name>
 
 check_icon() {  # <icon>
   fm_given_name_icon_valid "$1" ||
-    die "invalid icon: use one emoji such as $FM_GIVEN_ICON_DEFAULT, 🧙‍♀️, or 🧙‍♂️ (a two-column emoji; one drawn as text by default needs U+FE0F after it)"
+    die "invalid icon: $FM_GIVEN_ICON_RULE"
 }
 
 # cmd_set <apprentice-id> <name-or-empty> [icon]: an empty name keeps the
@@ -114,7 +114,7 @@ cmd_set() {
       die "registry renamed, but $home/data/charter.md could not be updated"
   fi
   if [ -n "$icon" ]; then
-    printf 'gave %s the icon %s; its tab shows "%s %s" from its next restart\n' "$id" "$icon" "$icon" "$name"
+    printf 'gave %s the icon %s; from its next restart a Claude Code apprentice shows "%s %s" as its tab title; other harnesses keep their own\n' "$id" "$icon" "$icon" "$name"
   else
     printf 'named %s %s; it introduces itself by that name from its next restart\n' "$id" "$name"
   fi
