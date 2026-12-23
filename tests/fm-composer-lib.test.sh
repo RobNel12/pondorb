@@ -1997,7 +1997,7 @@ claude_old_trust_screen() {
 test_claude_launch_dialogs_are_blocking_and_not_composers() {
   local name want screen out sink
   sink=$(mktemp)
-  for name in bypass bypass-80col trust old-trust; do
+  for name in bypass bypass-80col trust trust-worktree old-trust; do
     case "$name" in
       bypass*) want='Claude bypass-permissions warning' ;;
       *) want='Claude workspace-trust dialog' ;;
@@ -2016,18 +2016,18 @@ test_claude_launch_dialogs_are_blocking_and_not_composers() {
     [ "$(cat "$sink")" = "$want" ] || fail "classify should note the $name dialog, got '$(cat "$sink")'"
   done
   rm -f "$sink"
-  pass "Claude's bypass-permissions warning and both trust dialog wordings are named and never read as a composer"
+  pass "Claude's bypass-permissions warning and every trust dialog wording are named and never read as a composer"
 }
 
 test_quoted_claude_launch_dialog_text_is_not_a_dialog() {
   local name screen out sink
   sink=$(mktemp)
-  for name in bypass trust; do
+  for name in bypass trust trust-worktree; do
     # Quoted above Claude's own composer, as a diff or this test shows it.
     screen=$(cat "$CLAUDE_LAUNCH_CAPTURES/$name.pane" "$CLAUDE_LAUNCH_CAPTURES/composer.pane")
     ! out=$(fm_composer_blocking_dialog "$screen") || fail "quoted $name text above a composer matched '$out'"
     # Every row but the heading, and the heading without its options.
-    ! fm_composer_blocking_dialog "$(grep -v -e 'WARNING: Claude Code' -e 'Trust this folder' "$CLAUDE_LAUNCH_CAPTURES/$name.pane")" >/dev/null \
+    ! fm_composer_blocking_dialog "$(grep -v -e 'WARNING: Claude Code' -e 'Trust this folder' -e 'Trust this repository' "$CLAUDE_LAUNCH_CAPTURES/$name.pane")" >/dev/null \
       || fail "the $name options and footer without the heading must not match"
     ! fm_composer_blocking_dialog "$(grep -v -e 'No, exit' "$CLAUDE_LAUNCH_CAPTURES/$name.pane")" >/dev/null \
       || fail "the $name dialog without its declining option must not match"

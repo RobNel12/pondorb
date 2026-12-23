@@ -2311,7 +2311,7 @@ EOF
 _fm_composer_dialog_candidate() {  # <plain-screen>
   case "$1" in
     *'Background work is running'*|*'Hooks need review'*|*'Lifecycle hooks from config and'*|*'t trust · esc back'*) return 0 ;;
-    *'Bypass Permissions mode'*|*'Trust this folder?'*|*'Is this a project you created or one you trust?'*) return 0 ;;
+    *'Bypass Permissions mode'*|*'Trust this folder?'*|*'Trust this repository?'*|*'Is this a project you created or one you trust?'*) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -2325,13 +2325,15 @@ _fm_composer_plain_blocking_dialog() {  # <plain-screen> -> dialog name
     claude_heading && /^[ \t]*❯ 1\. Exit and stop tasks[ \t\r]*$/ { claude_selected = 1 }
 
     # Claude Code launch dialogs (2.1.357; the trust heading before it read
-    # "Quick safety check: ..."). Both default to "No, exit", and Enter or
-    # Escape there closes Claude. Heading, then both options, then the footer.
+    # "Quick safety check: ..."; a linked worktree is asked about its
+    # "repository" instead of its "folder"). Both default to "No, exit",
+    # and Enter or Escape there closes Claude. Heading, then both options, then
+    # the footer.
     /^[ \t]*WARNING: Claude Code running in Bypass Permissions mode[ \t\r]*$/ { launch = 1; launch_kind = "bypass" }
-    /^[ \t]*Trust this folder\?[ \t\r]*$/ || /^[ \t]*Quick safety check: Is this a project you created or one you trust\?/ { launch = 1; launch_kind = "trust" }
+    /^[ \t]*Trust this (folder|repository)\?[ \t\r]*$/ || /^[ \t]*Quick safety check: Is this a project you created or one you trust\?/ { launch = 1; launch_kind = "trust" }
     launch == 1 && /^[ \t]*(❯ )?No, exit[ \t\r]*$/ { launch = 2 }
     launch == 2 && launch_kind == "bypass" && /^[ \t]*(❯ )?Yes, I accept[ \t\r]*$/ { launch = 3 }
-    launch == 2 && launch_kind == "trust" && /^[ \t]*(❯ )?Yes, I trust this folder[ \t\r]*$/ { launch = 3 }
+    launch == 2 && launch_kind == "trust" && /^[ \t]*(❯ )?Yes, I trust this (folder|repository)[ \t\r]*$/ { launch = 3 }
 
     # Codex startup consent picker. Any selected option can look like a bare
     # composer; only recognize the numbered choices below the hook count.

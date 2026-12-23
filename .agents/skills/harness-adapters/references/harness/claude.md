@@ -18,7 +18,7 @@ These command-line and terminal facts apply to pane-backed sessions; for T3 Code
 
 ## Workspace trust
 
-Claude gates a folder it has never seen behind an interactive workspace-trust dialog (titled "Trust this folder?" on 2.1.357, and "Quick safety check: Is this a project you created or one you trust?" on older versions), so every fresh task worktree would hit it, and so would every apprentice home no operator has opened by hand.
+Claude gates a folder it has never seen behind an interactive workspace-trust dialog (titled "Trust this folder?" on 2.1.357, or "Trust this repository?" in a linked worktree, and "Quick safety check: Is this a project you created or one you trust?" on older versions), so every fresh task worktree would hit it, and so would every apprentice home no operator has opened by hand.
 `--dangerously-skip-permissions` does not cover that gate: `claude --help` records that the dialog is skipped only in non-interactive mode, through `-p` or a non-TTY stdout, while Pondorb's pane-backed and T3 provider sessions are interactive.
 Every Claude spawn therefore pre-registers its launch directory before launch, and the dialog does not appear: the task worktree for a ship or scout, and the home itself for a `--apprentice` spawn, in either seeded shape (a leased worktree or a standalone clone).
 

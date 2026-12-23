@@ -113,13 +113,13 @@ assert_grep ': Claude stopped at its bypass-permissions warning' "$home/state/cl
   || fail 'a key beyond the launch line reached the bypass-permissions warning'
 pass "the bypass-permissions warning refuses the spawn, names its remedies, and gets no key"
 
-for screen in bypass-80col trust; do
+for screen in bypass-80col trust trust-worktree; do
   id="cl-$screen"
   if out=$(claude_spawn "$id" "$CAPTURES/$screen.pane" 0 2>&1); then
     fail "a launch parked on $screen was accepted: $out"
   fi
   case "$screen" in
-    trust) assert_contains "$out" "workspace-trust dialog for $case_dir/wt-$id" "the refusal did not name the trust dialog: $out" ;;
+    trust*) assert_contains "$out" "workspace-trust dialog for $case_dir/wt-$id" "the refusal did not name the trust dialog: $out" ;;
     *) assert_contains "$out" 'bypass-permissions warning' "the narrow warning was not named: $out" ;;
   esac
   case "$out" in *'has its instructions'*) fail "a refused launch claimed delivery: $out" ;; esac
@@ -256,7 +256,7 @@ raw_ship() {  # <id> <screen-file> <submit:0|1>
     fm_test_run_spawn "$home" "$wt" "$fakebin" "$1" "$proj" 'claude --dangerously-skip-permissions go' \
     --mode no-mistakes --yolo off
 }
-for screen in bypass trust imports; do
+for screen in bypass trust trust-worktree imports; do
   id="cl-raw-$screen"
   if out=$(raw_ship "$id" "$CAPTURES/$screen.pane" 0 2>&1); then
     fail "a raw launch parked on $screen was accepted: $out"

@@ -1866,6 +1866,8 @@ A folder the config directory has not trusted shows the trust dialog with its ne
   enter to confirm · esc to cancel
 ```
 
+In a linked git worktree the same dialog reads `Trust this repository?` and `Yes, I trust this repository`, and names the main checkout with an `Opened from` row for the worktree.
+
 The full captures are `tests/captures/claude-2.1.357-launch-dialogs/`.
 One Escape on the trust dialog exited Claude with code 0 in two of two runs once its input had settled, and recorded nothing in the config directory.
 A second config directory whose `settings.json` holds `{"skipDangerousModePermissionPrompt": true}` went straight to the composer on the same machine and folder, so bypass acceptance is per config directory.
