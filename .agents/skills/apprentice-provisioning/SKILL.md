@@ -31,7 +31,7 @@ A whole-home remote route uses:
 Each registry entry stays concise and single-line: the summary is one sentence naming the durable charter, `scope:` is the natural-language intake responsibility, `projects:` is the non-exclusive clone list, and any extra prose is limited to genuinely domain-specific hard rules that change routing or safety for that apprentice.
 Natural-language summary and `scope:` text may contain parentheses and semicolons; keep the generated `(home: ...; scope: ...; projects: ...; added ...)` suffix intact so operational consumers resolve its explicit field markers.
 The `home:` path points to the seeded home containing `data/charter.md`; no extra registry pointer field is needed.
-A named apprentice's summary starts with a `[name: <given name>]` marker that the seed and `bin/fm-given-name.sh set` write from its charter's `# Given name` section; see [Given names](../../../docs/configuration.md#given-names).
+An apprentice's summary starts with a `[name: <given name>]` marker that the seed and `bin/fm-given-name.sh set` write from its charter's `# Given name` section; see [Given names](../../../docs/configuration.md#given-names).
 For a remote route, `host:` is an OpenSSH config alias and `root:` is that host's separate tracked Pondorb code root.
 See [remote launch and recovery](../../../docs/remote-apprentices.md#launch-or-recover) for backend selection and readiness (Herdr remains the default; Rex requires explicit selection and a ready doctor verdict).
 Remote placement covers whole apprentice homes, never individual homunculi.
@@ -45,7 +45,7 @@ The `projects:` field is a non-exclusive clone list, not ownership.
 Scaffold an apprentice charter with:
 
 ```sh
-bin/fm-brief.sh <id> --apprentice {<project>...|--no-projects}
+bin/fm-brief.sh <id> --apprentice {<project>...|--no-projects} [--name <name>] [--icon <icon>]
 ```
 
 The scaffold writes a charter brief instead of a task brief.
@@ -246,7 +246,9 @@ Run `bin/fm-teardown.sh <id>` for `kind=apprentice` only when the wizard or main
 The safety check is the apprentice's own home.
 Teardown refuses while its `state/*.meta` contains in-flight work.
 Non-forced retirement also refuses while any parent pending-reply for that id is still unresolved.
-A remote route delegates the in-flight guard to its configured host and additionally refuses while the primary has a pending handoff outbox.
+Non-forced retirement also checks the home's project clones, once before it stops the agent and again after, before it removes any record, and refuses while any clone under `projects/` holds work that exists nowhere else: uncommitted or untracked files, stashes, or commits on any local branch, detached HEAD, or linked worktree's HEAD that no remote has, plus uncommitted or untracked files in a linked worktree that retirement deletes, which is one inside the home, the home's own Treehouse pool, or the apprentice's temp root.
+A link under `projects/` is checked like a clone when retirement deletes its target; when the target survives, only its linked worktrees that retirement deletes are checked. A clone, a linked worktree that retirement deletes, or a link that it cannot read or resolve refuses too, and the refusal names each clone and what it holds.
+A remote route delegates the in-flight and project-clone guards to its configured host and additionally refuses while the primary has a pending handoff outbox.
 SSH exit 255 preserves the route and local records because remote completion is unknown.
 When retirement proceeds, teardown kills the direct endpoint, removes every parent pending-reply record for that id including resolved leftovers and its delivery confirmation, removes the `data/apprentices.md` route, clears the main home metadata, and removes the retired apprentice home.
 An endpoint close that could not be made stops the retirement before any record naming that endpoint is removed, so a cleanup never reports success for an agent that may still be live with nothing left on disk naming it.
@@ -260,7 +262,7 @@ Raw deletion is unsupported because a blocking process-event child can outlive i
 
 With `--force`, teardown is the explicit discard path.
 The worktree-slot ownership contract in `bin/fm-teardown.sh` still applies: `--force` never authorizes returning a descendant pool slot that another task may own.
-It kills child windows, discards child work and state inside the apprentice home, removes the route, releases the lease, and removes the retired apprentice home.
+It kills child windows, discards child work, project-clone work, and state inside the apprentice home, removes the route, releases the lease, and removes the retired apprentice home.
 If forced teardown contends with a fresh task publication in any affected home, one command refuses without publishing or removing task state; treat that refusal as terminal and inspect the other operation before retrying.
 `fm-spawn.sh --relaunch` and non-forced teardown remain outside that task-set serialization; [`fm-apprentice-liveness-lib.sh`'s header](../../../bin/fm-apprentice-liveness-lib.sh) owns automatic recovery serialization.
 Never use `--force` unless the wizard explicitly said to discard the work.

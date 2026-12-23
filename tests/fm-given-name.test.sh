@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # tests/fm-given-name.test.sh - given names for homunculi and apprentices
 # (bin/fm-given-name-lib.sh, bin/fm-given-name.sh): name validation, the
-# task-id default, the apprentice charter section and registry marker, renaming
-# without re-seeding, the worker launch-brief identity line, the parent-channel
-# label, and the spawn-side refusals. The OSC 7501 label surface is covered in
+# task-id default, the apprentice charter section and registry marker, the
+# apprentice icon and its tab title, renaming and re-iconing without
+# re-seeding, the worker launch-brief identity line, the parent-channel label,
+# and the spawn-side refusals. The Claude launch's tab title is covered in
+# tests/fm-apprentice-harness.test.sh and the composer reading an icon-titled
+# rule in tests/fm-composer-lib.test.sh. The OSC 7501 label surface is covered in
 # tests/fm-osc7501.test.sh and the readers that must skip the named bridge
 # record in tests/fm-backend-hc.test.sh.
 set -u
@@ -54,11 +57,13 @@ t_charter_scaffold_and_registry_marker() {
     || fail "registry summary refused a named charter"
   assert_equals "$summary" "[name: Merlin] Own the docs site." "registry: the summary leads with the name marker"
   FM_HOME=$home FM_APPRENTICE_CHARTER='Own the API.' "$ROOT/bin/fm-brief.sh" plain --apprentice --no-projects >/dev/null \
-    || fail "brief: unnamed charter scaffold failed"
-  grep -qx '# Given name' "$home/data/plain/brief.md" && fail "brief: an unnamed charter grew a # Given name section"
+    || fail "brief: charter scaffold without --name failed"
+  # shellcheck disable=SC2016 # expanded by the inner shell
+  assert_equals "$(bash -c '. "$1/bin/fm-given-name-lib.sh"; fm_given_name_charter "$2"' _ "$ROOT" "$home/data/plain/brief.md")" Plain \
+    "brief: an apprentice created without --name takes its id's default name"
   # shellcheck disable=SC2016 # expanded by the inner shell
   summary=$(bash -c '. "$1/bin/fm-apprentice-charter-lib.sh"; registry_summary_for_brief "$2"' _ "$ROOT" "$home/data/plain/brief.md")
-  assert_equals "$summary" "Own the API." "registry: an unnamed charter keeps its plain summary"
+  assert_equals "$summary" "[name: Plain] Own the API." "registry: a defaulted name is marked like a chosen one"
   out=$(FM_HOME=$home FM_APPRENTICE_CHARTER='x' "$ROOT/bin/fm-brief.sh" bad --apprentice --no-projects --name '9 Lives' 2>&1) \
     && fail "brief: an invalid --name was accepted"
   assert_contains "$out" "invalid given name '9 Lives'" "brief: an invalid --name is refused by name"
@@ -72,7 +77,130 @@ t_charter_scaffold_and_registry_marker() {
   if bash -c '. "$1/bin/fm-apprentice-charter-lib.sh"; registry_summary_for_brief "$2"' _ "$ROOT" "$home/data/plain/brief.md.bad" >/dev/null 2>&1; then
     fail "registry: a hand-edited invalid # Given name was accepted"
   fi
-  pass "charter: --name writes the identity section and the registry marker; invalid names refuse"
+  printf 'You are a persistent apprentice.\n\n# Charter\nOwn the API.\n' >"$home/data/plain/brief.md.legacy"
+  # shellcheck disable=SC2016 # expanded by the inner shell
+  summary=$(bash -c '. "$1/bin/fm-apprentice-charter-lib.sh"; registry_summary_for_brief "$2"' _ "$ROOT" "$home/data/plain/brief.md.legacy")
+  assert_equals "$summary" "Own the API." "registry: a legacy charter with no # Given name keeps its plain summary"
+  out=$(FM_HOME=$home FM_APPRENTICE_CHARTER='x' "$ROOT/bin/fm-brief.sh" 7zip --apprentice --no-projects 2>&1) \
+    && fail "brief: an id with no default name was created nameless"
+  assert_contains "$out" "gives no default given name" "brief: a nameless id is refused"
+  assert_contains "$out" "pass --name <name>" "brief: the refusal names the remedy"
+  [ ! -e "$home/data/7zip/brief.md" ] || fail "brief: a refused nameless apprentice left a charter behind"
+  pass "charter: every new charter is named (--name or the id's default) with an icon; invalid or nameless refuse"
+}
+
+icon_valid() {  # <icon>
+  # shellcheck disable=SC2016 # expanded by the inner shell
+  bash -c '. "$1/bin/fm-given-name-lib.sh"; fm_given_name_icon_valid "$2"' _ "$ROOT" "$1"
+}
+
+t_icon_rules() {
+  local icon
+  for icon in 🧙 🧙‍♀️ 🧙‍♂️ 🧙🏽‍♀️ 🔮 ✨️ ♀️ 👨‍👩‍👧‍👦 $'🛡\xef\xb8\x8f' 🕵🏽 $'🏳\xef\xb8\x8f\xe2\x80\x8d🌈'; do
+    icon_valid "$icon" || fail "icon rules refused valid icon '$icon'"
+  done
+  for icon in "" A "🧙 " " 🧙" 🧙🧙 "🧙‍" "‍🧙" ✨ 🇺🇸 🏽 é "🧙]" '🧙"' $'🧙\n' $'\033]0;x\a' \
+    $'\xc2\x9b' $'\xf0\x9f\xa7' $'\xe2\x80\xae🧙' 🧙‍♀️‍🔮‍🐈‍⬛ \
+    $'\xf0\x9f\x9b\xa1' $'\xf0\x9f\x95\xb5' $'\xf0\x9f\x96\xa5' $'\xf0\x9f\x8c\xa1' $'\xf0\x9f\x9b\xa0' 🄰 🀀 \
+    $'\xe2\x9c\x93\xef\xb8\x8f' $'🧙\xe2\x80\x8d\xf0\x9f\x9b\xa1' 🔮🏽; do
+    if icon_valid "$icon"; then
+      fail "icon rules accepted invalid icon '$(printf '%q' "$icon")'"
+    fi
+  done
+  assert_equals "$(LC_ALL=C icon_valid 🧙‍♀️ && echo ok)" ok "icon rules: the verdict does not depend on the locale"
+  # shellcheck disable=SC2016 # expanded by the inner shell
+  assert_equals "$(bash -c '. "$1/bin/fm-given-name-lib.sh"; fm_given_name_tab_title "🧙‍♀️" Circe circe' _ "$ROOT")" "🧙‍♀️ Circe" \
+    "tab title: '<icon> <name>'"
+  # shellcheck disable=SC2016 # expanded by the inner shell
+  assert_equals "$(bash -c '. "$1/bin/fm-given-name-lib.sh"; fm_given_name_tab_title "🧙" "" legacy-mate' _ "$ROOT")" "🧙 legacy-mate" \
+    "tab title: an unnamed apprentice shows its id"
+  # shellcheck disable=SC2016 # expanded by the inner shell
+  if bash -c '. "$1/bin/fm-given-name-lib.sh"; fm_given_name_tab_title "x" Circe circe' _ "$ROOT" >/dev/null 2>&1; then
+    fail "tab title: an invalid icon made a title"
+  fi
+  pass "icon: one two-column emoji, ZWJ sequences included; one-column glyphs, ASCII, controls, delimiters, bidi, and malformed UTF-8 refuse"
+}
+
+t_brief_icon() {
+  local home=$TMP_ROOT/brief-icon out summary
+  mkdir -p "$home/data" "$home/state"
+  FM_HOME=$home FM_APPRENTICE_CHARTER='Own the lore.' "$ROOT/bin/fm-brief.sh" circe --apprentice --no-projects --icon 🧙‍♀️ >/dev/null \
+    || fail "brief: --icon charter scaffold failed"
+  # shellcheck disable=SC2016 # expanded by the inner shell
+  summary=$(bash -c '. "$1/bin/fm-apprentice-charter-lib.sh"; registry_summary_for_brief "$2"' _ "$ROOT" "$home/data/circe/brief.md")
+  assert_equals "$summary" "[name: Circe] Own the lore." "brief: the route summary carries no icon"
+  grep -qx 'Icon: 🧙‍♀️' "$home/data/circe/brief.md" || fail "brief: --icon is not recorded beside the name"
+  out=$(FM_HOME=$home FM_APPRENTICE_CHARTER='x' "$ROOT/bin/fm-brief.sh" bad --apprentice --no-projects --icon A 2>&1) \
+    && fail "brief: an invalid --icon was accepted"
+  assert_contains "$out" "invalid icon" "brief: an invalid --icon is refused"
+  [ ! -e "$home/data/bad/brief.md" ] || fail "brief: an invalid --icon left a charter behind"
+  out=$(FM_HOME=$home "$ROOT/bin/fm-brief.sh" shipx repo --mode direct-PR --icon 🧙 2>&1) \
+    && fail "brief: --icon was accepted on a ship brief"
+  assert_contains "$out" "--icon applies only to --apprentice charters" "brief: --icon on a ship brief is refused"
+  sed 's/^Icon: .*/Icon: X/' "$home/data/circe/brief.md" >"$home/data/circe/brief.md.bad"
+  # shellcheck disable=SC2016 # expanded by the inner shell
+  if bash -c '. "$1/bin/fm-apprentice-charter-lib.sh"; registry_summary_for_brief "$2"' _ "$ROOT" "$home/data/circe/brief.md.bad" >/dev/null 2>&1; then
+    fail "registry: a hand-edited invalid icon was accepted"
+  fi
+  pass "brief: --icon records a valid icon beside the name; invalid and ship-brief icons refuse"
+}
+
+t_icon_refusal_is_actionable() {
+  local home=$TMP_ROOT/icon-refusal charter out caller icon
+  mkdir -p "$home/data" "$home/state"
+  charter=$home/charter.md
+  printf '# Given name\nCirce\nIcon: ✨\n\n# Charter\nOwn the lore.\n' >"$charter"
+  for caller in set-icon brief charter; do
+    # shellcheck disable=SC2016 # expanded by the inner shell
+    case "$caller" in
+      set-icon) out=$(FM_HOME=$home "$CLI" set-icon circe ✨ 2>&1) ;;
+      brief) out=$(FM_HOME=$home FM_APPRENTICE_CHARTER='x' "$ROOT/bin/fm-brief.sh" circe --apprentice --no-projects --icon ✨ 2>&1) ;;
+      charter) out=$(bash -c '. "$1/bin/fm-apprentice-charter-lib.sh"; registry_summary_for_brief "$2"' _ "$ROOT" "$charter" 2>&1) ;;
+    esac && fail "$caller: a symbol the icon rule refuses was accepted"
+    assert_contains "$out" "one emoji that is always drawn two columns wide" "$caller: the refusal states the rule"
+    for icon in 🧙 🧙‍♀️ 🔮 ✨ ⭐ ⚡; do
+      assert_contains "$out" "$icon" "$caller: the refusal names $icon"
+    done
+  done
+  for icon in 🧙 🧙‍♀️ 🔮; do
+    FM_HOME=$home FM_APPRENTICE_CHARTER='x' "$ROOT/bin/fm-brief.sh" "ok-$(printf '%s' "$icon" | cksum | cut -d' ' -f1)" \
+      --apprentice --no-projects --name Circe --icon "$icon" >/dev/null || fail "the refusal suggests $icon, which is refused"
+  done
+  for icon in ✨ ⭐ ⚡; do
+    ! icon_valid "$icon" || fail "the refusal says $icon is refused, but it is accepted"
+  done
+  pass "icon refusal: every caller states the rule, its examples are accepted, and its counterexamples are refused"
+}
+
+t_set_icon_without_reseed() {
+  local home=$TMP_ROOT/icon apprentice=$TMP_ROOT/icon-home out f
+  mkdir -p "$home/data" "$home/state" "$apprentice/data"
+  FM_HOME=$home FM_APPRENTICE_CHARTER='Own the lore.' "$ROOT/bin/fm-brief.sh" circe --apprentice --no-projects >/dev/null
+  cp "$home/data/circe/brief.md" "$apprentice/data/charter.md"
+  printf -- '- circe - [name: Circe] Own the lore. (home: %s; scope: lore; projects: ; added 2026-12-23)\n' "$apprentice" >"$home/data/apprentices.md"
+  grep -qx 'Icon: 🧙' "$home/data/circe/brief.md" || fail "brief: the default icon is not recorded at creation"
+  out=$(FM_HOME=$home "$CLI" set-icon circe 🧙‍♀️) || fail "set-icon: changing the icon failed"
+  assert_contains "$out" 'a Claude Code apprentice shows "🧙‍♀️ Circe" as its tab title' "set-icon: promises the tab title only on Claude Code"
+  assert_equals "$(sed -n 1p "$home/data/apprentices.md")" \
+    "- circe - [name: Circe] Own the lore. (home: $apprentice; scope: lore; projects: ; added 2026-12-23)" \
+    "set-icon: the route is unchanged"
+  for f in "$home/data/circe/brief.md" "$apprentice/data/charter.md"; do
+    assert_equals "$(grep -c '^Icon: ' "$f")" 1 "set-icon: $f has exactly one icon line"
+    grep -qx 'Icon: 🧙‍♀️' "$f" || fail "set-icon: $f does not carry the new icon"
+  done
+  FM_HOME=$home "$CLI" set circe Medea >/dev/null || fail "set: renaming an iconed apprentice failed"
+  assert_contains "$(sed -n 1p "$home/data/apprentices.md")" "[name: Medea] Own the lore." "set: the route carries the new name"
+  grep -qx 'Icon: 🧙‍♀️' "$apprentice/data/charter.md" || fail "set: a rename dropped the charter icon"
+  if FM_HOME=$home "$CLI" set-icon circe A >/dev/null 2>&1; then
+    fail "set-icon: an invalid icon was accepted"
+  fi
+  printf -- '- legacy - Old domain. (home: /elsewhere; scope: old; projects: ; added 2026-01-01)\n' >>"$home/data/apprentices.md"
+  out=$(FM_HOME=$home "$CLI" set-icon legacy 🔮 2>&1) && fail "set-icon: an unnamed apprentice got an icon without a name"
+  assert_contains "$out" "fm-given-name.sh set legacy <name>" "set-icon: an unnamed apprentice is told to name it first"
+  printf -- '- lost - [name: Lost] Old domain. (home: /elsewhere-lost; scope: old; projects: ; added 2026-01-01)\n' >>"$home/data/apprentices.md"
+  out=$(FM_HOME=$home "$CLI" set-icon lost 🔮 2>&1) && fail "set-icon: reported success with no charter to record the icon in"
+  assert_contains "$out" "no charter to record an icon in" "set-icon: a missing charter is refused"
+  pass "set-icon: changes a named apprentice's icon in both charters; set keeps it"
 }
 
 t_set_renames_without_reseed() {
@@ -165,7 +293,11 @@ fm_test_run \
   t_check_accepts_and_refuses \
   t_default_from_task_id \
   t_charter_scaffold_and_registry_marker \
+  t_icon_rules \
+  t_brief_icon \
+  t_icon_refusal_is_actionable \
   t_set_renames_without_reseed \
+  t_set_icon_without_reseed \
   t_worker_role_states_name \
   t_parent_channel_label \
   t_spawn_refuses_bad_name_usage

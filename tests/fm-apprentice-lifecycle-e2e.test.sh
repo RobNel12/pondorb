@@ -95,7 +95,7 @@ phase_seed() {
   assert_absent "$HOME_DIR/projects/gamma/.no-mistakes-init" "seed wrote no-mistakes state through the parent project"
 
   # Registry line: scope from the filled brief, project list, no legacy owns field.
-  assert_grep '- design - customer onboarding charter' "$HOME_DIR/data/apprentices.md" "registry summary not from the charter"
+  assert_grep '- design - [name: Design] customer onboarding charter' "$HOME_DIR/data/apprentices.md" "registry summary not from the charter"
   assert_grep 'scope: customer onboarding from brief' "$HOME_DIR/data/apprentices.md" "registry scope not from the filled brief"
   assert_grep 'projects: alpha, beta, gamma' "$HOME_DIR/data/apprentices.md" "registry did not record the project list"
   assert_no_grep 'owns:' "$HOME_DIR/data/apprentices.md" "registry used the legacy owns field"
@@ -310,6 +310,9 @@ phase_teardown() {
   printf '%s\tattempt\n' "$(date +%s)" > "$HOME_DIR/state/.apprentice-relaunch-design"
   printf '%s\tdead\n' "$(date +%s)" > "$HOME_DIR/state/.apprentice-relaunch-bound-design"
   : > "$LOG"
+  # The fake no-mistakes leaves untracked markers in the clone; retirement
+  # refuses untracked clone files, so clear the fake's bookkeeping first.
+  rm -f "$SUB/projects/gamma/.no-mistakes-init" "$SUB/projects/gamma/.no-mistakes-doctor"
   teardown_out=$(PATH="$FAKEBIN:$PATH" FM_HOME="$HOME_DIR" FM_FAKE_TMUX_LOG="$LOG" FM_FAKE_TMUX_CAPTURE="$PANE" \
     "$ROOT/bin/fm-teardown.sh" design 2>&1) \
     || fail "teardown failed for the empty apprentice home: $teardown_out"

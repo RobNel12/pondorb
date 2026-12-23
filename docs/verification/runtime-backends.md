@@ -1129,6 +1129,37 @@ ok - claude-named (2.1.284 (Claude Code)): real idle composer classifies empty
 ok - claude-named (2.1.284 (Claude Code)): the same idle pane read cursorless is not pending (verdict: empty)
 ```
 
+### 2026-12-23 claude 2.1.357 apprentice tab title through hc
+
+Verified on 2026-12-23 on Linux x86_64 against Claude Code 2.1.357 in a throwaway hc 0.1.23 terminal of an isolated `HC_SESSION`, started from a scratch directory with no inherited Pondorb or hc terminal environment, in Claude's default permission mode, with one tiny prompt submitted so a session existed to resume.
+`claude --name '<title>'` sets the terminal title that `hc get` reports and draws the same text right-aligned in the rule above the composer, emoji included; `bin/fm-spawn.sh` therefore titles a Claude apprentice's tab `<icon> <name>` through that flag on every launch, and every other harness keeps its own title because no mechanism for it was verified.
+
+```text
+claude --name '🧙‍♀️ Circe'                     hc title: 🧙‍♀️ Circe   rule: ─…─ 🧙‍♀️ Circe ─
+claude --name '🧙‍♂️ Circe' --resume <session>   hc title: 🧙‍♂️ Circe   (the new name replaces the session's old one)
+claude --name '🧙 Circe' --resume <session>    hc title: 🧙 Circe     (unchanged while a turn was working)
+after /exit                                    hc title: (empty)
+```
+
+On a 200-column terminal the titled rule held 189 leading dashes, ` 🧙‍♀️ Circe ─`, and so sized both the single-code-point `🧙` and the four-code-point zero-width-joiner `🧙‍♀️` as two columns.
+Before the classifier knew the icon, that emoji left residue in `_fm_composer_titled_rule_row`, so the real idle capture read `unknown` through hc's plain capability profile while the same capture with the icon replaced by two ASCII letters read `empty`; every steer to a Claude apprentice would have been refused.
+`_fm_composer_titled_rule_icon_mapped` in `bin/fm-composer-lib.sh` now counts a valid icon (`fm_given_name_icon_valid`) that is the title's first word as two columns, so the same capture reads `empty` under both `C.UTF-8` and `LC_ALL=C`, and `fm_backend_hc_composer_state` read the live lab terminal `empty`.
+Typed text under the icon title kept the ASCII-title verdicts: `unknown` through the plain profile and `pending` through the styled profile.
+`test_matrix_claude_apprentice_icon_titled_rule` in `tests/fm-composer-lib.test.sh` pins idle and typed cases on the hc, Herdr, and tmux profiles for the plain and zero-width-joiner icons, the exact two-column width, and the non-icon glyphs that must stay `unknown`; `test_spawn_apprentice_claude_tab_title` in `tests/fm-apprentice-harness.test.sh` pins the launch flag.
+The composer-matrix guard's `claude-icon-named` arm proves the same shape on tmux 3.6 and is its refresh command; on that machine only Claude was installed, so every other harness reported absent:
+
+```sh
+FM_COMPOSER_MATRIX_LIVE=1 tests/fm-composer-matrix-live-e2e.test.sh
+```
+
+```text
+ok - claude-named (2.1.357 (Claude Code)): real idle composer classifies empty
+ok - claude-named (2.1.357 (Claude Code)): the same idle pane read cursorless is not pending (verdict: empty)
+ok - claude-icon-named (2.1.357 (Claude Code)): real idle composer classifies empty
+ok - claude-icon-named (2.1.357 (Claude Code)): the same idle pane read cursorless is not pending (verdict: empty)
+ok - live composer-matrix guard verified 7 live surface(s)
+```
+
 ### 2026-09-15 codex-cli 0.154.0 idle starfield and status footer through Herdr
 
 Verified on 2026-09-15 on macOS arm64 (Darwin 25.5.0) against codex-cli 0.154.0 (model gpt-6-astra, fast mode) running as a Codex apprentice inside a Herdr pane, read through Herdr's ANSI capture with its exact capability descriptor (`styled=1`, `cursor=0`, `identity=1`, `rows=20`).
