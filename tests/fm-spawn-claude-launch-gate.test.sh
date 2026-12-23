@@ -32,8 +32,19 @@ esac
 case "${1:-}" in
   send-keys) : > "$d/launched"; rm -f "$d/dead" ;;
   capture-pane)
-    printf 'x\n' >> "$d/captures"
+    # Only the spawn's own reads count; a background state refresh also reads.
+    from_spawn=0
+    case "$(ps -o args= -p "$PPID" 2>/dev/null)" in *fm-spawn.sh*) from_spawn=1 ;; esac
+    [ "$from_spawn" = 0 ] || printf 'x\n' >> "$d/captures"
     if [ -f "$d/launched" ]; then
+      if [ "$from_spawn" = 1 ] && [ -f "$d/signal" ]; then
+        pid=$PPID
+        while [ -n "$pid" ] && [ "$pid" -gt 1 ]; do
+          parent=$(ps -o ppid= -p "$pid" | tr -d ' ')
+          case "$(ps -o args= -p "$parent" 2>/dev/null)" in *fm-spawn.sh*) pid=$parent ;; *) break ;; esac
+        done
+        kill -"$(cat "$d/signal")" "$pid"
+      fi
       if [ -f "$d/submit" ] && [ ! -f "$d/submitted" ]; then
         : > "$d/submitted"
         bash -c "$(jq -r '.hooks.UserPromptSubmit[0].hooks[0].command' "$FM_FAKE_PANE_PATH/.claude/settings.local.json")" </dev/null
@@ -118,6 +129,21 @@ for screen in bypass-80col trust; do
 done
 pass "the narrow bypass warning and the workspace-trust dialog refuse the spawn the same way"
 
+# The imports dialog's question and options as Claude renders them
+# (.agents/skills/harness-adapters/references/harness/claude.md).
+printf '%s\n' 'Allow external CLAUDE.md file imports?' '' ' > No, disable external imports' '   Yes, allow external imports' \
+  > "$case_dir/imports.pane"
+if out=$(claude_spawn cl-imports "$case_dir/imports.pane" 0 2>&1); then
+  fail "a launch parked on the imports dialog was accepted: $out"
+fi
+assert_contains "$out" 'external CLAUDE.md imports dialog' "the refusal did not name the imports dialog: $out"
+assert_contains "$out" "Open Claude in $case_dir/wt-cl-imports by hand" "the refusal did not name the directory: $out"
+assert_contains "$out" 'then spawn cl-imports again' "a fresh refusal lost its retry step: $out"
+assert_present "$case_dir/cl-imports.pane/killed" 'the Claude parked on the imports dialog was left running'
+[ "$(grep -c . "$case_dir/cl-imports.pane/enters")" = "$(grep -c . "$case_dir/cl-ok.pane/enters")" ] \
+  || fail 'a key beyond the launch line reached the imports dialog'
+pass "the external CLAUDE.md imports dialog refuses the spawn and gets no key"
+
 # A pinned config directory is the one the remedy names.
 cfg="$case_dir/claude account"
 mkdir -p "$cfg"
@@ -134,7 +160,8 @@ if ! out=$(claude_spawn cl-slow "$CAPTURES/composer.pane" 0 2>&1); then
   fail "an unconfirmed start was reported as a failure: $out"
 fi
 assert_contains "$out" 'spawned cl-slow harness=claude' "the unconfirmed start lost its record line: $out"
-assert_contains "$out" 'The start of cl-slow could not be confirmed' "the unconfirmed start was not reported: $out"
+[ "$(printf '%s\n' "$out" | grep -c '^warning: the start of cl-slow could not be confirmed')" -eq 1 ] \
+  || fail "the unconfirmed start was not one warning line: $out"
 case "$out" in *'has its instructions'*) fail "an unconfirmed start claimed delivery: $out" ;; esac
 assert_present "$home/state/cl-slow.meta" 'an unconfirmed start lost its record'
 assert_absent "$case_dir/cl-slow.pane/killed" 'an unconfirmed start was closed'
@@ -167,9 +194,69 @@ relaunch() {  # <id> <screen-file> <submit:0|1>
     fm_test_run_spawn "$home" "$case_dir/wt-$1" "$fakebin" "$1" --relaunch
 }
 if ! out=$(relaunch cl-ok "$empty_screen" 0 2>&1); then fail "an unconfirmed relaunch failed: $out"; fi
-assert_contains "$out" 'The start of cl-ok could not be confirmed' "the old incarnation's hook confirmed the replacement: $out"
+assert_contains "$out" 'the start of cl-ok could not be confirmed' "the old incarnation's hook confirmed the replacement: $out"
 if ! out=$(relaunch cl-ok "$empty_screen" 1 2>&1); then fail "a relaunch whose brief turn started failed: $out"; fi
 assert_contains "$out" 'has its instructions' "a started relaunch was not reported delivered: $out"
 if out=$(relaunch cl-ok "$CAPTURES/bypass.pane" 0 2>&1); then fail "a relaunch onto the bypass warning was accepted: $out"; fi
 assert_contains "$out" 'bypass-permissions warning' "the relaunch refusal did not name the warning: $out"
-pass "relaunch: its own turn is required, and a launch dialog refuses it"
+assert_contains "$out" 'bin/fm-control.sh cl-ok relaunch --note' "a relaunch refusal did not name the relaunch command: $out"
+case "$out" in *'spawn cl-ok again'*) fail "a relaunch refusal told the operator to spawn afresh: $out" ;; esac
+pass "relaunch: its own turn is required, and a launch dialog refuses it with the relaunch remedy"
+
+# An interrupt during the wait keeps the record of the Claude already running.
+# The fake pane signals the spawn on its first capture.
+for spec in HUP:129 INT:130 TERM:143; do
+  sig=${spec%%:*}
+  id="cl-int-$sig"
+  mkdir -p "$case_dir/$id.pane"
+  printf '%s\n' "$sig" > "$case_dir/$id.pane/signal"
+  rc=0
+  out=$(claude_spawn "$id" "$empty_screen" 0 2>&1) || rc=$?
+  [ "$rc" = "${spec#*:}" ] || fail "$sig during the wait exited $rc: $out"
+  assert_contains "$out" 'was interrupted after launch delivery began; verified preserved' "$sig lost the preserved-state message: $out"
+  assert_present "$home/state/$id.meta" "$sig during the wait rolled back the record"
+  assert_absent "$case_dir/$id.pane/killed" "$sig during the wait closed the pane"
+  [ "$(grep -c . "$case_dir/$id.pane/captures")" -eq 1 ] || fail "$sig did not stop the polling"
+done
+pass "a signal during the wait stops polling, keeps the record, and exits with the signal's status"
+
+# An apprentice refusal.
+mate="$case_dir/mate"
+mkdir -p "$mate/bin" "$mate/data" "$mate/state" "$mate/config" "$mate/projects"
+printf '# Pondorb\n' > "$mate/AGENTS.md"
+printf 'cl-mate\n' > "$mate/.fm-apprentice-home"
+printf 'charter\n' > "$mate/data/charter.md"
+fm_git_init_commit "$mate"
+mkdir -p "$case_dir/cl-mate.pane"
+cp "$CAPTURES/bypass.pane" "$case_dir/cl-mate.pane/screen"
+if out=$(FM_FAKE_CLAUDE_DIR="$case_dir/cl-mate.pane" FM_CLAUDE_START_POLLS=4 FM_CLAUDE_START_POLL_INTERVAL=0 \
+  fm_test_run_spawn "$home" "$mate" "$fakebin" cl-mate "$mate" claude --apprentice); then
+  fail "an apprentice parked on the bypass warning was accepted: $out"
+fi
+assert_contains "$out" 'then run bin/fm-spawn.sh cl-mate --apprentice' "the apprentice refusal did not name its own command: $out"
+pass "an apprentice refusal names the apprentice launch command"
+
+# The host-local half of a remote launch captures the spawn's output, so its own
+# success has to carry the unconfirmed start to the parent.
+# shellcheck source=tests/remote-herdr-fixture.sh
+. "$(dirname "${BASH_SOURCE[0]}")/remote-herdr-fixture.sh"
+install_remote_herdr_fixture "$case_dir/remote" "$case_dir/herdr.state" "$case_dir/herdr.log" \
+  "$case_dir/herdr-send-fail" "$case_dir/herdr.sock"
+fm_fake_exit0 "$case_dir/remote/bin" claude
+remote_mate="$case_dir/remote-mate"
+mkdir -p "$remote_mate/bin" "$remote_mate/data" "$case_dir/remote-user"
+printf '# Pondorb\n' > "$remote_mate/AGENTS.md"
+printf 'cl-remote\n' > "$remote_mate/.fm-apprentice-home"
+printf 'charter\n' > "$remote_mate/data/charter.md"
+git -C "$remote_mate" init -q
+rc=0
+PATH="$case_dir/remote/bin:$PATH" TMUX='' FM_SPAWN_NO_GUARD=1 HOME="$case_dir/remote-user" CLAUDE_CONFIG_DIR='' \
+  FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$remote_mate" \
+  "$ROOT/bin/fm-remote-apprentice-control.sh" launch cl-remote claude - - herdr \
+  > "$case_dir/remote.out" 2> "$case_dir/remote.err" || rc=$?
+[ "$rc" = 0 ] || fail "the host-local launch failed: $(cat "$case_dir/remote.err")"
+assert_grep 'harness=claude' "$case_dir/remote.out" 'the host-local launch printed no route'
+[ "$(grep -c '^warning: the start of cl-remote could not be confirmed' "$case_dir/remote.err")" -eq 1 ] \
+  || fail "the host-local launch dropped the unconfirmed start: $(cat "$case_dir/remote.err")"
+assert_no_grep '^spawned ' "$case_dir/remote.err" 'the host-local launch carried more than the warning'
+pass "a remote host-local launch reports an unconfirmed start beside its route"

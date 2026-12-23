@@ -1065,8 +1065,14 @@ fm_busy_claude_launch_prompt_tail() {
     && printf '%s' "$buf" | grep -qiE 'No, exit|Enter to confirm'; then
     return 0
   fi
-  printf '%s' "$buf" | grep -qiE "${FM_BUSY_CLAUDE_IMPORTS_PROMPT_REGEX:-Allow external CLAUDE\\.md file imports\\?}" \
-    && printf '%s' "$buf" | grep -qiE 'No, disable external imports|Yes, allow external imports'
+  fm_busy_claude_imports_prompt "$buf"
+}
+
+# fm_busy_claude_imports_prompt: the external-CLAUDE.md-imports dialog alone,
+# also read by bin/fm-spawn.sh's Claude launch gate.
+fm_busy_claude_imports_prompt() {  # <screen>
+  printf '%s' "$1" | grep -qiE "${FM_BUSY_CLAUDE_IMPORTS_PROMPT_REGEX:-Allow external CLAUDE\\.md file imports\\?}" \
+    && printf '%s' "$1" | grep -qiE 'No, disable external imports|Yes, allow external imports'
 }
 
 # fm_busy_pi_launch_prompt_tail: Pi's project-trust dialog. Live-verified on

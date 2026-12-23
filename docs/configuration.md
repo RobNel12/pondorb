@@ -2942,7 +2942,7 @@ Local routes use direct guarded filesystem operations, while remote routes deleg
 - It emits `APPRENTICE_SYNC:` only when a home was skipped for an actionable sync reason, inheritance failed, or a divergent shared wizard-preference copy was quarantined.
 - When a running home advances and its loaded instruction surface (`AGENTS.md`, `bin/`, or `.agents/skills/`) changed, bootstrap sends the re-read nudge itself through the stable `fm-<id>` selector and reports the exact completed send as `BOOTSTRAP_INFO:`.
 - If that send fails, bootstrap keeps an idempotent retry marker and emits `NUDGE_APPRENTICES:` with the failure reason.
-- The same bootstrap run emits `APPRENTICE_LIVENESS:` only when a registered apprentice is skipped or its relaunch fails; already-live and successfully relaunched apprentices are handled silently.
+- The same bootstrap run emits `APPRENTICE_LIVENESS:` only when a registered apprentice is skipped or its relaunch fails; already-live and successfully relaunched apprentices are handled silently, except that a relaunched Claude whose start could not be confirmed prints its relaunch fact and a `warning:` line.
 
 **Push inherited configuration during a session**
 

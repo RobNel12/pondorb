@@ -313,6 +313,7 @@ cmd_launch() {
     [ -z "$out" ] || printf '%s\n' "$out" >&2
     die "remote host-local apprentice launch failed"
   fi
+  fm_spawn_unconfirmed_start "$out" >&2
   [ -f "$meta" ] || die "remote launch returned without endpoint metadata"
   # remote_endpoint_load's per-backend record checks are the post-spawn
   # verification: this root's Herdr session plus target, or rex's id trio and a

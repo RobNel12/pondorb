@@ -2002,3 +2002,11 @@ fm_backend_validate_harness() {  # <backend> <harness>
     *) return 0 ;;
   esac
 }
+
+# fm_spawn_unconfirmed_start: print the one line of captured bin/fm-spawn.sh
+# output that says a launch it reported successful could not be confirmed to
+# have started, so a caller that captures that output can carry it into its own
+# success report. Prints nothing when there is no such line.
+fm_spawn_unconfirmed_start() {  # <spawn-output>
+  printf '%s\n' "$1" | sed -n '/^warning: the start of [^ ]* could not be confirmed/{p;q;}'
+}
