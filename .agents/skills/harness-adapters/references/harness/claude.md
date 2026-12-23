@@ -44,7 +44,8 @@ The bypass-permissions confirmation is a third, separate dialog, accepted once p
 Each `CLAUDE_CONFIG_DIR` a launch uses, such as an account pin's directory, therefore needs its own acceptance.
 Never send Enter or Escape to that one either: on 2.1.357 it renders in the same shape as the trust dialog, with the selection on `No, exit` and the footer `enter to confirm · esc to cancel`, and either key ends the session rather than accepting.
 Pondorb cannot move a selection with Enter, Escape, and C-c alone, so it cannot accept this dialog at all, and an operator accepts it once in each config directory instead.
-Inspect the session to identify which dialog is on screen, and report it rather than answering it.
+At launch `../../../bin/fm-spawn.sh` refuses the spawn, closes that pane, and names the dialog and its remedy; report that refusal rather than answering the dialog.
+When the spawn instead warns that the start could not be confirmed, the pane is kept: inspect it to identify what is on screen before any relaunch.
 A launch under `config/claude-permission-mode=auto` never meets the bypass confirmation, because it does not request bypass mode: on 2.1.269 `claude --permission-mode auto` reached the composer directly with the footer `⏵⏵ auto mode on (shift+tab to cycle)`, so a wizard who refuses the bypass dialog selects `auto` there instead of accepting it.
 The workspace-trust dialog is unaffected by the permission mode and still needs the pre-registration above.
 
