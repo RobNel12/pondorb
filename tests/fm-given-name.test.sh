@@ -151,10 +151,10 @@ t_icon_refusal_is_actionable() {
   charter=$home/charter.md
   printf '# Given name\nCirce\nIcon: ✨\n\n# Charter\nOwn the lore.\n' >"$charter"
   for caller in set-icon brief charter; do
+    # shellcheck disable=SC2016 # expanded by the inner shell
     case "$caller" in
       set-icon) out=$(FM_HOME=$home "$CLI" set-icon circe ✨ 2>&1) ;;
       brief) out=$(FM_HOME=$home FM_APPRENTICE_CHARTER='x' "$ROOT/bin/fm-brief.sh" circe --apprentice --no-projects --icon ✨ 2>&1) ;;
-      # shellcheck disable=SC2016 # expanded by the inner shell
       charter) out=$(bash -c '. "$1/bin/fm-apprentice-charter-lib.sh"; registry_summary_for_brief "$2"' _ "$ROOT" "$charter" 2>&1) ;;
     esac && fail "$caller: a symbol the icon rule refuses was accepted"
     assert_contains "$out" "one emoji that is always drawn two columns wide" "$caller: the refusal states the rule"

@@ -61,6 +61,7 @@
 FM_GIVEN_NAME_MAX=32
 FM_GIVEN_NAME_SECTION='# Given name'
 FM_GIVEN_ICON_DEFAULT='🧙'
+# shellcheck disable=SC2034 # Read by the scripts that refuse an icon after sourcing.
 FM_GIVEN_ICON_RULE='the icon must be one emoji that is always drawn two columns wide, such as 🧙, 🧙‍♀️, or 🔮; some symbols, such as ✨, ⭐, and ⚡, are refused as typed'
 FM_GIVEN_ICON_MAX_BYTES=32
 FM_GIVEN_ICON_LINE_PREFIX='Icon: '
