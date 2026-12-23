@@ -1703,7 +1703,7 @@ EOF
 # commit, then applies <variant>, which leaves work only in the clone (or none).
 # Echoes "<home>|<subhome>|<fmroot>|<fake-dir>".
 seed_clone_retire_home() {  # <tag> <variant>
-  local tag=$1 variant=$2 home subhome fmroot fake clone
+  local tag=$1 variant=$2 home subhome fmroot fake clone pool slot
   home="$TMP_ROOT/$tag-home"
   subhome="$TMP_ROOT/$tag-subhome"
   fmroot="$TMP_ROOT/$tag-fmroot"
@@ -1713,6 +1713,7 @@ seed_clone_retire_home() {  # <tag> <variant>
   git -C "$fmroot" worktree add --quiet --detach "$subhome" HEAD
   mkdir -p "$home/state" "$home/data" "$subhome/state" "$subhome/projects"
   printf 'domain\n' > "$subhome/.fm-apprentice-home"
+  printf '%s\n' schema=fm-apprentice-parent.v1 route=local "parent_home=$home" > "$subhome/.fm-apprentice-parent"
   git init -q --bare "$TMP_ROOT/$tag-origin.git"
   git clone -q "$TMP_ROOT/$tag-origin.git" "$clone" 2>/dev/null
   git -C "$clone" symbolic-ref HEAD refs/heads/main
@@ -1763,6 +1764,24 @@ seed_clone_retire_home() {  # <tag> <variant>
         linked-in-tracked) printf 'edit\n' >> "$clone/.linked/wt/tracked.txt" ;;
         linked-in-untracked) printf 'new\n' > "$clone/.linked/wt/new.txt" ;;
         linked-in-unreadable) rm -f "$clone/.linked/wt/.git" ;;
+      esac
+      ;;
+    pool-tracked|pool-untracked|pool-unreadable|pool-link-out)
+      # A slot of the home's own Treehouse pool, left with no task record.
+      # The layout is the documented <root>/fm-apprentice/<home object id>.
+      pool="$(cd "$TREEHOUSE_ROOT" && pwd -P)/fm-apprentice/$(printf '%s' "$(cd "$subhome" && pwd -P)" | git hash-object --stdin)"
+      slot="$pool/alpha-pool/1/alpha"
+      mkdir -p "${slot%/*}"
+      if [ "$variant" = pool-link-out ]; then
+        mkdir -p "$TMP_ROOT/$tag-outside"
+        mv "$clone" "$TMP_ROOT/$tag-outside/alpha"
+        ln -s "$TMP_ROOT/$tag-outside/alpha" "$clone"
+      fi
+      git -C "$clone" worktree add -q --detach "$slot" HEAD
+      case "$variant" in
+        pool-tracked) printf 'edit\n' >> "$slot/tracked.txt" ;;
+        pool-unreadable) rm -f "$slot/.git" ;;
+        *) printf 'new\n' > "$slot/new.txt" ;;
       esac
       ;;
     linked-out-tracked)
@@ -1874,13 +1893,15 @@ EOF
   pass "apprentice retirement still removes homes whose clones are clean and pushed"
 }
 
-# A linked worktree inside the home is deleted with it, so its uncommitted or
-# untracked files refuse, and one that cannot be read refuses; a worktree outside
-# the home survives retirement, so its files do not hold it up.
-test_apprentice_teardown_checks_linked_worktrees_in_home() {
-  local variant expect seeded home subhome fmroot fake err
+# Retirement deletes the home and the home's own Treehouse pool, so uncommitted
+# or untracked files in a linked worktree under either refuse, and so does one
+# that cannot be read; a worktree outside both survives, so its files do not
+# hold retirement up.
+test_apprentice_teardown_checks_deleted_linked_worktrees() {
+  local variant expect seeded home subhome fmroot fake err wt
   for variant in linked-in-tracked:'includes tracked edits' linked-in-untracked:'new.txt' \
-      linked-in-unreadable:'cannot be read'; do
+      linked-in-unreadable:'cannot be read' pool-tracked:'includes tracked edits' \
+      pool-untracked:'new.txt' pool-unreadable:'cannot be read' pool-link-out:'new.txt'; do
     expect=${variant#*:}
     variant=${variant%%:*}
     seeded=$(seed_clone_retire_home "clone-$variant" "$variant")
@@ -1888,13 +1909,17 @@ test_apprentice_teardown_checks_linked_worktrees_in_home() {
 $seeded
 EOF
     err="$TMP_ROOT/clone-$variant.err"
+    case "$variant" in
+      pool-*) wt="$(cd "$TREEHOUSE_ROOT" && pwd -P)/fm-apprentice/$(printf '%s' "$(cd "$subhome" && pwd -P)" | git hash-object --stdin)/alpha-pool/1/alpha" ;;
+      *) wt="$(cd "$subhome" && pwd -P)/projects/alpha/.linked/wt" ;;
+    esac
     if run_clone_retire "$home" "$fmroot" "$fake" >/dev/null 2>"$err"; then
-      fail "retirement deleted a linked worktree in the home holding $variant work"
+      fail "retirement deleted a linked worktree holding $variant work"
     fi
-    assert_grep 'projects/alpha/.linked/wt inside the home' "$err" "the $variant refusal did not name the linked worktree"
+    assert_grep "linked worktree $wt" "$err" "the $variant refusal did not name the linked worktree"
     assert_grep "$expect" "$err" "the $variant refusal did not say what the linked worktree holds"
     assert_grep 'retirement would delete' "$err" "the $variant refusal did not explain itself"
-    assert_present "$subhome/projects/alpha/.linked/wt" "a refused $variant retirement removed the linked worktree"
+    assert_present "$wt" "a refused $variant retirement removed the linked worktree"
     assert_present "$home/state/domain.meta" "a refused $variant retirement removed the apprentice record"
     assert_no_grep 'kill-window' "$fake/tmux.log" "a refused $variant retirement stopped the apprentice"
   done
@@ -1904,10 +1929,10 @@ $seeded
 EOF
   err="$TMP_ROOT/clone-linked-out-tracked.err"
   run_clone_retire "$home" "$fmroot" "$fake" >/dev/null 2>"$err" \
-    || fail "retirement refused over files in a worktree outside the home: $(cat "$err")"
+    || fail "retirement refused over files in a worktree outside the home and its pool: $(cat "$err")"
   assert_absent "$subhome" "retirement with an outside linked worktree left the home behind"
-  assert_grep edit "$TMP_ROOT/clone-linked-out-tracked-linked/tracked.txt" "retirement touched a worktree outside the home"
-  pass "apprentice retirement checks linked worktrees inside the home for files, not those outside"
+  assert_grep edit "$TMP_ROOT/clone-linked-out-tracked-linked/tracked.txt" "retirement touched a worktree outside the home and its pool"
+  pass "apprentice retirement checks linked worktrees in the home and its pool for files, not those outside both"
 }
 
 # A link whose target lies inside the home is deleted with it, so the target is
@@ -3649,7 +3674,7 @@ test_apprentice_teardown_retires_empty_home
 test_apprentice_teardown_refuses_clone_work
 test_apprentice_teardown_retires_pushed_clones
 test_apprentice_teardown_refresh_failure_stays_with_its_clone
-test_apprentice_teardown_checks_linked_worktrees_in_home
+test_apprentice_teardown_checks_deleted_linked_worktrees
 test_apprentice_teardown_inspects_links_inside_home
 test_apprentice_teardown_skips_links_outside_home
 test_apprentice_force_teardown_discards_clone_work

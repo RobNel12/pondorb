@@ -212,12 +212,14 @@
 # clone. Work on no remote is uncommitted or untracked files, a stash, or a
 # commit on any local branch, detached HEAD, or linked worktree's HEAD that only
 # the no-mistakes mirror or no remote reaches, plus uncommitted or untracked
-# files in a linked worktree that lies inside the home; such a worktree that
-# cannot be read refuses too, while one outside the home survives retirement
-# and only its HEAD counts. A symlink - projects/ itself or an entry in it - is
-# inspected when its target lies inside the home, skipped when the target lies
-# outside it because removal deletes only the link, and refuses when it cannot
-# be resolved. A commit held only by a tag is not detected. The check runs
+# files in a linked worktree that retirement deletes; such a worktree that
+# cannot be read refuses too. Retirement deletes the home, the home's own
+# Treehouse pool root (fm_treehouse_spawn_root), and the apprentice's recorded
+# temp root; a linked worktree outside all of them survives and only its HEAD
+# counts. An entry under projects/ that is a symlink is inspected when its
+# target lies in a deleted path and refuses when it cannot be resolved; when the
+# target survives, only its linked worktrees in a deleted path are inspected. A
+# commit held only by a tag is not detected. The check runs
 # before the endpoint closes and again after it, before any record is removed;
 # the remote route gets it from the same teardown on its host.
 # Teardown then discards child
@@ -2346,15 +2348,62 @@ validate_worktree_teardown_safety() {
   fi
 }
 
+# Succeeds when an ordinary retirement of <physical home> deletes <physical
+# path>. This is the one definition the project-clone checks use: the home, the
+# pool root remove_pondorb_home drops with it, and the recorded temp root.
+apprentice_retirement_deletes() {  # <physical path> <physical home>
+  local path=$1 home=$2 pool tmp='' root
+  pool=$(fm_treehouse_spawn_root "$home" 2>/dev/null) || pool=
+  [ -z "$TASK_TMP" ] || tmp=$(removal_target_abs_path "$TASK_TMP" 2>/dev/null) || tmp=
+  for root in "$home" "$pool" "$tmp"; do
+    [ -n "$root" ] || continue
+    if [ "$path" = "$root" ] || path_is_ancestor_of "$root" "$path"; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Reports to stderr each other worktree of <physical clone> that retirement
+# deletes and that is dirty or unreadable. Returns 2 when they cannot be listed.
+apprentice_lost_worktrees_report() {  # <physical clone> <physical home>
+  local clone=$1 home=$2 worktrees line path wt_real top wt_dirty
+  worktrees=$(git -C "$clone" worktree list --porcelain 2>/dev/null) || return 2
+  while IFS= read -r line; do
+    case "$line" in 'worktree '*) path=${line#worktree } ;; *) continue ;; esac
+    [ "$path" != "$clone" ] || continue
+    # A worktree whose directory is gone loses no files.
+    [ -e "$path" ] || [ -L "$path" ] || continue
+    # An unreadable directory is still placed by its parent.
+    wt_real=$(removal_target_abs_path "$path" 2>/dev/null) \
+      || wt_real=$(CDPATH='' cd -- "$(dirname -- "$path")" 2>/dev/null && printf '%s/%s\n' "$(pwd -P)" "$(basename -- "$path")") \
+      || wt_real=
+    # The home is itself a worktree of the pondorb repo, not project work.
+    [ "$wt_real" != "$home" ] || continue
+    [ -z "$wt_real" ] || apprentice_retirement_deletes "$wt_real" "$home" || continue
+    if [ -n "$wt_real" ] && [ -d "$wt_real" ] \
+        && top=$(git -C "$wt_real" rev-parse --show-toplevel 2>/dev/null) && [ "$top" = "$wt_real" ] \
+        && wt_dirty=$(git -C "$wt_real" status --porcelain --untracked-files=all 2>/dev/null); then
+      [ -n "$wt_dirty" ] || continue
+      echo "linked worktree $path, which this retirement also deletes:" >&2
+      report_worktree_dirt "$wt_dirty"
+    else
+      echo "linked worktree $path, which this retirement also deletes, cannot be read; refusing rather than treating it as clean." >&2
+    fi
+  done <<EOF
+$worktrees
+EOF
+}
+
 # Project-clone work in a retiring apprentice home (see the script header).
 # Reports one clone's local-only work to stderr and returns 1, returns 2 when
 # the clone cannot be read, and returns 0 when it holds nothing that a remote
-# lacks. A linked worktree inside <home> is deleted with it, so its files count
-# too; one outside the home survives and only its HEAD is counted. Only a
-# clean, stash-free copy is worth the remote refresh.
+# lacks. The files of a linked worktree that retirement deletes count too; one
+# that survives has only its HEAD counted. Only a clean, stash-free copy is
+# worth the remote refresh.
 apprentice_clone_work_report() {  # <clone> <physical home>
   local clone=$1 home=$2 top real dirty stashes tips=() unpushed ref count worktrees line path='' sha='' detached=()
-  local linked=() wt_real wt_dirty wt_lost=()
+  local wt_lost
   FM_DOD_REFRESH_FAILED=
   real=$(CDPATH='' cd -- "$clone" 2>/dev/null && pwd -P) || return 2
   top=$(git -C "$real" rev-parse --show-toplevel 2>/dev/null) || return 2
@@ -2373,7 +2422,6 @@ apprentice_clone_work_report() {  # <clone> <physical home>
       'worktree '*)
         path=${line#worktree }
         sha=''
-        [ "$path" = "$real" ] || linked+=("$path")
         ;;
       'HEAD '*)
         sha=${line#HEAD }
@@ -2390,42 +2438,16 @@ apprentice_clone_work_report() {  # <clone> <physical home>
   done <<EOF
 $worktrees
 EOF
-  for path in ${linked[@]+"${linked[@]}"}; do
-    # A worktree whose directory is gone loses no files; its HEAD is counted above.
-    [ -e "$path" ] || [ -L "$path" ] || continue
-    # An unreadable directory is still placed by its parent, so only one inside
-    # the home refuses.
-    wt_real=$(removal_target_abs_path "$path" 2>/dev/null) \
-      || wt_real=$(CDPATH='' cd -- "$(dirname -- "$path")" 2>/dev/null && printf '%s/%s\n' "$(pwd -P)" "$(basename -- "$path")") \
-      || wt_real=
-    if [ -n "$wt_real" ] && [ "$wt_real" != "$home" ] && ! path_is_ancestor_of "$home" "$wt_real"; then
-      continue
-    fi
-    if [ -n "$wt_real" ] && [ -d "$wt_real" ] \
-        && top=$(git -C "$wt_real" rev-parse --show-toplevel 2>/dev/null) && [ "$top" = "$wt_real" ] \
-        && wt_dirty=$(git -C "$wt_real" status --porcelain --untracked-files=all 2>/dev/null); then
-      [ -z "$wt_dirty" ] || wt_lost+=("dirty $path")
-    else
-      wt_lost+=("unreadable $path")
-    fi
-  done
+  wt_lost=$(apprentice_lost_worktrees_report "$real" "$home" 2>&1) || return 2
   unpushed=$(commits_not_on_remote "$real" ${tips[@]+"${tips[@]}"} --branches) || return 2
-  if [ -n "$unpushed" ] && [ -z "$dirty" ] && [ -z "$stashes" ] && [ "${#wt_lost[@]}" -eq 0 ]; then
+  if [ -n "$unpushed" ] && [ -z "$dirty" ] && [ -z "$stashes" ] && [ -z "$wt_lost" ]; then
     fm_dod_refresh_remote_refs "$real" 30
     unpushed=$(commits_not_on_remote "$real" ${tips[@]+"${tips[@]}"} --branches) || return 2
   fi
-  [ -n "$dirty" ] || [ -n "$stashes" ] || [ -n "$unpushed" ] || [ "${#wt_lost[@]}" -gt 0 ] || return 0
+  [ -n "$dirty" ] || [ -n "$stashes" ] || [ -n "$unpushed" ] || [ -n "$wt_lost" ] || return 0
   echo "project clone $clone holds work that is on no remote:" >&2
   [ -z "$dirty" ] || report_worktree_dirt "$dirty"
-  for line in ${wt_lost[@]+"${wt_lost[@]}"}; do
-    path=${line#* }
-    if [ "${line%% *}" = unreadable ]; then
-      echo "linked worktree $path inside the home cannot be read; refusing rather than treating it as clean." >&2
-    else
-      echo "linked worktree $path inside the home:" >&2
-      report_worktree_dirt "$(git -C "$path" status --porcelain --untracked-files=all 2>/dev/null)"
-    fi
-  done
+  [ -z "$wt_lost" ] || printf '%s\n' "$wt_lost" >&2
   if [ -n "$stashes" ]; then
     echo "stashed changes:" >&2
     printf '%s\n' "$stashes" | head -5 | sed 's/^/  /' >&2
@@ -2461,54 +2483,40 @@ apprentice_clone_link_target() {  # <link>
   perl -MCwd=realpath -e '$p = realpath($ARGV[0]); defined($p) or exit 1; print "$p\n"' "$1" 2>/dev/null
 }
 
-# Succeeds when the symlink <link> resolves outside <physical home>, so removing
-# the home deletes only the link. Prints why and fails when it cannot be
-# resolved; fails quietly when its target lies inside the home.
-apprentice_clone_link_outside_home() {  # <link> <physical home>
-  local target
-  if ! target=$(apprentice_clone_link_target "$1") || [ -z "$target" ]; then
-    echo "cannot resolve the link $1; refusing rather than assuming its target survives retirement." >&2
-    return 2
-  fi
-  [ "$target" != "$2" ] && ! path_is_ancestor_of "$2" "$target"
-}
-
 # Non-forced retirement removes the whole apprentice home, so it refuses while
 # any entry under the home's projects/ holds work that exists nowhere else, or
-# cannot be read as a git clone. Every clone is named before the refusal. A
-# symlink - projects/ itself or an entry in it - whose target lies outside the
-# home is skipped because removal deletes only the link; one whose target lies
-# inside the home is inspected like any other clone, and one that cannot be
-# resolved refuses. An empty directory holds nothing to lose.
+# cannot be read as a git clone. Every clone is named before the refusal. An
+# entry that is a symlink is inspected like any other clone when retirement
+# deletes its target, and refuses when it cannot be resolved; when its target
+# survives, only the linked worktrees retirement deletes are inspected. An empty
+# directory holds nothing to lose. projects/ itself never resolves outside the
+# home here: validate_pondorb_operational_dirs_for_removal refuses that first.
 apprentice_clone_work_refuse() {  # <home> [recheck]
-  local home=$1 phase=${2:-} entry rc refused=0 real_home projects
+  local home=$1 phase=${2:-} entry rc refused=0 real_home projects target wt_lost
   [ -n "$home" ] || return 0
-  [ -e "$home/projects" ] || [ -L "$home/projects" ] || return 0
+  [ -e "$home/projects" ] || return 0
   projects=$home/projects
+  [ ! -L "$projects" ] || projects=$(apprentice_clone_link_target "$projects") || projects=
   if ! real_home=$(CDPATH='' cd -- "$home" 2>/dev/null && pwd -P); then
     echo "REFUSED: cannot resolve apprentice $ID's home $home; refusing rather than treating its project clones as clean." >&2
     refused=1
-  elif [ -L "$projects" ]; then
-    if apprentice_clone_link_outside_home "$projects" "$real_home"; then
-      return 0
-    elif [ "$?" = 2 ]; then
-      refused=1
-    else
-      projects=$(apprentice_clone_link_target "$projects")
-    fi
-  fi
-  if [ "$refused" = 1 ]; then
-    :
   elif [ ! -d "$projects" ] || [ ! -r "$projects" ] || [ ! -x "$projects" ]; then
     echo "REFUSED: cannot read apprentice $ID's project clones at $home/projects; refusing rather than treating them as clean." >&2
     refused=1
   else
     while IFS= read -r -d '' entry; do
       if [ -L "$entry" ]; then
-        if apprentice_clone_link_outside_home "$entry" "$real_home"; then
-          continue
-        elif [ "$?" = 2 ]; then
+        if ! target=$(apprentice_clone_link_target "$entry") || [ -z "$target" ]; then
+          echo "cannot resolve the link $entry; refusing rather than assuming its target survives retirement." >&2
           refused=1
+          continue
+        fi
+        if ! apprentice_retirement_deletes "$target" "$real_home"; then
+          wt_lost=$(apprentice_lost_worktrees_report "$target" "$real_home" 2>&1) || wt_lost=
+          if [ -n "$wt_lost" ]; then
+            printf 'project clone %s survives, but not all of its linked worktrees do:\n%s\n' "$entry" "$wt_lost" >&2
+            refused=1
+          fi
           continue
         fi
       fi
