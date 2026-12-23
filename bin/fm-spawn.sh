@@ -813,8 +813,9 @@
 # On success prints: spawned <id> harness=<name> kind=<ship|scout|apprentice> [mode=<mode> yolo=<on|off>] window=<backend-target> worktree=<path>
 # A claude launch outside T3, raw or canonical, then waits for its first turn
 # (claude_wait_for_launch below): a recognized launch dialog refuses the spawn
-# and closes its endpoint unanswered, and a start it cannot confirm still exits
-# 0 with its record kept, a `warning:` line on stderr saying so instead of a
+# and closes its endpoint unanswered (a tmux ship or scout relaunch keeps the
+# window and stops only Claude, so it can be relaunched there), and a start it
+# cannot confirm still exits 0 with its record kept, a `warning:` line on stderr saying so instead of a
 # final line claiming the brief arrived. A raw claude apprentice has no start
 # signal, so it skips the wait and always ends with that warning.
 # A ship task records the explicit mode/yolo it was passed; an apprentice spawn records
@@ -6635,9 +6636,32 @@ claude_wait_for_launch() {
   return 2
 }
 
+# A tmux window that is gone cannot be proven absent, so fm-control.sh relaunch,
+# the retry a refused ship or scout relaunch names, needs the window kept with
+# no agent in it. Signal the pane's foreground process group instead: that ends
+# the dialog without a key, and leaves the worktree's shell in place.
+claude_stop_in_tmux_pane() {
+  local pid i=0
+  while [ "$(fm_backend_agent_state tmux "$T")" != dead ]; do
+    [ "$i" -lt 20 ] || return 1
+    if [ "$((i % 10))" -eq 0 ]; then
+      while IFS= read -r pid; do
+        [ -z "$pid" ] || kill -TERM "$pid" 2>/dev/null || true
+      done <<<"$(fm_backend_tmux_foreground_pids "$T")"
+    fi
+    i=$((i + 1))
+    sleep 0.5
+  done
+}
+
 claude_spawn_fail() {  # <detail>
   printf '%s\n' "$(status_stamp_line "failed: $1")" >>"$STATE/$ID.status"
   echo "error: $1" >&2
+  if [ "$RELAUNCH" -eq 1 ] && [ "$KIND" != apprentice ] && [ "$BACKEND" = tmux ]; then
+    claude_stop_in_tmux_pane ||
+      echo "warning: could not stop the refused Claude launch of $ID; it may still be waiting at that dialog in window $T - end it there by hand, keeping the window, before relaunching" >&2
+    return 0
+  fi
   # Closing the endpoint ends the dialog without answering it.
   rovo_endpoint_cleanup
   if [ "$SPAWN_ENDPOINT_CLOSED" != 1 ]; then

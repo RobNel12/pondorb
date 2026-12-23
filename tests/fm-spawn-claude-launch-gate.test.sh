@@ -209,6 +209,78 @@ assert_contains "$out" 'bin/fm-control.sh cl-ok relaunch --note' "a relaunch ref
 case "$out" in *'spawn cl-ok again'*) fail "a relaunch refusal told the operator to spawn afresh: $out" ;; esac
 pass "relaunch: its own turn is required, and a launch dialog refuses it with the relaunch remedy"
 
+# The command a refused relaunch prints has to work. Real processes in a private
+# tmux server, because the retry depends on what is left in the real window. The
+# stand-in claude shows the recorded warning until <real>/accepted exists, then
+# begins its turn through the worktree's own UserPromptSubmit hook.
+real="$case_dir/real"
+real_tmux=$(PATH=${PATH#"$fakebin:"} command -v tmux || true)
+mkdir -p "$real/native"
+if [ -z "$real_tmux" ] || ! standin=$(fm_agent_standin "$real/standin"); then
+  printf 'skip: relaunch retry: no real tmux or no stand-in binary\n'
+else
+  sock="fm-claude-retry-$$"
+  trap '"$real_tmux" -L "$sock" kill-server >/dev/null 2>&1; fm_test_cleanup' EXIT
+  ln -s "$standin" "$real/native/claude"
+  real_bin=$(fm_fakebin "$real/fake")
+  cat > "$real_bin/tmux" <<SH
+#!/usr/bin/env bash
+exec "$real_tmux" -L "$sock" "\$@"
+SH
+  cat > "$real_bin/treehouse" <<SH
+#!/usr/bin/env bash
+[ "\$1" = get ] || exit 0
+cd "$real/wt" && exec bash --norc --noprofile
+SH
+  cat > "$real_bin/claude" <<SH
+#!/usr/bin/env bash
+case "\${1:-}" in --version|--help) exit 0 ;; esac
+if [ -f "$real/accepted" ]; then
+  bash -c "\$(jq -r '.hooks.UserPromptSubmit[0].hooks[0].command' "$real/wt/.claude/settings.local.json")" </dev/null
+else
+  clear
+  cat "$CAPTURES/bypass.pane"
+fi
+exec "$real/native/claude" 900
+SH
+  chmod +x "$real_bin/tmux" "$real_bin/treehouse" "$real_bin/claude"
+  fm_git_worktree "$real/project" "$real/wt" cl-retry
+  fm_test_spawn_brief "$home" cl-retry
+  mkdir -p "$home/user-home"
+  in_real_tmux() {
+    env -u TMUX -u TMUX_PANE FM_BACKEND=tmux FM_ROOT_OVERRIDE='' FM_HOME="$home" \
+      HOME="$home/user-home" CLAUDE_CONFIG_DIR='' FM_STATE_OVERRIDE="$home/state" \
+      FM_DATA_OVERRIDE="$home/data" FM_PROJECTS_OVERRIDE="$home/projects" \
+      FM_CONFIG_OVERRIDE="$home/config" FM_SPAWN_NO_GUARD=1 FM_CLAUDE_START_POLLS=40 \
+      SHELL=/bin/bash PATH="$real_bin:$PATH" "$@" 2>&1
+  }
+  window_id() { "$real_tmux" -L "$sock" list-windows -a -F '#{window_name} #{window_id}' | grep '^fm-cl-retry '; }
+  agent_state() { (PATH="$real_bin:$PATH"; . "$ROOT/bin/fm-backend.sh"; fm_backend_agent_state tmux "$(fm_meta_get "$home/state/cl-retry.meta" window)"); }
+
+  : > "$real/accepted"
+  out=$(in_real_tmux "$ROOT/bin/fm-spawn.sh" cl-retry "$real/project" --scout) || fail "the first launch failed: $out"
+  assert_contains "$out" 'has its instructions' "the first launch did not start: $out"
+  before=$(window_id)
+  # The first agent dies, and the acceptance is gone when it is relaunched.
+  pkill -f "^$real/native/claude 900" || fail 'the first stand-in was not running'
+  rm -f "$real/accepted"
+  if out=$(in_real_tmux "$ROOT/bin/fm-control.sh" cl-retry relaunch --note 'it died'); then
+    fail "a relaunch onto the bypass warning was accepted: $out"
+  fi
+  assert_contains "$out" 'Claude stopped at its bypass-permissions warning' "the refusal did not name the warning: $out"
+  [ "$(window_id)" = "$before" ] || fail "the refused relaunch lost its window: $out"
+  [ "$(agent_state)" = dead ] || fail "the refused relaunch left Claude waiting: $(agent_state): $out"
+  retry=$(printf '%s\n' "$out" | sed -n "s/^error: Claude stopped.*, then run \(bin\/fm-control.sh .*\)$/\1/p")
+  [ -n "$retry" ] || fail "the refusal printed no retry command: $out"
+  : > "$real/accepted"
+  out=$(cd "$ROOT" && in_real_tmux bash -c "$retry") || fail "the printed retry '$retry' failed: $out"
+  assert_contains "$out" 'relaunched cl-retry harness=claude' "the printed retry did not relaunch: $out"
+  [ "$(window_id)" = "$before" ] || fail 'the retry did not reuse the kept window'
+  [ "$(agent_state)" = alive ] || fail 'the retry left no agent running'
+  "$real_tmux" -L "$sock" kill-server >/dev/null 2>&1 || true
+  pass "relaunch: a refusal stops Claude but keeps its tmux window, and the command it prints then works"
+fi
+
 # An interrupt during the wait keeps the record of the Claude already running.
 # The fake pane signals the spawn on its first capture.
 for spec in HUP:129 INT:130 TERM:143; do
