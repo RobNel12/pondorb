@@ -216,7 +216,11 @@ $caller_trap"
 fm_timeout_signals_restore() {
   trap - INT HUP TERM
   eval "$saved_traps"
-  [ -z "$interrupted" ] || kill -s "$interrupted" "$(exec perl -e 'print getppid()')"
+  # The current process, also inside a command substitution, where $$ names
+  # the parent shell: a child shell's PPID, needing neither perl nor PATH, and
+  # readable on bash 3.2, which has no BASHPID.
+  # shellcheck disable=SC2016 # The child shell expands its own PPID.
+  [ -z "$interrupted" ] || kill -s "$interrupted" "$(exec "${BASH:-sh}" -c 'printf "%s\n" "$PPID"')"
 }
 
 fm_run_external_timeout() {
