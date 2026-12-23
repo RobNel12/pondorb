@@ -1941,7 +1941,7 @@ _status_observed_darwin_fields() {  # <file>; sets path_state size ident
   [ "$_FM_CLASSIFY_UNAME_S" = Darwin ] || return 1
   [ -z "${FM_STATUS_SIZE_READER:-}${FM_STATUS_IDENTITY_READER:-}" ] || return 1
   if ! out=$(LC_ALL=C /usr/bin/stat -f '%HT:%p|%z|%d:%i|%B|%FB' "$1" 2>/dev/null); then
-    path_state=stat-error size=size-error ident=identity-error
+    path_state=stat-error size=size-error ident='identity-error'
     return 0
   fi
   path_state=${out%%|*}; out=${out#*|}
@@ -1952,7 +1952,7 @@ _status_observed_darwin_fields() {  # <file>; sets path_state size ident
   size=${size//[[:space:]]/}
   case "$size" in ''|*[!0-9]*) size='size-error' ;; esac
   case "$ident$birth" in
-    *$'\t'*|*$'\n'*|'') ident=identity-error ;;
+    *$'\t'*|*$'\n'*|'') ident='identity-error' ;;
     *) if [ -n "$birth" ]; then ident="strong:$ident:$birth"; else ident="weak:$ident"; fi ;;
   esac
 }
@@ -2004,8 +2004,8 @@ status_observed_signature() {
     case "$size" in ''|*[!0-9]*) size='size-error' ;; esac
   fi
   if [ -z "$ident" ]; then
-    ident=$(_fm_open_decisions_file_ident "$f") || ident=identity-error
-    [ -n "$ident" ] || ident=identity-error
+    ident=$(_fm_open_decisions_file_ident "$f") || ident='identity-error'
+    [ -n "$ident" ] || ident='identity-error'
   fi
   if [ -r "$f" ]; then access=readable; else access=unreadable; fi
   encoded=$(_status_observed_encode \
