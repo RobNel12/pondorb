@@ -64,6 +64,7 @@ It still requires the composer to read `empty` before the exit command is typed.
 `exit` reads the screen before its first key and refuses, naming the dialog as `blocked on a prompt`, when it shows a recognised dialog, so neither the interrupt key a busy agent gets first nor the `--discard-composer` clear key reaches it.
 `exit` also refuses when the Enter that submits its exit command opens such a dialog, and it never sends Escape or chooses an option, so closing the dialog is left to the operator.
 `interrupt` refuses the same way only at Claude's bypass-permissions warning and workspace-trust dialog, where its Escape closes Claude; at every other recognised dialog it delivers its key as usual.
+`fm-send.sh --key` refuses every key at those same two dialogs and records no interrupt.
 A stopped agent whose pane still shows the dialog text is not refused.
 [`fm_composer_blocking_dialog`](../bin/fm-composer-lib.sh) owns the recognised set; see the evidence for [Claude's exit picker](verification/runtime-backends.md#claude-background-task-exit-picker), [Claude's launch dialogs](verification/runtime-backends.md#claude-launch-dialogs), and [Codex's hook review and browser](verification/runtime-backends.md#hook-review-and-browser-composer-classification).
 T3 Code has no composer and its `/mcp` tools offer no session stop, so `exit` refuses there before sending anything ([`t3code-backend.md`](t3code-backend.md#current-lifecycle-and-safety)).

@@ -35,6 +35,7 @@
 #   <task>.inbox/.escalated    oldest-message name already surfaced as stale,
 #                              so later polls suppress another escalation;
 #                              "<msg>\tblocked" when the terminal was blocked
+#                              or showed a recognized dialog
 #   <task>.inbox/.retry-ring   name of a fire-and-forget record still owed its
 #                              one retry ring (fm_task_inbox_mark_retry)
 #
@@ -58,13 +59,13 @@
 # attempt may ring or be skipped to protect another draft in a proven pending
 # composer; an unsubmitted copy of this doorbell is retried. After
 # FM_TASK_INBOX_RING_MAX attempts without an acknowledgement it escalates. A
-# ring the terminal refuses because it is blocked waiting on input
-# (fm_task_inbox_ring 4) is an attempt like any other: resolving the decision
-# unblocks the terminal, so the next ring can land, and an escalation while the
-# terminal still reads blocked names that cause. Such a blocked escalation does
+# ring refused because the terminal is blocked waiting on input or shows a
+# recognized dialog (fm_task_inbox_ring 4) is an attempt like any other:
+# resolving the decision or answering the dialog unblocks the terminal, so the
+# next ring can land, and an escalation while it still holds names that cause. Such a blocked escalation does
 # not silence the inbox for good: while it is the oldest record's marker the due
 # action is `unblock`, and the watcher, probing the backend only then, stays
-# quiet while the terminal reads blocked and otherwise re-arms a fresh ladder
+# quiet while the terminal reads blocked or shows a dialog and otherwise re-arms a fresh ladder
 # and rings at once, so the oldest record and every later one (an answer that
 # resolved the decision, say) are delivered in order. The
 # caller owns the busy and recovery-grade endpoint checks: due actions deferred
@@ -568,7 +569,8 @@ fm_task_inbox_clear_retry() {  # <state-dir> <task-id> <record-path>
 #   ring <record-path>        one doorbell re-ring is due
 #   escalate <record-path> <count>   attempt budget spent; surface as stale
 #   unblock <record-path>     already escalated because the terminal was
-#                             blocked; ring again once it no longer reads blocked
+#                             blocked or showed a dialog; ring again once
+#                             neither holds
 #   retry <record-path>       a fire-and-forget record's one retry ring is due
 # An empty inbox also resets the ladder bookkeeping so the next message starts
 # a fresh ladder.
@@ -662,7 +664,7 @@ EOF
 # suppressing another wake on later polls. Wake-before-marker ordering favors
 # at-least-once recovery: a crash or marker failure can cause a rare duplicate;
 # stuck-homunculus-recovery owns the message from here. A `blocked` cause
-# records a blocked-terminal escalation, which the due action re-arms (`unblock`).
+# records a blocked-terminal or open-dialog escalation, which the due action re-arms (`unblock`).
 fm_task_inbox_record_escalated() {  # <state-dir> <task-id> <record-path> [cause]
   local dir
   dir=$(fm_task_inbox_dir "$1" "$2")

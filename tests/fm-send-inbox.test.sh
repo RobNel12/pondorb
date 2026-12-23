@@ -265,6 +265,65 @@ test_claude_launch_dialog_gets_no_doorbell() {
   pass "fm-send inbox: Claude's launch dialogs get no doorbell and no key, while quoted dialog text still rings"
 }
 
+# --key at Claude's launch dialogs would close Claude, so nothing is sent and
+# no interrupt is recorded. Grok's startup gate is answered with --key Enter
+# (harness-adapters/references/harness/grok.md), so it still gets the key.
+test_key_is_refused_only_at_claude_launch_dialogs() {
+  local dir err rc name want key before caps=$ROOT/tests/captures/claude-2.1.357-launch-dialogs
+  for name in bypass trust; do
+    case "$name" in
+      bypass) want='Claude bypass-permissions warning' ;;
+      trust) want='Claude workspace-trust dialog' ;;
+    esac
+    dir=$(setup_case "key-dialog-$name")
+    err="$dir/send.err"
+    "$ROOT/bin/fm-busy-event.sh" arm "$dir/home/state" t1 >/dev/null
+    before=$(cat "$dir/home/state"/t1.busy*)
+    for key in Enter Escape C-c; do
+      run_send "$dir" "$err" FM_FAKE_TMUX_PANE="$caps/$name.pane" -- t1 --key "$key"
+      rc=$?
+      expect_code 1 "$rc" "--key $key at the $name dialog must be refused"
+      [ ! -s "$dir/send.log.keys" ] || fail "--key $key reached the $name dialog"
+      assert_contains "$(cat "$err")" "shows a dialog ($want)" "--key $key must name the $name dialog"
+      assert_contains "$(cat "$err")" "Someone at that terminal has to answer it" \
+        "--key $key must say who can answer the $name dialog"
+    done
+    [ "$(cat "$dir/home/state"/t1.busy*)" = "$before" ] || fail "a refused --key Escape recorded an interrupt"
+  done
+
+  dir=$(setup_case key-grok-gate grok)
+  err="$dir/send.err"
+  printf '%s\n' 'Do you trust the contents of this directory?' '' '❯ Yes, proceed' '  No, exit' > "$dir/gate.pane"
+  run_send "$dir" "$err" FM_FAKE_TMUX_PANE="$dir/gate.pane" -- t1 --key Enter \
+    || fail "--key Enter must still answer Grok's gate: $(cat "$err")"
+  [ "$(cat "$dir/send.log.keys")" = Enter ] || fail "Grok's gate did not get exactly one Enter"
+
+  dir=$(setup_case key-exit-picker)
+  err="$dir/send.err"
+  printf '%s\n' 'Background work is running' '❯ 1. Exit and stop tasks' 'Enter to confirm · Esc to cancel' > "$dir/gate.pane"
+  run_send "$dir" "$err" FM_FAKE_TMUX_PANE="$dir/gate.pane" -- t1 --key Escape \
+    || fail "--key Escape must still reach Claude's exit picker: $(cat "$err")"
+  [ "$(cat "$dir/send.log.keys")" = Escape ] || fail "Claude's exit picker did not get exactly one Escape"
+  pass "fm-send --key: refused at Claude's launch dialogs only, recording no interrupt"
+}
+
+test_retry_notice_matches_the_ladder() {
+  local dir err
+  dir=$(setup_case notice-escalated)
+  err="$dir/send.err"
+  run_send "$dir" "$err" FM_FAKE_TMUX_COMPOSER=pending -- t1 "first" || fail "the first send failed"
+  touch -t 202001010000 "$dir/home/state/t1.inbox/001.msg"
+  printf '001.msg\t3\t0\n' > "$dir/home/state/t1.inbox/.ring-state"
+  run_send "$dir" "$err" FM_FAKE_TMUX_COMPOSER=pending FM_TASK_INBOX_RING_MAX=3 -- t1 "second" || fail "the second send failed"
+  assert_not_contains "$(cat "$err")" "will re-ring" "a spent ladder makes no further ring"
+  printf '001.msg\n' > "$dir/home/state/t1.inbox/.escalated"
+  run_send "$dir" "$err" FM_FAKE_TMUX_COMPOSER=pending -- t1 "third" || fail "the third send failed"
+  assert_contains "$(cat "$err")" "will ring nothing until that one is handled" \
+    "an escalated inbox must not promise a re-ring"
+  assert_not_contains "$(cat "$err")" "will re-ring" "an escalated inbox makes no further ring"
+  pass "fm-send inbox: the retry notice promises a re-ring only while the ladder will make one"
+}
+
 test_failed_ring_is_still_sent() {
   local dir err rc
   dir=$(setup_case ringfail)
@@ -323,8 +382,8 @@ test_fire_and_forget_retry_stays_off_without_the_flag() {
   expect_code 0 "$rc" "a skipped fire-and-forget ring is still a sent steer"
   [ ! -e "$dir/home/state/domain.inbox/.retry-ring" ] \
     || fail "an absent flag still owed a fire-and-forget retry"
-  assert_contains "$(cat "$err")" "the watcher will re-ring" \
-    "an absent flag should keep the ordinary re-ring notice"
+  assert_contains "$(cat "$err")" "the watcher owes it no retry ring" \
+    "an absent flag must not promise a re-ring the watcher will not make"
   pass "fm-send inbox: without config/wait-no-turns a fire-and-forget ring is not retried"
 }
 
@@ -584,6 +643,8 @@ test_multiline_steer_is_legal
 test_resend_enqueues_new_sequence
 test_pending_composer_skips_ring_advisorily
 test_claude_launch_dialog_gets_no_doorbell
+test_key_is_refused_only_at_claude_launch_dialogs
+test_retry_notice_matches_the_ladder
 test_failed_ring_is_still_sent
 test_fire_and_forget_unlanded_ring_owes_one_retry
 test_fire_and_forget_retry_stays_off_without_the_flag

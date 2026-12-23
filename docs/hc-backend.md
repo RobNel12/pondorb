@@ -192,6 +192,7 @@ A record written before `hc_socket=` existed cannot prove absence, so its relaun
   The steering doorbell reads the terminal's `blocked` status first, so a refused ring types nothing and `fm-send` reports it; the watcher re-rings it on its ordinary ladder and, once that ladder is spent while the terminal still reads blocked, escalates it with that cause; it rings again as soon as the terminal stops reading blocked.
   Pondorb's own OSC 7501 bridge publishes `blocked` for an open or wizard-held decision, so a homunculus waiting on one cannot be rung until that decision is resolved.
   Claude Code 2.1.357 publishes no status at its bypass-permissions warning or trust dialog, where `hc send`'s Enter closes it, so the doorbell also refuses, typing nothing, while the screen shows a dialog [`fm_composer_blocking_dialog`](../bin/fm-composer-lib.sh) recognises ([evidence](verification/runtime-backends.md#claude-launch-dialogs)).
+  A steer escalated at such a dialog rings again once the dialog is gone, like one escalated at a blocked terminal.
 - hc reports one foreground process per terminal.
   When that process is a launcher, the adapter also reads the rest of its process group from `ps`, which works only for terminals on the local machine.
 - Right after a terminal starts, `hc get` can report no foreground process yet, and agent state reads `unreadable` until the shell is up.

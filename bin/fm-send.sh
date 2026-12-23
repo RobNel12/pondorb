@@ -15,6 +15,9 @@
 # Key support is backend-specific: tmux/herdr support Escape, Enter, and C-c;
 # Orca supports Enter and C-c only; T3 Code maps Escape and C-c to a native
 # turn interrupt and treats Enter as a no-op.
+# A key is refused, with nothing sent, while the target shows Claude's
+# bypass-permissions warning or workspace-trust dialog, where it would close
+# Claude.
 #
 # Two data planes:
 #
@@ -961,9 +964,24 @@ if [ "${1:-}" = "--key" ]; then
       echo "error: key '$key' not sent to remote apprentice $TARGET_REMOTE_ID; completion may be unknown" >&2
       exit 1
     fi
-  elif ! fm_backend_send_key "$TARGET_BACKEND" "$T" "$key" "$EXPECTED_LABEL"; then
-    echo "error: key '$key' not sent to $T ($TARGET_BACKEND send failed; tried $RESOLUTION_TRIED)" >&2
-    exit 1
+  else
+    if ! fm_backend_source "$TARGET_BACKEND" || ! fm_composer_dialog_sink_prepare; then
+      echo "error: key '$key' not sent to $T; its screen could not be checked for a dialog" >&2
+      exit 1
+    fi
+    fm_backend_composer_state "$TARGET_BACKEND" "$T" ${EXPECTED_LABEL:+"$EXPECTED_LABEL"} >/dev/null 2>&1 || true
+    key_dialog=$(fm_composer_blocking_dialog_noted) || key_dialog=
+    fm_composer_dialog_sink_release
+    case "$key_dialog" in
+    'Claude bypass-permissions warning' | 'Claude workspace-trust dialog')
+      echo "error: key '$key' not sent to $T; it shows a dialog ($key_dialog) that the key could answer by closing Claude. Someone at that terminal has to answer it" >&2
+      exit 1
+      ;;
+    esac
+    if ! fm_backend_send_key "$TARGET_BACKEND" "$T" "$key" "$EXPECTED_LABEL"; then
+      echo "error: key '$key' not sent to $T ($TARGET_BACKEND send failed; tried $RESOLUTION_TRIED)" >&2
+      exit 1
+    fi
   fi
   fm_send_clear_after_interrupt "$semantic_key" || exit 1
   fm_send_record_interrupt "$semantic_key" || exit 1
@@ -1273,27 +1291,36 @@ else
     ring_rc=0
     fm_task_inbox_ring "$TARGET_BACKEND" "$T" "$INBOX_RECORD" "$EXPECTED_LABEL" || ring_rc=$?
     ring_retry="the watcher will re-ring"
-    if [ -n "$FIRE_AND_FORGET_ID" ] \
-      && [ -e "${FM_CONFIG_OVERRIDE:-$FM_HOME/config}/wait-no-turns" ]; then
-      case "$ring_rc" in
-      1|2|4)
+    case "$ring_rc" in
+    1|2|4)
+      if [ -z "$FIRE_AND_FORGET_ID" ]; then
+        case "$(fm_task_inbox_due_action "$STATE" "$INBOX_TASK_ID")" in
+        escalate\ *) ring_retry="the watcher will escalate the oldest unread steer before any further ring" ;;
+        esac
+      elif [ -e "${FM_CONFIG_OVERRIDE:-$FM_HOME/config}/wait-no-turns" ]; then
         if fm_task_inbox_mark_retry "$STATE" "$INBOX_TASK_ID" "$INBOX_RECORD"; then
           ring_retry="the watcher will ring it once more"
         else
           ring_retry="its one retry ring could not be recorded, so nothing will ring it again"
         fi
-        ;;
-      esac
-    fi
+      else
+        ring_retry="the watcher owes it no retry ring"
+      fi
+      if oldest_record=$(fm_task_inbox_oldest_unhandled "$STATE" "$INBOX_TASK_ID") \
+        && oldest_cause=$(fm_task_inbox_escalation_cause "$STATE" "$INBOX_TASK_ID" "$oldest_record"); then
+        if [ "$oldest_cause" = blocked ]; then
+          ring_retry="will be delivered once the terminal unblocks"
+        elif [ -z "$FIRE_AND_FORGET_ID" ]; then
+          ring_retry="the watcher has already escalated the oldest unread steer and will ring nothing until that one is handled"
+        fi
+      fi
+      ;;
+    esac
     case "$ring_rc" in
     1) echo "fm-send: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at $INBOX_RECORD and $ring_retry" >&2 ;;
     2) echo "fm-send: doorbell did not reach $T; the steer is durably recorded at $INBOX_RECORD and $ring_retry" >&2 ;;
     3) echo "fm-send: doorbell not typed because the agent in $T has exited; the steer is durably recorded at $INBOX_RECORD for recovery (stuck-homunculus-recovery), and the watcher will not re-ring a dead pane" >&2 ;;
     4)
-      if oldest_record=$(fm_task_inbox_oldest_unhandled "$STATE" "$INBOX_TASK_ID") \
-        && [ "$(fm_task_inbox_escalation_cause "$STATE" "$INBOX_TASK_ID" "$oldest_record")" = blocked ]; then
-        ring_retry="will be delivered once the terminal unblocks"
-      fi
       if [ -n "${FM_TASK_INBOX_RING_DIALOG:-}" ]; then
         echo "fm-send: doorbell refused because $T shows a dialog ($FM_TASK_INBOX_RING_DIALOG) that a typed line or Enter would answer, so nothing was typed; the steer is durably recorded at $INBOX_RECORD and $ring_retry. Someone at that terminal has to answer the dialog" >&2
       else

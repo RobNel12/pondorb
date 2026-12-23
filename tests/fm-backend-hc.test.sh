@@ -738,6 +738,22 @@ test_claude_launch_dialog_gets_no_doorbell_and_no_control_key() {
     assert_equals "$(grep -c 'unread pondorb instruction' "$state/.wake-queue" 2>/dev/null || true)" 1 \
       "a spent ladder at the $name dialog must escalate exactly once"
     assert_contains "$(cat "$state/.wake-queue")" "shows a dialog ($want)" "the escalation must name the $name dialog"
+
+    # Quiet while the dialog stays; once it is answered the steer is rung.
+    watch_steer_check "$state"
+    assert_equals "$(hc_keys_or_sends)" "" "an escalated steer must not ring into the $name dialog"
+    out=$(FAKE_HC_DIR=$D PATH="$FB:$PATH" FM_HC_BIN=$FB/hc HC_SESSION=fmtest \
+      FM_HOME=$HOMEDIR FM_ROOT_OVERRIDE=$HOMEDIR FM_STATE_OVERRIDE=$state \
+      "$FM_TEST_ROOT/bin/fm-send.sh" a1 "third steer" 2>&1) || fail "the third steer was not recorded: $out"
+    assert_contains "$out" "will be delivered once the terminal unblocks" \
+      "fm-send must say a steer behind the escalated $name dialog waits for it"
+    cp "$caps/composer.pane" "$D/t1.screen"
+    # Claude's first turn has ended, so the launch seed no longer reads busy.
+    rm -f "$state"/a1.busy*
+    watch_steer_check "$state"
+    assert_equals "$(doorbells_sent)" 1 "the steer must ring once the $name dialog is answered"
+    assert_equals "$(grep -c 'unread pondorb instruction' "$state/.wake-queue")" 1 \
+      "answering the $name dialog must not wake pondorb again"
   done
 
   # An ordinary Claude composer, alone and below quoted dialog text, still rings.

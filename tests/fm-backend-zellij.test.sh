@@ -1219,6 +1219,8 @@ test_scripts_route_explicit_target_through_meta_backend() {
   zellij_pane_response "$dir" 1 7 3
   printf 'captured zellij pane\n' > "$dir/responses/2.out"
   zellij_pane_response "$dir" 3 7 3
+  printf 'zellij pane before the key\n' > "$dir/responses/4.out"
+  zellij_pane_response "$dir" 5 7 3
   fb=$(make_zellij_fakebin "$dir")
   cat > "$fb/tmux" <<'SH'
 #!/usr/bin/env bash
@@ -1279,6 +1281,10 @@ test_scripts_reject_fm_target_label_mismatch() {
   touch "$state/.last-watcher-beat"
   zellij_pane_response "$dir" 1 7 3
   zellij_tab_response "$dir" 2 3 not-the-task
+  zellij_pane_response "$dir" 3 7 3
+  zellij_tab_response "$dir" 4 3 not-the-task
+  zellij_pane_response "$dir" 5 7 3
+  zellij_tab_response "$dir" 6 3 not-the-task
   fb=$(make_zellij_fakebin "$dir")
 
   PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$neutral" FM_HOME="$neutral" FM_STATE_OVERRIDE="$state" \

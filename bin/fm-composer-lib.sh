@@ -2292,9 +2292,9 @@ _fm_composer_plain_blocking_dialog() {  # <plain-screen> -> dialog name
     # Escape there closes Claude. Heading, then both options, then the footer.
     /^[ \t]*WARNING: Claude Code running in Bypass Permissions mode[ \t\r]*$/ { launch = 1; launch_kind = "bypass" }
     /^[ \t]*Trust this folder\?[ \t\r]*$/ || /^[ \t]*Quick safety check: Is this a project you created or one you trust\?/ { launch = 1; launch_kind = "trust" }
-    launch == 1 && /^[ \t]*((❯|>) )?No, exit[ \t\r]*$/ { launch = 2 }
-    launch == 2 && launch_kind == "bypass" && /^[ \t]*((❯|>) )?Yes, I accept[ \t\r]*$/ { launch = 3 }
-    launch == 2 && launch_kind == "trust" && /^[ \t]*((❯|>) )?Yes, I trust this folder[ \t\r]*$/ { launch = 3 }
+    launch == 1 && /^[ \t]*(❯ )?No, exit[ \t\r]*$/ { launch = 2 }
+    launch == 2 && launch_kind == "bypass" && /^[ \t]*(❯ )?Yes, I accept[ \t\r]*$/ { launch = 3 }
+    launch == 2 && launch_kind == "trust" && /^[ \t]*(❯ )?Yes, I trust this folder[ \t\r]*$/ { launch = 3 }
 
     # Codex startup consent picker. Any selected option can look like a bare
     # composer; only recognize the numbered choices below the hook count.
@@ -2323,7 +2323,7 @@ _fm_composer_plain_blocking_dialog() {  # <plain-screen> -> dialog name
     END {
       if (claude_selected && last ~ /^[ \t]*Enter to confirm · Esc to cancel[ \t\r]*$/)
         printf "%s", "Claude background-task exit picker"
-      else if (launch == 3 && last ~ /^[ \t]*[Ee]nter to confirm · [Ee]sc to (cancel|exit)[ \t\r]*$/)
+      else if (launch == 3 && last ~ /^[ \t]*[Ee]nter to confirm · [Ee]sc to cancel[ \t\r]*$/)
         printf "%s", (launch_kind == "bypass" ? "Claude bypass-permissions warning" : "Claude workspace-trust dialog")
       else if (picker == 5 && last ~ /^[ \t]*(enter confirm · esc skip|Press enter to confirm or esc to go back)[ \t\r]*$/)
         printf "%s", "Codex hook review picker"

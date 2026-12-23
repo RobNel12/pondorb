@@ -709,16 +709,8 @@ inbox_steer_check() {  # <window> <task>
       ;;
   esac
   backend=$(window_backend "$w")
-  if [ "$verb" = unblock ]; then
-    ! fm_backend_input_blocked "$backend" "$w" || return 0
-    if ! fm_task_inbox_rearm "$STATE" "$task"; then
-      [ -f "$rec" ] || return 0
-      reason="stale: $w (steering-inbox escalation marker unremovable: ${rec%/*}/.escalated cannot be removed after the terminal stopped reading blocked, so $rec cannot be re-rung - inspect the inbox directory)"
-      fm_wake_append stale "$w" "$reason" || exit 1
-      wake "$reason"
-    fi
-    triage_log "steer-inbox re-armed: $task ${rec##*/} terminal no longer reads blocked"
-    verb=ring
+  if [ "$verb" = unblock ] && fm_backend_input_blocked "$backend" "$w"; then
+    return 0
   fi
   agent_state=$(fm_backend_agent_state "$backend" "$w" 2>/dev/null || true)
   case "$agent_state" in
@@ -733,6 +725,17 @@ inbox_steer_check() {  # <window> <task>
   esac
   watcher_capture "$backend" "$w" 40 "$(window_label "$w")" || WATCHER_CAPTURE=
   tail40=$WATCHER_CAPTURE
+  if [ "$verb" = unblock ]; then
+    ! fm_composer_blocking_dialog "$tail40" >/dev/null || return 0
+    if ! fm_task_inbox_rearm "$STATE" "$task"; then
+      [ -f "$rec" ] || return 0
+      reason="stale: $w (steering-inbox escalation marker unremovable: ${rec%/*}/.escalated cannot be removed after the terminal unblocked, so $rec cannot be re-rung - inspect the inbox directory)"
+      fm_wake_append stale "$w" "$reason" || exit 1
+      wake "$reason"
+    fi
+    triage_log "steer-inbox re-armed: $task ${rec##*/} terminal is no longer blocked"
+    verb=ring
+  fi
   if inbox_steer_busy "$w" "$backend" "$task" "$tail40"; then
     [ "$verb" != retry ] || return 0
     if ! busy_record=$(fm_task_inbox_record_busy "$STATE" "$task" "$rec"); then
@@ -793,7 +796,7 @@ inbox_steer_check() {  # <window> <task>
       fi
       triage_log "steer-inbox retry ring: $task ${rec##*/} result=$ring_rc"
       if [ "$ring_rc" -eq 4 ] && [ -n "${FM_TASK_INBOX_RING_DIALOG:-}" ]; then
-        inbox_steer_escalate_unavailable "$w" "$task" "$rec" "$(inbox_steer_dialog_reason "$w" "$rec" "$FM_TASK_INBOX_RING_DIALOG")"
+        inbox_steer_escalate_unavailable "$w" "$task" "$rec" "$(inbox_steer_dialog_reason "$w" "$rec" "$FM_TASK_INBOX_RING_DIALOG"); its one retry ring is spent, so the watcher will not ring it again"
       elif [ "$ring_rc" -eq 4 ]; then
         inbox_steer_escalate_unavailable "$w" "$task" "$rec" "$(inbox_steer_blocked_reason "$w" "$rec")"
       fi
@@ -804,6 +807,7 @@ inbox_steer_check() {  # <window> <task>
         cause=blocked
       elif [ -z "$reason" ] && dialog=$(fm_composer_blocking_dialog "$tail40"); then
         reason=$(inbox_steer_dialog_reason "$w" "$rec" "$dialog")
+        cause=blocked
       fi
       reason=${reason:-"stale: $w (unread pondorb instruction: $rec still unhandled after $count doorbell delivery attempts with an idle pane; inspect the homunculus)"}
       if [ ! -d "${rec%/*}" ] || [ ! -f "$rec" ]; then
