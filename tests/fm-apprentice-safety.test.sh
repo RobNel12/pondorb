@@ -1882,8 +1882,10 @@ EOF
 # bin/fm-remote-apprentice-control.sh, so the host-local half must refuse too.
 test_remote_apprentice_retire_refuses_clone_work() {
   local fakebin id home_dir clone account ctl_env out rc
-  command -v jq >/dev/null 2>&1 && command -v node >/dev/null 2>&1 \
-    || { echo "skip: remote clone retirement needs jq and node"; return 0; }
+  if ! command -v jq >/dev/null 2>&1 || ! command -v node >/dev/null 2>&1; then
+    echo "skip: remote clone retirement needs jq and node"
+    return 0
+  fi
   # shellcheck source=tests/remote-herdr-fixture.sh disable=SC1091
   . "$ROOT/tests/remote-herdr-fixture.sh"
   fakebin="$TMP_ROOT/remote-clone-fakebin"
