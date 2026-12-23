@@ -1,0 +1,192 @@
+
+=== A. BEFORE THE FIX (base commit ea3b4803): retire an apprentice whose clone has an unpushed commit
+[state] home=present record=present route=present window=alive
+$ bin/fm-teardown.sh dom1
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9J6zTV
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+●  WATCHER DOWN - SUPERVISION IS OFF
+●  1 task(s) in flight, but no watcher has a fresh beacon (last beat: never, grace 300s).
+●  Trust the emitted supervision protocol for this harness; do not use shell & for watcher repair.
+●  This is a supervision warning only; the guarded operation WILL still run.
+●  watcher supervision needs Stop-owned automatic recovery; inspect the hook registration and startup status before ending the turn.
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+teardown dom1 complete (window pondorb:fm-dom1, worktree /tmp/fmw.Js9Box/dom1) - the homunculus is released, so it is woven
+exit=0
+[state] home=GONE record=GONE route=GONE window=GONE
+
+=== B. One home, seven clones: each kind of work, plus one clean clone
+spawned dom2 harness=sleep kind=apprentice mode=apprentice yolo=off window=pondorb:fm-dom2 worktree=/tmp/fmw.Js9Box/dom2
+[state] home=present record=present route=present window=alive
+$ bin/fm-teardown.sh dom2
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9J6zTV
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+●  WATCHER DOWN - SUPERVISION IS OFF
+●  1 task(s) in flight, but no watcher has a fresh beacon (last beat: never, grace 300s).
+●  Trust the emitted supervision protocol for this harness; do not use shell & for watcher repair.
+●  This is a supervision warning only; the guarded operation WILL still run.
+●  watcher supervision needs Stop-owned automatic recovery; inspect the hook registration and startup status before ending the turn.
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+project clone /tmp/fmw.Js9Box/dom2/projects/alpha holds work that is on no remote:
+commits not on any remote:
+  branch main: 1 commit(s)
+  0c494cb UNPUSHED-WORK
+project clone /tmp/fmw.Js9Box/dom2/projects/beta holds work that is on no remote:
+uncommitted changes present (untracked-only leftovers)
+untracked paths (up to 10):
+  notes.txt
+project clone /tmp/fmw.Js9Box/dom2/projects/delta holds work that is on no remote:
+commits not on any remote:
+  branch side: 1 commit(s)
+  5dcdb70 SIDE-WORK
+project clone /tmp/fmw.Js9Box/dom2/projects/eps holds work that is on no remote:
+commits not on any remote:
+  detached HEAD in worktree /tmp/fmw.Js9Box/eps-linked: 1 commit(s)
+  e66b094 LINKED-WORK
+project clone /tmp/fmw.Js9Box/dom2/projects/gamma holds work that is on no remote:
+stashed changes:
+  stash@{0}: WIP on main: b63d15e base
+project clone /tmp/fmw.Js9Box/dom2/projects/zeta holds work that is on no remote:
+commits not on any remote:
+  branch main: 1 commit(s)
+  77b98f4 MIRROR-ONLY
+REFUSED: apprentice dom2's project clones hold work that retirement would delete, or cannot be read; nothing was changed.
+Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+exit=1
+[state] home=present record=present route=present window=alive
+home file snapshot: CHANGED
+
+=== C. Follow the advice: push/commit/remove the work in each named clone, then retire normally
+$ bin/fm-teardown.sh dom2
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9J6zTV
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+teardown dom2 complete (window pondorb:fm-dom2, worktree /tmp/fmw.Js9Box/dom2) - the homunculus is released, so it is woven
+exit=0
+[state] home=GONE record=GONE route=GONE window=GONE
+origin alpha: 0c494cb UNPUSHED-WORK
+
+=== D. --force discards the same kind of work
+spawned dom3 harness=sleep kind=apprentice mode=apprentice yolo=off window=pondorb:fm-dom3 worktree=/tmp/fmw.Js9Box/dom3
+$ bin/fm-teardown.sh dom3
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9J6zTV
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+●  WATCHER DOWN - SUPERVISION IS OFF
+●  1 task(s) in flight, but no watcher has a fresh beacon (last beat: never, grace 300s).
+●  Trust the emitted supervision protocol for this harness; do not use shell & for watcher repair.
+●  This is a supervision warning only; the guarded operation WILL still run.
+●  watcher supervision needs Stop-owned automatic recovery; inspect the hook registration and startup status before ending the turn.
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+project clone /tmp/fmw.Js9Box/dom3/projects/alpha holds work that is on no remote:
+uncommitted changes present (untracked-only leftovers)
+untracked paths (up to 10):
+  n.txt
+commits not on any remote:
+  branch main: 1 commit(s)
+  59420b3 DISCARD-ME
+REFUSED: apprentice dom3's project clones hold work that retirement would delete, or cannot be read; nothing was changed.
+Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+exit=1
+[state] home=present record=present route=present window=alive
+$ bin/fm-teardown.sh dom3 --force
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9J6zTV
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+teardown dom3 complete (window pondorb:fm-dom3, worktree /tmp/fmw.Js9Box/dom3) - the homunculus is released, so it is woven
+exit=0
+[state] home=GONE record=GONE route=GONE window=GONE
+
+=== E. Remote unreachable for one clone, second clone merely dirty+unpushed; then commit pushed but tracking ref stale
+spawned dom4 harness=sleep kind=apprentice mode=apprentice yolo=off window=pondorb:fm-dom4 worktree=/tmp/fmw.Js9Box/dom4
+$ bin/fm-teardown.sh dom4
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9J6zTV
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+●  WATCHER DOWN - SUPERVISION IS OFF
+●  1 task(s) in flight, but no watcher has a fresh beacon (last beat: never, grace 300s).
+●  Trust the emitted supervision protocol for this harness; do not use shell & for watcher repair.
+●  This is a supervision warning only; the guarded operation WILL still run.
+●  watcher supervision needs Stop-owned automatic recovery; inspect the hook registration and startup status before ending the turn.
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+project clone /tmp/fmw.Js9Box/dom4/projects/alpha holds work that is on no remote:
+commits not on any remote:
+  branch main: 1 commit(s)
+  6150d0e OFFLINE
+Could not refresh remote: origin. This verdict used the last-known refs, so the work may be there; retry once the remote is reachable.
+project clone /tmp/fmw.Js9Box/dom4/projects/beta holds work that is on no remote:
+uncommitted changes present (untracked-only leftovers)
+untracked paths (up to 10):
+  n.txt
+commits not on any remote:
+  branch main: 1 commit(s)
+  4a65f12 B
+REFUSED: apprentice dom4's project clones hold work that retirement would delete, or cannot be read; nothing was changed.
+Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+exit=1
+[state] home=present record=present route=present window=alive
+-- now pushed, tracking refs removed:
+$ bin/fm-teardown.sh dom4
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9J6zTV
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+teardown dom4 complete (window pondorb:fm-dom4, worktree /tmp/fmw.Js9Box/dom4) - the homunculus is released, so it is woven
+exit=0
+[state] home=GONE record=GONE route=GONE window=GONE
+
+=== F. Unreadable clone and a plain folder
+spawned dom5 harness=sleep kind=apprentice mode=apprentice yolo=off window=pondorb:fm-dom5 worktree=/tmp/fmw.Js9Box/dom5
+$ bin/fm-teardown.sh dom5
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9J6zTV
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+●  WATCHER DOWN - SUPERVISION IS OFF
+●  1 task(s) in flight, but no watcher has a fresh beacon (last beat: never, grace 300s).
+●  Trust the emitted supervision protocol for this harness; do not use shell & for watcher repair.
+●  This is a supervision warning only; the guarded operation WILL still run.
+●  watcher supervision needs Stop-owned automatic recovery; inspect the hook registration and startup status before ending the turn.
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+cannot read /tmp/fmw.Js9Box/dom5/projects/alpha as a git clone; refusing rather than treating it as clean.
+cannot read /tmp/fmw.Js9Box/dom5/projects/plain as a git clone; refusing rather than treating it as clean.
+REFUSED: apprentice dom5's project clones hold work that retirement would delete, or cannot be read; nothing was changed.
+Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+exit=1
+[state] home=present record=present route=present window=alive
+[state] home=GONE record=GONE route=GONE window=GONE
+
+=== G. Agent writes work while its window is being closed (after the first check passed)
+spawned dom6 harness=late.sh kind=apprentice mode=apprentice yolo=off window=pondorb:fm-dom6 worktree=/tmp/fmw.Js9Box/dom6
+
+
+
+[state] home=present record=present route=present window=alive
+$ bin/fm-teardown.sh dom6
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9J6zTV
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+●  WATCHER DOWN - SUPERVISION IS OFF
+●  1 task(s) in flight, but no watcher has a fresh beacon (last beat: never, grace 300s).
+●  Trust the emitted supervision protocol for this harness; do not use shell & for watcher repair.
+●  This is a supervision warning only; the guarded operation WILL still run.
+●  watcher supervision needs Stop-owned automatic recovery; inspect the hook registration and startup status before ending the turn.
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+project clone /tmp/fmw.Js9Box/dom6/projects/alpha holds work that is on no remote:
+uncommitted changes present (untracked-only leftovers)
+untracked paths (up to 10):
+  late.txt
+REFUSED: apprentice dom6's project clones gained work during retirement; its endpoint is already closed, but the home and every record are kept.
+Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+exit=1
+[state] home=present record=present route=present window=GONE
+late.txt
+tracked.txt
+-- remove the late file and retry:
+$ bin/fm-teardown.sh dom6
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9J6zTV
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+teardown dom6 complete (window pondorb:fm-dom6, worktree /tmp/fmw.Js9Box/dom6) - the homunculus is released, so it is woven
+exit=0
+[state] home=GONE record=GONE route=GONE window=GONE
+
+=== B2. Which files does a refused retirement change?
+spawned dom7 harness=sleep kind=apprentice mode=apprentice yolo=off window=pondorb:fm-dom7 worktree=/tmp/fmw.Js9Box/dom7
+  notes.txt
+REFUSED: apprentice dom7's project clones hold work that retirement would delete, or cannot be read; nothing was changed.
+Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+exit=1
+[state] home=present record=present route=present window=alive
+files that differ:
+> ./projects/alpha/.git/FETCH_HEAD
+alpha refs: identical

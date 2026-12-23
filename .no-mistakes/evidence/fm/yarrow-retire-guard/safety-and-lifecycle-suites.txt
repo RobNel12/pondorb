@@ -1,0 +1,103 @@
+== shard0
+ok - FM_HOME parameterizes data and state paths
+ok - home-seed validation rejects registry records no operational parser can consume
+ok - home seed validation rejects duplicate home routes
+ok - home seed keeps semicolons and parentheses in the registry summary and scope
+ok - home seeding returns rejected acquired homes through treehouse
+ok - home seeding rolls back failed clone attempts without residue
+ok - home seeding refuses empty normalized charter fields
+ok - apprentice spawn refuses ambiguous, supplied-home, and metadata-home registry bindings
+ok - home seeding handles spaced project names in project-less refusal and registry queries
+ok - home seeding refuses project-less homes with non-directory projects paths
+ok - home seeding refuses local-only projects
+ok - home seeding refuses active home and repo root
+ok - home seeding refuses same-id reassignment to a different home
+ok - remote-backed subhome seeding validates existing destination origins
+ok - home seeding refuses uninitialized existing no-mistakes clones
+ok - home seeding refuses symlinked and non-regular leaf files
+ok - apprentice spawn refuses operational directories outside the subhome
+ok - apprentice retirement refuses clone work: unpushed, other-branch, detached, linked-worktree, dirty, stashed, unreadable
+ok - apprentice --force retirement stays the explicit discard path for clone work
+ok - apprentice teardown refuses ambiguous and identity-mismatched registry bindings
+ok - later teardown refusals preserve active process-event sources
+ok - apprentice teardown refuses to hide failed leased-home return
+ok - apprentice force teardown discards child work
+ok - force teardown allows non-state operational directory symlinks inside the subhome
+ok - apprentice teardown refuses nested homes from the child registry
+ok - forced teardown refuses a symlinked descendant state path
+ok - a fresh spawn refuses to publish while a forced teardown owns the task set
+ok - force teardown refuses child worktrees inside the active home
+ok - apprentice teardown path-boundary matrix refuses unmarked/ancestor/active-descendant/repo-descendant homes
+ok - fm-backlog-handoff aborts atomically on unmatched, in-flight, and unregistered targets
+exit=0
+== shard1
+ok - fm-lock status is scoped per home
+ok - home seeding refuses broken registry symlinks before provisioning
+ok - home seed validation rejects duplicate id routes
+ok - home seeding durably leases treehouse-acquired dash homes under the apprentice id
+ok - home seed rollback warns when treehouse-acquired return fails
+ok - home seeding refuses direct seed without filled charter text
+ok - home seeding scaffolds, registers, and spawns a project-less home end to end
+ok - home seeding validates reused project-less charters before mutation
+ok - home seeding refuses project-less homes whose projects directory cannot be inspected
+ok - home seeding refuses project-less homes whose project registry cannot be inspected
+ok - home seeding refuses a registry entry whose posture does not resolve
+ok - home seeding refuses homes marked for another id
+ok - home seeding refuses registered home overlaps
+ok - home seeding resolves relative source origins against the source project
+ok - home seeding refuses project destinations outside the subhome
+ok - home reseeding preserves and enforces the durable parent binding
+ok - fm-send refuses a bare pondorb window with no metadata in this home
+ok - apprentice retirement still removes homes whose clones are clean and pushed
+ok - remote host-local retirement refuses clone work and --force still discards it
+ok - normal apprentice teardown sweeps its own state despite a foreign state override
+ok - force teardown sweeps nested apprentice homes before deletion
+ok - apprentice teardown returns a leased slot free of the retired home's ignored material
+ok - forced apprentice teardown refuses duplicated descendant pool slots
+ok - force teardown refuses operational directory symlinks outside the subhome
+ok - force teardown validates subhome before child cleanup
+ok - forced teardown locks a descendant whose state directory was absent
+ok - a fresh spawn refusal identifies another spawn as the task-set holder
+ok - force teardown refuses child worktrees inside the pondorb repo
+ok - idle kind=apprentice pane is healthy and not stale
+ok - fm-backlog-handoff refuses Done items under whitespace section headings and unsafe homes
+exit=0
+== shard2
+ok - seed allows overlapping project clone lists and drops the owns/owner routing
+ok - home seeding refuses unreadable registries before provisioning
+ok - home seed validation rejects nested home routes
+ok - home seeding names the origin remedy when the treehouse lease cannot reach origin
+ok - home seeding leaves unsafe acquired active homes untouched
+ok - home seeding refuses unfilled placeholder charters
+ok - apprentice spawn resolves home validation and projects from punctuated registry fields
+ok - home seeding refuses project-less conversion of a populated home
+ok - home seeding refuses project-less homes with symlinked projects directories
+ok - home seeding fails loudly on accidental project omission and rejects mixed --no-projects
+ok - home seeding refuses registry delimiter home paths
+ok - home seeding refuses homes registered to another id
+ok - remote-backed subhome seeding requires a source origin
+ok - home seeding skips initialized existing no-mistakes clones
+ok - home seeding refuses operational directories outside the subhome
+ok - apprentice spawn validates homes before launch
+ok - apprentice teardown retires empty homes and releases routing
+ok - apprentice retirement reports a failed remote refresh only for its own clone
+ok - the supervision branch cannot retire an apprentice and leaves it fully intact
+ok - apprentice teardown preserves state when process-event sweeping is unavailable
+ok - force teardown preserves nested process-event restoration status and recovery state
+ok - apprentice teardown raw-removes plain-clone homes, including a leaked read-only strip dir
+ok - apprentice force teardown preserves child worktree after unproven lock refusal
+ok - apprentice teardown refuses homes containing registered nested homes
+ok - forced teardown refuses a non-directory descendant state path
+ok - forced teardown refuses while a fresh task is being published in the home
+ok - a fresh remote apprentice spawn refuses while the task set is owned
+ok - force teardown refuses unregistered child worktree paths
+ok - apprentice charter brief is idle by default and does not self-initiate work
+exit=0
+== lifecycle
+ok - seed: registry scope+projects, charter copied, clones+origins, no-mistakes init in subhome only
+ok - spawn: launches in the subhome with persistent charter, records routing meta
+ok - send: a bare fm-<id> apprentice enqueues a marked request and rings the meta window
+ok - handoff: in-scope items move verbatim, out-of-scope stays, idempotent
+ok - recovery: respawns from the durable registry and persistent home
+ok - teardown: removes the home, then clears meta and the registry route
+exit=0
