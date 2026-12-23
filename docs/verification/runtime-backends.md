@@ -533,7 +533,7 @@ The scratch repo was deleted and the test entries were removed from the store an
 That verification is point-in-time rather than a durable guarantee, because a concurrent Claude session can re-add a path it visited: one entry reappeared after an earlier zero-residual check, most plausibly flushed by a session as it exited, and was removed again.
 
 One limitation belongs beside that result.
-An intermediate arm run against an isolated `CLAUDE_CONFIG_DIR` holding only a copied `.claude.json` cleared the trust dialog but then surfaced the separate machine-scoped Bypass Permissions warning.
+An intermediate arm run against an isolated `CLAUDE_CONFIG_DIR` holding only a copied `.claude.json` cleared the trust dialog but then surfaced the separate Bypass Permissions warning, whose acceptance lives in the config directory ([Claude launch dialogs](#claude-launch-dialogs)).
 That warning rendered in the same shape as the trust dialog, with the selection cursor on `No, exit` and the footer `Enter to confirm . Esc to cancel`, so a sent Enter would end that homunculus too.
 That gate is not a production blocker, because a normal environment has already accepted it and the treatment arm above ran against the real config and saw neither dialog.
 This change does not address that warning and does not claim to.
@@ -576,7 +576,7 @@ trusted: /private/tmp/fm-sm-trust-live-69759/fm-homes/livemate-n1
   ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
 ```
 
-No dialog appeared, the composer was reached, and neither did the machine-scoped bypass warning, because this ran against the real config.
+No dialog appeared, the composer was reached, and neither did the bypass warning, because this ran against a real config directory that had already accepted it.
 The lab home was deleted and the test entry was removed from the store and verified absent, with the same point-in-time caveat as the worktree arms above.
 
 `bin/fm-spawn.sh` therefore pre-registers the directory every claude launch starts in through `bin/fm-claude-trust.sh` before launch, and `tests/fm-claude-trust.test.sh` pins both halves of the scope contract for both shapes: a fresh worktree and a seeded apprentice home are trusted, and an out-of-scope path is refused.
@@ -613,6 +613,7 @@ An initial Pi signature sourced only from the installed binary's own UI strings 
 This guard's first live run caught that before it shipped, which is the evidence for why this class of check must be driven end to end rather than read off strings or a component name.
 
 Verified 2026-09-22 on Claude Code 2.1.278, pi 0.86.1, and gemini 0.60.0.
+[Claude launch dialogs](#claude-launch-dialogs) holds the later Claude Code 2.1.357 run, which covers its reworded trust dialog and the bypass-permissions warning.
 
 ```sh
 FM_LAUNCH_PROMPT_SIGNALS_LIVE=1 bash tests/fm-launch-prompt-signals-live-e2e.test.sh
@@ -1814,6 +1815,56 @@ An apprentice stays off that path, and a finished homunculus in away mode is han
 That watcher and away-daemon reporting is covered by fakes in `tests/fm-watch-triage.test.sh` and `tests/fm-daemon.test.sh`, not by a live measurement.
 No recorded screen was available for a model-downgrade confirmation, an MCP approval, or a Claude exit confirmation other than this picker, so those dialogs are not covered.
 Refusing an Enter that would confirm a dialog restores an existing safety path, so it is not gated behind a flag.
+
+### Claude launch dialogs
+
+Measured 2026-12-23 against Claude Code 2.1.357, each run in a fresh temporary `CLAUDE_CONFIG_DIR` seeded only with completed onboarding, in a private tmux server and in an isolated hc lab session (`bin/fm-hc-lab.sh`).
+A folder the config directory has not trusted shows the trust dialog with its new heading; a trusted folder launched with `--dangerously-skip-permissions` then shows the bypass-permissions warning:
+
+```
+ Trust this folder?
+ /tmp/lab/proj
+ Files here can run code without asking. Learn more: https://code.claude.com/docs/en/permissions
+ ❯ No, exit
+   Yes, I trust this folder
+ enter to confirm · esc to cancel
+```
+
+```
+  WARNING: Claude Code running in Bypass Permissions mode
+  ...
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+```
+
+The full captures are `tests/captures/claude-2.1.357-launch-dialogs/`.
+One Escape on the trust dialog exited Claude with code 0 in two of two runs once its input had settled, and recorded nothing in the config directory.
+A second config directory whose `settings.json` holds `{"skipDangerousModePermissionPrompt": true}` went straight to the composer on the same machine and folder, so bypass acceptance is per config directory.
+On hc, Claude published no status at the warning (`"status":null`), so hc's own `blocked` refusal does not apply there.
+
+`fm_composer_blocking_dialog` names both dialogs from their heading, both options, and the footer as the last non-blank row, and the launch-prompt backstop reads them through it.
+With the fix, the real `bin/fm-send.sh` doorbell and `bin/fm-control.sh` `exit` and `interrupt` sent nothing and Claude kept running at the dialog on both backends; the doorbell reported `shows a dialog (Claude bypass-permissions warning)` and each verb `blocked on a prompt: Claude bypass-permissions warning`, and the trust dialog read the same on tmux.
+The same runs against the unfixed code at the warning, with the `fm-spawn` busy seed armed:
+
+```
+hc    fm-send            rc=0  terminal finished, exit_code 1
+hc    fm-control exit    rc=1  terminal finished, exit_code 0  (composer state is 'unknown', not proven empty)
+tmux  fm-control exit    rc=1  Claude exited                   (composer state is 'unknown', not proven empty)
+```
+
+The unfixed tmux doorbell was skipped only because the warning read as a pending composer.
+The launch-prompt guard refreshes the signature half of this record:
+
+```sh
+CLAUDE_CONFIG_DIR=<onboarded temp dir> FM_LAUNCH_PROMPT_SIGNALS_LIVE=1 bash tests/fm-launch-prompt-signals-live-e2e.test.sh
+```
+
+```
+# live claude version: 2.1.357 (Claude Code)
+ok - claude: a real launch parked on its own rendered trust dialog surfaces through the watcher gate
+ok - claude: a real launch parked on its bypass-permissions warning surfaces through the watcher gate
+```
 
 ### Prune and respawn
 

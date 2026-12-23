@@ -650,6 +650,12 @@ inbox_steer_blocked_reason() {  # <window> <record>
   printf 'stale: %s (unread pondorb instruction: %s is unhandled and the terminal reports it is blocked waiting on input, so the doorbell was refused and nothing was typed; answer or resolve the decision holding the task, or inspect the homunculus)' "$1" "$2"
 }
 
+# A recognized dialog refuses the ring the same way (fm_task_inbox_ring 4),
+# but only someone at the terminal can answer it.
+inbox_steer_dialog_reason() {  # <window> <record> <dialog>
+  printf 'stale: %s (unread pondorb instruction: %s is unhandled because the terminal shows a dialog (%s) that a typed line or Enter would answer, so no doorbell was typed; someone at that terminal has to answer it)' "$1" "$2" "$3"
+}
+
 inbox_steer_escalate_unavailable() {  # <window> <task> <record> [reason]
   local w=$1 task=$2 rec=$3 reason=${4:-}
   reason=${reason:-"stale: $w (unread pondorb instruction: $rec is unhandled and the worker's agent has exited or its endpoint is missing, so the doorbell was not typed; recover the homunculus)"}
@@ -687,7 +693,7 @@ inbox_steer_busy() {  # <window> <backend> <task> <tail40>
 # being healthy, while an unacknowledged instruction can still be a stuck steer.
 inbox_steer_check() {  # <window> <task>
   local w=$1 task=$2 action verb rec count tail40 reason='' ring_rc backend agent_state cause=
-  local busy_record busy_since busy_age
+  local busy_record busy_since busy_age dialog
   action=$(fm_task_inbox_due_action "$STATE" "$task") || return 0
   verb=${action%% *}
   [ "$verb" != quiet ] || return 0
@@ -703,16 +709,8 @@ inbox_steer_check() {  # <window> <task>
       ;;
   esac
   backend=$(window_backend "$w")
-  if [ "$verb" = unblock ]; then
-    ! fm_backend_input_blocked "$backend" "$w" || return 0
-    if ! fm_task_inbox_rearm "$STATE" "$task"; then
-      [ -f "$rec" ] || return 0
-      reason="stale: $w (steering-inbox escalation marker unremovable: ${rec%/*}/.escalated cannot be removed after the terminal stopped reading blocked, so $rec cannot be re-rung - inspect the inbox directory)"
-      fm_wake_append stale "$w" "$reason" || exit 1
-      wake "$reason"
-    fi
-    triage_log "steer-inbox re-armed: $task ${rec##*/} terminal no longer reads blocked"
-    verb=ring
+  if [ "$verb" = unblock ] && fm_backend_input_blocked "$backend" "$w"; then
+    return 0
   fi
   agent_state=$(fm_backend_agent_state "$backend" "$w" 2>/dev/null || true)
   case "$agent_state" in
@@ -727,6 +725,17 @@ inbox_steer_check() {  # <window> <task>
   esac
   watcher_capture "$backend" "$w" 40 "$(window_label "$w")" || WATCHER_CAPTURE=
   tail40=$WATCHER_CAPTURE
+  if [ "$verb" = unblock ]; then
+    ! fm_composer_blocking_dialog "$tail40" >/dev/null || return 0
+    if ! fm_task_inbox_rearm "$STATE" "$task"; then
+      [ -f "$rec" ] || return 0
+      reason="stale: $w (steering-inbox escalation marker unremovable: ${rec%/*}/.escalated cannot be removed after the terminal unblocked, so $rec cannot be re-rung - inspect the inbox directory)"
+      fm_wake_append stale "$w" "$reason" || exit 1
+      wake "$reason"
+    fi
+    triage_log "steer-inbox re-armed: $task ${rec##*/} terminal is no longer blocked"
+    verb=ring
+  fi
   if inbox_steer_busy "$w" "$backend" "$task" "$tail40"; then
     [ "$verb" != retry ] || return 0
     if ! busy_record=$(fm_task_inbox_record_busy "$STATE" "$task" "$rec"); then
@@ -786,12 +795,18 @@ inbox_steer_check() {  # <window> <task>
         wake "$reason"
       fi
       triage_log "steer-inbox retry ring: $task ${rec##*/} result=$ring_rc"
-      [ "$ring_rc" -ne 4 ] \
-        || inbox_steer_escalate_unavailable "$w" "$task" "$rec" "$(inbox_steer_blocked_reason "$w" "$rec")"
+      if [ "$ring_rc" -eq 4 ] && [ -n "${FM_TASK_INBOX_RING_DIALOG:-}" ]; then
+        inbox_steer_escalate_unavailable "$w" "$task" "$rec" "$(inbox_steer_dialog_reason "$w" "$rec" "$FM_TASK_INBOX_RING_DIALOG"); its one retry ring is spent, so the watcher will not ring it again"
+      elif [ "$ring_rc" -eq 4 ]; then
+        inbox_steer_escalate_unavailable "$w" "$task" "$rec" "$(inbox_steer_blocked_reason "$w" "$rec")"
+      fi
       ;;
     escalate)
       if [ -z "$reason" ] && fm_backend_input_blocked "$backend" "$w"; then
         reason=$(inbox_steer_blocked_reason "$w" "$rec")
+        cause=blocked
+      elif [ -z "$reason" ] && dialog=$(fm_composer_blocking_dialog "$tail40"); then
+        reason=$(inbox_steer_dialog_reason "$w" "$rec" "$dialog")
         cause=blocked
       fi
       reason=${reason:-"stale: $w (unread pondorb instruction: $rec still unhandled after $count doorbell delivery attempts with an idle pane; inspect the homunculus)"}

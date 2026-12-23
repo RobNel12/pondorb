@@ -412,7 +412,13 @@ cmd_send_body() {
     1) printf 'notice: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at %s\n' "$rec" >&2 ;;
     2) printf 'notice: doorbell did not reach %s; the steer is durably recorded at %s\n' "$REMOTE_ENDPOINT_TARGET" "$rec" >&2 ;;
     3) printf 'notice: doorbell not typed because the agent in %s has exited; the steer is durably recorded at %s for recovery\n' "$REMOTE_ENDPOINT_TARGET" "$rec" >&2 ;;
-    4) printf 'notice: doorbell refused because %s reports it is blocked waiting on input; nothing was typed and the steer is durably recorded at %s\n' "$REMOTE_ENDPOINT_TARGET" "$rec" >&2 ;;
+    4)
+      if [ -n "${FM_TASK_INBOX_RING_DIALOG:-}" ]; then
+        printf 'notice: doorbell refused because %s shows a dialog (%s) that a typed line or Enter would answer; nothing was typed and the steer is durably recorded at %s\n' "$REMOTE_ENDPOINT_TARGET" "$FM_TASK_INBOX_RING_DIALOG" "$rec" >&2
+      else
+        printf 'notice: doorbell refused because %s reports it is blocked waiting on input; nothing was typed and the steer is durably recorded at %s\n' "$REMOTE_ENDPOINT_TARGET" "$rec" >&2
+      fi
+      ;;
   esac
 }
 

@@ -1975,6 +1975,76 @@ test_dialog_classification_without_a_sink() {
   pass "classifying a Claude picker without a sink preserves its verdict, and release leaves a caller RETURN trap"
 }
 
+# Claude Code 2.1.357's launch dialogs, captured from a real launch in a
+# private tmux server with a temporary config directory. Both default to
+# "No, exit", and Enter or Escape there closes Claude.
+CLAUDE_LAUNCH_CAPTURES=$ROOT/tests/captures/claude-2.1.357-launch-dialogs
+
+# The trust heading the same dialog carried on 2.1.278
+# (docs/verification/runtime-backends.md "Launch-prompt backstop signatures").
+claude_old_trust_screen() {
+  printf '%s\n' \
+    ' Accessing workspace:' '' ' /tmp/wt' '' \
+    " Quick safety check: Is this a project you created or one you trust? (Like your own code, a well-known open source project, or work from your team). If not, take a moment to review what's in this" \
+    ' folder first.' '' \
+    " Claude Code'll be able to read, edit, and execute files here." '' \
+    ' Security guide' '' \
+    ' ❯ No, exit' \
+    '   Yes, I trust this folder' '' \
+    ' Enter to confirm · Esc to cancel'
+}
+
+test_claude_launch_dialogs_are_blocking_and_not_composers() {
+  local name want screen out sink
+  sink=$(mktemp)
+  for name in bypass bypass-80col trust old-trust; do
+    case "$name" in
+      bypass*) want='Claude bypass-permissions warning' ;;
+      *) want='Claude workspace-trust dialog' ;;
+    esac
+    if [ "$name" = old-trust ]; then
+      screen=$(claude_old_trust_screen)
+    else
+      screen=$(cat "$CLAUDE_LAUNCH_CAPTURES/$name.pane")
+    fi
+    out=$(fm_composer_blocking_dialog "$screen") || fail "the $name capture must be recognized"
+    [ "$out" = "$want" ] || fail "the $name capture was named '$out', want '$want'"
+    FM_COMPOSER_DIALOG_SINK=$sink
+    out=$(fm_composer_classify_screen '' "$screen")
+    unset FM_COMPOSER_DIALOG_SINK
+    [ "$out" = unknown ] || fail "the selected row of the $name dialog is not composer text, got '$out'"
+    [ "$(cat "$sink")" = "$want" ] || fail "classify should note the $name dialog, got '$(cat "$sink")'"
+  done
+  rm -f "$sink"
+  pass "Claude's bypass-permissions warning and both trust dialog wordings are named and never read as a composer"
+}
+
+test_quoted_claude_launch_dialog_text_is_not_a_dialog() {
+  local name screen out sink
+  sink=$(mktemp)
+  for name in bypass trust; do
+    # Quoted above Claude's own composer, as a diff or this test shows it.
+    screen=$(cat "$CLAUDE_LAUNCH_CAPTURES/$name.pane" "$CLAUDE_LAUNCH_CAPTURES/composer.pane")
+    ! out=$(fm_composer_blocking_dialog "$screen") || fail "quoted $name text above a composer matched '$out'"
+    # Every row but the heading, and the heading without its options.
+    ! fm_composer_blocking_dialog "$(grep -v -e 'WARNING: Claude Code' -e 'Trust this folder' "$CLAUDE_LAUNCH_CAPTURES/$name.pane")" >/dev/null \
+      || fail "the $name options and footer without the heading must not match"
+    ! fm_composer_blocking_dialog "$(grep -v -e 'No, exit' "$CLAUDE_LAUNCH_CAPTURES/$name.pane")" >/dev/null \
+      || fail "the $name dialog without its declining option must not match"
+    FM_COMPOSER_DIALOG_SINK=$sink
+    fm_composer_classify_screen '' "$screen" >/dev/null
+    unset FM_COMPOSER_DIALOG_SINK
+    [ ! -s "$sink" ] || fail "quoted $name text left a dialog note: $(cat "$sink")"
+  done
+  out=$(fm_composer_blocking_dialog "$(cat "$CLAUDE_LAUNCH_CAPTURES/composer.pane")") \
+    && fail "Claude's ordinary composer was named '$out'"
+  # A closed Claude leaves the dialog painted above the shell's next lines.
+  ! fm_composer_blocking_dialog "$(cat "$CLAUDE_LAUNCH_CAPTURES/bypass.pane"; printf '%s\n' '[claude rc=1]' 'bash-5.3$')" >/dev/null \
+    || fail "a dialog left above a shell prompt must not match"
+  rm -f "$sink"
+  pass "quoted Claude launch-dialog text, a partial dialog, and a dialog left above a shell are not dialogs"
+}
+
 test_quoted_exit_picker_text_is_not_a_dialog() {
   local screen out rc sink enters
   screen=$(quoted_exit_picker_screen)
@@ -2063,6 +2133,8 @@ test_codex_hook_screens_hide_the_composer
 test_dialog_heading_and_footer_must_be_the_recorded_lines
 test_dialog_classification_without_a_sink
 test_quoted_exit_picker_text_is_not_a_dialog
+test_claude_launch_dialogs_are_blocking_and_not_composers
+test_quoted_claude_launch_dialog_text_is_not_a_dialog
 test_kiro_near_gray_ghost_is_stripped_and_real_text_survives
 test_kiro_palette_gray_ghost_is_stripped_and_chromatic_indexes_survive
 test_composer_widening_is_kiro_only

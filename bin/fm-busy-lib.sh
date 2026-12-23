@@ -103,8 +103,9 @@
 # launch whose busy record never advanced past the fm-spawn seed is
 # indistinguishable, from the record alone, between "still reading its
 # brief" and "parked on an interactive prompt the harness never gets past
-# without a human" - a Claude/Gemini/Pi workspace-trust dialog, a sign-in or
-# auth-method picker, or a first-run setup menu. Left alone this reads as
+# without a human" - a Claude/Gemini/Pi workspace-trust dialog, Claude's
+# bypass-permissions warning, a sign-in or auth-method picker, or a first-run
+# setup menu. Left alone this reads as
 # ordinary busy for the full BUSY_TURN_MAX_SECS (one hour) before the
 # separate wedge-suspect bound even looks at it. The signature table matches
 # each harness's own verified rendered dialog text (see
@@ -1048,9 +1049,18 @@ fm_busy_agy_tail_busy() {
 # plausible self-referential prose a pondorb-repo worker could easily render
 # on its own (fm-claude-trust.sh's header literally quotes both questions),
 # but the option/footer pairing only ever renders inside the real dialog.
+# Claude Code 2.1.357's "Trust this folder?" dialog and its bypass-permissions
+# warning are recognized by bin/fm-composer-lib.sh's blocking-dialog matcher,
+# which owns their rendered shape.
 fm_busy_claude_launch_prompt_tail() {
   local buf
   buf=$(cat)
+  # shellcheck source=bin/fm-composer-lib.sh
+  declare -F fm_composer_blocking_dialog >/dev/null 2>&1 \
+    || . "${BASH_SOURCE[0]%/*}/fm-composer-lib.sh" 2>/dev/null || true
+  case "$(fm_composer_blocking_dialog "$buf" 2>/dev/null)" in
+    'Claude bypass-permissions warning'|'Claude workspace-trust dialog') return 0 ;;
+  esac
   if printf '%s' "$buf" | grep -qiE "${FM_BUSY_CLAUDE_TRUST_PROMPT_REGEX:-Quick safety check: Is this a project you created or one you trust\\?}" \
     && printf '%s' "$buf" | grep -qiE 'No, exit|Enter to confirm'; then
     return 0
