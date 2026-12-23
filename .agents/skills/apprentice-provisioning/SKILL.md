@@ -45,7 +45,7 @@ The `projects:` field is a non-exclusive clone list, not ownership.
 Scaffold an apprentice charter with:
 
 ```sh
-bin/fm-brief.sh <id> --apprentice {<project>...|--no-projects}
+bin/fm-brief.sh <id> --apprentice {<project>...|--no-projects} [--name <name>] [--icon <icon>]
 ```
 
 The scaffold writes a charter brief instead of a task brief.

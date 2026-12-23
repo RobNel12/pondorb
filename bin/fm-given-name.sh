@@ -8,8 +8,9 @@
 #   fm-given-name.sh check <name>
 #       Exit 0 when <name> is a valid given name, else 1 with the reason.
 #   fm-given-name.sh default <task-id>
-#       Print the name a homunculus spawned without --name gets (the task id's
-#       first word, capitalized), or exit 1 when that word is not a valid name.
+#       Print the name a homunculus spawned, or an apprentice scaffolded,
+#       without --name gets (the id's first word, capitalized), or exit 1 when
+#       that word is not a valid name.
 #   fm-given-name.sh show <id>
 #       Print the recorded given name of the task or apprentice <id> in this
 #       home, or exit 1 when none is recorded (it is then shown by its id).

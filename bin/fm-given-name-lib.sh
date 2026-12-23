@@ -52,8 +52,9 @@
 #
 # Consumers: bin/fm-spawn.sh (record, launch-brief identity, OSC 7501 label),
 # bin/fm-osc7501.sh (fm_given_name_app), bin/fm-parent-channel-lib.sh
-# (fm_given_name_label), bin/fm-tower-snapshot.sh, bin/fm-brief.sh, and
-# bin/fm-apprentice-charter-lib.sh.
+# (fm_given_name_label), bin/fm-tower-snapshot.sh, bin/fm-brief.sh,
+# bin/fm-apprentice-charter-lib.sh, and bin/fm-composer-lib.sh
+# (fm_given_name_icon_valid, to size a titled composer rule).
 #
 # Source only; no side effects on source and no other library dependency.
 
