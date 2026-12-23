@@ -1079,15 +1079,18 @@ fm_busy_claude_imports_prompt() {  # <screen>
 }
 
 # fm_busy_claude_imports_prompt_live: the same dialog, only while it is the live
-# end of the screen: its question, then both option rows, then nothing but an
-# optional key-hint footer. bin/fm-spawn.sh's Claude launch gate closes the pane
-# on a match, so quoted or scrolled-off text must not count.
+# end of the screen: its question, then both option rows, then its key-hint
+# footer, which says "disable" where Claude's other launch dialogs say "cancel"
+# (tests/captures/claude-2.1.357-launch-dialogs/imports.pane).
+# bin/fm-spawn.sh's Claude launch gate closes the pane on a match, so quoted or
+# scrolled-off text must not count.
 fm_busy_claude_imports_prompt_live() {  # <plain-screen>
   local rows options
   fm_busy_claude_imports_prompt "$1" || return 1
-  rows=$(printf '%s\n' "$1" | grep '[^[:space:]]' \
-    | sed '${/^[[:space:]]*[Ee]nter to confirm · [Ee]sc to cancel[[:space:]]*$/d;}')
-  options=$(printf '%s\n' "$rows" | tail -n 2 \
+  rows=$(printf '%s\n' "$1" | grep '[^[:space:]]' | tail -n 3)
+  printf '%s\n' "$rows" | tail -n 1 \
+    | grep -qiE '^[[:space:]]*enter to confirm · esc to disable[[:space:]]*$' || return 1
+  options=$(printf '%s\n' "$rows" | head -n 2 \
     | grep -ciE "^[[:space:]]*((❯|>) )?($FM_BUSY_CLAUDE_IMPORTS_OPTIONS)[[:space:]]*\$") || return 1
   [ "$options" -eq 2 ]
 }

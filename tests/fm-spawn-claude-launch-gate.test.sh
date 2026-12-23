@@ -129,11 +129,7 @@ for screen in bypass-80col trust; do
 done
 pass "the narrow bypass warning and the workspace-trust dialog refuse the spawn the same way"
 
-# The imports dialog's question and options as Claude renders them
-# (.agents/skills/harness-adapters/references/harness/claude.md).
-printf '%s\n' 'Allow external CLAUDE.md file imports?' '' ' > No, disable external imports' '   Yes, allow external imports' \
-  > "$case_dir/imports.pane"
-if out=$(claude_spawn cl-imports "$case_dir/imports.pane" 0 2>&1); then
+if out=$(claude_spawn cl-imports "$CAPTURES/imports.pane" 0 2>&1); then
   fail "a launch parked on the imports dialog was accepted: $out"
 fi
 assert_contains "$out" 'external CLAUDE.md imports dialog' "the refusal did not name the imports dialog: $out"
@@ -145,16 +141,6 @@ assert_present "$case_dir/cl-imports.pane/killed" 'the Claude parked on the impo
 [ "$(grep -c . "$case_dir/cl-imports.pane/enters")" = "$(grep -c . "$case_dir/cl-ok.pane/enters")" ] \
   || fail 'a key beyond the launch line reached the imports dialog'
 pass "the external CLAUDE.md imports dialog refuses the spawn and gets no key"
-
-# The same dialog with Claude's selection glyph, its key-hint footer, and the
-# blank rows a taller pane leaves below it.
-printf '%s\n' 'Allow external CLAUDE.md file imports?' '' ' ❯ No, disable external imports' '   Yes, allow external imports' \
-  '' ' Enter to confirm · Esc to cancel' '' '' > "$case_dir/imports-footer.pane"
-if out=$(claude_spawn cl-imports-footer "$case_dir/imports-footer.pane" 0 2>&1); then
-  fail "a launch parked on the imports dialog with its footer was accepted: $out"
-fi
-assert_contains "$out" 'external CLAUDE.md imports dialog' "the footer hid the imports dialog: $out"
-pass "the imports dialog is recognized with its key-hint footer"
 
 # A pinned config directory is the one the remedy names.
 cfg="$case_dir/claude account"
@@ -211,7 +197,7 @@ if ! out=$(relaunch cl-ok "$empty_screen" 1 2>&1); then fail "a relaunch whose b
 assert_contains "$out" 'has its instructions' "a started relaunch was not reported delivered: $out"
 # The previous incarnation's screen, or a file it printed, can still show the
 # imports dialog's text above the relaunch's shell prompt.
-{ cat "$case_dir/imports.pane"; printf '%s\n' '' 'user@host:~/wt$ . /tmp/launch.sh'; } > "$case_dir/imports-stale.pane"
+{ cat "$CAPTURES/imports.pane"; printf '%s\n' '' 'user@host:~/wt$ . /tmp/launch.sh'; } > "$case_dir/imports-stale.pane"
 rm -f "$case_dir/cl-ok.pane/killed"
 if ! out=$(relaunch cl-ok "$case_dir/imports-stale.pane" 0 2>&1); then fail "old imports text refused a relaunch: $out"; fi
 assert_contains "$out" 'the start of cl-ok could not be confirmed' "old imports text changed the verdict: $out"

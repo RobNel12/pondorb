@@ -706,6 +706,7 @@ ok - pi 1.6.0: a real rejected first prompt never records a session or reads bus
 
 `bin/fm-spawn.sh` reports a Claude launch delivered only once the positional brief's own `UserPromptSubmit` hook has moved the busy record past the fm-spawn seed, refuses the spawn when `fm_composer_blocking_dialog` names a Claude launch dialog on the pane or `fm_busy_claude_imports_prompt_live` finds the external CLAUDE.md imports dialog at the live end of the screen, and otherwise warns that the start could not be confirmed.
 `tests/fm-spawn-claude-launch-gate-live-e2e.test.sh` runs the real spawn against the installed claude in a private tmux server, as an apprentice launch into a fresh temporary `CLAUDE_CONFIG_DIR` seeded with onboarding and the trust of the directories the launch grants, so the real bypass-permissions warning is what stops it.
+A second launch, in auto mode into a home whose `CLAUDE.md` imports a file outside it, stops at the real external-imports dialog, whose footer reads `esc to disable` where the other launch dialogs read `esc to cancel`.
 It spends no model tokens and refreshes this record after a Claude upgrade.
 
 Verified 2026-12-23 on Claude Code 2.1.357, with the lab paths shortened:
@@ -716,8 +717,11 @@ bash tests/fm-spawn-claude-launch-gate-live-e2e.test.sh
 
 ```text
 # claude 2.1.357 (Claude Code): spawn exited 1 after 5s
-# error: Claude stopped at its bypass-permissions warning in window pondorb:fm-sm-gate, so sm-gate was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, <lab>/claude config (run CLAUDE_CONFIG_DIR='<lab>/claude config' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to <lab>/primary/config/claude-permission-mode so Claude launches without bypass mode, then spawn sm-gate again
+# error: Claude stopped at its bypass-permissions warning in window pondorb:fm-sm-gate, so sm-gate was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, <lab>/claude config (run CLAUDE_CONFIG_DIR='<lab>/claude config' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to <lab>/primary/config/claude-permission-mode so Claude launches without bypass mode, then run bin/fm-spawn.sh sm-gate --apprentice
 ok - claude 2.1.357 (Claude Code): a real launch at its bypass-permissions warning refuses the spawn, names the config directory, closes the pane, and writes no acceptance
+# claude 2.1.357 (Claude Code): spawn exited 1 after 6s
+# error: Claude stopped at its external CLAUDE.md imports dialog in window pondorb:fm-sm-imports, so sm-imports was not started; Pondorb sends that dialog no key. Open Claude in <lab>/sm-imports by hand with the Claude config directory this launch uses (<lab>/claude config) and choose 'Yes, allow external imports'; a retry needs that answer, and declining blocks later spawns for that project. Then run bin/fm-spawn.sh sm-imports --apprentice
+ok - claude 2.1.357 (Claude Code): a real launch at its external-imports dialog refuses the spawn, names the answer a retry needs, closes the pane, and records no answer
 ```
 
 The same run against the script before this gate exited 0 and printed `The work is afoot: sm-gate has its instructions.` while Claude sat at the warning.
