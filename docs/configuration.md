@@ -1731,11 +1731,11 @@ The seeded home's `data/charter.md` owns the standard apprentice lifecycle and e
 Every homunculus and apprentice can go by a given name such as "Merlin" instead of "pondorb"; the id stays the key in every record, route, and command.
 A ship or scout takes `fm-spawn.sh --name <name>`, else its task id's first word, capitalized (`hemlock-arcane-voice` goes by "Hemlock").
 Every apprentice also has a given name and an icon, recorded in the `# Given name` section of its charter, which `fm-brief.sh --apprentice` writes from `--name` or `FM_APPRENTICE_NAME`, else from its id the same way, and refuses an id whose first word gives no valid name until `--name` is passed.
-The icon is one emoji, `🧙` unless `--icon` or `FM_APPRENTICE_ICON` chooses another such as `🧙‍♀️`; `fm-given-name.sh check-icon <icon>` says whether one is valid.
-The route summary then starts with `[name: <name>] [icon: <icon>]`.
-An apprentice seeded before names were required keeps launching and goes by its id.
+The icon is one emoji, `🧙` unless `--icon` or `FM_APPRENTICE_ICON` chooses another such as `🧙‍♀️`.
+The route summary then starts with `[name: <name>]`; the charter alone records the icon.
+An apprentice whose charter and route record no name, because it was seeded before names were required, launches with its id's default name and the default icon, or as its bare id when that gives no name; the launch writes neither to its charter or route, so run `fm-given-name.sh set` to give it a permanent name of your choice.
 `fm-given-name.sh set <apprentice-id> <name>` names or renames a registered apprentice, and `fm-given-name.sh set-icon <apprentice-id> <icon>` changes its icon, without re-seeding; either takes effect at the apprentice's next restart.
-Pondorb titles an apprentice's terminal tab `<icon> <name>` (`<icon> <id>` while unnamed) on every launch, relaunch, and automatic restart, local or remote; a Claude Code apprentice shows it through Claude's `--name` flag, and every other harness keeps its own terminal title because no verified mechanism sets it.
+Pondorb titles an apprentice's terminal tab `<icon> <name>` only where it has a verified mechanism, today Claude Code only: Claude's `--name` flag carries the title on every launch, relaunch, and automatic restart, local or remote, and every other harness keeps its own terminal title.
 The name appears in the homunculus's launch brief and the apprentice's charter, as the terminal's OSC 7501 agent label, in parent-channel outcome lines as `<name> (<id>)`, in `fm-tower-view.sh`, and on `/scry` Afoot rows and the `/scry lavish` board.
 [`bin/fm-given-name-lib.sh`](../bin/fm-given-name-lib.sh)'s header owns the name rules and where each name is recorded.
 

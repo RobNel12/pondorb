@@ -15,17 +15,18 @@
 # shown before its name in its terminal tab ("🧙 Circe"). FM_GIVEN_ICON_DEFAULT
 # (🧙, U+1F9D9 mage) applies whenever none is recorded. A valid icon is 1-4
 # elements joined by U+200D (zero-width joiner), at most 10 code points and
-# FM_GIVEN_ICON_MAX_BYTES bytes of well-formed UTF-8; each element is a
-# pictograph from U+1F000-U+1FAFF (regional indicators excluded), or a symbol
-# from U+2600-U+27BF or U+2B00-U+2BFF followed by U+FE0F or a skin tone, and may
-# carry U+FE0F and a skin tone (U+1F3FB-U+1F3FF). Every element is therefore a
-# two-column emoji, and the icon holds no ASCII byte, control, C1, bidi, or
-# separator character, which keeps it one line and safe in a terminal title, a
-# shell command line, a JSON string, and the registry line. The icon is recorded
-# beside the name: an `Icon: <icon>` line under the charter's name line, and an
-# `[icon: <icon>] ` marker right after the registry `[name: <name>] ` marker.
-# An apprentice's terminal tab title is fm_given_name_tab_title: "<icon> <name>",
-# or "<icon> <id>" while unnamed. Homunculi have no icon.
+# FM_GIVEN_ICON_MAX_BYTES bytes of well-formed UTF-8. Each element is one emoji
+# of the Unicode 15 emoji data, optionally followed by U+FE0F or, on an emoji
+# that takes one (Emoji_Modifier_Base), a skin tone (U+1F3FB-U+1F3FF). An emoji
+# from U+1F000-U+1FAFF that is drawn as text by default (🛡), and any symbol from
+# U+2600-U+27BF or U+2B00-U+2BFF, is refused without that follower, because bare
+# it can be one column wide. Every element is therefore a two-column emoji, and
+# the icon holds no ASCII byte, control, C1, bidi, or separator character, which
+# keeps it one line and safe in a terminal title, a shell command line, and a
+# JSON string. The icon is recorded only in the charter, as an `Icon: <icon>`
+# line under the name line. An apprentice's terminal tab title is
+# fm_given_name_tab_title: "<icon> <name>", or "<icon> <id>" when it has no
+# name. Homunculi have no icon.
 #
 # Where a name is recorded:
 #   - homunculus: `given_name=` in state/<id>.meta, written by bin/fm-spawn.sh
@@ -39,11 +40,13 @@
 #     it in every registry read. bin/fm-brief.sh --apprentice writes the
 #     section, defaulting the name from the apprentice id like a homunculus's
 #     and refusing an id that gives none; bin/fm-apprentice-charter-lib.sh
-#     writes the markers at seed; bin/fm-given-name.sh set and set-icon change
-#     them later. bin/fm-spawn.sh also records the name as `given_name=` in the
-#     apprentice's task meta and passes the tab title to the harness on every
-#     launch. An apprentice seeded before names were required keeps working
-#     and is shown by its id.
+#     writes the marker at seed; bin/fm-given-name.sh set changes the name and
+#     set-icon the icon later. bin/fm-spawn.sh also records the name as
+#     `given_name=` in the apprentice's task meta and passes the tab title to a
+#     harness with a verified mechanism on every launch. For an apprentice
+#     seeded before names were required, the launch uses fm_given_name_default
+#     of its id without writing it to the charter or registry, or the bare id
+#     when that gives no name.
 #
 # Consumers: bin/fm-spawn.sh (record, launch-brief identity, OSC 7501 label),
 # bin/fm-osc7501.sh (fm_given_name_app), bin/fm-parent-channel-lib.sh
@@ -80,10 +83,45 @@ fm_given_name_icon_valid() {  # <icon>
   local icon=${1-} LC_ALL=C
   [ "${#icon}" -ge 1 ] && [ "${#icon}" -le "$FM_GIVEN_ICON_MAX_BYTES" ] || return 1
   printf '%s' "$icon" | od -An -v -tu1 | awk '
+    function in_ranges(cp, list,    r, count, k, ends) {
+      count = split(list, r, " ")
+      for (k = 1; k <= count; k++) {
+        if (split(r[k], ends, "-") == 1) ends[2] = ends[1]
+        if (cp >= ends[1] + 0 && cp <= ends[2] + 0) return 1
+      }
+      return 0
+    }
+    BEGIN {
+      # U+1F000-U+1FAFF Emoji_Presentation, less regional indicators and skin tones.
+      wide = "126980 127183 127374 127377-127386 127489 127514 127535 127538-127542 127544-127546 127568-127569 \
+127744-127776 127789-127797 127799-127868 127870-127891 127904-127946 127951-127955 127968-127984 \
+127988 127992-127994 128000-128062 128064 128066-128252 128255-128317 128331-128334 128336-128359 \
+128378 128405-128406 128420 128507-128591 128640-128709 128716 128720-128722 128725-128727 \
+128732-128735 128747-128748 128756-128764 128992-129003 129008 129292-129338 129340-129349 \
+129351-129535 129648-129660 129664-129672 129680-129725 129727-129733 129742-129755 129760-129768 \
+129776-129784"
+      # The other Emoji there, and every Emoji in the two symbol blocks.
+      text = "9728-9732 9742 9745 9748-9749 9752 9757 9760 9762-9763 9766 9770 9774-9775 9784-9786 9792 9794 \
+9800-9811 9823-9824 9827 9829-9830 9832 9851 9854-9855 9874-9879 9881 9883-9884 9888-9889 9895 \
+9898-9899 9904-9905 9917-9918 9924-9925 9928 9934-9935 9937 9939-9940 9961-9962 9968-9973 9975-9978 \
+9981 9986 9989 9992-9997 9999 10002 10004 10006 10013 10017 10024 10035-10036 10052 10055 10060 \
+10062 10067-10069 10071 10083-10084 10133-10135 10145 10160 10175 11013-11015 11035-11036 11088 \
+11093 127344-127345 127358-127359 127490 127543 127777 127780-127788 127798 127869 127894-127895 \
+127897-127899 127902-127903 127947-127950 127956-127967 127987 127989 127991 128063 128065 128253 \
+128329-128330 128367-128368 128371-128377 128391 128394-128397 128400 128421 128424 128433-128434 \
+128444 128450-128452 128465-128467 128476-128478 128481 128483 128488 128495 128499 128506 128715 \
+128717-128719 128736-128741 128745 128752 128755"
+      # Emoji_Modifier_Base.
+      skinnable = "9757 9977 9994-9997 127877 127938-127940 127943 127946-127948 128066-128067 128070-128080 \
+128102-128120 128124 128129-128131 128133-128135 128143 128145 128170 128372-128373 128378 128400 \
+128405-128406 128581-128583 128587-128591 128675 128692-128694 128704 128716 129292 129295 \
+129304-129311 129318 129328-129337 129340-129342 129399 129461-129462 129464-129465 129467 \
+129485-129487 129489-129501 129731-129733 129776-129784"
+    }
     { for (f = 1; f <= NF; f++) b[n++] = $f + 0 }
     END {
-      # state 0: expect an element; 1: a symbol that still needs U+FE0F or a
-      # skin tone; 2: an element is complete.
+      # state 0: expect an element; 1: an emoji that still needs U+FE0F or a
+      # skin tone; 2: a complete element that may take one; 3: one that did.
       state = 0; elems = 0; cps = 0; i = 0
       while (i < n) {
         c = b[i]
@@ -105,22 +143,19 @@ fm_given_name_icon_valid() {  # <icon>
         skin = (cp >= 127995 && cp <= 127999)
         vs = (cp == 65039)
         zwj = (cp == 8205)
-        wide = (cp >= 126976 && cp <= 129791 && !skin && !(cp >= 127462 && cp <= 127487))
-        sym = ((cp >= 9728 && cp <= 10175) || (cp >= 11008 && cp <= 11263))
         if (state == 0) {
-          if (wide) state = 2
-          else if (sym) state = 1
+          if (in_ranges(cp, wide)) state = 2
+          else if (in_ranges(cp, text)) state = 1
           else exit 1
           if (++elems > 4) exit 1
-          mods = 0
-        } else if (vs || skin) {
-          if (++mods > 2) exit 1
-          state = 2
-        } else if (state == 2 && zwj) {
+          base = cp
+        } else if (state < 3 && (vs || (skin && in_ranges(base, skinnable)))) {
+          state = 3
+        } else if (state >= 2 && zwj) {
           state = 0
         } else exit 1
       }
-      exit (state == 2 ? 0 : 1)
+      exit (state >= 2 ? 0 : 1)
     }
   '
 }
@@ -204,7 +239,7 @@ fm_given_name_charter_write() {  # <charter> <id> <name> [icon]
   fm_given_name_valid "$name" || return 1
   fm_given_name_valid_id "$id" || return 1
   [ -f "$charter" ] && [ ! -L "$charter" ] || return 1
-  [ -n "$icon" ] || icon=$(fm_given_name_charter_icon "$charter" || printf '%s' "$FM_GIVEN_ICON_DEFAULT")
+  [ -n "$icon" ] || icon=$(fm_given_name_icon_of "$charter")
   fm_given_name_icon_valid "$icon" || return 1
   section=$(fm_given_name_charter_section "$id" "$name" "$icon")
   tmp="$charter.given-name.$$"
@@ -239,64 +274,26 @@ fm_given_name_registry() {  # <registry> <id>
   printf '%s\n' "$name"
 }
 
-# The icon on <id>'s data/apprentices.md route: the `[icon: <icon>] ` marker
-# right after its name marker, printed when valid.
-fm_given_name_registry_icon() {  # <registry> <id>
-  local icon
-  [ -f "$1" ] || return 1
-  icon=$(awk -v id="$2" '
-    index($0, "- " id " - [name: ") == 1 {
-      rest = substr($0, length("- " id " - [name: ") + 1)
-      end = index(rest, "] ")
-      if (end == 0) exit
-      rest = substr(rest, end + 2)
-      if (index(rest, "[icon: ") != 1) exit
-      rest = substr(rest, length("[icon: ") + 1)
-      end = index(rest, "] ")
-      if (end > 0) print substr(rest, 1, end - 1)
-      exit
-    }
-  ' "$1" 2>/dev/null) || return 1
-  fm_given_name_icon_valid "$icon" || return 1
-  printf '%s\n' "$icon"
-}
-
-# <route-line> with its summary's name marker set to <name> and, when given,
-# its icon marker set to <icon>, replacing existing markers or inserting them
-# after `- <id> - `. Without <icon> an existing icon marker is kept.
-fm_given_name_registry_line() {  # <route-line> <id> <name> [icon]
-  local line=$1 prefix="- $2 - " rest icon=${4:-}
+# <route-line> with its summary's name marker set to <name>, replacing an
+# existing marker or inserting one after `- <id> - `.
+fm_given_name_registry_line() {  # <route-line> <id> <name>
+  local line=$1 prefix="- $2 - " rest
   case "$line" in "$prefix"*) ;; *) return 1 ;; esac
   rest=${line#"$prefix"}
   case "$rest" in
     '[name: '*'] '*) rest=${rest#*'] '} ;;
   esac
-  case "$rest" in
-    '[icon: '*'] '*)
-      if [ -z "$icon" ]; then
-        icon=${rest#'[icon: '}
-        icon=${icon%%'] '*}
-      fi
-      rest=${rest#*'] '}
-      ;;
-  esac
-  if [ -n "$icon" ]; then
-    printf '%s[name: %s] [icon: %s] %s\n' "$prefix" "$3" "$icon" "$rest"
-  else
-    printf '%s[name: %s] %s\n' "$prefix" "$3" "$rest"
-  fi
+  printf '%s[name: %s] %s\n' "$prefix" "$3" "$rest"
 }
 
-# The icon of apprentice <id>: its charter's, else its registry route's, else
+# The icon of the apprentice with <charter>: the recorded one, else
 # FM_GIVEN_ICON_DEFAULT, so an apprentice always has one.
-fm_given_name_icon_of() {  # <charter> <registry> <id>
-  fm_given_name_charter_icon "$1" 2>/dev/null ||
-    fm_given_name_registry_icon "$2" "$3" 2>/dev/null ||
-    printf '%s\n' "$FM_GIVEN_ICON_DEFAULT"
+fm_given_name_icon_of() {  # <charter>
+  fm_given_name_charter_icon "$1" || printf '%s\n' "$FM_GIVEN_ICON_DEFAULT"
 }
 
 # The terminal tab title of apprentice <id>: "<icon> <name>", or "<icon> <id>"
-# while unnamed. Fails when <icon>, <name>, or <id> is not valid.
+# when it has no name. Fails when <icon>, <name>, or <id> is not valid.
 fm_given_name_tab_title() {  # <icon> <name-or-empty> <id>
   local label=${2:-$3}
   fm_given_name_icon_valid "$1" || return 1

@@ -21,8 +21,8 @@
 # bin/fm-project-mode.sh refuses, is refused rather than provisioned.
 # Seeding writes nothing under projects/ and needs no tower sync first.
 #
-# FM_APPRENTICE_NAME and the charter's "# Given name" section name the
-# apprentice exactly as in bin/fm-home-seed.sh, whose header owns that rule.
+# FM_APPRENTICE_NAME, FM_APPRENTICE_ICON, and the charter's "# Given name"
+# section give the apprentice its name and icon exactly as in bin/fm-home-seed.sh, whose header owns that rule.
 #
 # Known provisioning failure rolls the registry back. SSH status 255 preserves
 # the route and any newly scaffolded brief because completion is unknown and a same-route rerun converges.
@@ -145,6 +145,10 @@ fi
 if [ -n "${FM_APPRENTICE_NAME:-}" ] && [ "$(fm_given_name_charter "$BRIEF" || true)" != "$FM_APPRENTICE_NAME" ]; then
   [ "$BRIEF_CREATED" -eq 0 ] || rm -f -- "$BRIEF"
   die "FM_APPRENTICE_NAME='$FM_APPRENTICE_NAME' disagrees with the # Given name in $BRIEF; edit that section or use bin/fm-given-name.sh set after seeding"
+fi
+if [ -n "${FM_APPRENTICE_ICON:-}" ] && [ "$(fm_given_name_icon_of "$BRIEF")" != "$FM_APPRENTICE_ICON" ]; then
+  [ "$BRIEF_CREATED" -eq 0 ] || rm -f -- "$BRIEF"
+  die "FM_APPRENTICE_ICON='$FM_APPRENTICE_ICON' disagrees with the icon in $BRIEF; edit its # Given name section or use bin/fm-given-name.sh set-icon after seeding"
 fi
 SUMMARY=$(registry_summary_for_brief "$BRIEF") || {
   [ "$BRIEF_CREATED" -eq 0 ] || rm -f -- "$BRIEF"

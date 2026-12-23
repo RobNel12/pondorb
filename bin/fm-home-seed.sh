@@ -32,9 +32,8 @@
 #       its charter (bin/fm-brief.sh writes them as the charter's "# Given name"
 #       section, defaulting the name from the id and the icon to 🧙); a charter
 #       brief that already exists carries its own section, and a different
-#       FM_APPRENTICE_NAME is refused.
-#       A named charter leads the route summary with a "[name: <name>]" marker,
-#       followed by its "[icon: <icon>]" marker;
+#       FM_APPRENTICE_NAME or FM_APPRENTICE_ICON is refused.
+#       A named charter leads the route summary with a "[name: <name>]" marker;
 #       the id stays the route key. bin/fm-given-name-lib.sh owns the name
 #       rules, and bin/fm-given-name.sh set changes a name later.
 #   fm-home-seed.sh validate
@@ -974,6 +973,10 @@ seed_home() {
   fi
   if [ -n "${FM_APPRENTICE_NAME:-}" ] && [ "$(fm_given_name_charter "$SEED_PARENT_BRIEF" || true)" != "$FM_APPRENTICE_NAME" ]; then
     echo "error: FM_APPRENTICE_NAME='$FM_APPRENTICE_NAME' disagrees with the # Given name in $SEED_PARENT_BRIEF; edit that section or use bin/fm-given-name.sh set after seeding" >&2
+    return 1
+  fi
+  if [ -n "${FM_APPRENTICE_ICON:-}" ] && [ "$(fm_given_name_icon_of "$SEED_PARENT_BRIEF")" != "$FM_APPRENTICE_ICON" ]; then
+    echo "error: FM_APPRENTICE_ICON='$FM_APPRENTICE_ICON' disagrees with the icon in $SEED_PARENT_BRIEF; edit its # Given name section or use bin/fm-given-name.sh set-icon after seeding" >&2
     return 1
   fi
   charter_summary=$(registry_summary_for_brief "$SEED_PARENT_BRIEF") || return 1

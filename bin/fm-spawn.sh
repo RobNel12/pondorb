@@ -76,8 +76,8 @@
 #   and an apprentice's charter-sourced name. --name is refused on apprentices,
 #   relaunches (which keep the recorded name), and batches.
 #   An apprentice's terminal tab title is "<icon> <name>" (fm_given_name_tab_title,
-#   "<icon> <id>" while unnamed), read fresh from its charter on every launch,
-#   relaunch, and automatic restart. Pondorb sets it only through a harness
+#   "<icon> <id>" when its id gives no name), read fresh from its charter on
+#   every launch, relaunch, and automatic restart. Pondorb sets it only through a harness
 #   mechanism verified live: a Claude apprentice launch carries
 #   `--name '<title>'` (__CLAUDENAME__), which Claude Code shows as the
 #   terminal title and draws into its composer's top rule (verified with Claude
@@ -1781,7 +1781,7 @@ spawn_remote_apprentice() {
     echo "project=$root"
     echo "harness=$harness"
     echo "kind=apprentice"
-    remote_given_name=$(fm_given_name_registry "$DATA/apprentices.md" "$id" || true)
+    remote_given_name=$(fm_given_name_registry "$DATA/apprentices.md" "$id" || fm_given_name_default "$id" || true)
     [ -z "$remote_given_name" ] || echo "given_name=$remote_given_name"
     echo "mode=apprentice"
     echo "yolo=off"
@@ -4565,13 +4565,13 @@ else
 fi
 # The given name the agent goes by (bin/fm-given-name-lib.sh): a relaunch keeps
 # the recorded one; an apprentice takes its charter's, else its registry
-# route's, and stays unnamed without either; a fresh ship or scout takes --name,
-# else the default derived from its task id. It is recorded as given_name=,
+# route's, else the default derived from its id, and stays unnamed when the id
+# gives none; a fresh ship or scout takes --name, else the default derived from its task id. It is recorded as given_name=,
 # stated in the launch brief, and shown as the terminal's OSC 7501 label.
 if [ "$KIND" = apprentice ]; then
   # Read fresh on every launch, so a name changed by bin/fm-given-name.sh set
   # takes effect at the apprentice's next restart.
-  GIVEN_NAME=$(fm_given_name_charter "$BRIEF" || fm_given_name_registry "$DATA/apprentices.md" "$ID" || true)
+  GIVEN_NAME=$(fm_given_name_charter "$BRIEF" || fm_given_name_registry "$DATA/apprentices.md" "$ID" || fm_given_name_default "$ID" || true)
 elif [ "$RELAUNCH" -eq 1 ]; then
   GIVEN_NAME=$(grep '^given_name=' "$RELAUNCH_META" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
   fm_given_name_valid "$GIVEN_NAME" || GIVEN_NAME=
@@ -4581,7 +4581,7 @@ fi
 # An apprentice's terminal tab title (header "--name"); empty for a homunculus.
 TAB_TITLE=
 if [ "$KIND" = apprentice ]; then
-  TAB_TITLE=$(fm_given_name_tab_title "$(fm_given_name_icon_of "$BRIEF" "$DATA/apprentices.md" "$ID")" "$GIVEN_NAME" "$ID" || true)
+  TAB_TITLE=$(fm_given_name_tab_title "$(fm_given_name_icon_of "$BRIEF")" "$GIVEN_NAME" "$ID" || true)
 fi
 if [ "$RELAUNCH" -eq 0 ] && [ "$KIND" != apprentice ] &&
   git -C "$PROJ_ABS" rev-parse --git-dir >/dev/null 2>&1 &&

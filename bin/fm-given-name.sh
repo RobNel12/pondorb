@@ -23,16 +23,12 @@
 #       label at its next restart. A remote home's charter is republished by
 #       a same-route fm-remote-home-seed.sh rerun, which this reminds you of.
 #       The recorded icon is kept.
-#   fm-given-name.sh check-icon <icon>
-#       Exit 0 when <icon> is a valid apprentice icon, else 1 with the reason.
-#   fm-given-name.sh show-icon <apprentice-id>
-#       Print the icon of apprentice <id>: its charter's, else its registry
-#       route's, else the default (🧙).
 #   fm-given-name.sh set-icon <apprentice-id> <icon>
-#       Change a named apprentice's icon, keeping its name, in the same records
-#       and under the same lock as set. Its terminal tab shows "<icon> <name>"
-#       from its next restart. An unnamed apprentice is refused: name it with
-#       set first.
+#       Change a named apprentice's icon, keeping its name, in the same
+#       charters and under the same lock as set; the route carries no icon.
+#       Where the harness has a verified tab-title mechanism, its terminal tab
+#       shows "<icon> <name>" from its next restart. An unnamed apprentice is
+#       refused: name it with set first.
 #
 # Exit codes: 0 success; 1 refused or not found; 2 usage error.
 set -eu
@@ -60,7 +56,7 @@ check_name() {  # <name>
 
 check_icon() {  # <icon>
   fm_given_name_icon_valid "$1" ||
-    die "invalid icon: use one emoji such as $FM_GIVEN_ICON_DEFAULT, 🧙‍♀️, or 🧙‍♂️ (a pictograph, optionally joined with others by a zero-width joiner)"
+    die "invalid icon: use one emoji such as $FM_GIVEN_ICON_DEFAULT, 🧙‍♀️, or 🧙‍♂️ (a two-column emoji; one drawn as text by default needs U+FE0F after it)"
 }
 
 # cmd_set <apprentice-id> <name-or-empty> [icon]: an empty name keeps the
@@ -86,7 +82,11 @@ cmd_set() {
     name=$(fm_given_name_charter "$brief" || fm_given_name_registry "$REG" "$id") ||
       die "apprentice $id has no given name to show an icon beside; name it first with: fm-given-name.sh set $id <name>"
   fi
-  new_line=$(fm_given_name_registry_line "$line" "$id" "$name" "$icon") || die "cannot rewrite the route for $id"
+  if [ -n "$icon" ] && [ ! -f "$brief" ]; then
+    [ "$APPRENTICE_REGISTRY_REMOTE" -eq 0 ] && [ -f "$home/data/charter.md" ] ||
+      die "apprentice $id has no charter to record an icon in"
+  fi
+  new_line=$(fm_given_name_registry_line "$line" "$id" "$name") || die "cannot rewrite the route for $id"
   apprentice_registry_parse_line "$new_line" && [ "$APPRENTICE_REGISTRY_ID" = "$id" ] ||
     die "the renamed route for $id would not parse; registry unchanged"
   if [ -f "$brief" ]; then
@@ -141,15 +141,6 @@ case "$cmd" in
     [ "$#" -eq 2 ] || { usage >&2; exit 2; }
     check_name "$2"
     cmd_set "$1" "$2"
-    ;;
-  check-icon)
-    [ "$#" -eq 1 ] || { usage >&2; exit 2; }
-    check_icon "$1"
-    ;;
-  show-icon)
-    [ "$#" -eq 1 ] || { usage >&2; exit 2; }
-    fm_given_name_valid_id "$1" || die "invalid apprentice id: $1"
-    fm_given_name_icon_of "$DATA/$1/brief.md" "$REG" "$1"
     ;;
   set-icon)
     [ "$#" -eq 2 ] || { usage >&2; exit 2; }

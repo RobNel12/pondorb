@@ -1793,22 +1793,32 @@ test_spawn_apprentice_claude_permission_mode_auto() {
 
 # An apprentice's terminal tab is titled "<icon> <name>" on every launch:
 # a Claude apprentice carries --name with that title (bin/fm-spawn.sh header),
-# read from its charter at launch, and an unnamed one still launches, titled
-# with the default icon and its id. The title rides before the launch
+# read from its charter at launch. One whose charter records no name takes its
+# id's default name and the default icon without its charter or registry being
+# written, or its bare id when that gives no name. The title rides before the launch
 # doorbell, after every other flag.
 test_spawn_apprentice_claude_tab_title() {
-  local w sm launchlog launch out status
-  w="$TMP_ROOT/spawn-claude-tab-title-unnamed"
-  sm="$w/sm"
-  launchlog="$w/launch.log"
-  mkdir -p "$w/home/config"
-  printf 'claude\n' > "$w/home/config/apprentice-harness"
-  make_seeded_home "$sm" sm
-  out=$(spawn_apprentice_capture "$w" sm "$sm" "$launchlog" 2>&1); status=$?
-  expect_code 0 "$status" "unnamed claude apprentice spawn should succeed"$'\n'"$out"
-  launch=$(cat "$launchlog")
-  assert_contains "$launch" "--settings '$(sm_claude_settings "$w" sm)' --name '🧙 sm' " \
-    "tab title: an unnamed apprentice launches titled with the default icon and its id"
+  local w sm launchlog launch out status id name
+  for id in hemlock-mate 7zip; do
+    case "$id" in hemlock-mate) name=Hemlock ;; *) name= ;; esac
+    w="$TMP_ROOT/spawn-claude-tab-title-$id"
+    sm="$w/sm"
+    launchlog="$w/launch.log"
+    mkdir -p "$w/home/config" "$w/home/data"
+    printf 'claude\n' > "$w/home/config/apprentice-harness"
+    make_seeded_home "$sm" "$id"
+    printf -- '- %s - Old domain. (home: %s; scope: old; projects: ; added 2026-01-01)\n' "$id" "$sm" > "$w/home/data/apprentices.md"
+    cp "$w/home/data/apprentices.md" "$w/registry.before"
+    out=$(spawn_apprentice_capture "$w" "$id" "$sm" "$launchlog" 2>&1); status=$?
+    expect_code 0 "$status" "unnamed claude apprentice $id spawn should succeed"$'\n'"$out"
+    launch=$(cat "$launchlog")
+    assert_contains "$launch" "--settings '$(sm_claude_settings "$w" "$id")' --name '🧙 ${name:-$id}' " \
+      "tab title: $id with no recorded name launches titled with the default icon and its default name, else its id"
+    assert_equals "$(meta_field "$w/home/state/$id.meta" given_name)" "$name" \
+      "tab title: $id with no recorded name records its default name, else none"
+    assert_equals "$(cat "$sm/data/charter.md")" charter "tab title: the launch rewrote the charter of $id"
+    cmp -s "$w/registry.before" "$w/home/data/apprentices.md" || fail "tab title: the launch rewrote the registry route of $id"
+  done
 
   w="$TMP_ROOT/spawn-claude-tab-title-named"
   sm="$w/sm"
@@ -1826,7 +1836,7 @@ test_spawn_apprentice_claude_tab_title() {
     "tab title: a named apprentice launches titled '<icon> <name>' from its charter"
   [ "$(meta_field "$w/home/state/sm.meta" given_name)" = Circe ] \
     || fail "tab title: the named apprentice's meta lost given_name"
-  pass "C2c spawn: a Claude apprentice launch titles its tab '<icon> <name>', or '<icon> <id>' while unnamed"
+  pass "C2c spawn: a Claude apprentice launch titles its tab '<icon> <name>', with its id's default name, or its id, when none is recorded"
 }
 
 # An apprentice's steering inbox lives in the PARENT home's
