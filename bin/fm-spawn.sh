@@ -811,11 +811,12 @@
 # active without a markdown file; any active automatic backend without
 # compatible tasks-axi refuses before creating lifecycle state.
 # On success prints: spawned <id> harness=<name> kind=<ship|scout|apprentice> [mode=<mode> yolo=<on|off>] window=<backend-target> worktree=<path>
-# A canonical claude launch outside T3 then waits for the brief's first turn
+# A claude launch outside T3, raw or canonical, then waits for its first turn
 # (claude_wait_for_launch below): a recognized launch dialog refuses the spawn
 # and closes its endpoint unanswered, and a start it cannot confirm still exits
 # 0 with its record kept, a `warning:` line on stderr saying so instead of a
-# final line claiming the brief arrived.
+# final line claiming the brief arrived. A raw claude apprentice has no start
+# signal, so it skips the wait and always ends with that warning.
 # A ship task records the explicit mode/yolo it was passed; an apprentice spawn records
 # mode=apprentice, yolo=off, home=, and projects=; a scout records neither, and both the
 # success line and state/<id>.meta omit them.
@@ -6571,7 +6572,7 @@ polytoken_spawn_fail() {  # <detail>
 # 2 when neither appeared within FM_CLAUDE_START_POLLS polls or a deferred
 # signal ended the wait.
 CLAUDE_GATE_DETAIL=
-CLAUDE_START_UNCONFIRMED=0
+CLAUDE_START_UNCONFIRMED=
 
 claude_turn_started() {
   local rec state source event
@@ -6582,41 +6583,50 @@ claude_turn_started() {
   [ "$source" = claude-hook ] && [ -n "$state" ] && [ "$event" != session-end ]
 }
 
-claude_launch_config_hint() {
+# A raw command can set its own CLAUDE_CONFIG_DIR and never reads
+# config/claude-permission-mode, so its remedies name neither.
+claude_bypass_remedy() {
+  if [ "$RAW_LAUNCH" -ne 0 ]; then
+    printf "the Claude config directory your launch command uses (run claude --dangerously-skip-permissions with that directory and choose 'Yes, I accept')"
+    return
+  fi
   if [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then
     printf "the Claude config directory this launch uses, %s (run CLAUDE_CONFIG_DIR=%s claude --dangerously-skip-permissions and choose 'Yes, I accept')" \
       "$CLAUDE_CONFIG_DIR" "$(shell_quote "$CLAUDE_CONFIG_DIR")"
   else
     printf "the default Claude config directory this launch uses (run claude --dangerously-skip-permissions with CLAUDE_CONFIG_DIR unset and choose 'Yes, I accept')"
   fi
+  printf ', or write auto to %s/claude-permission-mode so Claude launches without bypass mode' "$CONFIG"
 }
 
 claude_wait_for_launch() {
   local pane dialog retry="spawn $ID again"
+  local config_dir="the Claude config directory this launch uses (${CLAUDE_CONFIG_DIR:-the default})"
   local i=0 max=${FM_CLAUDE_START_POLLS:-60} interval=${FM_CLAUDE_START_POLL_INTERVAL:-0.5}
   if [ "$KIND" = apprentice ]; then
     retry="run bin/fm-spawn.sh $ID --apprentice"
   elif [ "$RELAUNCH" -eq 1 ]; then
     retry="run bin/fm-control.sh $ID relaunch --note '<what happened>'"
   fi
+  [ "$RAW_LAUNCH" -eq 0 ] || config_dir="the Claude config directory your launch command uses"
   declare -F fm_composer_blocking_dialog >/dev/null 2>&1 ||
     . "$SCRIPT_DIR/fm-composer-lib.sh"
   while [ "$i" -lt "$max" ] && [ -z "$SPAWN_DEFERRED_SIGNAL" ]; do
     claude_turn_started && return 0
-    pane=$(fm_backend_capture "$BACKEND" "$T" 40 "$W" 2>/dev/null || true)
+    pane=$(fm_backend_rendered_capture "$BACKEND" "$T" 40 "$W" 2>/dev/null || true)
     dialog=$(fm_composer_blocking_dialog "$pane" 2>/dev/null) || dialog=
     case "$dialog" in
       'Claude bypass-permissions warning')
-        CLAUDE_GATE_DETAIL="Claude stopped at its bypass-permissions warning in window $T, so $ID was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in $(claude_launch_config_hint), or write auto to $CONFIG/claude-permission-mode so Claude launches without bypass mode, then $retry"
+        CLAUDE_GATE_DETAIL="Claude stopped at its bypass-permissions warning in window $T, so $ID was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in $(claude_bypass_remedy), then $retry"
         return 1
         ;;
       'Claude workspace-trust dialog')
-        CLAUDE_GATE_DETAIL="Claude stopped at its workspace-trust dialog for $WT in window $T, so $ID was not started; Pondorb sends that dialog no key. The trust registered before launch did not reach the Claude config directory this launch uses (${CLAUDE_CONFIG_DIR:-the default}); open Claude in $WT by hand with that config directory and trust the folder, then $retry"
+        CLAUDE_GATE_DETAIL="Claude stopped at its workspace-trust dialog for $WT in window $T, so $ID was not started; Pondorb sends that dialog no key. The trust registered before launch did not reach $config_dir; open Claude in $WT by hand with that config directory and trust the folder, then $retry"
         return 1
         ;;
     esac
     if fm_busy_claude_imports_prompt_live "$(printf '%s\n' "$pane" | fm_composer_strip_ansi)"; then
-      CLAUDE_GATE_DETAIL="Claude stopped at its external CLAUDE.md imports dialog in window $T, so $ID was not started; Pondorb sends that dialog no key. Open Claude in $WT by hand with the Claude config directory this launch uses (${CLAUDE_CONFIG_DIR:-the default}) and choose 'Yes, allow external imports'; a retry needs that answer, and declining blocks later spawns for that project. Then $retry"
+      CLAUDE_GATE_DETAIL="Claude stopped at its external CLAUDE.md imports dialog in window $T, so $ID was not started; Pondorb sends that dialog no key. Open Claude in $WT by hand with $config_dir and choose 'Yes, allow external imports'; a retry needs that answer, and declining blocks later spawns for that project. Then $retry"
       return 1
     fi
     i=$((i + 1))
@@ -8901,9 +8911,11 @@ if [ "$HARNESS" = abacusai ] && [ "$RAW_LAUNCH" -eq 0 ]; then
     exit 1
   fi
 fi
-# Claude's gate is scoped to the canonical template the same way, since a raw
-# launch carries none of the busy wiring, and skips T3, which starts Claude
-# itself with the brief as the thread's first turn and has no pane to read.
+# Claude's gate also covers a raw launch, because a ship's or scout's busy hooks
+# live in its worktree settings, which a raw command still reads. A raw
+# apprentice is not armed, so it has no start signal: nothing is waited for and
+# its start is reported unconfirmed. T3 is skipped: it starts Claude itself with
+# the brief as the thread's first turn and has no pane to read.
 # An unconfirmed start is not a refusal: the spawn exits 0 and keeps its record
 # and pane, and a warning replaces its final line. A non-zero exit there would roll
 # back a fresh record while a slow but healthy Claude keeps running unowned, make
@@ -8919,18 +8931,21 @@ spawn_defer_signals() {
   trap 'SPAWN_DEFERRED_SIGNAL=INT' INT
   trap 'SPAWN_DEFERRED_SIGNAL=TERM' TERM
 }
-if [ "$HARNESS" = claude ] && [ "$RAW_LAUNCH" -eq 0 ] && [ "$BACKEND" != t3code ] &&
-  [ -n "$BUSY_GEN" ]; then
-  spawn_defer_signals
-  CLAUDE_GATE_STATUS=0
-  claude_wait_for_launch || CLAUDE_GATE_STATUS=$?
-  case "$CLAUDE_GATE_STATUS" in
-    1)
-      claude_spawn_fail "$CLAUDE_GATE_DETAIL"
-      exit 1
-      ;;
-    2) CLAUDE_START_UNCONFIRMED=1 ;;
-  esac
+if [[ "$HARNESS" = claude* ]] && [ "$BACKEND" != t3code ]; then
+  if [ -n "$BUSY_GEN" ]; then
+    spawn_defer_signals
+    CLAUDE_GATE_STATUS=0
+    claude_wait_for_launch || CLAUDE_GATE_STATUS=$?
+    case "$CLAUDE_GATE_STATUS" in
+      1)
+        claude_spawn_fail "$CLAUDE_GATE_DETAIL"
+        exit 1
+        ;;
+      2) CLAUDE_START_UNCONFIRMED="Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting" ;;
+    esac
+  else
+    CLAUDE_START_UNCONFIRMED="this raw launch has no start signal, so its start was not checked"
+  fi
 fi
 
 if [ "$KIND" = apprentice ] && [ "${FM_SKIP_APPRENTICE_INHERIT:-0}" != 1 ]; then
@@ -9024,8 +9039,8 @@ if [ "$BACKEND" = rex ] && [ "$HARNESS" = claude ] && rex_claude_resume_enabled;
   record_claude_session_id "$T" "$WT" "$STATE/$ID.meta" || true
 fi
 echo "spawned $ID harness=$HARNESS kind=$KIND$SPAWN_DELIVERY window=$META_WINDOW worktree=$WT$SPAWN_ACCOUNT"
-if [ "$CLAUDE_START_UNCONFIRMED" = 1 ]; then
-  echo "warning: the start of $ID could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window $T before relaunching it." >&2
+if [ -n "$CLAUDE_START_UNCONFIRMED" ]; then
+  echo "warning: the start of $ID could not be confirmed: $CLAUDE_START_UNCONFIRMED; inspect window $T before relaunching it." >&2
 else
   echo "The work is afoot: $ID has its instructions."
 fi

@@ -242,6 +242,95 @@ fi
 assert_contains "$out" 'then run bin/fm-spawn.sh cl-mate --apprentice' "the apprentice refusal did not name its own command: $out"
 pass "an apprentice refusal names the apprentice launch command"
 
+# A raw command reads the worktree's hooks too, so the same gate covers it, but
+# it may set its own config directory and never reads claude-permission-mode.
+raw_ship() {  # <id> <screen-file> <submit:0|1>
+  local proj="$case_dir/project-$1" wt="$case_dir/wt-$1" pane="$case_dir/$1.pane"
+  mkdir -p "$pane"
+  cp "$2" "$pane/screen"
+  [ "$3" = 0 ] || : > "$pane/submit"
+  fm_git_worktree "$proj" "$wt" "$1"
+  fm_test_spawn_brief "$home" "$1"
+  FM_FAKE_CLAUDE_DIR="$pane" FM_CLAUDE_START_POLLS=4 FM_CLAUDE_START_POLL_INTERVAL=0 \
+    FM_TEST_CLAUDE_CONFIG_DIR="$cfg" \
+    fm_test_run_spawn "$home" "$wt" "$fakebin" "$1" "$proj" 'claude --dangerously-skip-permissions go' \
+    --mode no-mistakes --yolo off
+}
+for screen in bypass trust imports; do
+  id="cl-raw-$screen"
+  if out=$(raw_ship "$id" "$CAPTURES/$screen.pane" 0 2>&1); then
+    fail "a raw launch parked on $screen was accepted: $out"
+  fi
+  assert_contains "$out" "error: Claude stopped at its" "the raw refusal did not name the $screen dialog: $out"
+  assert_contains "$out" 'the Claude config directory your launch command uses' "the raw $screen remedy lost its directory: $out"
+  case "$out" in *"$cfg"*|*'the default'*|*claude-permission-mode*|*'has its instructions'*)
+    fail "the raw $screen refusal gave a remedy the raw command does not follow: $out" ;;
+  esac
+  assert_present "$case_dir/$id.pane/killed" "the raw Claude parked on $screen was left running"
+done
+pass "a raw ship at a launch dialog is refused with the raw remedy"
+
+if ! out=$(raw_ship cl-raw-ok "$empty_screen" 1 2>&1); then fail "a started raw launch was refused: $out"; fi
+assert_contains "$out" 'The work is afoot: cl-raw-ok has its instructions.' "a started raw turn was not reported delivered: $out"
+[ "$(fm_busy_classify tmux fake:w claude cl-raw-ok "$home/state")" = 'busy claude-hook' ] \
+  || fail 'the raw delivered report did not come from the first turn'
+if ! out=$(raw_ship cl-raw-slow "$CAPTURES/composer.pane" 0 2>&1); then fail "an unconfirmed raw start failed: $out"; fi
+assert_contains "$out" 'warning: the start of cl-raw-slow could not be confirmed' "an unstarted raw turn was not reported: $out"
+case "$out" in *'has its instructions'*) fail "an unstarted raw turn claimed delivery: $out" ;; esac
+pass "a raw ship reports success only when its turn starts"
+
+rm -f "$case_dir/cl-mate.pane/launched" "$case_dir/cl-mate.pane/captures" "$case_dir/cl-mate.pane/killed"
+if ! out=$(FM_FAKE_CLAUDE_DIR="$case_dir/cl-mate.pane" FM_CLAUDE_START_POLLS=4 FM_CLAUDE_START_POLL_INTERVAL=0 \
+  fm_test_run_spawn "$home" "$mate" "$fakebin" cl-mate "$mate" 'claude --dangerously-skip-permissions go' --apprentice); then
+  fail "a raw apprentice launch failed: $out"
+fi
+case "$out" in *'has its instructions'*) fail "an unchecked raw apprentice claimed delivery: $out" ;; esac
+carried=$(. "$ROOT/bin/fm-backend.sh"; fm_spawn_unconfirmed_start "$out")
+assert_contains "$carried" 'this raw launch has no start signal, so its start was not checked' \
+  "callers cannot carry the raw apprentice warning: $out"
+assert_present "$home/state/cl-mate.meta" 'an unchecked raw apprentice lost its record'
+pass "a raw apprentice says its start was not checked instead of claiming delivery"
+
+# Orca's default read is the output stream, which omits the dialog's pinned
+# footer; only its --screen read returns the rendered rows.
+orca_dir="$case_dir/orca"
+orca_bin=$(fm_fakebin "$orca_dir/fake")
+fm_fake_exit0 "$orca_bin" claude
+cat > "$orca_bin/orca" <<'SH'
+#!/usr/bin/env bash
+d=$FM_TEST_ORCA_DIR
+case "$1 $2" in
+  'status --json') printf '{"ok":true,"result":{"runtime":{"reachable":true,"state":"ready"}}}\n' ;;
+  'repo show') exit 1 ;;
+  'repo add') printf '{"ok":true,"result":{"repo":{"id":"repo1"}}}\n' ;;
+  'worktree create')
+    git -C "$d/project" worktree add --quiet -b orca-task "$d/wt" >&2 || exit 1
+    printf '{"ok":true,"result":{"worktree":{"id":"wt-1","path":"%s"}}}\n' "$d/wt"
+    ;;
+  'terminal create') printf '{"ok":true,"result":{"terminal":{"handle":"term-1"}}}\n' ;;
+  'terminal close') : > "$d/closed" ;;
+  'terminal read')
+    case " $* " in
+      *' --screen '*) jq -Rs '{ok:true,result:{terminal:{source:"screen",tail:split("\n")}}}' "$d/screen" ;;
+      *) grep -vi 'enter to confirm' "$d/screen" | jq -Rs '{ok:true,result:{terminal:{source:"stream",tail:split("\n")}}}' ;;
+    esac
+    ;;
+esac
+exit 0
+SH
+chmod +x "$orca_bin/orca"
+fm_git_init_commit "$orca_dir/project"
+cp "$CAPTURES/bypass.pane" "$orca_dir/screen"
+fm_test_spawn_brief "$home" cl-orca
+if out=$(FM_TEST_ORCA_DIR="$orca_dir" FM_CLAUDE_START_POLLS=4 FM_CLAUDE_START_POLL_INTERVAL=0 \
+  fm_test_run_spawn "$home" "$orca_dir/wt" "$orca_bin" cl-orca "$orca_dir/project" \
+  --mode no-mistakes --yolo off --backend orca --harness claude); then
+  fail "an Orca launch parked on the bypass warning was accepted: $out"
+fi
+assert_contains "$out" 'Claude stopped at its bypass-permissions warning' "the Orca refusal did not name the warning: $out"
+assert_present "$orca_dir/closed" 'the Claude parked on Orca was left running'
+pass "the gate reads Orca's rendered screen, not its output stream"
+
 # The host-local half of a remote launch captures the spawn's output, so its own
 # success has to carry the unconfirmed start to the parent.
 # shellcheck source=tests/remote-herdr-fixture.sh
