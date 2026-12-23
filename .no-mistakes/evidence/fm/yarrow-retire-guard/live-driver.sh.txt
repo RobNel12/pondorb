@@ -1,0 +1,63 @@
+# usage: . lib; W=worktree
+W={run-worktree}
+unset TMUX FM_ROOT_OVERRIDE FM_STATE_OVERRIDE FM_DATA_OVERRIDE FM_CONFIG_OVERRIDE FM_PROJECTS_OVERRIDE FM_GATE_REFUSE_BYPASS
+export GIT_AUTHOR_NAME=Lab GIT_AUTHOR_EMAIL=lab@example.invalid GIT_COMMITTER_NAME=Lab GIT_COMMITTER_EMAIL=lab@example.invalid
+mk() { # <rev>
+  B=$(mktemp -d /tmp/fmy.XXXXXX); LAB=$B/lab; CODE=$B/code
+  git clone -q --no-hardlinks "$W" "$CODE"; git -C "$CODE" checkout -q -B main "$1"; git -C "$CODE" remote remove origin
+  "$CODE/bin/fm-lab-home.sh" create "$LAB" >/dev/null
+  export FM_HOME=$LAB FM_BACKEND=tmux TREEHOUSE_ROOT=$B/pool
+  export TMUX_TMPDIR=$("$CODE/bin/fm-lab-home.sh" tmux-dir "$LAB")
+  git init -q --bare -b main $B/origin.git
+  git clone -q $B/origin.git $LAB/projects/alpha 2>/dev/null
+  (cd $LAB/projects/alpha; git checkout -q -B main; echo base>tracked.txt; git add .; git commit -qm base; git push -q -u origin main)
+  echo '- alpha [direct-PR] - lab project (added 2026-12-23)' > $LAB/data/projects.md
+  tmux new-session -d -s pondorb -x 200 -y 50
+}
+seed() { # <id>
+  FM_APPRENTICE_CHARTER='Lab domain.' FM_APPRENTICE_SCOPE='lab' "$CODE/bin/fm-home-seed.sh" $1 - alpha
+  H=$(sed -n "s/^- $1 .*(home: \([^;]*\);.*/\1/p" $LAB/data/apprentices.md)
+}
+fin() { tmux kill-server; "$CODE/bin/fm-lab-home.sh" teardown "$LAB"; rm -rf "$B"; }
+. /tmp/fmy-lib.sh >/dev/null 2>&1
+SEL=$1; REV=$2; mk $REV 2>/dev/null; trap fin EXIT
+ID=yrw$$
+AGENT=${AGENT:-sleep 100000}
+FILT='WATCHER|●|fm-gate-refuse|WARNING: supervision|^🌳 Setting|scaffolded|The work is afoot'
+echo "### code $(git -C $CODE log -1 --format=%h) | real tmux, real treehouse, disposable lab home"
+up() { seed $ID >/dev/null 2>&1; C=$H/projects/alpha; "$CODE/bin/fm-spawn.sh" $ID "$H" "$AGENT" --apprentice 2>&1 | grep '^spawned'; sleep 1; PIDS=$(tmux list-panes -t pondorb:fm-$ID -F '#{pane_pid}'); }
+td() { echo "\$ fm-teardown.sh $ID $*"; "$CODE/bin/fm-teardown.sh" $ID "$@" > $B/o 2>&1; RC=$?; grep -Ev "$FILT" $B/o | sed 's/^/    /'; echo "    exit=$RC"; }
+st() { w=closed; tmux list-windows -a | grep -q fm-$ID && w=open; m=gone; [ -f $LAB/state/$ID.meta ] && m=kept; r=gone; grep -q -- "^- $ID " $LAB/data/apprentices.md && r=kept; c=deleted; [ -e "$C" ] && c=present; echo "    state: agent-window=$w record=$m route=$r clone=$c"; S="$RC $w $m $r $c"; }
+want() { [ "$S" = "$1" ] && echo "    => PASS" || echo "    => FAIL wanted [$1] got [$S]"; }
+has() { for s; do grep -qF -- "$s" $B/o && echo "    names: $s" || echo "    => FAIL output lacks: $s"; done; }
+KEPT="1 open kept kept present"; GONE="0 closed gone gone deleted"
+refuse() { td; st; want "$KEPT"; }
+hdr() { echo; echo "== $*"; }
+g() { git -C "$C" "$@"; }
+case $SEL in
+base) up; hdr "BEFORE THE FIX: unpushed commit + untracked file, ordinary retirement"
+  g commit -q --allow-empty -m UNPUSHED-WORK; echo x > $C/notes.txt; g status -sb | sed 's/^/    /'; td; st; want "$GONE";;
+main) up
+  git clone -q $B/origin.git $H/projects/cleanone
+  hdr "unpushed commit on main (second clone 'cleanone' is clean)"; g commit -q --allow-empty -m UNPUSHED-WORK; refuse; has "$C" "branch main: 1 commit"
+  grep -q 'projects/cleanone' $B/o && echo "    => FAIL named the clean clone" || echo "    clean clone not blamed"; g reset -q --hard origin/main
+  hdr "edited tracked file"; echo e >> $C/tracked.txt; refuse; has "$C" 'includes tracked edits'; g checkout -q -- .
+  hdr "untracked file"; echo e > $C/notes.txt; refuse; has "$C" notes.txt; rm $C/notes.txt
+  hdr "stash only"; echo e >> $C/tracked.txt; g stash -q; refuse; has "$C" 'stash@{0}'; g stash drop -q
+  hdr "commit on a branch that is not checked out"; g checkout -q -b side; g commit -q --allow-empty -m SIDE; g checkout -q main; refuse; has "$C" "branch side: 1 commit"; g branch -qD side
+  hdr "commit on a detached HEAD"; g checkout -q --detach; g commit -q --allow-empty -m DET; refuse; has "$C" "detached HEAD: 1 commit"; g checkout -q main
+  hdr "clone with a broken .git"; mv $C/.git/HEAD $B/HEAD; refuse; has "$C"; mv $B/HEAD $C/.git/HEAD
+  hdr "unpushed commit while the remote is unreachable"; g commit -q --allow-empty -m OFFLINE; mv $B/origin.git $B/o.git; refuse; has "Could not refresh remote"; mv $B/o.git $B/origin.git
+  hdr "after the user pushes that commit, the same retirement succeeds"; g push -q origin main; td; st; want "$GONE"; git -C $B/origin.git log --oneline main | sed 's/^/    origin: /';;
+pool) up
+  R=$(bash -c ". $CODE/bin/fm-wake-lib.sh; fm_treehouse_spawn_root $H" 2>/dev/null); echo "pool root: $R"
+  (cd $C && treehouse get --lease --root "$R" >$B/slot 2>/dev/null); SLOT=$(tail -1 $B/slot); echo "slot: $SLOT"
+  hdr "real treehouse slot of the clone, dirty, no task record"; echo keep > $SLOT/orphan.txt; refuse; has "$SLOT" orphan.txt; ls $SLOT/orphan.txt | sed 's/^/    still there: /'
+  hdr "link to a clone outside the home: retirement goes ahead, target survives"; rm $SLOT/orphan.txt
+  git clone -q $B/origin.git $B/outside; git -C $B/outside commit -q --allow-empty -m OUTSIDE-WORK; ln -s $B/outside $H/projects/ext
+  td; st; want "$GONE"; git -C $B/outside log --oneline -1 | sed 's/^/    outside clone: /'; [ -e $SLOT ] && echo "    slot kept" || echo "    clean slot deleted with the pool";;
+force) up; hdr "--force discards"; g commit -q --allow-empty -m UNPUSHED-WORK; echo x > $C/notes.txt; echo e >> $C/tracked.txt; refuse; td --force; st; want "$GONE";;
+race) AGENT='bash -c '"'"'trap "echo late > projects/alpha/late.txt; exit 0" HUP TERM; while :; do sleep 0.2; done'"'"; up
+  hdr "agent writes a file into the clone as its window is closed"; td; st; want "1 closed kept kept present"; ls $C/late.txt | sed 's/^/    still there: /'
+  hdr "retry after removing it"; rm -f $C/late.txt; td; st; want "$GONE";;
+esac

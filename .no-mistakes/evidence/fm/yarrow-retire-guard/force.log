@@ -1,0 +1,24 @@
+### code 7e1a18b3 | real tmux, real treehouse, disposable lab home
+spawned yrw3944920 harness=sleep kind=apprentice mode=apprentice yolo=off window=pondorb:fm-yrw3944920 worktree=/tmp/fmy.a7ZPD5/pool/.treehouse/code-e86af1/1/code
+
+== --force discards
+$ fm-teardown.sh yrw3944920 
+    project clone /tmp/fmy.a7ZPD5/pool/.treehouse/code-e86af1/1/code/projects/alpha holds work that is on no remote:
+    uncommitted changes present (includes tracked edits)
+    untracked paths (up to 10):
+      notes.txt
+    commits not on any remote:
+      branch main: 1 commit(s)
+      e38b509 UNPUSHED-WORK
+    REFUSED: apprentice yrw3944920's project clones hold work that retirement would delete, or cannot be read; nothing was changed.
+    Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+    exit=1
+    state: agent-window=open record=kept route=kept clone=present
+    => PASS
+$ fm-teardown.sh yrw3944920 --force
+    WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+    🌳 Worktree returned to pool.
+    teardown yrw3944920 complete (window pondorb:fm-yrw3944920, worktree /tmp/fmy.a7ZPD5/pool/.treehouse/code-e86af1/1/code) - the homunculus is released, so it is woven
+    exit=0
+    state: agent-window=closed record=gone route=gone clone=deleted
+    => PASS

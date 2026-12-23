@@ -1,0 +1,31 @@
+### code 7e1a18b3 | real tmux, real treehouse, disposable lab home
+spawned yrw3944911 harness=sleep kind=apprentice mode=apprentice yolo=off window=pondorb:fm-yrw3944911 worktree=/tmp/fmy.PD0338/pool/.treehouse/code-3dabbe/1/code
+pool root: /tmp/fmy.PD0338/pool/fm-apprentice/4e3e68e6181db714a4221198208ffc081ddaa7cc
+slot: /tmp/fmy.PD0338/pool/fm-apprentice/4e3e68e6181db714a4221198208ffc081ddaa7cc/.treehouse/alpha-8e56b9/1/alpha
+
+== real treehouse slot of the clone, dirty, no task record
+$ fm-teardown.sh yrw3944911 
+    project clone /tmp/fmy.PD0338/pool/.treehouse/code-3dabbe/1/code/projects/alpha holds work that is on no remote:
+    linked worktree /tmp/fmy.PD0338/pool/fm-apprentice/4e3e68e6181db714a4221198208ffc081ddaa7cc/.treehouse/alpha-8e56b9/1/alpha, which this retirement also deletes:
+    uncommitted changes present (untracked-only leftovers)
+    untracked paths (up to 10):
+      orphan.txt
+    REFUSED: apprentice yrw3944911's project clones hold work that retirement would delete, or cannot be read; nothing was changed.
+    Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+    exit=1
+    state: agent-window=open record=kept route=kept clone=present
+    => PASS
+    names: /tmp/fmy.PD0338/pool/fm-apprentice/4e3e68e6181db714a4221198208ffc081ddaa7cc/.treehouse/alpha-8e56b9/1/alpha
+    names: orphan.txt
+    still there: /tmp/fmy.PD0338/pool/fm-apprentice/4e3e68e6181db714a4221198208ffc081ddaa7cc/.treehouse/alpha-8e56b9/1/alpha/orphan.txt
+
+== link to a clone outside the home: retirement goes ahead, target survives
+$ fm-teardown.sh yrw3944911 
+    WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+    🌳 Worktree returned to pool.
+    teardown yrw3944911 complete (window pondorb:fm-yrw3944911, worktree /tmp/fmy.PD0338/pool/.treehouse/code-3dabbe/1/code) - the homunculus is released, so it is woven
+    exit=0
+    state: agent-window=closed record=gone route=gone clone=deleted
+    => PASS
+    outside clone: fb87dff OUTSIDE-WORK
+    clean slot deleted with the pool

@@ -1,0 +1,126 @@
+### code 7e1a18b3 | real tmux, real treehouse, disposable lab home
+spawned yrw3981629 harness=sleep kind=apprentice mode=apprentice yolo=off window=pondorb:fm-yrw3981629 worktree=/tmp/fmy.aAS3yZ/pool/.treehouse/code-9ef1f6/1/code
+
+== unpushed commit on main (second clone 'cleanone' is clean)
+$ fm-teardown.sh yrw3981629 
+    project clone /tmp/fmy.aAS3yZ/pool/.treehouse/code-9ef1f6/1/code/projects/alpha holds work that is on no remote:
+    commits not on any remote:
+      branch main: 1 commit(s)
+      6274b94 UNPUSHED-WORK
+    REFUSED: apprentice yrw3981629's project clones hold work that retirement would delete, or cannot be read; nothing was changed.
+    Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+    exit=1
+    state: agent-window=open record=kept route=kept clone=present
+    => PASS
+    names: /tmp/fmy.aAS3yZ/pool/.treehouse/code-9ef1f6/1/code/projects/alpha
+    names: branch main: 1 commit
+    clean clone not blamed
+
+== edited tracked file
+$ fm-teardown.sh yrw3981629 
+    WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+    project clone /tmp/fmy.aAS3yZ/pool/.treehouse/code-9ef1f6/1/code/projects/alpha holds work that is on no remote:
+    uncommitted changes present (includes tracked edits)
+    REFUSED: apprentice yrw3981629's project clones hold work that retirement would delete, or cannot be read; nothing was changed.
+    Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+    exit=1
+    state: agent-window=open record=kept route=kept clone=present
+    => PASS
+    names: /tmp/fmy.aAS3yZ/pool/.treehouse/code-9ef1f6/1/code/projects/alpha
+    names: includes tracked edits
+
+== untracked file
+$ fm-teardown.sh yrw3981629 
+    WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+    project clone /tmp/fmy.aAS3yZ/pool/.treehouse/code-9ef1f6/1/code/projects/alpha holds work that is on no remote:
+    uncommitted changes present (untracked-only leftovers)
+    untracked paths (up to 10):
+      notes.txt
+    REFUSED: apprentice yrw3981629's project clones hold work that retirement would delete, or cannot be read; nothing was changed.
+    Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+    exit=1
+    state: agent-window=open record=kept route=kept clone=present
+    => PASS
+    names: /tmp/fmy.aAS3yZ/pool/.treehouse/code-9ef1f6/1/code/projects/alpha
+    names: notes.txt
+
+== stash only
+$ fm-teardown.sh yrw3981629 
+    WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+    project clone /tmp/fmy.aAS3yZ/pool/.treehouse/code-9ef1f6/1/code/projects/alpha holds work that is on no remote:
+    stashed changes:
+      stash@{0}: WIP on main: 8fca69a base
+    REFUSED: apprentice yrw3981629's project clones hold work that retirement would delete, or cannot be read; nothing was changed.
+    Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+    exit=1
+    state: agent-window=open record=kept route=kept clone=present
+    => PASS
+    names: /tmp/fmy.aAS3yZ/pool/.treehouse/code-9ef1f6/1/code/projects/alpha
+    names: stash@{0}
+
+== commit on a branch that is not checked out
+$ fm-teardown.sh yrw3981629 
+    WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+    project clone /tmp/fmy.aAS3yZ/pool/.treehouse/code-9ef1f6/1/code/projects/alpha holds work that is on no remote:
+    commits not on any remote:
+      branch side: 1 commit(s)
+      69e2ab9 SIDE
+    REFUSED: apprentice yrw3981629's project clones hold work that retirement would delete, or cannot be read; nothing was changed.
+    Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+    exit=1
+    state: agent-window=open record=kept route=kept clone=present
+    => PASS
+    names: /tmp/fmy.aAS3yZ/pool/.treehouse/code-9ef1f6/1/code/projects/alpha
+    names: branch side: 1 commit
+
+== commit on a detached HEAD
+$ fm-teardown.sh yrw3981629 
+    WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+    project clone /tmp/fmy.aAS3yZ/pool/.treehouse/code-9ef1f6/1/code/projects/alpha holds work that is on no remote:
+    commits not on any remote:
+      detached HEAD: 1 commit(s)
+      05f5ca0 DET
+    REFUSED: apprentice yrw3981629's project clones hold work that retirement would delete, or cannot be read; nothing was changed.
+    Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+    exit=1
+    state: agent-window=open record=kept route=kept clone=present
+    => PASS
+    names: /tmp/fmy.aAS3yZ/pool/.treehouse/code-9ef1f6/1/code/projects/alpha
+    names: detached HEAD: 1 commit
+
+== clone with a broken .git
+$ fm-teardown.sh yrw3981629 
+    WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+    cannot read /tmp/fmy.aAS3yZ/pool/.treehouse/code-9ef1f6/1/code/projects/alpha as a git clone; refusing rather than treating it as clean.
+    REFUSED: apprentice yrw3981629's project clones hold work that retirement would delete, or cannot be read; nothing was changed.
+    Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+    exit=1
+    state: agent-window=open record=kept route=kept clone=present
+    => PASS
+    names: /tmp/fmy.aAS3yZ/pool/.treehouse/code-9ef1f6/1/code/projects/alpha
+
+== unpushed commit while the remote is unreachable
+$ fm-teardown.sh yrw3981629 
+    WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+    project clone /tmp/fmy.aAS3yZ/pool/.treehouse/code-9ef1f6/1/code/projects/alpha holds work that is on no remote:
+    commits not on any remote:
+      branch main: 1 commit(s)
+      8470992 OFFLINE
+    Could not refresh remote: origin. This verdict used the last-known refs, so the work may be there; retry once the remote is reachable.
+    REFUSED: apprentice yrw3981629's project clones hold work that retirement would delete, or cannot be read; nothing was changed.
+    Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+    exit=1
+    state: agent-window=open record=kept route=kept clone=present
+    => PASS
+    names: Could not refresh remote
+
+== after the user pushes that commit, the same retirement succeeds
+$ fm-teardown.sh yrw3981629 
+    WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+    🌳 Worktree returned to pool.
+    teardown yrw3981629 complete (window pondorb:fm-yrw3981629, worktree /tmp/fmy.aAS3yZ/pool/.treehouse/code-9ef1f6/1/code) - the homunculus is released, so it is woven
+    exit=0
+    state: agent-window=closed record=gone route=gone clone=deleted
+    => PASS
+    origin: 8470992 OFFLINE
+    origin: 8fca69a base

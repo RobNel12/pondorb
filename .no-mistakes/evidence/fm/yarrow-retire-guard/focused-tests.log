@@ -1,0 +1,13 @@
+ok - apprentice retirement refuses clone work: unpushed, other-branch, detached, linked-worktree, dirty, stashed, unreadable
+group 1 exit=0
+ok - apprentice retirement checks linked worktrees in the home and its pool for files, not those outside both
+group 2 exit=0
+ok - apprentice teardown retires empty homes and releases routing
+ok - apprentice retirement still removes homes whose clones are clean and pushed
+ok - apprentice retirement reports a failed remote refresh only for its own clone
+ok - apprentice --force retirement stays the explicit discard path for clone work
+group 3 exit=0
+ok - apprentice retirement inspects project links that resolve inside the home
+ok - apprentice retirement still skips project links that resolve outside the home
+ok - remote host-local retirement refuses clone work and --force still discards it
+group 4 exit=0

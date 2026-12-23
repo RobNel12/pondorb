@@ -1,0 +1,24 @@
+### code 7e1a18b3 | real tmux, real treehouse, disposable lab home
+spawned yrw3944927 harness=bash kind=apprentice mode=apprentice yolo=off window=pondorb:fm-yrw3944927 worktree=/tmp/fmy.8NAdaL/pool/.treehouse/code-b9a290/1/code
+
+== agent writes a file into the clone as its window is closed
+$ fm-teardown.sh yrw3944927 
+    project clone /tmp/fmy.8NAdaL/pool/.treehouse/code-b9a290/1/code/projects/alpha holds work that is on no remote:
+    uncommitted changes present (untracked-only leftovers)
+    untracked paths (up to 10):
+      late.txt
+    REFUSED: apprentice yrw3944927's project clones gained work during retirement; its endpoint is already closed, but the home and every record are kept.
+    Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+    exit=1
+    state: agent-window=closed record=kept route=kept clone=present
+    => PASS
+    still there: /tmp/fmy.8NAdaL/pool/.treehouse/code-b9a290/1/code/projects/alpha/late.txt
+
+== retry after removing it
+$ fm-teardown.sh yrw3944927 
+    WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+    🌳 Worktree returned to pool.
+    teardown yrw3944927 complete (window pondorb:fm-yrw3944927, worktree /tmp/fmy.8NAdaL/pool/.treehouse/code-b9a290/1/code) - the homunculus is released, so it is woven
+    exit=0
+    state: agent-window=closed record=gone route=gone clone=deleted
+    => PASS

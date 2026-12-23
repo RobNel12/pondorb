@@ -1,0 +1,12 @@
+### code ea3b4803 | real tmux, real treehouse, disposable lab home
+spawned yrw3944908 harness=sleep kind=apprentice mode=apprentice yolo=off window=pondorb:fm-yrw3944908 worktree=/tmp/fmy.PAeS01/pool/.treehouse/code-4beff2/1/code
+
+== BEFORE THE FIX: unpushed commit + untracked file, ordinary retirement
+    ## main...origin/main [ahead 1]
+    ?? notes.txt
+$ fm-teardown.sh yrw3944908 
+    🌳 Worktree returned to pool.
+    teardown yrw3944908 complete (window pondorb:fm-yrw3944908, worktree /tmp/fmy.PAeS01/pool/.treehouse/code-4beff2/1/code) - the homunculus is released, so it is woven
+    exit=0
+    state: agent-window=closed record=gone route=gone clone=deleted
+    => PASS
