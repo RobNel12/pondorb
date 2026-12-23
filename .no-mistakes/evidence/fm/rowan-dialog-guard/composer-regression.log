@@ -1,0 +1,45 @@
+=== after the warning is accepted: normal composer
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   /tmp/fm-lab.dcTOkN/projects/c1
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents                                                                      Not logged in · run /login
+                                                                                                                                            ◐ medium · /effort
+$ fm-send.sh c1 --key Escape
+rc=0
+$ fm-control.sh c1 interrupt
+interrupt-delivered c1 harness=claude backend=tmux verified=agent-alive cancel=unconfirmed
+rc=0
+$ fm-send.sh c1 hello-there
+rc=0
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   /tmp/fm-lab.dcTOkN/projects/c1
+❯ : Pondorb instruction waiting: list "$FM_TASK_INBOX"/*.msg in your 'c1.inbox' steering inbox, read and act on each in numeric order, then mv each into its
+  handled/.
+  ⎿  Not logged in · Please run /login
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Once fixed, send a message
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)                                                                                     Not logged in · run /login
+pane process: claude | claude still running
+=== prompt that merely quotes the dialog is not refused
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   /tmp/fm-lab.dcTOkN/projects/c1
+❯ : Pondorb instruction waiting: list "$FM_TASK_INBOX"/*.msg in your 'c1.inbox' steering inbox, read and act on each in numeric order, then mv each into its
+  handled/.
+  ⎿  Not logged in · Please run /login
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ [Pasted text #1 +11 lines]
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  paste again to expand                                                                                                             Not logged in · run /login
+key rc=0
+interrupt-delivered c1 harness=claude backend=tmux verified=agent-alive cancel=unconfirmed
+interrupt rc=0
+=== exit at the normal composer
+stopped c2 harness=claude backend=tmux endpoint=primary:fm-c2 worktree=/tmp/fm-lab.dcTOkN/projects/c2
+rc=0
+pane process: bash | CLAUDE-EXITED rc=0

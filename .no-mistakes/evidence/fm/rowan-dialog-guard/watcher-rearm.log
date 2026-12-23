@@ -1,0 +1,26 @@
+=== steer sent at the bypass warning
+fm-send: doorbell refused because primary:fm-w1 shows a dialog (Claude bypass-permissions warning) that a typed line or Enter would answer, so nothing was typed; the steer is durably recorded at /tmp/fm-lab.WtiaT2/state/w1.inbox/001.msg and the watcher will re-ring. Someone at that terminal has to answer the dialog
+=== watcher wakes while the dialog is open
+stale: primary:fm-w1 (blocked-on-prompt: Claude bypass-permissions warning)
+stale: primary:fm-w1 (unread pondorb instruction: /tmp/fm-lab.WtiaT2/state/w1.inbox/001.msg is unhandled because the terminal shows a dialog (Claude bypass-permissions warning) that a typed line or Enter would answer, so no doorbell was typed; someone at that terminal has to answer it)
+ring ladder: 001.msg^I3^I1798026167$
+
+escalation marker: 001.msg^Iblocked$
+
+pane process: claude | claude still running at dialog
+steer escalations: before=1 after 5s more=1
+pane process: claude | claude still running at dialog
+=== later send at the same dialog
+fm-send: doorbell refused because primary:fm-w1 shows a dialog (Claude bypass-permissions warning) that a typed line or Enter would answer, so nothing was typed; the steer is durably recorded at /tmp/fm-lab.WtiaT2/state/w1.inbox/002.msg and will be delivered once the terminal unblocks. Someone at that terminal has to answer the dialog
+=== operator accepts the warning (Down, Enter)
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   /tmp/fm-lab.WtiaT2/projects/w1
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ : Pondorb instruction waiting: list "$FM_TASK_INBOX"/*.msg in your 'w1.inbox' steering inbox, read and act on each in numeric order, then mv each into its
+  handled/.
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)                                                                                     Not logged in · run /login
+                                                                                                                                            ◐ medium · /effort
+marker now: cat: /tmp/fm-lab.WtiaT2/state/w1.inbox/.escalated: No such file or directory
+[2026-12-23T11:43:15+0000] steer-inbox re-armed: w1 001.msg terminal is no longer blocked

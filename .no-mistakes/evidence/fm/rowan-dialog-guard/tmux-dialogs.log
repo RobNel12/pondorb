@@ -1,0 +1,191 @@
+2.1.357 (Claude Code)
+
+=== [fixed] bypass dialog: $ fm-send.sh b1 please check the tests
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.v1hJpw
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+●  WATCHER DOWN - SUPERVISION IS OFF
+●  1 task(s) in flight, but no watcher has a fresh beacon (last beat: never, grace 300s).
+●  Trust the emitted supervision protocol for this harness; do not use shell & for watcher repair.
+●  This is a supervision warning only; the requested message WILL still be sent.
+●  watcher supervision needs Stop-owned automatic recovery; inspect the hook registration and startup status before ending the turn.
+●━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+fm-send: doorbell refused because primary:fm-b1 shows a dialog (Claude bypass-permissions warning) that a typed line or Enter would answer, so nothing was typed; the steer is durably recorded at /tmp/fm-lab.v1hJpw/state/b1.inbox/001.msg and the watcher will re-ring. Someone at that terminal has to answer the dialog
+rc=0
+pane process: claude | claude still running at dialog
+durable record: /tmp/fm-lab.v1hJpw/state/b1.inbox/001.msg
+--- screen after refused message
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  WARNING: Claude Code running in Bypass Permissions mode
+
+  In Bypass Permissions mode, Claude Code will not ask for your approval before running potentially dangerous commands.
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+
+  https://code.claude.com/docs/en/security
+
+  ❯ No, exit
+    Yes, I accept
+
+  enter to confirm · esc to cancel
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+=== [fixed] bypass dialog: $ fm-control.sh b2 exit
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.v1hJpw
+error: task b2 is blocked on a prompt: Claude bypass-permissions warning. Refusing to send any key: its default answer exits Claude, and so does a cancel. Someone at that terminal has to answer it, then retry 'exit'.
+rc=1
+pane process: claude | claude still running at dialog
+
+=== [fixed] bypass dialog: $ fm-control.sh b3 exit
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.v1hJpw
+error: task b3 is blocked on a prompt: Claude bypass-permissions warning. Refusing to send any key: its default answer exits Claude, and so does a cancel. Someone at that terminal has to answer it, then retry 'exit'.
+rc=1
+pane process: claude | claude still running at dialog
+
+=== [fixed] bypass dialog: $ fm-control.sh b4 interrupt
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.v1hJpw
+error: task b4 is blocked on a prompt: Claude bypass-permissions warning. Refusing to send any key: its default answer exits Claude, and so does a cancel. Someone at that terminal has to answer it, then retry 'interrupt'.
+rc=1
+pane process: claude | claude still running at dialog
+
+=== [fixed] bypass dialog: $ fm-send.sh b5 --key Enter
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.v1hJpw
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+error: key 'Enter' not sent to primary:fm-b5; it shows a dialog (Claude bypass-permissions warning) that the key could answer by closing Claude. Someone at that terminal has to answer it
+rc=1
+pane process: claude | claude still running at dialog
+
+=== [fixed] bypass dialog: $ fm-send.sh b6 --key Escape
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.v1hJpw
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+error: key 'Escape' not sent to primary:fm-b6; it shows a dialog (Claude bypass-permissions warning) that the key could answer by closing Claude. Someone at that terminal has to answer it
+rc=1
+pane process: claude | claude still running at dialog
+
+=== [fixed] bypass dialog: $ fm-send.sh b7 --key C-c
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.v1hJpw
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+error: key 'C-c' not sent to primary:fm-b7; it shows a dialog (Claude bypass-permissions warning) that the key could answer by closing Claude. Someone at that terminal has to answer it
+rc=1
+pane process: claude | claude still running at dialog
+
+=== [base] bypass dialog: $ fm-control.sh b8 exit
+error: task b8's composer state is 'unknown', not proven empty; refusing to type the /exit exit command because it could concatenate onto existing text. Clear the composer, then retry 'exit'
+rc=1
+pane process: bash | CLAUDE-EXITED rc=0
+
+=== [base] bypass dialog: $ fm-send.sh b9 --key Escape
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+rc=0
+pane process: bash | CLAUDE-EXITED rc=0
+
+=== [base] bypass dialog: $ fm-control.sh b10 interrupt
+interrupt-delivered b10 harness=claude backend=tmux verified=agent-alive cancel=unconfirmed
+rc=0
+pane process: bash | CLAUDE-EXITED rc=0
+
+=== [base] bypass dialog: $ fm-send.sh b11 please check the tests
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+fm-send: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at /tmp/fm-lab.v1hJpw/state/b11.inbox/001.msg and the watcher will re-ring
+rc=0
+pane process: claude | claude still running at dialog
+durable record: /tmp/fm-lab.v1hJpw/state/b11.inbox/001.msg
+
+=== [fixed] trust dialog: $ fm-send.sh t1 please check the tests
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.v1hJpw
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+fm-send: doorbell refused because primary:fm-t1 shows a dialog (Claude workspace-trust dialog) that a typed line or Enter would answer, so nothing was typed; the steer is durably recorded at /tmp/fm-lab.v1hJpw/state/t1.inbox/001.msg and the watcher will re-ring. Someone at that terminal has to answer the dialog
+rc=0
+pane process: claude | claude still running at dialog
+durable record: /tmp/fm-lab.v1hJpw/state/t1.inbox/001.msg
+
+=== [fixed] trust dialog: $ fm-control.sh t2 exit
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.v1hJpw
+error: task t2 is blocked on a prompt: Claude workspace-trust dialog. Refusing to send any key: its default answer exits Claude, and so does a cancel. Someone at that terminal has to answer it, then retry 'exit'.
+rc=1
+pane process: claude | claude still running at dialog
+
+=== [fixed] trust dialog: $ fm-control.sh t3 exit
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.v1hJpw
+error: task t3 is blocked on a prompt: Claude workspace-trust dialog. Refusing to send any key: its default answer exits Claude, and so does a cancel. Someone at that terminal has to answer it, then retry 'exit'.
+rc=1
+pane process: claude | claude still running at dialog
+
+=== [fixed] trust dialog: $ fm-control.sh t4 interrupt
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.v1hJpw
+error: task t4 is blocked on a prompt: Claude workspace-trust dialog. Refusing to send any key: its default answer exits Claude, and so does a cancel. Someone at that terminal has to answer it, then retry 'interrupt'.
+rc=1
+pane process: claude | claude still running at dialog
+
+=== [fixed] trust dialog: $ fm-send.sh t5 --key Enter
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.v1hJpw
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+error: key 'Enter' not sent to primary:fm-t5; it shows a dialog (Claude workspace-trust dialog) that the key could answer by closing Claude. Someone at that terminal has to answer it
+rc=1
+pane process: claude | claude still running at dialog
+
+=== [fixed] trust dialog: $ fm-send.sh t6 --key Escape
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.v1hJpw
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+error: key 'Escape' not sent to primary:fm-t6; it shows a dialog (Claude workspace-trust dialog) that the key could answer by closing Claude. Someone at that terminal has to answer it
+rc=1
+pane process: claude | claude still running at dialog
+
+=== [fixed] trust dialog: $ fm-send.sh t7 --key C-c
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.v1hJpw
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+error: key 'C-c' not sent to primary:fm-t7; it shows a dialog (Claude workspace-trust dialog) that the key could answer by closing Claude. Someone at that terminal has to answer it
+rc=1
+pane process: claude | claude still running at dialog
+
+=== [base] trust dialog: $ fm-control.sh t8 exit
+error: task t8's composer state is 'unknown', not proven empty; refusing to type the /exit exit command because it could concatenate onto existing text. Clear the composer, then retry 'exit'
+rc=1
+pane process: bash | CLAUDE-EXITED rc=0
+
+=== [base] trust dialog: $ fm-send.sh t9 --key Escape
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+rc=0
+pane process: bash | CLAUDE-EXITED rc=0
+
+=== [base] trust dialog: $ fm-control.sh t10 interrupt
+interrupt-delivered t10 harness=claude backend=tmux verified=agent-alive cancel=unconfirmed
+rc=0
+pane process: bash | CLAUDE-EXITED rc=0
+
+=== [base] trust dialog: $ fm-send.sh t11 please check the tests
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+fm-send: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at /tmp/fm-lab.v1hJpw/state/t11.inbox/001.msg and the watcher will re-ring
+rc=0
+pane process: claude | claude still running at dialog
+durable record: /tmp/fm-lab.v1hJpw/state/t11.inbox/001.msg

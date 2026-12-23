@@ -1,0 +1,32 @@
+=== same config dir (accepted once), relaunched: no bypass warning; transcript quotes the trust dialog
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   /tmp/fm-lab.aL9vHF/projects/a1
+❯ ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ───
+   Trust this folder?
+   /tmp/lab/proj
+   Files here can run code without asking. Learn more: https://code.claude.com/docs/en/permissions
+   ❯ No, exit
+     Yes, I trust this folder
+   enter to confirm · esc to cancel
+  ⎿  Not logged in · Please run /login
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Once fixed, send a message
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents                                                                      Not logged in · run /login
+                                                                                                                                            ◐ medium · /effort
+=== quoted dialog text must not cause a refusal
+--key Escape rc=0
+interrupt-delivered a1 harness=claude backend=tmux verified=agent-alive cancel=unconfirmed
+interrupt rc=0
+=== second config dir on the same machine: warning appears again
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  WARNING: Claude Code running in Bypass Permissions mode
+  In Bypass Permissions mode, Claude Code will not ask for your approval before running potentially dangerous commands.
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel

@@ -1,0 +1,43 @@
+lab core session fm-hclab-dlg-2187827-17547 ready (server pid 2188238)
+
+=== [fixed] $ fm-send.sh h1 please check the tests
+  WARNING: Claude Code running in Bypass Permissions mode
+fm-send: doorbell refused because fm-hclab-dlg-2187827-17547:t1 shows a dialog (Claude bypass-permissions warning) that a typed line or Enter would answer, so nothing was typed; the steer is durably recorded at /tmp/fm-lab.hhgEYN/state/h1.inbox/001.msg and the watcher will re-ring. Someone at that terminal has to answer the dialog
+rc=0
+{"state":"live","exit_code":null,"status":null}
+
+=== [fixed] $ fm-control.sh h2 exit
+  WARNING: Claude Code running in Bypass Permissions mode
+error: task h2 is blocked on a prompt: Claude bypass-permissions warning. Refusing to send any key: its default answer exits Claude, and so does a cancel. Someone at that terminal has to answer it, then retry 'exit'.
+rc=1
+{"state":"live","exit_code":null,"status":null}
+
+=== [fixed] $ fm-control.sh h3 interrupt
+  WARNING: Claude Code running in Bypass Permissions mode
+error: task h3 is blocked on a prompt: Claude bypass-permissions warning. Refusing to send any key: its default answer exits Claude, and so does a cancel. Someone at that terminal has to answer it, then retry 'interrupt'.
+rc=1
+{"state":"live","exit_code":null,"status":null}
+
+=== [fixed] $ fm-send.sh h4 --key Enter
+  WARNING: Claude Code running in Bypass Permissions mode
+error: key 'Enter' not sent to fm-hclab-dlg-2187827-17547:t4; it shows a dialog (Claude bypass-permissions warning) that the key could answer by closing Claude. Someone at that terminal has to answer it
+rc=1
+{"state":"live","exit_code":null,"status":null}
+
+=== [fixed] $ fm-send.sh h5 please check the tests
+ Trust this folder?
+fm-send: doorbell refused because the terminal fm-hclab-dlg-2187827-17547:t5 reports it is blocked waiting on input, so nothing was typed (never forced); the steer is durably recorded at /tmp/fm-lab.hhgEYN/state/h5.inbox/001.msg and the watcher will re-ring. An open or wizard-held decision on the task reads as blocked until it is resolved
+rc=0
+{"state":"live","exit_code":null,"status":{"app":"claude-code","kind":"permission","msg":"trust this folder","state":"blocked"}}
+
+=== [base] $ fm-send.sh h6 please check the tests
+  WARNING: Claude Code running in Bypass Permissions mode
+rc=0
+{"state":"finished","exit_code":1,"status":null}
+
+=== [base] $ fm-send.sh h7 please check the tests
+ Trust this folder?
+fm-send: doorbell refused because the terminal fm-hclab-dlg-2187827-17547:t7 reports it is blocked waiting on input, so nothing was typed (never forced); the steer is durably recorded at /tmp/fm-lab.hhgEYN/state/h7.inbox/001.msg and the watcher will re-ring. An open or wizard-held decision on the task reads as blocked until it is resolved
+rc=0
+{"state":"live","exit_code":null,"status":{"app":"claude-code","kind":"permission","msg":"trust this folder","state":"blocked"}}
+hc teardown rc=0
