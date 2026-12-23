@@ -207,7 +207,13 @@
 # apprentice retirement, every parent pending-reply record for that id (resolved
 # leftovers included) and its delivery confirmation is removed so retired mates
 # cannot leave durable reply expectations behind. Non-forced retirement refuses
-# while any of those records is still unresolved. Teardown then discards child
+# while any of those records is still unresolved, and while any entry under the
+# home's projects/ holds work that is on no remote (uncommitted or untracked
+# files, a stash, or a commit on any local branch or detached HEAD that only the
+# no-mistakes mirror or no remote reaches) or cannot be read as a git clone;
+# that check runs before the endpoint closes and again after, before any record
+# is removed, and the remote route gets it from the same teardown on its host.
+# Teardown then discards child
 # work, kills child runtime endpoints, and removes the retired home. Removing a
 # leased home releases its durable treehouse lease so the pool slot is freed,
 # never left leased forever. `treehouse return` leaves gitignored files behind,
@@ -220,7 +226,7 @@
 # Usage: fm-teardown.sh <task-id> [--force] [--legacy-record]
 #   --force skips ordinary-task dirty and landed-work checks, skips scout report
 #   checks and closes the scout as discarded with no report recorded, and
-#   discards apprentice child work for kind=apprentice. Only use it when the
+#   discards apprentice child and project-clone work for kind=apprentice. Only use it when the
 #   wizard has explicitly said to discard the work.
 #   --legacy-record accepts a task record that predates the spawn_gen field:
 #   teardown then proceeds only when the recorded endpoint is confirmed dead or
@@ -2218,6 +2224,15 @@ report_remote_refresh_failure() {
   echo "Could not refresh remote: $FM_DOD_REFRESH_FAILED. This verdict used the last-known refs, so the work may be there; retry once the remote is reachable." >&2
 }
 
+# The single definition of "on a remote" (see the script header): prints the
+# commits reachable from the given tips that no remote-tracking branch other
+# than the local no-mistakes mirror reaches. Fails when the copy cannot be read.
+commits_not_on_remote() {  # <dir> <tip>...
+  local dir=$1
+  shift
+  git -C "$dir" log --oneline "$@" --not --exclude='no-mistakes/*' --remotes -- 2>/dev/null
+}
+
 # Sets the caller's $dirty from a fresh status read, or refuses when the copy
 # cannot be inspected.
 read_worktree_dirt() {
@@ -2243,7 +2258,7 @@ validate_worktree_teardown_safety() {
 
   read_worktree_dirt || return
 
-  if ! unpushed_raw=$(git -C "$WT" log --oneline HEAD --not --exclude='no-mistakes/*' --remotes -- 2>/dev/null); then
+  if ! unpushed_raw=$(commits_not_on_remote "$WT" HEAD); then
     if worktree_safety_blocked_by_lock "commits not on a remote"; then
       return "$TEARDOWN_WORKTREE_SAFETY_LOCK_BLOCKED"
     fi
@@ -2257,7 +2272,7 @@ validate_worktree_teardown_safety() {
     # The task's processes are still running, so edits may have arrived during
     # the wait; the refusals below act on this fresh read.
     read_worktree_dirt || return
-    if ! unpushed_raw=$(git -C "$WT" log --oneline HEAD --not --exclude='no-mistakes/*' --remotes -- 2>/dev/null); then
+    if ! unpushed_raw=$(commits_not_on_remote "$WT" HEAD); then
       if worktree_safety_blocked_by_lock "commits not on a remote"; then
         return "$TEARDOWN_WORKTREE_SAFETY_LOCK_BLOCKED"
       fi
@@ -2322,6 +2337,99 @@ validate_worktree_teardown_safety() {
       return 1
     fi
   fi
+}
+
+# Project-clone work in a retiring apprentice home (see the script header).
+# Reports one clone's local-only work to stderr and returns 1, returns 2 when
+# the clone cannot be read, and returns 0 when it holds nothing that a remote
+# lacks. Only a clean, stash-free copy is worth the remote refresh.
+apprentice_clone_work_report() {  # <clone>
+  local clone=$1 top real dirty stashes tips=() unpushed ref count
+  real=$(CDPATH='' cd -- "$clone" 2>/dev/null && pwd -P) || return 2
+  top=$(git -C "$real" rev-parse --show-toplevel 2>/dev/null) || return 2
+  [ "$top" = "$real" ] || return 2
+  dirty=$(git -C "$real" status --porcelain --untracked-files=all 2>/dev/null) || return 2
+  stashes=$(git -C "$real" stash list 2>/dev/null) || return 2
+  if git -C "$real" rev-parse --quiet --verify 'HEAD^{commit}' >/dev/null 2>&1; then
+    tips=(HEAD)
+  else
+    # An unborn branch has no commits to lose; anything else is unreadable.
+    git -C "$real" symbolic-ref --quiet HEAD >/dev/null 2>&1 || return 2
+  fi
+  unpushed=$(commits_not_on_remote "$real" ${tips[@]+"${tips[@]}"} --branches) || return 2
+  if [ -n "$unpushed" ] && [ -z "$dirty" ] && [ -z "$stashes" ]; then
+    FM_DOD_REFRESH_FAILED=
+    fm_dod_refresh_remote_refs "$real" 30
+    unpushed=$(commits_not_on_remote "$real" ${tips[@]+"${tips[@]}"} --branches) || return 2
+  fi
+  [ -n "$dirty" ] || [ -n "$stashes" ] || [ -n "$unpushed" ] || return 0
+  echo "project clone $clone holds work that is on no remote:" >&2
+  [ -z "$dirty" ] || report_worktree_dirt "$dirty"
+  if [ -n "$stashes" ]; then
+    echo "stashed changes:" >&2
+    printf '%s\n' "$stashes" | head -5 | sed 's/^/  /' >&2
+  fi
+  if [ -n "$unpushed" ]; then
+    echo "commits not on any remote:" >&2
+    if ! git -C "$real" symbolic-ref --quiet HEAD >/dev/null 2>&1; then
+      count=$(commits_not_on_remote "$real" HEAD | grep -c .) || count=0
+      [ "$count" -eq 0 ] || echo "  detached HEAD: $count commit(s)" >&2
+    fi
+    while IFS= read -r ref; do
+      [ -n "$ref" ] || continue
+      count=$(commits_not_on_remote "$real" "refs/heads/$ref" | grep -c .) || count=0
+      [ "$count" -eq 0 ] || echo "  branch $ref: $count commit(s)" >&2
+    done <<EOF
+$(git -C "$real" for-each-ref --format='%(refname:short)' refs/heads 2>/dev/null)
+EOF
+    printf '%s\n' "$unpushed" | head -5 | sed 's/^/  /' >&2
+    [ -z "$FM_DOD_REFRESH_FAILED" ] \
+      || echo "Could not refresh remote: $FM_DOD_REFRESH_FAILED. This verdict used the last-known refs, so the work may be there; retry once the remote is reachable." >&2
+  fi
+  return 1
+}
+
+# Non-forced retirement removes the whole apprentice home, so it refuses while
+# any entry under the home's projects/ holds work that exists nowhere else, or
+# cannot be read as a git clone. Every clone is named before the refusal; a
+# symlinked entry is skipped because removal deletes only the link, and an
+# empty directory holds nothing to lose.
+apprentice_clone_work_refuse() {  # <home> [recheck]
+  local home=$1 phase=${2:-} entry rc refused=0
+  [ -n "$home" ] || return 0
+  [ -e "$home/projects" ] || [ -L "$home/projects" ] || return 0
+  if [ -L "$home/projects" ]; then
+    return 0
+  fi
+  if [ ! -d "$home/projects" ] || [ ! -r "$home/projects" ] || [ ! -x "$home/projects" ]; then
+    echo "REFUSED: cannot read apprentice $ID's project clones at $home/projects; refusing rather than treating them as clean." >&2
+    refused=1
+  else
+    while IFS= read -r -d '' entry; do
+      [ ! -L "$entry" ] || continue
+      if [ -d "$entry" ] && [ -r "$entry" ] && [ -x "$entry" ] \
+          && [ -z "$(find "$entry" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" ]; then
+        continue
+      fi
+      if apprentice_clone_work_report "$entry"; then rc=0; else rc=$?; fi
+      case "$rc" in
+        0) ;;
+        1) refused=1 ;;
+        *)
+          echo "cannot read $entry as a git clone; refusing rather than treating it as clean." >&2
+          refused=1
+          ;;
+      esac
+    done < <(find "$home/projects" -mindepth 1 -maxdepth 1 -print0 2>/dev/null | sort -z)
+  fi
+  [ "$refused" = 1 ] || return 0
+  if [ "$phase" = recheck ]; then
+    echo "REFUSED: apprentice $ID's project clones gained work during retirement; its endpoint is already closed, but the home and every record are kept." >&2
+  else
+    echo "REFUSED: apprentice $ID's project clones hold work that retirement would delete, or cannot be read; nothing was changed." >&2
+  fi
+  echo "Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force." >&2
+  return 1
 }
 
 # Fix 1 (see script header): does the active-or-most-recent no-mistakes run in
@@ -3882,6 +3990,7 @@ if [ "$KIND" = apprentice ] && [ "$FORCE" != "--force" ]; then
     done
   fi
   apprentice_unresolved_pending_replies_refuse || exit 1
+  apprentice_clone_work_refuse "$HOME_PATH" || exit 1
 fi
 
 if [ "$KIND" = apprentice ]; then
@@ -4310,6 +4419,12 @@ if [ "$KIND" != apprentice ]; then
     echo "error: $ID's final outcome has not reached the parent channel; retaining every durable task record so a rerun can retry the delivery" >&2
     exit 1
   fi
+fi
+# The clone check runs again once the endpoint is closed, as the ship check
+# does, because the apprentice could write until then.
+if [ "$KIND" = apprentice ] && [ "$FORCE" != "--force" ]; then
+  [ -n "$HOME_PATH" ] || HOME_PATH=$WT
+  apprentice_clone_work_refuse "$HOME_PATH" recheck || exit 1
 fi
 teardown_export_records "$STATE" "$ID" || exit 1
 if [ "$KIND" = apprentice ]; then

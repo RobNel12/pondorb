@@ -1699,6 +1699,206 @@ EOF
   pass "apprentice teardown retires empty homes and releases routing"
 }
 
+# Seeds a leased apprentice home whose projects/alpha clone holds one pushed
+# commit, then applies <variant>, which leaves work only in the clone (or none).
+# Echoes "<home>|<subhome>|<fmroot>|<fake-dir>".
+seed_clone_retire_home() {  # <tag> <variant>
+  local tag=$1 variant=$2 home subhome fmroot fake clone
+  home="$TMP_ROOT/$tag-home"
+  subhome="$TMP_ROOT/$tag-subhome"
+  fmroot="$TMP_ROOT/$tag-fmroot"
+  fake="$TMP_ROOT/$tag-fake"
+  clone="$subhome/projects/alpha"
+  make_pondorb_git_root "$fmroot"
+  git -C "$fmroot" worktree add --quiet --detach "$subhome" HEAD
+  mkdir -p "$home/state" "$home/data" "$subhome/state" "$subhome/projects"
+  printf 'domain\n' > "$subhome/.fm-apprentice-home"
+  git init -q --bare "$TMP_ROOT/$tag-origin.git"
+  git clone -q "$TMP_ROOT/$tag-origin.git" "$clone" 2>/dev/null
+  git -C "$clone" symbolic-ref HEAD refs/heads/main
+  printf 'base\n' > "$clone/tracked.txt"
+  git -C "$clone" add tracked.txt
+  fm_git_identity
+  git -C "$clone" commit -qm pushed
+  git -C "$clone" push -q origin HEAD 2>/dev/null
+  case "$variant" in
+    clean) ;;
+    unpushed) git -C "$clone" commit -q --allow-empty -m UNPUSHED-WORK ;;
+    offbranch)
+      git -C "$clone" checkout -q -b side
+      git -C "$clone" commit -q --allow-empty -m SIDE-WORK
+      git -C "$clone" checkout -q -
+      ;;
+    detached)
+      git -C "$clone" checkout -q --detach
+      git -C "$clone" commit -q --allow-empty -m DETACHED-WORK
+      ;;
+    tracked) printf 'edit\n' >> "$clone/tracked.txt" ;;
+    untracked) printf 'new\n' > "$clone/notes.txt" ;;
+    stash)
+      printf 'edit\n' >> "$clone/tracked.txt"
+      git -C "$clone" stash -q
+      ;;
+    stale-tracking)
+      # Pushed, but this clone's tracking ref no longer shows it.
+      git -C "$clone" commit -q --allow-empty -m PUSHED-LATER
+      git -C "$clone" push -q origin HEAD 2>/dev/null
+      git -C "$clone" update-ref -d "refs/remotes/origin/$(git -C "$clone" symbolic-ref --short HEAD)"
+      ;;
+    corrupt) rm -f "$clone/.git/HEAD" ;;
+    plain-dir)
+      rm -rf "$clone"
+      mkdir -p "$clone"
+      printf 'data\n' > "$clone/file.txt"
+      ;;
+    *) fail "unknown clone retirement variant $variant" ;;
+  esac
+  cat > "$home/state/domain.meta" <<EOF
+window=pondorb:fm-domain
+worktree=$subhome
+project=$subhome
+harness=echo
+kind=apprentice
+mode=apprentice
+yolo=off
+home=$subhome
+projects=alpha
+EOF
+  printf '%s\n' '- domain - design domain (home: '"$subhome"'; scope: design domain; projects: alpha; added 2026-06-22)' > "$home/data/apprentices.md"
+  make_fake_tmux "$fake" >/dev/null
+  printf 'domain\n' > "$fake/lease"
+  printf '%s|%s|%s|%s\n' "$home" "$subhome" "$fmroot" "$fake"
+}
+
+run_clone_retire() {  # <home> <fmroot> <fake> [--force]
+  local home=$1 fmroot=$2 fake=$3
+  shift 3
+  PATH="$fake/fakebin:$PATH" FM_ROOT_OVERRIDE="$fmroot" FM_HOME="$home" FM_FAKE_TMUX_LOG="$fake/tmux.log" \
+    FM_FAKE_TMUX_CAPTURE="$fake/pane.txt" FM_FAKE_TREEHOUSE_LEASE_FILE="$fake/lease" \
+    "$ROOT/bin/fm-teardown.sh" domain "$@"
+}
+
+# Retiring removes the whole home, so local-only work in a project clone refuses
+# before the agent is stopped or any record is removed, and names the clone.
+test_apprentice_teardown_refuses_clone_work() {
+  local variant expect seeded home subhome fmroot fake err
+  for variant in unpushed:'branch main: 1 commit' offbranch:'branch side: 1 commit' \
+      detached:'detached HEAD: 1 commit' tracked:'includes tracked edits' \
+      untracked:'notes.txt' stash:'stash@{0}' corrupt:'as a git clone' plain-dir:'as a git clone'; do
+    expect=${variant#*:}
+    variant=${variant%%:*}
+    seeded=$(seed_clone_retire_home "clone-$variant" "$variant")
+    IFS='|' read -r home subhome fmroot fake <<EOF
+$seeded
+EOF
+    err="$TMP_ROOT/clone-$variant.err"
+    if run_clone_retire "$home" "$fmroot" "$fake" >/dev/null 2>"$err"; then
+      fail "retirement deleted a clone holding $variant work"
+    fi
+    assert_grep "$subhome/projects/alpha" "$err" "the $variant refusal did not name the clone"
+    assert_grep "$expect" "$err" "the $variant refusal did not say what the clone holds"
+    assert_grep 'retirement would delete' "$err" "the $variant refusal did not explain itself"
+    assert_present "$subhome/projects/alpha" "a refused $variant retirement removed the clone"
+    assert_present "$home/state/domain.meta" "a refused $variant retirement removed the apprentice record"
+    grep -F -- '- domain ' "$home/data/apprentices.md" >/dev/null \
+      || fail "a refused $variant retirement removed the registry route"
+    assert_no_grep 'kill-window' "$fake/tmux.log" "a refused $variant retirement stopped the apprentice"
+    [ -s "$fake/lease" ] || fail "a refused $variant retirement released the home lease"
+  done
+  pass "apprentice retirement refuses clone work: unpushed, other-branch, detached, dirty, stashed, unreadable"
+}
+
+# Clean, fully pushed clones, empty entries, and links retire as before; a clone
+# whose tracking ref is merely stale is refreshed rather than refused.
+test_apprentice_teardown_retires_pushed_clones() {
+  local variant seeded home subhome fmroot fake err
+  for variant in clean stale-tracking; do
+    seeded=$(seed_clone_retire_home "pushed-$variant" "$variant")
+    IFS='|' read -r home subhome fmroot fake <<EOF
+$seeded
+EOF
+    mkdir -p "$subhome/projects/empty"
+    ln -s "$TMP_ROOT" "$subhome/projects/linked"
+    err="$TMP_ROOT/pushed-$variant.err"
+    run_clone_retire "$home" "$fmroot" "$fake" >/dev/null 2>"$err" \
+      || fail "retirement refused a $variant clone: $(cat "$err")"
+    assert_absent "$subhome" "retirement of a $variant clone left the home behind"
+    assert_absent "$home/state/domain.meta" "retirement of a $variant clone kept the apprentice record"
+    assert_grep 'kill-window' "$fake/tmux.log" "retirement of a $variant clone did not stop the apprentice"
+    assert_present "$TMP_ROOT" "retirement followed a linked project entry"
+  done
+  pass "apprentice retirement still removes homes whose clones are clean and pushed"
+}
+
+test_apprentice_force_teardown_discards_clone_work() {
+  local seeded home subhome fmroot fake
+  seeded=$(seed_clone_retire_home clone-force unpushed)
+  IFS='|' read -r home subhome fmroot fake <<EOF
+$seeded
+EOF
+  printf 'new\n' > "$subhome/projects/alpha/notes.txt"
+  run_clone_retire "$home" "$fmroot" "$fake" --force >/dev/null 2>&1 \
+    || fail "forced retirement refused to discard clone work"
+  assert_absent "$subhome" "forced retirement left the home behind"
+  assert_absent "$home/state/domain.meta" "forced retirement kept the apprentice record"
+  pass "apprentice --force retirement stays the explicit discard path for clone work"
+}
+
+# The remote route runs this same retirement on the configured host through
+# bin/fm-remote-apprentice-control.sh, so the host-local half must refuse too.
+test_remote_apprentice_retire_refuses_clone_work() {
+  local fakebin id home_dir clone account ctl_env out rc
+  command -v jq >/dev/null 2>&1 && command -v node >/dev/null 2>&1 \
+    || { echo "skip: remote clone retirement needs jq and node"; return 0; }
+  # shellcheck source=tests/remote-herdr-fixture.sh disable=SC1091
+  . "$ROOT/tests/remote-herdr-fixture.sh"
+  fakebin="$TMP_ROOT/remote-clone-fakebin"
+  mkdir -p "$fakebin"
+  install_remote_herdr_fixture "$fakebin-root" "$TMP_ROOT/remote-clone-herdr.state" "$TMP_ROOT/remote-clone-herdr.log" \
+    "$TMP_ROOT/remote-clone-herdr-send-fail" "$TMP_ROOT/remote-clone-herdr.sock"
+  mv "$fakebin-root/bin/herdr" "$fakebin/herdr"
+  rmdir "$fakebin-root/bin" "$fakebin-root"
+  ln -sf "$(command -v git)" "$fakebin/git"
+  ln -sf "$(command -v jq)" "$fakebin/jq"
+  ln -sf "$(command -v node)" "$fakebin/node"
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$fakebin/codex"
+  chmod +x "$fakebin/codex"
+  id=sm-clone
+  home_dir=$(cd "$TMP_ROOT" && pwd -P)/remote-clone-home
+  clone="$home_dir/projects/alpha"
+  mkdir -p "$home_dir/bin" "$home_dir/data" "$home_dir/projects"
+  printf '# Pondorb\n' > "$home_dir/AGENTS.md"
+  printf '%s\n' "$id" > "$home_dir/.fm-apprentice-home"
+  printf '# Charter\n\nStand by until steering arrives.\n' > "$home_dir/data/charter.md"
+  git -C "$home_dir" init -q
+  git init -q --bare "$TMP_ROOT/remote-clone-origin.git"
+  git clone -q "$TMP_ROOT/remote-clone-origin.git" "$clone" 2>/dev/null
+  git -C "$clone" symbolic-ref HEAD refs/heads/main
+  fm_git_identity
+  git -C "$clone" commit -q --allow-empty -m pushed
+  git -C "$clone" push -q origin HEAD 2>/dev/null
+  git -C "$clone" commit -q --allow-empty -m UNPUSHED-WORK
+  account="$TMP_ROOT/remote-clone-account"
+  mkdir -p "$account"
+  out="$TMP_ROOT/remote-clone-retire.out"
+  ctl_env=(env -u FM_BACKEND PATH="$fakebin:/usr/bin:/bin:/usr/sbin:/sbin" TMUX='' FM_GATE_REFUSE_BYPASS=1 FM_SPAWN_NO_GUARD=1
+    HOME="$account" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$home_dir")
+  "${ctl_env[@]}" "$ROOT/bin/fm-remote-apprentice-control.sh" launch "$id" codex - - herdr >"$out" 2>&1 \
+    || fail "could not launch the host-local remote apprentice fixture: $(cat "$out")"
+  if "${ctl_env[@]}" "$ROOT/bin/fm-remote-apprentice-control.sh" retire "$id" >"$out" 2>&1; then rc=0; else rc=$?; fi
+  [ "$rc" -ne 0 ] || fail "remote host-local retirement deleted an unpushed clone"
+  assert_grep "$clone" "$out" "the remote refusal did not name the clone"
+  assert_grep 'branch main: 1 commit' "$out" "the remote refusal did not name the unpushed commit"
+  assert_present "$clone" "a refused remote retirement removed the clone"
+  assert_present "$home_dir/state/parent-route/$id.meta" "a refused remote retirement removed the endpoint record"
+  [ "$("${ctl_env[@]}" "$ROOT/bin/fm-remote-apprentice-control.sh" state "$id")" = alive ] \
+    || fail "a refused remote retirement stopped the apprentice"
+  "${ctl_env[@]}" "$ROOT/bin/fm-remote-apprentice-control.sh" retire "$id" --force >"$out" 2>&1 \
+    || fail "forced remote retirement refused to discard clone work: $(cat "$out")"
+  assert_absent "$home_dir" "forced remote retirement left the home behind"
+  pass "remote host-local retirement refuses clone work and --force still discards it"
+}
+
 # An apprentice's status log relays child outcomes, so a merged child PR there
 # must never let the supervision branch retire the mate itself.
 test_branch_actor_cannot_retire_apprentice() {
@@ -2060,6 +2260,9 @@ test_apprentice_teardown_returns_reusable_leased_slot() {
   printf 'x\n' > "$subhome/config/flag"
   printf 'x\n' > "$subhome/bin/__pycache__/m.pyc"
   fm_git_init_commit "$subhome/projects/alpha"
+  # A pushed clone: retirement refuses a clone holding work no remote has.
+  fm_git_add_origin "$subhome/projects/alpha" "$TMP_ROOT/teardown-reuse-origin.git"
+  git -C "$subhome/projects/alpha" fetch -q origin
   subhome_abs=$(cd "$subhome" && pwd -P)
   cat > "$home/state/domain.meta" <<EOF
 window=pondorb:fm-domain
@@ -3296,6 +3499,10 @@ test_apprentice_spawn_requires_seeded_matching_home
 test_apprentice_spawn_refuses_operational_dirs_outside_subhome
 test_fm_send_refuses_bare_window_without_home_meta
 test_apprentice_teardown_retires_empty_home
+test_apprentice_teardown_refuses_clone_work
+test_apprentice_teardown_retires_pushed_clones
+test_apprentice_force_teardown_discards_clone_work
+test_remote_apprentice_retire_refuses_clone_work
 test_branch_actor_cannot_retire_apprentice
 test_apprentice_teardown_refuses_ambiguous_and_mismatched_registry_bindings
 test_apprentice_teardown_sweeps_process_events_before_removal

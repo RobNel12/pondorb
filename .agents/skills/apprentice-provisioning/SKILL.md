@@ -246,7 +246,8 @@ Run `bin/fm-teardown.sh <id>` for `kind=apprentice` only when the wizard or main
 The safety check is the apprentice's own home.
 Teardown refuses while its `state/*.meta` contains in-flight work.
 Non-forced retirement also refuses while any parent pending-reply for that id is still unresolved.
-A remote route delegates the in-flight guard to its configured host and additionally refuses while the primary has a pending handoff outbox.
+Non-forced retirement also refuses, before it stops the agent or removes any record, while any project clone under the home's `projects/` holds work that exists nowhere else: uncommitted or untracked files, stashes, or commits on any local branch or detached HEAD that no remote has; a clone it cannot read refuses too, and the refusal names each clone and what it holds.
+A remote route delegates the in-flight and project-clone guards to its configured host and additionally refuses while the primary has a pending handoff outbox.
 SSH exit 255 preserves the route and local records because remote completion is unknown.
 When retirement proceeds, teardown kills the direct endpoint, removes every parent pending-reply record for that id including resolved leftovers and its delivery confirmation, removes the `data/apprentices.md` route, clears the main home metadata, and removes the retired apprentice home.
 An endpoint close that could not be made stops the retirement before any record naming that endpoint is removed, so a cleanup never reports success for an agent that may still be live with nothing left on disk naming it.
@@ -260,7 +261,7 @@ Raw deletion is unsupported because a blocking process-event child can outlive i
 
 With `--force`, teardown is the explicit discard path.
 The worktree-slot ownership contract in `bin/fm-teardown.sh` still applies: `--force` never authorizes returning a descendant pool slot that another task may own.
-It kills child windows, discards child work and state inside the apprentice home, removes the route, releases the lease, and removes the retired apprentice home.
+It kills child windows, discards child work, project-clone work, and state inside the apprentice home, removes the route, releases the lease, and removes the retired apprentice home.
 If forced teardown contends with a fresh task publication in any affected home, one command refuses without publishing or removing task state; treat that refusal as terminal and inspect the other operation before retrying.
 `fm-spawn.sh --relaunch` and non-forced teardown remain outside that task-set serialization; [`fm-apprentice-liveness-lib.sh`'s header](../../../bin/fm-apprentice-liveness-lib.sh) owns automatic recovery serialization.
 Never use `--force` unless the wizard explicitly said to discard the work.
