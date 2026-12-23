@@ -1755,6 +1755,38 @@ seed_clone_retire_home() {  # <tag> <variant>
       git -C "$clone" push -q origin HEAD 2>/dev/null
       git -C "$clone" update-ref -d "refs/remotes/origin/$(git -C "$clone" symbolic-ref --short HEAD)"
       ;;
+    linked-in-tracked|linked-in-untracked|linked-in-unreadable)
+      # An ignored worktree inside the clone: the clone's own status cannot see it.
+      printf '.linked/\n' >> "$clone/.git/info/exclude"
+      git -C "$clone" worktree add -q --detach "$clone/.linked/wt" HEAD
+      case "$variant" in
+        linked-in-tracked) printf 'edit\n' >> "$clone/.linked/wt/tracked.txt" ;;
+        linked-in-untracked) printf 'new\n' > "$clone/.linked/wt/new.txt" ;;
+        linked-in-unreadable) rm -f "$clone/.linked/wt/.git" ;;
+      esac
+      ;;
+    linked-out-tracked)
+      git -C "$clone" worktree add -q --detach "$TMP_ROOT/$tag-linked" HEAD
+      printf 'edit\n' >> "$TMP_ROOT/$tag-linked/tracked.txt"
+      ;;
+    projects-link-in)
+      git -C "$clone" commit -q --allow-empty -m UNPUSHED-WORK
+      mv "$subhome/projects" "$subhome/project-storage"
+      ln -s project-storage "$subhome/projects"
+      ;;
+    entry-link-in|entry-link-out)
+      git -C "$clone" commit -q --allow-empty -m UNPUSHED-WORK
+      if [ "$variant" = entry-link-in ]; then
+        mkdir -p "$subhome/clone-store"
+        mv "$clone" "$subhome/clone-store/alpha"
+        ln -s ../clone-store/alpha "$clone"
+      else
+        mkdir -p "$TMP_ROOT/$tag-outside"
+        mv "$clone" "$TMP_ROOT/$tag-outside/alpha"
+        ln -s "$TMP_ROOT/$tag-outside/alpha" "$clone"
+      fi
+      ;;
+    entry-link-dangling) ln -s ../missing "$subhome/projects/ghost" ;;
     corrupt) rm -f "$clone/.git/HEAD" ;;
     plain-dir)
       rm -rf "$clone"
@@ -1840,6 +1872,85 @@ EOF
     assert_present "$TMP_ROOT" "retirement followed a linked project entry"
   done
   pass "apprentice retirement still removes homes whose clones are clean and pushed"
+}
+
+# A linked worktree inside the home is deleted with it, so its uncommitted or
+# untracked files refuse, and one that cannot be read refuses; a worktree outside
+# the home survives retirement, so its files do not hold it up.
+test_apprentice_teardown_checks_linked_worktrees_in_home() {
+  local variant expect seeded home subhome fmroot fake err
+  for variant in linked-in-tracked:'includes tracked edits' linked-in-untracked:'new.txt' \
+      linked-in-unreadable:'cannot be read'; do
+    expect=${variant#*:}
+    variant=${variant%%:*}
+    seeded=$(seed_clone_retire_home "clone-$variant" "$variant")
+    IFS='|' read -r home subhome fmroot fake <<EOF
+$seeded
+EOF
+    err="$TMP_ROOT/clone-$variant.err"
+    if run_clone_retire "$home" "$fmroot" "$fake" >/dev/null 2>"$err"; then
+      fail "retirement deleted a linked worktree in the home holding $variant work"
+    fi
+    assert_grep 'projects/alpha/.linked/wt inside the home' "$err" "the $variant refusal did not name the linked worktree"
+    assert_grep "$expect" "$err" "the $variant refusal did not say what the linked worktree holds"
+    assert_grep 'retirement would delete' "$err" "the $variant refusal did not explain itself"
+    assert_present "$subhome/projects/alpha/.linked/wt" "a refused $variant retirement removed the linked worktree"
+    assert_present "$home/state/domain.meta" "a refused $variant retirement removed the apprentice record"
+    assert_no_grep 'kill-window' "$fake/tmux.log" "a refused $variant retirement stopped the apprentice"
+  done
+  seeded=$(seed_clone_retire_home clone-linked-out-tracked linked-out-tracked)
+  IFS='|' read -r home subhome fmroot fake <<EOF
+$seeded
+EOF
+  err="$TMP_ROOT/clone-linked-out-tracked.err"
+  run_clone_retire "$home" "$fmroot" "$fake" >/dev/null 2>"$err" \
+    || fail "retirement refused over files in a worktree outside the home: $(cat "$err")"
+  assert_absent "$subhome" "retirement with an outside linked worktree left the home behind"
+  assert_grep edit "$TMP_ROOT/clone-linked-out-tracked-linked/tracked.txt" "retirement touched a worktree outside the home"
+  pass "apprentice retirement checks linked worktrees inside the home for files, not those outside"
+}
+
+# A link whose target lies inside the home is deleted with it, so the target is
+# inspected like any other clone, and a link that cannot be resolved refuses.
+test_apprentice_teardown_inspects_links_inside_home() {
+  local variant expect seeded home subhome fmroot fake err
+  for variant in projects-link-in:'project-storage/alpha holds work' entry-link-in:'projects/alpha holds work' \
+      entry-link-dangling:'cannot resolve the link'; do
+    expect=${variant#*:}
+    variant=${variant%%:*}
+    seeded=$(seed_clone_retire_home "clone-$variant" "$variant")
+    IFS='|' read -r home subhome fmroot fake <<EOF
+$seeded
+EOF
+    err="$TMP_ROOT/clone-$variant.err"
+    if run_clone_retire "$home" "$fmroot" "$fake" >/dev/null 2>"$err"; then
+      fail "retirement deleted the home despite a $variant project link"
+    fi
+    assert_grep "$expect" "$err" "the $variant refusal did not name the linked clone"
+    assert_grep 'retirement would delete' "$err" "the $variant refusal did not explain itself"
+    assert_present "$subhome" "a refused $variant retirement removed the home"
+    assert_present "$home/state/domain.meta" "a refused $variant retirement removed the apprentice record"
+    assert_no_grep 'kill-window' "$fake/tmux.log" "a refused $variant retirement stopped the apprentice"
+  done
+  pass "apprentice retirement inspects project links that resolve inside the home"
+}
+
+# A link to a clone outside the home deletes only the link, so retirement goes
+# ahead even when that clone holds unpushed work, and the clone survives.
+test_apprentice_teardown_skips_links_outside_home() {
+  local seeded home subhome fmroot fake err outside
+  seeded=$(seed_clone_retire_home clone-entry-link-out entry-link-out)
+  IFS='|' read -r home subhome fmroot fake <<EOF
+$seeded
+EOF
+  outside="$TMP_ROOT/clone-entry-link-out-outside/alpha"
+  err="$TMP_ROOT/clone-entry-link-out.err"
+  run_clone_retire "$home" "$fmroot" "$fake" >/dev/null 2>"$err" \
+    || fail "retirement refused over a link to a clone outside the home: $(cat "$err")"
+  assert_absent "$subhome" "retirement with an outside project link left the home behind"
+  git -C "$outside" log --format=%s | grep -Fx UNPUSHED-WORK >/dev/null \
+    || fail "retirement followed a project link and lost the outside clone's work"
+  pass "apprentice retirement still skips project links that resolve outside the home"
 }
 
 # Only the clone whose own refresh failed may report an unreachable remote.
@@ -3538,6 +3649,9 @@ test_apprentice_teardown_retires_empty_home
 test_apprentice_teardown_refuses_clone_work
 test_apprentice_teardown_retires_pushed_clones
 test_apprentice_teardown_refresh_failure_stays_with_its_clone
+test_apprentice_teardown_checks_linked_worktrees_in_home
+test_apprentice_teardown_inspects_links_inside_home
+test_apprentice_teardown_skips_links_outside_home
 test_apprentice_force_teardown_discards_clone_work
 test_remote_apprentice_retire_refuses_clone_work
 test_branch_actor_cannot_retire_apprentice

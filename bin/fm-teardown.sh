@@ -208,12 +208,18 @@
 # leftovers included) and its delivery confirmation is removed so retired mates
 # cannot leave durable reply expectations behind. Non-forced retirement refuses
 # while any of those records is still unresolved, and while any entry under the
-# home's projects/ holds work that is on no remote (uncommitted or untracked
-# files, a stash, or a commit on any local branch, detached HEAD, or linked
-# worktree's HEAD that only the no-mistakes mirror or no remote reaches) or
-# cannot be read as a git clone. A commit held only by a tag is not detected;
-# that check runs before the endpoint closes and again after, before any record
-# is removed, and the remote route gets it from the same teardown on its host.
+# home's projects/ holds work that is on no remote or cannot be read as a git
+# clone. Work on no remote is uncommitted or untracked files, a stash, or a
+# commit on any local branch, detached HEAD, or linked worktree's HEAD that only
+# the no-mistakes mirror or no remote reaches, plus uncommitted or untracked
+# files in a linked worktree that lies inside the home; such a worktree that
+# cannot be read refuses too, while one outside the home survives retirement
+# and only its HEAD counts. A symlink - projects/ itself or an entry in it - is
+# inspected when its target lies inside the home, skipped when the target lies
+# outside it because removal deletes only the link, and refuses when it cannot
+# be resolved. A commit held only by a tag is not detected. The check runs
+# before the endpoint closes and again after it, before any record is removed;
+# the remote route gets it from the same teardown on its host.
 # Teardown then discards child
 # work, kills child runtime endpoints, and removes the retired home. Removing a
 # leased home releases its durable treehouse lease so the pool slot is freed,
@@ -2343,9 +2349,12 @@ validate_worktree_teardown_safety() {
 # Project-clone work in a retiring apprentice home (see the script header).
 # Reports one clone's local-only work to stderr and returns 1, returns 2 when
 # the clone cannot be read, and returns 0 when it holds nothing that a remote
-# lacks. Only a clean, stash-free copy is worth the remote refresh.
-apprentice_clone_work_report() {  # <clone>
-  local clone=$1 top real dirty stashes tips=() unpushed ref count worktrees line path='' sha='' detached=()
+# lacks. A linked worktree inside <home> is deleted with it, so its files count
+# too; one outside the home survives and only its HEAD is counted. Only a
+# clean, stash-free copy is worth the remote refresh.
+apprentice_clone_work_report() {  # <clone> <physical home>
+  local clone=$1 home=$2 top real dirty stashes tips=() unpushed ref count worktrees line path='' sha='' detached=()
+  local linked=() wt_real wt_dirty wt_lost=()
   FM_DOD_REFRESH_FAILED=
   real=$(CDPATH='' cd -- "$clone" 2>/dev/null && pwd -P) || return 2
   top=$(git -C "$real" rev-parse --show-toplevel 2>/dev/null) || return 2
@@ -2361,7 +2370,11 @@ apprentice_clone_work_report() {  # <clone>
   worktrees=$(git -C "$real" worktree list --porcelain 2>/dev/null) || return 2
   while IFS= read -r line; do
     case "$line" in
-      'worktree '*) path=${line#worktree }; sha='' ;;
+      'worktree '*)
+        path=${line#worktree }
+        sha=''
+        [ "$path" = "$real" ] || linked+=("$path")
+        ;;
       'HEAD '*)
         sha=${line#HEAD }
         if git -C "$real" cat-file -e "$sha^{commit}" 2>/dev/null; then
@@ -2377,14 +2390,42 @@ apprentice_clone_work_report() {  # <clone>
   done <<EOF
 $worktrees
 EOF
+  for path in ${linked[@]+"${linked[@]}"}; do
+    # A worktree whose directory is gone loses no files; its HEAD is counted above.
+    [ -e "$path" ] || [ -L "$path" ] || continue
+    # An unreadable directory is still placed by its parent, so only one inside
+    # the home refuses.
+    wt_real=$(removal_target_abs_path "$path" 2>/dev/null) \
+      || wt_real=$(CDPATH='' cd -- "$(dirname -- "$path")" 2>/dev/null && printf '%s/%s\n' "$(pwd -P)" "$(basename -- "$path")") \
+      || wt_real=
+    if [ -n "$wt_real" ] && [ "$wt_real" != "$home" ] && ! path_is_ancestor_of "$home" "$wt_real"; then
+      continue
+    fi
+    if [ -n "$wt_real" ] && [ -d "$wt_real" ] \
+        && top=$(git -C "$wt_real" rev-parse --show-toplevel 2>/dev/null) && [ "$top" = "$wt_real" ] \
+        && wt_dirty=$(git -C "$wt_real" status --porcelain --untracked-files=all 2>/dev/null); then
+      [ -z "$wt_dirty" ] || wt_lost+=("dirty $path")
+    else
+      wt_lost+=("unreadable $path")
+    fi
+  done
   unpushed=$(commits_not_on_remote "$real" ${tips[@]+"${tips[@]}"} --branches) || return 2
-  if [ -n "$unpushed" ] && [ -z "$dirty" ] && [ -z "$stashes" ]; then
+  if [ -n "$unpushed" ] && [ -z "$dirty" ] && [ -z "$stashes" ] && [ "${#wt_lost[@]}" -eq 0 ]; then
     fm_dod_refresh_remote_refs "$real" 30
     unpushed=$(commits_not_on_remote "$real" ${tips[@]+"${tips[@]}"} --branches) || return 2
   fi
-  [ -n "$dirty" ] || [ -n "$stashes" ] || [ -n "$unpushed" ] || return 0
+  [ -n "$dirty" ] || [ -n "$stashes" ] || [ -n "$unpushed" ] || [ "${#wt_lost[@]}" -gt 0 ] || return 0
   echo "project clone $clone holds work that is on no remote:" >&2
   [ -z "$dirty" ] || report_worktree_dirt "$dirty"
+  for line in ${wt_lost[@]+"${wt_lost[@]}"}; do
+    path=${line#* }
+    if [ "${line%% *}" = unreadable ]; then
+      echo "linked worktree $path inside the home cannot be read; refusing rather than treating it as clean." >&2
+    else
+      echo "linked worktree $path inside the home:" >&2
+      report_worktree_dirt "$(git -C "$path" status --porcelain --untracked-files=all 2>/dev/null)"
+    fi
+  done
   if [ -n "$stashes" ]; then
     echo "stashed changes:" >&2
     printf '%s\n' "$stashes" | head -5 | sed 's/^/  /' >&2
@@ -2413,29 +2454,69 @@ EOF
   return 1
 }
 
+# Prints the physical path a symlink finally names, or fails when the link is
+# dangling or cannot be resolved.
+apprentice_clone_link_target() {  # <link>
+  [ -e "$1" ] || return 1
+  perl -MCwd=realpath -e '$p = realpath($ARGV[0]); defined($p) or exit 1; print "$p\n"' "$1" 2>/dev/null
+}
+
+# Succeeds when the symlink <link> resolves outside <physical home>, so removing
+# the home deletes only the link. Prints why and fails when it cannot be
+# resolved; fails quietly when its target lies inside the home.
+apprentice_clone_link_outside_home() {  # <link> <physical home>
+  local target
+  if ! target=$(apprentice_clone_link_target "$1") || [ -z "$target" ]; then
+    echo "cannot resolve the link $1; refusing rather than assuming its target survives retirement." >&2
+    return 2
+  fi
+  [ "$target" != "$2" ] && ! path_is_ancestor_of "$2" "$target"
+}
+
 # Non-forced retirement removes the whole apprentice home, so it refuses while
 # any entry under the home's projects/ holds work that exists nowhere else, or
-# cannot be read as a git clone. Every clone is named before the refusal; a
-# symlinked entry is skipped because removal deletes only the link, and an
-# empty directory holds nothing to lose.
+# cannot be read as a git clone. Every clone is named before the refusal. A
+# symlink - projects/ itself or an entry in it - whose target lies outside the
+# home is skipped because removal deletes only the link; one whose target lies
+# inside the home is inspected like any other clone, and one that cannot be
+# resolved refuses. An empty directory holds nothing to lose.
 apprentice_clone_work_refuse() {  # <home> [recheck]
-  local home=$1 phase=${2:-} entry rc refused=0
+  local home=$1 phase=${2:-} entry rc refused=0 real_home projects
   [ -n "$home" ] || return 0
   [ -e "$home/projects" ] || [ -L "$home/projects" ] || return 0
-  if [ -L "$home/projects" ]; then
-    return 0
+  projects=$home/projects
+  if ! real_home=$(CDPATH='' cd -- "$home" 2>/dev/null && pwd -P); then
+    echo "REFUSED: cannot resolve apprentice $ID's home $home; refusing rather than treating its project clones as clean." >&2
+    refused=1
+  elif [ -L "$projects" ]; then
+    if apprentice_clone_link_outside_home "$projects" "$real_home"; then
+      return 0
+    elif [ "$?" = 2 ]; then
+      refused=1
+    else
+      projects=$(apprentice_clone_link_target "$projects")
+    fi
   fi
-  if [ ! -d "$home/projects" ] || [ ! -r "$home/projects" ] || [ ! -x "$home/projects" ]; then
+  if [ "$refused" = 1 ]; then
+    :
+  elif [ ! -d "$projects" ] || [ ! -r "$projects" ] || [ ! -x "$projects" ]; then
     echo "REFUSED: cannot read apprentice $ID's project clones at $home/projects; refusing rather than treating them as clean." >&2
     refused=1
   else
     while IFS= read -r -d '' entry; do
-      [ ! -L "$entry" ] || continue
+      if [ -L "$entry" ]; then
+        if apprentice_clone_link_outside_home "$entry" "$real_home"; then
+          continue
+        elif [ "$?" = 2 ]; then
+          refused=1
+          continue
+        fi
+      fi
       if [ -d "$entry" ] && [ -r "$entry" ] && [ -x "$entry" ] \
-          && [ -z "$(find "$entry" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" ]; then
+          && [ -z "$(find "$entry/" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" ]; then
         continue
       fi
-      if apprentice_clone_work_report "$entry"; then rc=0; else rc=$?; fi
+      if apprentice_clone_work_report "$entry" "$real_home"; then rc=0; else rc=$?; fi
       case "$rc" in
         0) ;;
         1) refused=1 ;;
@@ -2444,7 +2525,7 @@ apprentice_clone_work_refuse() {  # <home> [recheck]
           refused=1
           ;;
       esac
-    done < <(find "$home/projects" -mindepth 1 -maxdepth 1 -print0 2>/dev/null | sort -z)
+    done < <(find "$projects" -mindepth 1 -maxdepth 1 -print0 2>/dev/null | sort -z)
   fi
   [ "$refused" = 1 ] || return 0
   if [ "$phase" = recheck ]; then
