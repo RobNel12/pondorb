@@ -53,6 +53,12 @@ export FM_GATE_REFUSE_BYPASS=1
 # leaked harness pin alone stays inert outside a suite.
 export FM_TEST_SEAM=1
 
+# Give bin/fm-spawn.sh's Claude launch wait no polls. The suite's fake panes
+# never run Claude's hooks, so every Claude spawn would otherwise wait out the
+# whole bound before reporting a start it could not confirm; a case that
+# exercises that wait sets its own bound.
+export FM_CLAUDE_START_POLLS=0
+
 # Clear the task-worker marker bin/fm-spawn.sh exports into ship and scout
 # panes. This suite builds git-init fixture repositories whose primary checkout
 # it runs a copied bin/fm-test-run.sh in, and that runner refuses the primary

@@ -702,6 +702,28 @@ ok - pi 1.6.0: a real rejected first prompt never records a session or reads bus
 # pi-signed not installed - launch-auth signature not checked
 ```
 
+## Claude launch gate
+
+`bin/fm-spawn.sh` reports a Claude launch delivered only once the positional brief's own `UserPromptSubmit` hook has moved the busy record past the fm-spawn seed, refuses the spawn when `fm_composer_blocking_dialog` names a Claude launch dialog on the pane, and otherwise says the start could not be confirmed.
+`tests/fm-spawn-claude-launch-gate-live-e2e.test.sh` runs the real spawn against the installed claude in a private tmux server, as an apprentice launch into a fresh temporary `CLAUDE_CONFIG_DIR` seeded with onboarding and the trust of the directories the launch grants, so the real bypass-permissions warning is what stops it.
+It spends no model tokens and refreshes this record after a Claude upgrade.
+
+Verified 2026-12-23 on Claude Code 2.1.357, with the lab paths shortened:
+
+```sh
+bash tests/fm-spawn-claude-launch-gate-live-e2e.test.sh
+```
+
+```text
+# claude 2.1.357 (Claude Code): spawn exited 1 after 5s
+# error: Claude stopped at its bypass-permissions warning in window pondorb:fm-sm-gate, so sm-gate was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, <lab>/claude config (run CLAUDE_CONFIG_DIR='<lab>/claude config' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to <lab>/primary/config/claude-permission-mode so Claude launches without bypass mode, then spawn sm-gate again
+ok - claude 2.1.357 (Claude Code): a real launch at its bypass-permissions warning refuses the spawn, names the config directory, closes the pane, and writes no acceptance
+```
+
+The same run against the script before this gate exited 0 and printed `The work is afoot: sm-gate has its instructions.` while Claude sat at the warning.
+Without the seeded trust for the granted directories, Claude 2.1.357 stops first at an `Adding a new directory` prompt for an `--add-dir` grant, which `fm_composer_blocking_dialog` does not name, so the gate reports that start as unconfirmed rather than refusing it.
+The started-turn proof itself was not re-verified on 2.1.357, because that needs a signed-in Claude; [Semantic busy state](supervision.md#semantic-busy-state) records `UserPromptSubmit` firing for the argv launch prompt on 2.1.220.
+
 ## Homunculus account pin sign-in check
 
 `bin/fm-worker-account-lib.sh` decides whether a pinned or declared account is signed in from vendor output: the exit status of `claude auth status` and `codex login status`, the JSON of `pi auth check`, and the provider column of `pi --list-models`.
