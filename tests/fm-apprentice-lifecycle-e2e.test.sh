@@ -310,6 +310,9 @@ phase_teardown() {
   printf '%s\tattempt\n' "$(date +%s)" > "$HOME_DIR/state/.apprentice-relaunch-design"
   printf '%s\tdead\n' "$(date +%s)" > "$HOME_DIR/state/.apprentice-relaunch-bound-design"
   : > "$LOG"
+  # The fake no-mistakes leaves untracked markers in the clone; retirement
+  # refuses untracked clone files, so clear the fake's bookkeeping first.
+  rm -f "$SUB/projects/gamma/.no-mistakes-init" "$SUB/projects/gamma/.no-mistakes-doctor"
   teardown_out=$(PATH="$FAKEBIN:$PATH" FM_HOME="$HOME_DIR" FM_FAKE_TMUX_LOG="$LOG" FM_FAKE_TMUX_CAPTURE="$PANE" \
     "$ROOT/bin/fm-teardown.sh" design 2>&1) \
     || fail "teardown failed for the empty apprentice home: $teardown_out"

@@ -700,6 +700,7 @@ Retirement is executed on the configured host.
 It refuses while any of these holds:
 
 - The remote home has child work.
+- A project clone in the remote home holds work that no remote has, or cannot be read.
 - The primary has an unfinished backlog outbox.
 - A routed reply remains unresolved.
 
