@@ -425,6 +425,7 @@ for _teardown_source in \
   fm-marker-lib.sh \
   fm-tmux-lib.sh \
   fm-composer-lib.sh \
+  fm-given-name-lib.sh \
   fm-cursor-lib.sh \
   fm-nm-run-lib.sh \
   fm-dod-lib.sh \

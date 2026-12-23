@@ -183,6 +183,14 @@ if command -v claude >/dev/null 2>&1; then
 else
   note "harness absent, not verified here: claude-named"
 fi
+# An apprentice's tab title leads with its icon (bin/fm-given-name-lib.sh), a
+# two-column emoji drawn into that same rule; the zero-width-joiner form is the
+# widest shape a valid icon takes, so it must prove empty too.
+if command -v claude >/dev/null 2>&1; then
+  CMX_REQUIRE_CURSORLESS_EMPTY=1 check_harness_idle_empty claude-icon-named claude --name '🧙‍♀️ Fm-cmx'
+else
+  note "harness absent, not verified here: claude-icon-named"
+fi
 
 # --- 2. The strict blank-row posture, live ----------------------------------
 # A plain shell pane parked on a blank line between two rules (the audit's

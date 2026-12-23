@@ -250,6 +250,45 @@ test_matrix_claude_named_session_titled_rule() {
   pass "matrix: a named claude session's titled top rule proves its composer; pi stays unchanged"
 }
 
+test_matrix_claude_apprentice_icon_titled_rule() {
+  # Real claude 2.1.357 started as `claude --name '<icon> <name>'`, the tab
+  # title pondorb gives an apprentice (captured live through hc 0.1.23): the
+  # icon is drawn as two columns in the rule ABOVE the composer, so a 200-column
+  # rule held 189 dashes, ` 🧙‍♀️ Circe ─`, and the solid rule below. Before the
+  # icon was recognized, the emoji left residue and the idle composer of every
+  # Claude apprentice read `unknown`, which steering refuses.
+  local rule zwj plain shifted typed out claude_idle
+  claude_idle=$(printf 'claude\tidle')
+  rule='────────────────────────────────'
+  plain='───────────────────── 🧙 Circe ─'
+  zwj='───────────────────── 🧙‍♀️ Circe ─'
+  for titled in "$plain" "$zwj" '─────────────── 🧙‍♂️ Andrew Chen ─'; do
+    idle="transcript line"$'\n'"$titled"$'\n'"❯$NBSP"$'\n'"$rule"$'\n  ⏵⏵ auto mode on (shift+tab to cycle)'
+    assert_screen "icon-titled claude idle on hc ($titled)" empty "$CAPS_PLAIN" "$idle"
+    assert_screen "icon-titled claude idle on herdr ($titled)" empty "$CAPS_STYLED" "$idle" '' "$claude_idle"
+    assert_screen "icon-titled claude idle on tmux ($titled)" empty "$CAPS_TMUX" "$idle" 2 "$claude_idle"
+    # The protection that must not move: typed text under the icon title.
+    typed="transcript line"$'\n'"$titled"$'\n'"❯ fix the login bug"$'\n'"$rule"
+    assert_screen "icon-titled claude typed on herdr ($titled)" pending "$CAPS_STYLED" "$typed" '' "$claude_idle"
+    assert_screen "icon-titled claude typed on tmux ($titled)" pending "$CAPS_TMUX" "$typed" 2 "$claude_idle"
+  done
+  out=$(fm_composer_extract_selected_content "$CAPS_STYLED" "transcript line"$'\n'"$zwj"$'\n'"❯ fix the login bug"$'\n'"$rule")
+  [ "$out" = 'fix the login bug' ] || fail "icon-titled claude composer content should extract the typed text, got '$out'"
+  # The width proof still holds: the icon counts as exactly two columns, so a
+  # rule one column off reads unknown.
+  shifted='────────────────────── 🧙 Circe ─'
+  assert_screen "icon-titled rule one column wide stays unknown" unknown "$CAPS_PLAIN" \
+    "transcript line"$'\n'"$shifted"$'\n'"❯$NBSP"$'\n'"$rule"
+  # Only a valid icon as the title's first word maps: a non-icon glyph, an icon
+  # after the name, or two icons still leave residue.
+  for titled in '────────────────────── é Circe ─' '───────────────────── Circe 🧙 ─' \
+    '─────────────────── 🧙🧙 Circe ─' '───────────────────── ✨ Circe ─'; do
+    assert_screen "non-icon titled rule stays unknown ($titled)" unknown "$CAPS_PLAIN" \
+      "transcript line"$'\n'"$titled"$'\n'"❯$NBSP"$'\n'"$rule"
+  done
+  pass "matrix: an apprentice's icon-titled top rule proves its claude composer; typed text still reads pending"
+}
+
 test_matrix_claude_arrow_statusline_footer() {
   # Real claude 2.x on herdr (captured live 2026-09-20, herdr 0.8.0): the
   # composer is a bare `❯`+U+00A0 row between two solid rules, and the harness
@@ -1753,6 +1792,7 @@ test_idle_placeholder_case_mode_is_explicit
 test_real_text_is_pending
 test_matrix_claude_bare_nbsp_row
 test_matrix_claude_named_session_titled_rule
+test_matrix_claude_apprentice_icon_titled_rule
 test_matrix_claude_arrow_statusline_footer
 test_composer_footer_demotion_needs_a_proven_pair
 test_composer_footer_zone_is_shape_independent

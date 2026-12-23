@@ -6,8 +6,9 @@
 # (bin/fm-apprentice-registry-lib.sh) anchors on the generated suffix markers,
 # so only line breaks and whitespace runs are collapsed onto the one route line.
 # A charter whose `# Given name` section names the apprentice leads the summary
-# with a `[name: <name>] ` marker; bin/fm-given-name-lib.sh owns the name rules
-# and the marker, and an invalid name refuses the summary (return 1).
+# with a `[name: <name>] ` marker; bin/fm-given-name-lib.sh owns the name and
+# icon rules and the marker, and an invalid name or icon refuses the summary
+# (return 1).
 
 _FM_APPRENTICE_CHARTER_LIB_DIR="$(d=${BASH_SOURCE[0]%/*}; [ "$d" != "${BASH_SOURCE[0]}" ] || d=.; cd "${d:-/}" && pwd)"
 # shellcheck source=bin/fm-given-name-lib.sh
@@ -40,6 +41,12 @@ registry_summary_for_brief() {
     name=$(fm_given_name_charter "$brief") || {
       echo "error: apprentice charter $brief has an invalid # Given name; use 1-32 letters, digits, single spaces, hyphens, or apostrophes, starting with a letter" >&2
       return 1
+    }
+    fm_given_name_charter_icon "$brief" >/dev/null || {
+      [ "$?" -eq 1 ] || {
+        echo "error: apprentice charter $brief has an invalid icon in its # Given name section: $FM_GIVEN_ICON_RULE" >&2
+        return 1
+      }
     }
   fi
   if [ -n "${FM_APPRENTICE_CHARTER:-}" ]; then
