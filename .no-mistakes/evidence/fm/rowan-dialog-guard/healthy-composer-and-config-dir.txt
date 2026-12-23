@@ -1,0 +1,74 @@
+=== warning in config dir A, accepted by hand
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+A settings.json: {
+  "skipDangerousModePermissionPrompt": true
+}
+foreground=bash
+=== relaunch with A
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents                                                                      Not logged in · run /login
+                                                                                                                                            ◐ medium · /effort
+=== same folder, config dir B
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+
+=== HEALTHY COMPOSER
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents                                                                      Not logged in · run /login
+                                                                                                                                            ◐ medium · /effort
+$ FIXED/bin/fm-send.sh h1 hello
+[rc=0]
+ ▝▝   ▝▝   /tmp/fm-lab.jttQi8/x/h1/wt
+❯ : Pondorb instruction waiting: list "$FM_TASK_INBOX"/*.msg in your 'h1.inbox' steering inbox, read and act on each in numeric order, then mv each into its
+  handled/.
+  ⎿  Not logged in · Please run /login
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Once fixed, send a message
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents                                                                      Not logged in · run /login
+                                                                                                                                            ◐ medium · /effort
+=== transcript quotes the bypass dialog
+       In Bypass Permissions mode, Claude Code will not ask for your approval
+       before running potentially dangerous commands.
+       This mode should only be used in a sandboxed container/VM that has
+       restricted internet access and can easily be restored if damaged.
+       By proceeding, you accept all responsibility for actions taken while running
+       in Bypass Permissions mode.
+       https://code.claude.com/docs/en/security
+       ❯ No, exit
+         Yes, I accept
+       enter to confirm · esc to cancel
+  ⎿  Not logged in · Please run /login
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)                                                                                     Not logged in · run /login
+                                                          tmux focus-events off · add 'set -g focus-events on' to ~/.tmux.conf and reattach for focus tracking
+$ FIXED/bin/fm-send.sh h1 second
+[rc=0]
+       enter to confirm · esc to cancel
+  ⎿  Not logged in · Please run /login
+❯ : Pondorb instruction waiting: list "$FM_TASK_INBOX"/*.msg in your 'h1.inbox' steering inbox, read and act on each in numeric order, then mv each into its
+  handled/.
+  ⎿  Not logged in · Please run /login
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Once fixed, send a message
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)                                                                                     Not logged in · run /login
+$ FIXED/bin/fm-send.sh h1 --key Escape
+[rc=0]
+foreground=claude
+$ FIXED/bin/fm-control.sh h1 interrupt
+interrupt-delivered h1 harness=claude backend=tmux verified=agent-alive cancel=unconfirmed
+[rc=0]
+foreground=claude
+$ FIXED/bin/fm-control.sh h1 exit
+error: task h1's composer visibly holds pending text; refusing to type the /exit exit command because it would concatenate onto that text. Clear or submit the pending text, or pass --discard-composer to delete it, then retry 'exit'
+[rc=1]
+foreground=claude

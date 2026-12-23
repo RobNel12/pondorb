@@ -1,0 +1,30 @@
+=== BASE: exit from a fresh healthy composer
+$ BASE/bin/fm-send.sh eBASE --key Escape
+[rc=0]
+$ BASE/bin/fm-control.sh eBASE interrupt
+interrupt-delivered eBASE harness=claude backend=tmux verified=agent-alive cancel=unconfirmed
+[rc=0]
+$ BASE/bin/fm-control.sh eBASE exit
+stopped eBASE harness=claude backend=tmux endpoint=lab:fm-eBASE worktree=/tmp/fm-lab.jttQi8/x/eBASE/wt
+[rc=0]
+foreground=bash
+=== BASE: exit after a not-logged-in reply left a suggestion in the composer
+$ BASE/bin/fm-control.sh fBASE exit
+error: task fBASE's composer visibly holds pending text; refusing to type the /exit exit command because it would concatenate onto that text. Clear or submit the pending text, or pass --discard-composer to delete it, then retry 'exit'
+[rc=1]
+foreground=claude
+=== HEAD: exit from a fresh healthy composer
+$ FIXED/bin/fm-send.sh eHEAD --key Escape
+[rc=0]
+$ FIXED/bin/fm-control.sh eHEAD interrupt
+interrupt-delivered eHEAD harness=claude backend=tmux verified=agent-alive cancel=unconfirmed
+[rc=0]
+$ FIXED/bin/fm-control.sh eHEAD exit
+stopped eHEAD harness=claude backend=tmux endpoint=lab:fm-eHEAD worktree=/tmp/fm-lab.jttQi8/x/eHEAD/wt
+[rc=0]
+foreground=bash
+=== HEAD: exit after a not-logged-in reply left a suggestion in the composer
+$ FIXED/bin/fm-control.sh fHEAD exit
+error: task fHEAD's composer visibly holds pending text; refusing to type the /exit exit command because it would concatenate onto that text. Clear or submit the pending text, or pass --discard-composer to delete it, then retry 'exit'
+[rc=1]
+foreground=claude

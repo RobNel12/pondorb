@@ -1,0 +1,81 @@
+lab core session fm-hclab-dialog-2980167-5298 ready (server pid 2980370)
+=== hc | bypass | BASE | send
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+{"status":null,"state":"live","exit_code":null}
+$ BASE/bin/fm-send.sh c1 please rebase
+[rc=0]
+--- after:
+{"status":null,"state":"finished","exit_code":1,"foreground":null}
+=== hc | bypass | BASE | exit
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+{"status":null,"state":"live","exit_code":null}
+$ BASE/bin/fm-control.sh c2 exit
+error: task c2's composer state is 'unknown', not proven empty; refusing to type the /exit exit command because it could concatenate onto existing text. Clear the composer, then retry 'exit'
+[rc=1]
+--- after:
+{"status":null,"state":"finished","exit_code":0,"foreground":null}
+=== hc | bypass | HEAD | send
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+{"status":null,"state":"live","exit_code":null}
+$ FIXED/bin/fm-send.sh c3 please rebase
+fm-send: doorbell refused because fm-hclab-dialog-2980167-5298:t3 shows a dialog (Claude bypass-permissions warning) that a typed line or Enter would answer, so nothing was typed; the steer is durably recorded at /tmp/fm-lab.shG6TS/state/c3.inbox/001.msg and the watcher will re-ring. Someone at that terminal has to answer the dialog
+[rc=0]
+--- after:
+{"status":null,"state":"live","exit_code":null,"foreground":{"argv":["claude","--dangerously-skip-permissions"],"cwd":"/tmp/fm-lab.shG6TS/x/c3/wt","name":"claude","pid":2980594}}
+=== hc | bypass | HEAD | exit
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+{"status":null,"state":"live","exit_code":null}
+$ FIXED/bin/fm-control.sh c4 exit
+error: task c4 is blocked on a prompt: Claude bypass-permissions warning. Refusing to send any key: its default answer exits Claude, and so does a cancel. Someone at that terminal has to answer it, then retry 'exit'.
+[rc=1]
+--- after:
+{"status":null,"state":"live","exit_code":null,"foreground":{"argv":["claude","--dangerously-skip-permissions"],"cwd":"/tmp/fm-lab.shG6TS/x/c4/wt","name":"claude","pid":2980706}}
+=== hc | trust | BASE | send
+ ❯ No, exit
+   Yes, I trust this folder
+ enter to confirm · esc to cancel
+{"status":{"app":"claude-code","kind":"permission","msg":"trust this folder","state":"blocked"},"state":"live","exit_code":null}
+$ BASE/bin/fm-send.sh c5 please rebase
+fm-send: doorbell refused because the terminal fm-hclab-dialog-2980167-5298:t5 reports it is blocked waiting on input, so nothing was typed (never forced); the steer is durably recorded at /tmp/fm-lab.shG6TS/state/c5.inbox/001.msg and the watcher will re-ring. An open or wizard-held decision on the task reads as blocked until it is resolved
+[rc=0]
+--- after:
+{"status":{"app":"claude-code","kind":"permission","msg":"trust this folder","state":"blocked"},"state":"live","exit_code":null,"foreground":{"argv":["claude","--dangerously-skip-permissions"],"cwd":"/tmp/fm-lab.shG6TS/x/c5/wt","name":"claude","pid":2980826}}
+=== hc | trust | BASE | exit
+ ❯ No, exit
+   Yes, I trust this folder
+ enter to confirm · esc to cancel
+{"status":{"app":"claude-code","kind":"permission","msg":"trust this folder","state":"blocked"},"state":"live","exit_code":null}
+$ BASE/bin/fm-control.sh c6 exit
+error: task c6's composer state is 'unknown', not proven empty; refusing to type the /exit exit command because it could concatenate onto existing text. Clear the composer, then retry 'exit'
+[rc=1]
+--- after:
+{"status":null,"state":"finished","exit_code":0,"foreground":null}
+=== hc | trust | HEAD | send
+ ❯ No, exit
+   Yes, I trust this folder
+ enter to confirm · esc to cancel
+{"status":{"app":"claude-code","kind":"permission","msg":"trust this folder","state":"blocked"},"state":"live","exit_code":null}
+$ FIXED/bin/fm-send.sh c7 please rebase
+fm-send: doorbell refused because the terminal fm-hclab-dialog-2980167-5298:t7 reports it is blocked waiting on input, so nothing was typed (never forced); the steer is durably recorded at /tmp/fm-lab.shG6TS/state/c7.inbox/001.msg and the watcher will re-ring. An open or wizard-held decision on the task reads as blocked until it is resolved
+[rc=0]
+--- after:
+{"status":{"app":"claude-code","kind":"permission","msg":"trust this folder","state":"blocked"},"state":"live","exit_code":null,"foreground":{"argv":["claude","--dangerously-skip-permissions"],"cwd":"/tmp/fm-lab.shG6TS/x/c7/wt","name":"claude","pid":2981083}}
+=== hc | trust | HEAD | exit
+ ❯ No, exit
+   Yes, I trust this folder
+ enter to confirm · esc to cancel
+{"status":{"app":"claude-code","kind":"permission","msg":"trust this folder","state":"blocked"},"state":"live","exit_code":null}
+$ FIXED/bin/fm-control.sh c8 exit
+error: task c8 is blocked on a prompt: Claude workspace-trust dialog. Refusing to send any key: its default answer exits Claude, and so does a cancel. Someone at that terminal has to answer it, then retry 'exit'.
+[rc=1]
+--- after:
+{"status":{"app":"claude-code","kind":"permission","msg":"trust this folder","state":"blocked"},"state":"live","exit_code":null,"foreground":{"argv":["claude","--dangerously-skip-permissions"],"cwd":"/tmp/fm-lab.shG6TS/x/c8/wt","name":"claude","pid":2981203}}
+teardown rc=0

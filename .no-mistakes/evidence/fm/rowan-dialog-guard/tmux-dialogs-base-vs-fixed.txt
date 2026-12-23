@@ -1,0 +1,202 @@
+=== bypass | BASE | send | before: foreground=claude
+$ BASE/bin/fm-send.sh a1 please rebase
+fm-send: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at /tmp/fm-lab.zRvp6l/state/a1.inbox/001.msg and the watcher will re-ring
+[rc=0]
+--- after: foreground=claude
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+001.msg
+handled
+=== bypass | BASE | key Enter | before: foreground=claude
+$ BASE/bin/fm-send.sh a1 --key Enter
+[rc=0]
+--- after: foreground=bash
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+user@lab:/tmp/fm-lab.zRvp6l/x/a1/wt$
+=== bypass | BASE | key Escape | before: foreground=claude
+$ BASE/bin/fm-send.sh a1 --key Escape
+[rc=0]
+--- after: foreground=bash
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+user@lab:/tmp/fm-lab.zRvp6l/x/a1/wt$
+=== bypass | BASE | exit-busy | before: foreground=claude
+$ BASE/bin/fm-control.sh a1 exit
+error: task a1's composer state is 'unknown', not proven empty; refusing to type the /exit exit command because it could concatenate onto existing text. Clear the composer, then retry 'exit'
+[rc=1]
+--- after: foreground=bash
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+user@lab:/tmp/fm-lab.zRvp6l/x/a1/wt$
+=== bypass | BASE | interrupt | before: foreground=claude
+$ BASE/bin/fm-control.sh a1 interrupt
+interrupt-delivered a1 harness=claude backend=tmux verified=agent-alive cancel=unconfirmed
+[rc=0]
+--- after: foreground=bash
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+user@lab:/tmp/fm-lab.zRvp6l/x/a1/wt$
+=== bypass | HEAD | send | before: foreground=claude
+user@lab:/tmp/fm-lab.zRvp6l/x/a1/wt$ claude --dangerously-skip-permissions
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  WARNING: Claude Code running in Bypass Permissions mode
+  In Bypass Permissions mode, Claude Code will not ask for your approval before running potentially dangerous commands.
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+$ FIXED/bin/fm-send.sh a1 please rebase
+fm-send: doorbell refused because lab:fm-a1 shows a dialog (Claude bypass-permissions warning) that a typed line or Enter would answer, so nothing was typed; the steer is durably recorded at /tmp/fm-lab.zRvp6l/state/a1.inbox/001.msg and the watcher will re-ring. Someone at that terminal has to answer the dialog
+[rc=0]
+--- after: foreground=claude
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+001.msg
+handled
+=== bypass | HEAD | key Enter | before: foreground=claude
+$ FIXED/bin/fm-send.sh a1 --key Enter
+error: key 'Enter' not sent to lab:fm-a1; it shows a dialog (Claude bypass-permissions warning) that the key could answer by closing Claude. Someone at that terminal has to answer it
+[rc=1]
+--- after: foreground=claude
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+=== bypass | HEAD | key Escape | before: foreground=claude
+$ FIXED/bin/fm-send.sh a1 --key Escape
+error: key 'Escape' not sent to lab:fm-a1; it shows a dialog (Claude bypass-permissions warning) that the key could answer by closing Claude. Someone at that terminal has to answer it
+[rc=1]
+--- after: foreground=claude
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+=== bypass | HEAD | exit-busy | before: foreground=claude
+$ FIXED/bin/fm-control.sh a1 exit
+error: task a1 is blocked on a prompt: Claude bypass-permissions warning. Refusing to send any key: its default answer exits Claude, and so does a cancel. Someone at that terminal has to answer it, then retry 'exit'.
+[rc=1]
+--- after: foreground=claude
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+=== bypass | HEAD | interrupt | before: foreground=claude
+$ FIXED/bin/fm-control.sh a1 interrupt
+error: task a1 is blocked on a prompt: Claude bypass-permissions warning. Refusing to send any key: its default answer exits Claude, and so does a cancel. Someone at that terminal has to answer it, then retry 'interrupt'.
+[rc=1]
+--- after: foreground=claude
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+=== trust | BASE | send | before: foreground=claude
+$ BASE/bin/fm-send.sh a1 please rebase
+fm-send: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at /tmp/fm-lab.zRvp6l/state/a1.inbox/001.msg and the watcher will re-ring
+[rc=0]
+--- after: foreground=claude
+ Files here can run code without asking. Learn more
+ ❯ No, exit
+   Yes, I trust this folder
+ enter to confirm · esc to cancel
+001.msg
+handled
+=== trust | BASE | key Enter | before: foreground=claude
+$ BASE/bin/fm-send.sh a1 --key Enter
+[rc=0]
+--- after: foreground=bash
+ enter to confirm · esc to cancel
+Claude Code didn't start because this folder isn't trusted.
+Run claude again and choose Yes, or run it in another folder.
+user@lab:/tmp/fm-lab.zRvp6l/x/a1/wt$
+=== trust | BASE | key Escape | before: foreground=claude
+$ BASE/bin/fm-send.sh a1 --key Escape
+[rc=0]
+--- after: foreground=bash
+ enter to confirm · esc to cancel
+Claude Code didn't start because this folder isn't trusted.
+Run claude again and choose Yes, or run it in another folder.
+user@lab:/tmp/fm-lab.zRvp6l/x/a1/wt$
+=== trust | BASE | exit-busy | before: foreground=claude
+$ BASE/bin/fm-control.sh a1 exit
+error: task a1's composer state is 'unknown', not proven empty; refusing to type the /exit exit command because it could concatenate onto existing text. Clear the composer, then retry 'exit'
+[rc=1]
+--- after: foreground=bash
+ enter to confirm · esc to cancel
+Claude Code didn't start because this folder isn't trusted.
+Run claude again and choose Yes, or run it in another folder.
+user@lab:/tmp/fm-lab.zRvp6l/x/a1/wt$
+=== trust | BASE | interrupt | before: foreground=claude
+$ BASE/bin/fm-control.sh a1 interrupt
+interrupt-delivered a1 harness=claude backend=tmux verified=agent-alive cancel=unconfirmed
+[rc=0]
+--- after: foreground=bash
+ enter to confirm · esc to cancel
+Claude Code didn't start because this folder isn't trusted.
+Run claude again and choose Yes, or run it in another folder.
+user@lab:/tmp/fm-lab.zRvp6l/x/a1/wt$
+=== trust | HEAD | send | before: foreground=claude
+user@lab:/tmp/fm-lab.zRvp6l/x/a1/wt$ claude --dangerously-skip-permissions
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Trust this folder?
+ /tmp/fm-lab.zRvp6l/x/a1/wt
+ Files here can run code without asking. Learn more
+ ❯ No, exit
+   Yes, I trust this folder
+ enter to confirm · esc to cancel
+$ FIXED/bin/fm-send.sh a1 please rebase
+fm-send: doorbell refused because lab:fm-a1 shows a dialog (Claude workspace-trust dialog) that a typed line or Enter would answer, so nothing was typed; the steer is durably recorded at /tmp/fm-lab.zRvp6l/state/a1.inbox/001.msg and the watcher will re-ring. Someone at that terminal has to answer the dialog
+[rc=0]
+--- after: foreground=claude
+ Files here can run code without asking. Learn more
+ ❯ No, exit
+   Yes, I trust this folder
+ enter to confirm · esc to cancel
+001.msg
+handled
+=== trust | HEAD | key Enter | before: foreground=claude
+$ FIXED/bin/fm-send.sh a1 --key Enter
+error: key 'Enter' not sent to lab:fm-a1; it shows a dialog (Claude workspace-trust dialog) that the key could answer by closing Claude. Someone at that terminal has to answer it
+[rc=1]
+--- after: foreground=claude
+ Files here can run code without asking. Learn more
+ ❯ No, exit
+   Yes, I trust this folder
+ enter to confirm · esc to cancel
+=== trust | HEAD | key Escape | before: foreground=claude
+$ FIXED/bin/fm-send.sh a1 --key Escape
+error: key 'Escape' not sent to lab:fm-a1; it shows a dialog (Claude workspace-trust dialog) that the key could answer by closing Claude. Someone at that terminal has to answer it
+[rc=1]
+--- after: foreground=claude
+ Files here can run code without asking. Learn more
+ ❯ No, exit
+   Yes, I trust this folder
+ enter to confirm · esc to cancel
+=== trust | HEAD | exit-busy | before: foreground=claude
+$ FIXED/bin/fm-control.sh a1 exit
+error: task a1 is blocked on a prompt: Claude workspace-trust dialog. Refusing to send any key: its default answer exits Claude, and so does a cancel. Someone at that terminal has to answer it, then retry 'exit'.
+[rc=1]
+--- after: foreground=claude
+ Files here can run code without asking. Learn more
+ ❯ No, exit
+   Yes, I trust this folder
+ enter to confirm · esc to cancel
+=== trust | HEAD | interrupt | before: foreground=claude
+$ FIXED/bin/fm-control.sh a1 interrupt
+error: task a1 is blocked on a prompt: Claude workspace-trust dialog. Refusing to send any key: its default answer exits Claude, and so does a cancel. Someone at that terminal has to answer it, then retry 'interrupt'.
+[rc=1]
+--- after: foreground=claude
+ Files here can run code without asking. Learn more
+ ❯ No, exit
+   Yes, I trust this folder
+ enter to confirm · esc to cancel

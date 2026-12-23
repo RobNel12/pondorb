@@ -1,0 +1,42 @@
+$ FIXED/bin/fm-send.sh a2 please rebase onto main
+fm-send: doorbell refused because lab:fm-a2 shows a dialog (Claude bypass-permissions warning) that a typed line or Enter would answer, so nothing was typed; the steer is durably recorded at /tmp/fm-lab.O0qVqE/state/a2.inbox/001.msg and the watcher will re-ring. Someone at that terminal has to answer the dialog
+[rc=0]
+watcher> stale: lab:fm-a2 (unread pondorb instruction: /tmp/fm-lab.O0qVqE/state/a2.inbox/001.msg is unhandled because the terminal shows a dialog (Claude bypass-permissions warning) that a typed line or Enter would answer, so no doorbell was typed; someone at that terminal has to answer it)
+marker: 001.msg^Iblocked$
+foreground=claude
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+=== second message while already escalated
+fm-send: doorbell refused because lab:fm-a2 shows a dialog (Claude bypass-permissions warning) that a typed line or Enter would answer, so nothing was typed; the steer is durably recorded at /tmp/fm-lab.O0qVqE/state/a2.inbox/002.msg and will be delivered once the terminal unblocks. Someone at that terminal has to answer the dialog
+[rc=0]
+=== watcher runs on with the dialog still up (must type nothing)
+watcher> stale: lab:fm-a2 (blocked-on-prompt: Claude bypass-permissions warning)
+foreground=claude
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+=== a person answers: Down, Enter
+doorbells on screen: 0
+=== watcher after the answer
+watcher> Terminated                 sleep "$secs"
+.ring-state
+001.msg
+002.msg
+handled
+[2026-12-23T12:51:57+0000] steer-inbox delivery attempt: a2 001.msg result=4
+[2026-12-23T12:51:59+0000] steer-inbox delivery attempt: a2 001.msg result=4
+[2026-12-23T12:52:02+0000] steer-inbox delivery attempt: a2 001.msg result=4
+[2026-12-23T12:52:22+0000] steer-inbox re-armed: a2 001.msg terminal is no longer blocked
+[2026-12-23T12:52:24+0000] steer-inbox delivery attempt: a2 001.msg result=0
+foreground=claude
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   /tmp/fm-lab.O0qVqE/x/a2/wt
+❯ : Pondorb instruction waiting: list "$FM_TASK_INBOX"/*.msg in your 'a2.inbox' steering inbox, read and act on each in numeric order, then mv each into its
+  handled/.
+  ⎿  Not logged in · Please run /login
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Once fixed, send a message
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)                                                                                     Not logged in · run /login
+                                                          tmux focus-events off · add 'set -g focus-events on' to ~/.tmux.conf and reattach for focus tracking
