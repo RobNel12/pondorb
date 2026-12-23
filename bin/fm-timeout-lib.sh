@@ -31,11 +31,12 @@
 #       command on every mechanism. The timeout and bash mechanisms background
 #       the command and restore that redirected stdin afterwards; they do not
 #       attach a terminal, and a closed stdin does not fail the call.
-#       On caller INT/HUP/TERM, the Perl fallback reaps its command group with
-#       up to 0.2s TERM-to-KILL grace, then restores traps active in the current
-#       process and redelivers the signal. In a command substitution, inherited
-#       but inactive parent handlers stay disabled. If the caller continues,
-#       it returns 128+n.
+#       On caller INT/HUP/TERM, the timeout, gtimeout, and Perl mechanisms
+#       reap their command group, which a signal to the caller does not reach:
+#       TERM, then KILL after up to 0.2s (Perl) or 1s (timeout's own grace).
+#       They then restore traps active in the current process and redeliver
+#       the signal. In a command substitution, inherited but inactive parent
+#       handlers stay disabled. If the caller continues, it returns 128+n.
 #       Its deadline and cleanup grace use a monotonic clock.
 #
 #   fm_exec_timed <seconds> <grace-seconds> <command> [args...]
@@ -182,10 +183,51 @@ fm_run_bash_timeout() {
   return "$command_rc"
 }
 
+# A signal to the caller or the caller's group does not reach a command that
+# the timeout and perl mechanisms run in a process group of their own. These
+# helpers read and set the calling runner's locals saved_traps, interrupted,
+# and runner_pid. fm_timeout_signals_forward saves the caller's active
+# INT/HUP/TERM traps and replaces them for the call with traps that record the
+# signal in interrupted and send <signal> ("same" sends the one received) to
+# runner_pid. fm_timeout_signals_restore puts the caller's traps back and
+# redelivers a recorded signal to the current process.
+fm_timeout_signals_forward() {  # <signal|same>
+  local forward=$1 caller_trap signal sent
+  # Bash 4.3+ drops inherited inactive trap strings on any trap change.
+  # Older Bash retains them across a reset, so save only strings it clears.
+  trap - KILL
+  for signal in INT HUP TERM; do
+    caller_trap=$(trap -p "$signal")
+    trap - "$signal"
+    if [ "$caller_trap" != "$(trap -p "$signal")" ]; then
+      saved_traps="$saved_traps
+$caller_trap"
+    fi
+  done
+  for signal in INT HUP TERM; do
+    sent=$forward
+    [ "$sent" != same ] || sent=$signal
+    # The names expand now and runner_pid when the trap runs.
+    # shellcheck disable=SC2064
+    trap "interrupted=$signal; [ -z \"\$runner_pid\" ] || kill -$sent \"\$runner_pid\" 2>/dev/null || true" "$signal"
+  done
+}
+
+fm_timeout_signals_restore() {
+  trap - INT HUP TERM
+  eval "$saved_traps"
+  [ -z "$interrupted" ] || kill -s "$interrupted" "$(exec perl -e 'print getppid()')"
+}
+
 fm_run_external_timeout() {
-  local runner=$1 seconds=$2 status_file runner_pid runner_rc command_rc
+  local runner=$1 seconds=$2 status_file runner_pid='' runner_rc command_rc='' saved_traps='' interrupted=''
   shift 2
   status_file=$(mktemp "${TMPDIR:-/tmp}/fm-timeout-status.XXXXXX" 2>/dev/null) || return 124
+  # A caller signal is sent on as TERM, which timeout passes to the command's
+  # group and escalates to KILL after its grace, as the perl mechanism does.
+  # TERM rather than the signal received: an asynchronous command starts with
+  # INT ignored, so timeout would lose a forwarded INT before its handlers run.
+  fm_timeout_signals_forward TERM
   # Run the executable path asynchronously (never a bare name: that is the omp
   # timeout builtin, and backgrounding it leaves $! empty) so its pid - also
   # the process-group id created by GNU/BSD timeout without --foreground -
@@ -193,7 +235,8 @@ fm_run_external_timeout() {
   # stdin across that async assignment.
   # A shell wrapper can exit promptly on TERM while one of its descendants
   # ignores TERM; timeout then considers the command finished and does not send
-  # its configured KILL. Explicitly reap that leftover group on a real timeout.
+  # its configured KILL. Explicitly reap that leftover group on a real timeout
+  # or a forwarded caller signal.
   # shellcheck disable=SC2016  # Expansion is deliberately deferred to the child shell.
   fm_timeout_background "$runner" -k 1 "$seconds" bash -c '
     status_file=$1
@@ -204,13 +247,26 @@ fm_run_external_timeout() {
     exit "$command_rc"
   ' _ "$status_file" "$@"
   runner_pid=$!
-  if wait "$runner_pid"; then
-    runner_rc=0
-  else
-    runner_rc=$?
-  fi
-  command_rc=$(cat "$status_file" 2>/dev/null || true)
+  [ -z "$interrupted" ] || kill -TERM "$runner_pid" 2>/dev/null || true
+  while :; do
+    if wait "$runner_pid"; then runner_rc=0; else runner_rc=$?; fi
+    # A trap interrupts wait before the runner has finished.
+    kill -0 "$runner_pid" 2>/dev/null || break
+  done
+  # No command substitution while the forwarding traps are set: bash 5.2 can
+  # drop a trap that is pending when one is parsed.
+  IFS= read -r command_rc 2>/dev/null < "$status_file" || true
   rm -f "$status_file" 2>/dev/null || true
+  if [ -n "$interrupted" ]; then
+    kill -KILL -- "-$runner_pid" 2>/dev/null || true
+    fm_timeout_signals_restore
+    case "$interrupted" in
+      INT) return 130 ;;
+      HUP) return 129 ;;
+      *) return 143 ;;
+    esac
+  fi
+  fm_timeout_signals_restore
   case "$command_rc" in
     ''|*[!0-9]*) ;;
     *)
@@ -240,23 +296,10 @@ fm_run_timed() {  # <seconds> <command...>
       fm_run_external_timeout "$timeout_path" "$seconds" "$@"
       ;;
     perl)
-      local saved_traps='' caller_trap signal runner_pid='' interrupted='' runner_rc monitor_was_on=0
-      # Bash 4.3+ drops inherited inactive trap strings on any trap change.
-      # Older Bash retains them across a reset, so save only strings it clears.
-      trap - KILL
-      for signal in INT HUP TERM; do
-        caller_trap=$(trap -p "$signal")
-        trap - "$signal"
-        if [ "$caller_trap" != "$(trap -p "$signal")" ]; then
-          saved_traps="$saved_traps
-$caller_trap"
-        fi
-      done
+      local saved_traps='' runner_pid='' interrupted='' runner_rc monitor_was_on=0
       # wait on an asynchronous runner so Bash handles a process-directed signal
       # immediately instead of deferring the trap until a foreground Perl exits.
-      trap 'interrupted=INT; [ -z "$runner_pid" ] || kill -INT "$runner_pid" 2>/dev/null || true' INT
-      trap 'interrupted=HUP; [ -z "$runner_pid" ] || kill -HUP "$runner_pid" 2>/dev/null || true' HUP
-      trap 'interrupted=TERM; [ -z "$runner_pid" ] || kill -TERM "$runner_pid" 2>/dev/null || true' TERM
+      fm_timeout_signals_forward same
       case $- in *m*) monitor_was_on=1 ;; esac
       set -m
       perl -MPOSIX=WNOHANG,setpgid -MTime::HiRes=clock_gettime,CLOCK_MONOTONIC -e '
@@ -306,9 +349,7 @@ $caller_trap"
         # A trap interrupts wait before the runner has finished its cleanup.
         kill -0 "$runner_pid" 2>/dev/null || break
       done
-      trap - INT HUP TERM
-      eval "$saved_traps"
-      [ -z "$interrupted" ] || kill -s "$interrupted" "$(exec perl -e 'print getppid()')"
+      fm_timeout_signals_restore
       case "$interrupted" in
         INT) return 130 ;;
         HUP) return 129 ;;

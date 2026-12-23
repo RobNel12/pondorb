@@ -583,14 +583,19 @@ test_run_timed_keeps_stdout_and_nonzero_status_when_a_function_shadows_timeout()
   pass "fm_run_timed keeps stdout and nonzero status when a function shadows timeout"
 }
 
-test_run_timed_perl_interrupt_cleanup() {
-  local signal target disposition
+# run_timed_interrupt_matrix <path> <label>: interrupt an fm_run_timed caller
+# running under <path>, whose command and descendant ignore INT/HUP/TERM, with
+# each signal sent to the caller and to its group, plus the bound itself, and
+# check the caller's status and handler output and that the owned command group
+# is gone.
+run_timed_interrupt_matrix() {
+  local path=$1 label=$2 signal target disposition
   for signal in INT HUP TERM timeout; do
     for target in caller group; do
       [ "$signal:$target" != timeout:group ] || continue
       for disposition in default exit return ignore substitution-default substitution-exit substitution-return substitution-ignore substitution-partial; do
         [ "$signal" != timeout ] || [ "$disposition" = default ] || [ "$disposition" = substitution-default ] || continue
-        PATH=$PERL_ONLY perl -MPOSIX=setpgid,WNOHANG -MTime::HiRes=time,sleep -MIO::Select -e '
+        PATH=$path perl -MPOSIX=setpgid,WNOHANG -MTime::HiRes=time,sleep -MIO::Select -e '
           my ($root, $dir, $signal, $target, $disposition) = @ARGV;
           mkdir $dir or die "mkdir $dir: $!";
           pipe(my $output, my $writer) or die "pipe: $!";
@@ -714,12 +719,36 @@ test_run_timed_perl_interrupt_cleanup() {
         kill "KILL", -$caller;
         waitpid $caller, 0 unless defined $status;
         die "$signal to $target with $disposition disposition: $error" if $error;
-      ' "$ROOT" "$TMP_ROOT/interrupt-$signal-$target-$disposition" "$signal" "$target" "$disposition" \
-        || fail "fm_run_timed perl cleanup for $signal to $target with $disposition disposition"
+      ' "$ROOT" "$TMP_ROOT/interrupt-$label-$signal-$target-$disposition" "$signal" "$target" "$disposition" \
+        || fail "fm_run_timed $label cleanup for $signal to $target with $disposition disposition"
       done
     done
   done
+}
+
+test_run_timed_perl_interrupt_cleanup() {
+  run_timed_interrupt_matrix "$PERL_ONLY" perl
   pass "fm_run_timed perl reaps owned groups and preserves caller signal dispositions on INT/HUP/TERM and timeout"
+}
+
+# The timeout mechanism runs the command in timeout's own process group, which
+# a signal to the caller or its group does not reach, so the caller forwards it.
+test_run_timed_timeout_interrupt_cleanup() {
+  local dir timeout_path tool
+  timeout_path=$(type -P timeout 2>/dev/null || true)
+  if [ -z "$timeout_path" ]; then
+    pass "fm_run_timed timeout interrupt cleanup (skipped: no timeout binary on this host)"
+    return 0
+  fi
+  dir="$TMP_ROOT/timeout-interrupt-bin"
+  mkdir -p "$dir"
+  # The timeout mechanism also keeps its status in a mktemp file.
+  for tool in perl bash sleep mktemp rm; do
+    ln -s "$(command -v "$tool")" "$dir/$tool"
+  done
+  ln -s "$timeout_path" "$dir/timeout"
+  run_timed_interrupt_matrix "$dir" timeout
+  pass "fm_run_timed timeout reaps the group a caller INT/HUP/TERM cannot reach and preserves the caller's signal dispositions"
 }
 
 test_run_timed_perl_startup_interrupt_cleanup() {
@@ -1012,6 +1041,7 @@ test_run_timed_perl_timeout_ignores_wall_clock_changes() {
 test_run_timed_perl_interrupt_wins_during_timeout_cleanup
 test_run_timed_perl_timeout_ignores_wall_clock_changes
 test_run_timed_perl_interrupt_cleanup
+test_run_timed_timeout_interrupt_cleanup
 test_run_timed_perl_startup_interrupt_cleanup
 test_run_timed_perl_preserves_completion_and_caller_traps
 test_run_timed_preserves_piped_stdin
