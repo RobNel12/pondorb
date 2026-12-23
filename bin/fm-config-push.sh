@@ -163,8 +163,10 @@ while IFS='|' read -r id home _window meta; do
     fi
     if [ "$remote_rc" -eq 0 ]; then
       if [ "$remote_nudge" -eq 1 ]; then
-        if FM_HOME="$FM_HOME" FM_ROOT_OVERRIDE="$FM_ROOT" FM_STATE_OVERRIDE="$STATE" \
-          "$SCRIPT_DIR/fm-send.sh" "fm-$id" "$FM_REMOTE_APPRENTICE_NUDGE_MESSAGE" >/dev/null 2>&1; then
+        if { delivery=$(fm_apprentice_nudge_delivery_id) \
+          && FM_HOME="$FM_HOME" FM_ROOT_OVERRIDE="$FM_ROOT" FM_STATE_OVERRIDE="$STATE" \
+          "$SCRIPT_DIR/fm-send.sh" "fm-$id" --fire-and-forget "$delivery" \
+          "$FM_REMOTE_APPRENTICE_NUDGE_MESSAGE"; } >/dev/null 2>&1; then
           rm -f -- "$remote_marker"
           echo "  config-reread: sent"
         else
