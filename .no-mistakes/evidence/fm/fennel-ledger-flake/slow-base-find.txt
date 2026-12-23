@@ -1,0 +1,10 @@
+=== base / slow find ===
+checkpoint --seconds 8: rc=124 elapsed=13.1s
+  stdout: checkpoint: no actionable wake within 8s
+slow read reached: yes
+slow read still running after stop: YES
+stale .watch.lock left: YES
+-- next checkpoint, read no longer slow
+checkpoint --seconds 4: rc=0 elapsed=1.7s
+  stdout: check: rearm-resurface
+lock after next: no

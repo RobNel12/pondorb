@@ -1,0 +1,3 @@
+persona-intensity: subtle (config/persona-intensity)
+MERGE: merged fm/subtle-t1 into local main (5cef1115f1e4357cdba30fc0ab200a93966b84c3 -> 75f5bcf) in /tmp/fm-tower-ledger.qbOeyl/subtle/sample - so it is woven
+TEARDOWN: teardown subtle-t1 complete (window pondorb:fm-subtle-t1, worktree /tmp/fm-tower-ledger.qbOeyl/subtle/wt) - the homunculus is released, so it is woven

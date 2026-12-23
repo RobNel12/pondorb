@@ -1,0 +1,20 @@
+## subtle
+persona-intensity: subtle (config/persona-intensity)
+Merged: PR 12
+The digest is read.
+The digest is read.
+## Done
+No done backlog records found - nothing woven yet.
+
+## standard
+persona-intensity: standard (config/persona-intensity)
+So it is woven: PR 12
+The orb is read; as you will.
+   .-"""-.
+  /  * .  \
+  \ .   * /   The orb is read; as you will.
+   '-...-'
+   /_____\
+## Done
+No done backlog records found - nothing woven yet.
+

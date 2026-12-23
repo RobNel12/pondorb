@@ -1,0 +1,2 @@
+ok - stopping the worktree write probe's caller ends the walk and lets the caller clean up
+rc=0

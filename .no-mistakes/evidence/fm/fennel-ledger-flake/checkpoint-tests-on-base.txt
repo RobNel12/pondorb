@@ -1,0 +1,3 @@
+ok - quiet checkpoint exits 124 with a clean checkpoint line and no live lock
+not ok - the watcher was killed before its cleanup released its lock
+rc=1
