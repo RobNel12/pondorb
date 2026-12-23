@@ -41,6 +41,80 @@ test_quiet_checkpoint_exits_124_cleanly() {
   pass "quiet checkpoint exits 124 with a clean checkpoint line and no live lock"
 }
 
+# Print the pid of the first process under <root-pid> whose arguments contain
+# <text>, walking parent links so a child in another process group counts.
+# The text reaches awk through its environment, so awk never matches itself.
+descendant_matching() {  # <root-pid> <text>
+  ps -eo pid=,ppid=,args= 2>/dev/null | FM_TEST_MATCH=$2 awk -v root="$1" '
+    BEGIN { text = ENVIRON["FM_TEST_MATCH"] }
+    { pid[NR] = $1; parent[NR] = $2; line[NR] = $0 }
+    END {
+      tree[root] = 1
+      do {
+        grew = 0
+        for (i = 1; i <= NR; i++)
+          if ((parent[i] in tree) && !(pid[i] in tree)) { tree[pid[i]] = 1; grew = 1 }
+      } while (grew)
+      for (i = 1; i <= NR; i++)
+        if ((pid[i] in tree) && pid[i] != root && index(line[i], text)) { print pid[i]; exit }
+    }'
+}
+
+# The checkpoint's bound can land while the watcher waits on a command it runs
+# through fm_run_timed, which timeout puts in a process group of its own. The
+# stop must still reach that command so the watcher's own cleanup runs, well
+# inside the checkpoint's 5s kill-after, rather than the watcher being killed
+# with its lock left behind. A lock this test holds keeps the watcher's first
+# inactive-outcome scan waiting inside its timed child far past the bound.
+test_a_bound_during_a_timed_child_still_ends_cleanly() {
+  local home out err status=0 holder observer scan='' i
+  home=$(make_home timed-child)
+  out="$home/out.txt"
+  err="$home/err.txt"
+  FM_STATE_OVERRIDE="$home/state" bash -c '
+    . "$1"
+    fm_lock_acquire_wait "$2" || exit 10
+    printf "ready\n" > "$3"
+    while [ ! -e "$4" ]; do sleep 0.05; done
+    fm_lock_release "$2"
+  ' _ "$ROOT/bin/fm-wake-lib.sh" "$home/state/.inactive-outcome-reconcile.lock" \
+    "$home/holder.ready" "$home/release" &
+  holder=$!
+  i=0
+  while [ "$i" -lt 100 ] && [ ! -s "$home/holder.ready" ]; do
+    sleep 0.05
+    i=$((i + 1))
+  done
+  [ -s "$home/holder.ready" ] || { kill "$holder" 2>/dev/null; fail "the scan lock fixture never took the lock"; }
+
+  # The checkpoint runs in the foreground, as its callers run it: a background
+  # job would start with INT ignored, which no stop could then reach.
+  (
+    i=0
+    while [ "$i" -lt 140 ]; do
+      scan=$(descendant_matching "$$" "fm-inactive-reconcile.sh _scan-locked")
+      if [ -n "$scan" ]; then printf '%s\n' "$scan" > "$home/scan.pid"; exit 0; fi
+      sleep 0.05
+      i=$((i + 1))
+    done
+  ) &
+  observer=$!
+  FM_HOME="$home" FM_POLL=1 FM_SIGNAL_GRACE=1 FM_CHECK_INTERVAL=999999 FM_INACTIVE_RECONCILE_BUDGET_SECS=30 \
+    "$CHECKPOINT" --seconds 8 >"$out" 2>"$err" || status=$?
+  kill "$observer" 2>/dev/null || true
+  wait "$observer" 2>/dev/null || true
+  : > "$home/release"
+  wait "$holder" 2>/dev/null || true
+  [ ! -s "$home/scan.pid" ] || scan=$(cat "$home/scan.pid")
+
+  [ -n "$scan" ] || fail "the watcher's timed scan was never seen waiting before the bound (status $status: $(cat "$out" "$err"))"
+  expect_code 124 "$status" "checkpoint bound during a timed child (out: $(cat "$out") err: $(cat "$err"))"
+  assert_contains "$(cat "$out")" "checkpoint: no actionable wake within 8s" "quiet checkpoint line missing"
+  assert_absent "$home/state/.watch.lock" "the watcher was killed before its cleanup released its lock"
+  ! kill -0 "$scan" 2>/dev/null || fail "the timed scan outlived the checkpoint that stopped its watcher"
+  pass "a checkpoint bound that lands during a timed child stops that child and still ends quietly with the watcher's own cleanup"
+}
+
 # Copy the checkpoint into <home>/root/bin and build <home>/fixture-bin, a
 # PATH holding only the named host tools, so stubs decide which timeout runs.
 make_isolated_checkpoint() {  # <home> <tool...>
@@ -424,6 +498,7 @@ test_real_host_checkpoint_ends_quietly_at_its_bound() {
 }
 
 test_quiet_checkpoint_exits_124_cleanly
+test_a_bound_during_a_timed_child_still_ends_cleanly
 test_gnu_timeout_runs_the_watcher_bound
 test_non_gnu_timeout_uses_gnu_gtimeout
 test_non_gnu_timeout_falls_back_to_perl_before_escalating
