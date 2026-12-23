@@ -472,7 +472,7 @@ test_run_timed_delivers_piped_stdin_on_every_mechanism() {
     rc=0
     out=$(printf '%s' "$payload" | bash -c '
       . "$1"
-      fm_run_external_timeout "$2" 10 cat
+      fm_run_external_timeout "$2" 10 0 cat
     ' _ "$ROOT/bin/fm-timeout-lib.sh" "$timeout_path") || rc=$?
     [ "$rc" -eq 0 ] || fail "external timeout did not pass cat's status (rc=$rc out=$out)"
     [ "$out" = "$payload" ] || fail "external timeout lost piped stdin (out=$out)"
@@ -480,7 +480,7 @@ test_run_timed_delivers_piped_stdin_on_every_mechanism() {
     rc=0
     out=$(bash -c '
       . "$1"
-      fm_run_external_timeout "$2" 10 cat
+      fm_run_external_timeout "$2" 10 0 cat
     ' _ "$ROOT/bin/fm-timeout-lib.sh" "$timeout_path" < "$dir/file") || rc=$?
     [ "$rc" -eq 0 ] || fail "external timeout did not pass a file stdin status (rc=$rc out=$out)"
     [ "$out" = "$payload" ] || fail "external timeout lost file stdin (out=$out)"
@@ -488,7 +488,7 @@ test_run_timed_delivers_piped_stdin_on_every_mechanism() {
     rc=0
     out=$(bash -c '
       . "$1"
-      fm_run_external_timeout "$2" 5 bash -c "printf ok"
+      fm_run_external_timeout "$2" 5 0 bash -c "printf ok"
     ' _ "$ROOT/bin/fm-timeout-lib.sh" "$timeout_path" <&-) || rc=$?
     [ "$rc" -eq 0 ] || fail "external timeout failed with closed stdin (rc=$rc out=$out)"
     [ "$out" = ok ] || fail "external timeout did not run with closed stdin (out=$out)"
@@ -534,7 +534,7 @@ test_run_timed_delivers_piped_stdin_on_every_mechanism() {
       rc=0
       out=$(bash -c '
         . "$1"
-        fm_run_external_timeout "$2" 5 bash -c "if [ -t 0 ]; then echo tty; else echo notty; fi"
+        fm_run_external_timeout "$2" 5 0 bash -c "if [ -t 0 ]; then echo tty; else echo notty; fi"
       ' _ "$ROOT/bin/fm-timeout-lib.sh" "$timeout_path" </dev/tty) || rc=$?
       [ "$rc" -eq 0 ] || fail "external timeout failed with a terminal stdin (rc=$rc out=$out)"
       [ "$out" = notty ] || fail "external timeout attached a terminal stdin (out=$out)"
@@ -552,7 +552,7 @@ test_run_timed_delivers_piped_stdin_on_every_mechanism() {
       . "$1"
       exec 3>"$2"
       if [ "$5" = external ]; then
-        fm_run_external_timeout "$6" 10 cat < "$3" > "$4"
+        fm_run_external_timeout "$6" 10 0 cat < "$3" > "$4"
       else
         FM_TIMEOUT_MECHANISM_OVERRIDE=bash fm_run_timed 10 cat < "$3" > "$4"
       fi
@@ -583,20 +583,20 @@ test_run_timed_keeps_stdout_and_nonzero_status_when_a_function_shadows_timeout()
   pass "fm_run_timed keeps stdout and nonzero status when a function shadows timeout"
 }
 
-# run_timed_interrupt_matrix <path> <label>: interrupt an fm_run_timed caller
-# running under <path>, whose command and descendant ignore INT/HUP/TERM, with
-# each signal sent to the caller and to its group, plus the bound itself, and
-# check the caller's status and handler output and that the owned command group
-# is gone.
+# run_timed_interrupt_matrix <path> <label> <entry>: interrupt a caller of the
+# <entry> runner (fm_run_timed or fm_run_timed_interruptible) under <path>,
+# whose command and descendant ignore INT/HUP/TERM, with each signal sent to
+# the caller and to its group, plus the bound itself, and check the caller's
+# status and handler output and that the owned command group is gone.
 run_timed_interrupt_matrix() {
-  local path=$1 label=$2 signal target disposition
+  local path=$1 label=$2 entry=$3 signal target disposition
   for signal in INT HUP TERM timeout; do
     for target in caller group; do
       [ "$signal:$target" != timeout:group ] || continue
       for disposition in default exit return ignore substitution-default substitution-exit substitution-return substitution-ignore substitution-partial; do
         [ "$signal" != timeout ] || [ "$disposition" = default ] || [ "$disposition" = substitution-default ] || continue
         PATH=$path perl -MPOSIX=setpgid,WNOHANG -MTime::HiRes=time,sleep -MIO::Select -e '
-          my ($root, $dir, $signal, $target, $disposition) = @ARGV;
+          my ($root, $dir, $signal, $target, $disposition, $entry) = @ARGV;
           mkdir $dir or die "mkdir $dir: $!";
           pipe(my $output, my $writer) or die "pipe: $!";
           my $caller = fork;
@@ -622,7 +622,7 @@ run_timed_interrupt_matrix() {
                   partial) trap "printf \"handled TERM\\n\"" TERM ;;
                 esac
                 printf "%s\n" "$(exec perl -e '\''print getppid()'\'')" > "$2/owner"
-                fm_run_timed "$3" perl -e '\''
+                "$5" "$3" perl -e '\''
                   my $dir = shift;
                   $SIG{$_} = "IGNORE" for qw(INT HUP TERM);
                   my $child = fork;
@@ -655,7 +655,7 @@ run_timed_interrupt_matrix() {
                   ;;
                 *) run_fixture "$@" ;;
               esac
-          }, "_", $root, $dir, ($signal eq "timeout" ? 1 : 30), $disposition;
+          }, "_", $root, $dir, ($signal eq "timeout" ? 1 : 30), $disposition, $entry;
           die "exec: $!";
         }
         close $writer;
@@ -719,7 +719,7 @@ run_timed_interrupt_matrix() {
         kill "KILL", -$caller;
         waitpid $caller, 0 unless defined $status;
         die "$signal to $target with $disposition disposition: $error" if $error;
-      ' "$ROOT" "$TMP_ROOT/interrupt-$label-$signal-$target-$disposition" "$signal" "$target" "$disposition" \
+      ' "$ROOT" "$TMP_ROOT/interrupt-$label-$signal-$target-$disposition" "$signal" "$target" "$disposition" "$entry" \
         || fail "fm_run_timed $label cleanup for $signal to $target with $disposition disposition"
       done
     done
@@ -727,17 +727,18 @@ run_timed_interrupt_matrix() {
 }
 
 test_run_timed_perl_interrupt_cleanup() {
-  run_timed_interrupt_matrix "$PERL_ONLY" perl
+  run_timed_interrupt_matrix "$PERL_ONLY" perl fm_run_timed
   pass "fm_run_timed perl reaps owned groups and preserves caller signal dispositions on INT/HUP/TERM and timeout"
 }
 
 # The timeout mechanism runs the command in timeout's own process group, which
-# a signal to the caller or its group does not reach, so the caller forwards it.
+# a signal to the caller or its group does not reach, so an interruptible call
+# forwards it.
 test_run_timed_timeout_interrupt_cleanup() {
   local dir timeout_path tool
   timeout_path=$(type -P timeout 2>/dev/null || true)
   if [ -z "$timeout_path" ]; then
-    pass "fm_run_timed timeout interrupt cleanup (skipped: no timeout binary on this host)"
+    pass "fm_run_timed_interruptible timeout interrupt cleanup (skipped: no timeout binary on this host)"
     return 0
   fi
   dir="$TMP_ROOT/timeout-interrupt-bin"
@@ -747,18 +748,19 @@ test_run_timed_timeout_interrupt_cleanup() {
     ln -s "$(command -v "$tool")" "$dir/$tool"
   done
   ln -s "$timeout_path" "$dir/timeout"
-  run_timed_interrupt_matrix "$dir" timeout
-  pass "fm_run_timed timeout reaps the group a caller INT/HUP/TERM cannot reach and preserves the caller's signal dispositions"
+  run_timed_interrupt_matrix "$dir" timeout fm_run_timed_interruptible
+  pass "fm_run_timed_interruptible on timeout reaps the group a caller INT/HUP/TERM cannot reach and preserves the caller's signal dispositions"
 }
 
-# The timeout mechanism needs no perl: on a host with timeout and no perl, a
-# caller with the default disposition must still die of the signal it got,
-# after its command group is gone. Only the driver below uses perl, by path.
+# The timeout mechanism needs no perl: on a host with timeout and no perl, an
+# interruptible call's caller with the default disposition must still die of
+# the signal it got, after its command group is gone. Only the driver below
+# uses perl, by path.
 test_run_timed_timeout_interrupt_without_perl() {
   local dir timeout_path perl_path tool signal
   timeout_path=$(type -P timeout 2>/dev/null || true)
   if [ -z "$timeout_path" ]; then
-    pass "fm_run_timed timeout interrupt without perl (skipped: no timeout binary on this host)"
+    pass "fm_run_timed_interruptible timeout interrupt without perl (skipped: no timeout binary on this host)"
     return 0
   fi
   perl_path=$(command -v perl) || fail "the test driver needs perl"
@@ -781,7 +783,7 @@ test_run_timed_timeout_interrupt_without_perl() {
         exec "$path/bash", "-c", q{
           . "$1/bin/fm-timeout-lib.sh"
           if command -v perl >/dev/null 2>&1; then exit 90; fi
-          fm_run_timed 30 bash -c '\''trap "" INT HUP TERM; sleep 300 & printf "%s\n" "$!" > "$1/descendant"; printf "%s\n" "$$" > "$1/command"; wait'\'' _ "$2"
+          fm_run_timed_interruptible 30 bash -c '\''trap "" INT HUP TERM; sleep 300 & printf "%s\n" "$!" > "$1/descendant"; printf "%s\n" "$$" > "$1/command"; wait'\'' _ "$2"
           printf "continued %s\n" "$?" > "$2/continued"
           exit 91
         }, "_", $root, $dir;
@@ -825,9 +827,55 @@ test_run_timed_timeout_interrupt_without_perl() {
       waitpid $caller, 0 unless defined $status;
       die "$signal: $error" if $error;
     ' "$ROOT" "$TMP_ROOT/no-perl-$signal" "$dir" "$signal" \
-      || fail "fm_run_timed timeout without perl did not end its caller on $signal"
+      || fail "fm_run_timed_interruptible timeout without perl did not end its caller on $signal"
   done
-  pass "fm_run_timed timeout, with no perl on the host, stops the command and redelivers INT/HUP/TERM to a default-disposition caller"
+  pass "fm_run_timed_interruptible on timeout, with no perl on the host, stops the command and redelivers INT/HUP/TERM to a default-disposition caller"
+}
+
+# Without the opt-in, the timeout mechanism keeps its base behavior: a stopped
+# caller dies at once, and its command, in timeout's own group, finishes.
+test_run_timed_timeout_command_outlives_a_stopped_caller() {
+  local dir timeout_path tool status=0 i=0
+  timeout_path=$(type -P timeout 2>/dev/null || true)
+  if [ -z "$timeout_path" ]; then
+    pass "fm_run_timed timeout without the opt-in (skipped: no timeout binary on this host)"
+    return 0
+  fi
+  dir="$TMP_ROOT/timeout-plain"
+  mkdir -p "$dir/bin"
+  for tool in bash sleep mktemp rm; do
+    ln -s "$(command -v "$tool")" "$dir/bin/$tool"
+  done
+  ln -s "$timeout_path" "$dir/bin/timeout"
+  printf '%s\n' 'printf started > "$1/started"; sleep 1; printf finished > "$1/finished"' > "$dir/command.sh"
+  "$(command -v perl)" -e '
+    my ($root, $dir) = @ARGV;
+    my $caller = fork;
+    die "fork: $!" unless defined $caller;
+    if (!$caller) {
+      $SIG{TERM} = "DEFAULT";
+      $ENV{PATH} = "$dir/bin";
+      exec "$dir/bin/bash", "-c", q{
+        . "$1/bin/fm-timeout-lib.sh"
+        fm_run_timed 30 bash "$2/command.sh" "$2"
+        printf continued > "$2/continued"
+      }, "_", $root, $dir;
+      exit 127;
+    }
+    select undef, undef, undef, 0.02 until -e "$dir/started";
+    kill "TERM", $caller or die "signal: $!";
+    waitpid $caller, 0;
+    exit(($? & 127) == 15 ? 0 : 3);
+  ' "$ROOT" "$dir" || status=$?
+  [ "$status" -eq 0 ] || fail "a caller TERMed during a plain fm_run_timed did not die of TERM at once (status $status)"
+  [ ! -e "$dir/finished" ] || fail "the command finished before its caller was stopped, so the case proves nothing"
+  while [ ! -e "$dir/finished" ] && [ "$i" -lt 100 ]; do
+    sleep 0.05
+    i=$((i + 1))
+  done
+  [ -e "$dir/finished" ] || fail "a plain fm_run_timed command was stopped with its caller instead of finishing"
+  [ ! -e "$dir/continued" ] || fail "the TERMed caller continued"
+  pass "fm_run_timed on timeout without the opt-in lets its command finish after its caller is stopped"
 }
 
 test_run_timed_perl_startup_interrupt_cleanup() {
@@ -1122,6 +1170,7 @@ test_run_timed_perl_timeout_ignores_wall_clock_changes
 test_run_timed_perl_interrupt_cleanup
 test_run_timed_timeout_interrupt_cleanup
 test_run_timed_timeout_interrupt_without_perl
+test_run_timed_timeout_command_outlives_a_stopped_caller
 test_run_timed_perl_startup_interrupt_cleanup
 test_run_timed_perl_preserves_completion_and_caller_traps
 test_run_timed_preserves_piped_stdin
