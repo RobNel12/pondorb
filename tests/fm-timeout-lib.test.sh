@@ -751,6 +751,85 @@ test_run_timed_timeout_interrupt_cleanup() {
   pass "fm_run_timed timeout reaps the group a caller INT/HUP/TERM cannot reach and preserves the caller's signal dispositions"
 }
 
+# The timeout mechanism needs no perl: on a host with timeout and no perl, a
+# caller with the default disposition must still die of the signal it got,
+# after its command group is gone. Only the driver below uses perl, by path.
+test_run_timed_timeout_interrupt_without_perl() {
+  local dir timeout_path perl_path tool signal
+  timeout_path=$(type -P timeout 2>/dev/null || true)
+  if [ -z "$timeout_path" ]; then
+    pass "fm_run_timed timeout interrupt without perl (skipped: no timeout binary on this host)"
+    return 0
+  fi
+  perl_path=$(command -v perl) || fail "the test driver needs perl"
+  dir="$TMP_ROOT/timeout-no-perl-bin"
+  mkdir -p "$dir"
+  for tool in bash sleep mktemp rm; do
+    ln -s "$(command -v "$tool")" "$dir/$tool"
+  done
+  ln -s "$timeout_path" "$dir/timeout"
+  for signal in INT HUP TERM; do
+    "$perl_path" -MPOSIX=setpgid,WNOHANG -MTime::HiRes=time,sleep -e '
+      my ($root, $dir, $path, $signal) = @ARGV;
+      mkdir $dir or die "mkdir $dir: $!";
+      my $caller = fork;
+      die "fork: $!" unless defined $caller;
+      if (!$caller) {
+        setpgid(0, 0) == 0 or die "setpgid: $!";
+        $SIG{$_} = "DEFAULT" for qw(INT HUP TERM);
+        $ENV{PATH} = $path;
+        exec "$path/bash", "-c", q{
+          . "$1/bin/fm-timeout-lib.sh"
+          if command -v perl >/dev/null 2>&1; then exit 90; fi
+          fm_run_timed 30 bash -c '\''trap "" INT HUP TERM; sleep 300 & printf "%s\n" "$!" > "$1/descendant"; printf "%s\n" "$$" > "$1/command"; wait'\'' _ "$2"
+          printf "continued %s\n" "$?" > "$2/continued"
+          exit 91
+        }, "_", $root, $dir;
+        exit 127;
+      }
+      setpgid($caller, $caller);
+      my %number = (HUP => 1, INT => 2, TERM => 15);
+      my ($command, $descendant, $status, $error);
+      eval {
+        my $ready_by = time + 10;
+        for my $entry ([command => \$command], [descendant => \$descendant]) {
+          my ($name, $pid) = @$entry;
+          until (-s "$dir/$name") {
+            if (waitpid($caller, WNOHANG) == $caller) { $status = $?; die "caller exited early with status $status" }
+            die "fixture not ready" if time >= $ready_by;
+            sleep 0.02;
+          }
+          open my $f, "<", "$dir/$name" or die $!;
+          $$pid = <$f>;
+          chomp $$pid;
+          die "invalid fixture pid" unless $$pid =~ /^\d+$/ && $$pid > 1;
+        }
+        kill $signal, $caller or die "signal: $!";
+        my $end = time + 5;
+        until (defined $status) {
+          $status = $? if waitpid($caller, WNOHANG) == $caller;
+          die "the caller outlived the interrupt cleanup bound" if !defined $status && time >= $end;
+          sleep 0.02 unless defined $status;
+        }
+        die "the caller continued instead of dying of SIG$signal (status $status)"
+          unless ($status & 127) == $number{$signal} && !-e "$dir/continued";
+        while (kill(0, $command) || kill(0, $descendant)) {
+          die "the timed command or its descendant survived the caller" if time >= $end;
+          sleep 0.02;
+        }
+      };
+      $error = $@;
+      # Everything signalled here was started by this fixture.
+      kill "KILL", grep { $_ } $command, $descendant;
+      kill "KILL", -$caller;
+      waitpid $caller, 0 unless defined $status;
+      die "$signal: $error" if $error;
+    ' "$ROOT" "$TMP_ROOT/no-perl-$signal" "$dir" "$signal" \
+      || fail "fm_run_timed timeout without perl did not end its caller on $signal"
+  done
+  pass "fm_run_timed timeout, with no perl on the host, stops the command and redelivers INT/HUP/TERM to a default-disposition caller"
+}
+
 test_run_timed_perl_startup_interrupt_cleanup() {
   local startup_bin real_perl signal target monitor
   startup_bin="$TMP_ROOT/perl-startup-bin"
@@ -1042,6 +1121,7 @@ test_run_timed_perl_interrupt_wins_during_timeout_cleanup
 test_run_timed_perl_timeout_ignores_wall_clock_changes
 test_run_timed_perl_interrupt_cleanup
 test_run_timed_timeout_interrupt_cleanup
+test_run_timed_timeout_interrupt_without_perl
 test_run_timed_perl_startup_interrupt_cleanup
 test_run_timed_perl_preserves_completion_and_caller_traps
 test_run_timed_preserves_piped_stdin
