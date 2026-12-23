@@ -625,6 +625,8 @@ esac
 exit 0
 SH
   chmod +x "$fakebin/tmux"
+  # claude stands in for the installed runtime a claude spawn requires.
+  fm_fake_exit0 "$fakebin" claude
   # BASE_PATH deliberately omits the developer's node, which the trust
   # registration below needs, so link the real one in rather than presenting a
   # node-less spawn host no real tower member looks like.
@@ -956,7 +958,7 @@ esac
 exit 0
 SH
   chmod +x "$fakebin/tmux"
-  fm_fake_exit0 "$fakebin" pi
+  fm_fake_exit0 "$fakebin" pi claude
   # BASE_PATH deliberately omits the developer's node, which the trust
   # registration below needs, so link the real one in rather than presenting a
   # node-less spawn host no real tower member looks like.

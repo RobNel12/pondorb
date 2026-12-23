@@ -56,8 +56,11 @@
 #          APPRENTICE_LIVENESS lines report only actionable failures from the
 #          recovery-grade state owned by bin/fm-backend.sh's
 #          fm_backend_agent_state: skipped distinguishes an existing ambiguous
-#          process, an unreadable target, and an unverified backend; respawn
-#          failed names whether the endpoint was missing or agent-less.
+#          process, an unreadable target, an unverified backend, and a mate
+#          whose automatic relaunch is paused (the sweep honors that pause and
+#          a live probe lifts it; bin/fm-apprentice-liveness-lib.sh owns it);
+#          respawn failed names whether the endpoint was missing or
+#          agent-less, and a runtime that is not installed pauses relaunch.
 #          Already-live, deliberately stopped, and successfully relaunched
 #          apprentices are silent
 #          unless FM_BOOTSTRAP_VERBOSE_FACTS=1 requests BOOTSTRAP_INFO facts.
@@ -864,9 +867,14 @@ apprentice_liveness_one() {  # <meta> <id>
       ;;
     alive)
       [ "${FM_BOOTSTRAP_VERBOSE_FACTS:-0}" != 1 ] || echo "BOOTSTRAP_INFO: $FM_SM_LIVE_LINE"
+      if fm_apprentice_liveness_paused "$id" && ! fm_apprentice_liveness_rearm "$id"; then
+        echo "APPRENTICE_LIVENESS: apprentice $id: skipped: it is live again, but its automatic relaunch pause could not be lifted; it stays paused"
+      fi
       ;;
     relaunchable)
-      if fm_apprentice_liveness_relaunch "$meta" "$id"; then
+      if fm_apprentice_liveness_paused "$id"; then
+        echo "APPRENTICE_LIVENESS: apprentice $id: skipped: automatic relaunch is paused; endpoint left $FM_SM_LIVE_STATE - fix the cause, then relaunch with bin/fm-spawn.sh $id --apprentice"
+      elif fm_apprentice_liveness_relaunch "$meta" "$id"; then
         [ "$FM_SM_LIVE_RESUME" = 1 ] || apprentice_note_respawned "$id"
         report_relaunch "$id" "$FM_SM_LIVE_CAUSE" "$FM_SM_LIVE_WHERE" \
           "$(fm_spawn_unconfirmed_start "$FM_SM_LIVE_OUT")"
@@ -874,6 +882,12 @@ apprentice_liveness_one() {  # <meta> <id>
         [ "${FM_BOOTSTRAP_VERBOSE_FACTS:-0}" != 1 ] || echo "BOOTSTRAP_INFO: apprentice $id $FM_SM_LIVE_REASON"
       elif [ "$FM_SM_LIVE_STATUS" = skipped ]; then
         echo "APPRENTICE_LIVENESS: apprentice $id: skipped: $FM_SM_LIVE_REASON"
+      elif [ "$FM_SM_LIVE_RC" -eq "$FM_SM_LIVE_RUNTIME_MISSING_RC" ]; then
+        if fm_apprentice_liveness_pause "$id" "$FM_SM_LIVE_STATE"; then
+          echo "APPRENTICE_LIVENESS: apprentice $id: respawn failed after $FM_SM_LIVE_CAUSE: its runtime is not installed ($(fm_sm_live_last_error "$FM_SM_LIVE_OUT")); automatic relaunch is paused - install it, then relaunch with bin/fm-spawn.sh $id --apprentice"
+        else
+          echo "APPRENTICE_LIVENESS: apprentice $id: respawn failed after $FM_SM_LIVE_CAUSE: its runtime is not installed ($(fm_sm_live_last_error "$FM_SM_LIVE_OUT")), and the relaunch pause could not be recorded"
+        fi
       else
         echo "APPRENTICE_LIVENESS: apprentice $id: respawn failed after $FM_SM_LIVE_CAUSE: $(first_line "$FM_SM_LIVE_OUT")"
       fi

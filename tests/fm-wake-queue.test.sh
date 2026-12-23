@@ -3878,7 +3878,52 @@ test_apprentice_liveness_tick_relaunch_failure_reports_once() {
     || fail "the ledger did not record the failed outcome: $(cat "$ledger")"
   [ "$(grep -c 'apprentice-relaunch-failed-sm1-' "$state/.wake-queue")" -eq 1 ] \
     || fail "the failure wake was not queued exactly once: $(cat "$state/.wake-queue")"
+  [ ! -e "$state/.apprentice-relaunch-bound-sm1" ] \
+    || fail "an ordinary relaunch failure paused relaunch instead of keeping its attempt budget"
   pass "watch liveness: a failed auto-relaunch wakes once with its cause and is ledgered"
+}
+
+test_apprentice_liveness_tick_pauses_at_once_when_runtime_not_installed() {
+  local dir state pid ledger out no_claude_path
+  dir=$(make_apprentice_liveness_case liveness-no-runtime)
+  state="$dir/state"
+  ledger="$state/.apprentice-relaunch-sm1"
+  printf 'claude\n' > "$dir/config/apprentice-harness"
+  mkdir -p "$dir/user-home"
+  no_claude_path="$dir/fakebin:$(fm_test_base_path_sans "$PATH" claude)"
+
+  # One dead probe relaunches into a refusal no retry can fix: the mate is
+  # paused at once with one wake naming the missing program and the way back.
+  run_liveness_leg "$dir" no-runtime FM_FAKE_TMUX_CURRENT_COMMAND=zsh \
+    PATH="$no_claude_path" HOME="$dir/user-home"; pid=$LIVENESS_PID
+  wait_for_exit "$pid" 300 || fail "the watcher did not exit on its not-installed wake"
+  out="$dir/watch-no-runtime.out"
+  grep -F 'check: apprentice sm1 auto-relaunch paused: its runtime is not installed (claude executable not found on PATH' "$out" >/dev/null \
+    || fail "a not-installed runtime did not pause at once with the missing program named: $(cat "$out" "$dir/watch-no-runtime.err")"
+  grep -F 'install it, then relaunch with bin/fm-spawn.sh sm1 --apprentice' "$out" >/dev/null \
+    || fail "the pause wake did not say how to resume: $(cat "$out")"
+  [ -e "$state/.apprentice-relaunch-bound-sm1" ] || fail "the relaunch pause was not recorded"
+  assert_not_contains "$(cat "$dir/tmux.log" 2>/dev/null)" "new-window" \
+    "a refused launch must not open a terminal"
+  [ "$(awk -F '\t' '$2 == "attempt"' "$ledger" | wc -l | tr -d ' ')" -eq 1 ] \
+    || fail "a not-installed runtime must cost exactly one attempt: $(cat "$ledger")"
+  [ "$(grep -c 'apprentice-relaunch-bound-sm1' "$state/.wake-queue")" -eq 1 ] \
+    || fail "the pause wake was not queued exactly once: $(cat "$state/.wake-queue")"
+
+  # Later probes stay silent and spend nothing while the pause stands.
+  drain_liveness_wakes "$dir"
+  rm -f "$state/.apprentice-liveness-tick"
+  run_liveness_leg "$dir" no-runtime-paused FM_FAKE_TMUX_CURRENT_COMMAND=zsh FM_FAKE_WINDOW_GONE=1 \
+    PATH="$no_claude_path" HOME="$dir/user-home"; pid=$LIVENESS_PID
+  sleep 4
+  is_live_non_zombie "$pid" \
+    || fail "the watcher re-escalated a paused mate: $(cat "$dir/watch-no-runtime-paused.out" "$dir/watch-no-runtime-paused.err")"
+  kill_liveness_leg "$pid"
+  [ "$(awk -F '\t' '$2 == "attempt"' "$ledger" | wc -l | tr -d ' ')" -eq 1 ] \
+    || fail "a paused mate spent another attempt: $(cat "$ledger")"
+  [ "$(grep -c 'apprentice-relaunch' "$state/.wake-queue" 2>/dev/null || true)" -eq 0 ] \
+    || fail "a paused mate produced a second wake: $(cat "$state/.wake-queue")"
+  pass "watch liveness: a runtime that is not installed pauses relaunch at once with one wake"
 }
 
 test_apprentice_liveness_tick_fails_closed_on_ledger_errors() {
@@ -4121,6 +4166,7 @@ test_apprentice_liveness_tick_leaves_alive_and_inconclusive_untouched
 test_apprentice_liveness_tick_cadence_gates_the_probe
 test_apprentice_liveness_tick_attempt_bound_parks_then_rearm_on_alive
 test_apprentice_liveness_tick_relaunch_failure_reports_once
+test_apprentice_liveness_tick_pauses_at_once_when_runtime_not_installed
 test_apprentice_liveness_tick_fails_closed_on_ledger_errors
 test_apprentice_liveness_tick_error_keeps_scanning_and_wakes
 test_apprentice_liveness_tick_unqueued_outcome_is_an_error_not_a_wake

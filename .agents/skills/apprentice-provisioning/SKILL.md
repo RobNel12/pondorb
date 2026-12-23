@@ -217,6 +217,7 @@ bin/fm-spawn.sh <id> --apprentice
 ```
 
 Use the recorded `home=` in meta.
+The same command recovers an apprentice whose automatic relaunch is paused, for example because its runtime was not installed: fix the cause, then run it; the next liveness check that reads it live lifts the pause ([`fm-apprentice-liveness-lib.sh`'s header](../../../bin/fm-apprentice-liveness-lib.sh) owns the pause).
 If meta is missing but `data/apprentices.md` still registers the apprentice, respawn from the registry entry and its persistent home.
 For a remote route, the same command probes and relaunches only on the configured host.
 Automatic relaunch of a dead or missing endpoint leaves an apprentice stopped on purpose with `bin/fm-control.sh <id> exit` stopped, until an explicit launch: `bin/fm-control.sh <id> relaunch` while its local endpoint still exists, or this command once that endpoint is gone; a remote apprentice is [stopped on its own host with a longer command](../../../docs/remote-apprentices.md#stop-on-purpose), and [an older host copy does not report that stop](../../../docs/remote-apprentices.md#liveness-recovery) ([`fm-apprentice-liveness-lib.sh`'s header](../../../bin/fm-apprentice-liveness-lib.sh)).

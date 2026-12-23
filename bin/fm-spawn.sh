@@ -281,6 +281,15 @@
 #   A batch reports such a pair as `batch: DEFERRED` and exits 75 when nothing
 #   else failed. A relaunch and a --apprentice spawn are never counted against
 #   either capacity.
+#   Exit status: 75 is the capacity deferral above, and 69 means the runtime
+#   program the launch would run is not installed: the selected harness's
+#   executable, including claude (checked on PATH and at Claude Code's own
+#   install locations, or at a raw launch's absolute program path), was not
+#   found. Both refuse before any endpoint, worktree, or record exists; a 69
+#   cannot succeed on retry until the program is installed, so
+#   bin/fm-watch.sh pauses an apprentice's automatic relaunch at once on it.
+#   omp's missing-executable refusal keeps exit 1, the status almost every
+#   other refusal uses.
 #   With no harness arg, a homunculus/scout spawn resolves the COVEN harness only when
 #   config/coven-dispatch.json is absent. When that file exists, homunculus/scout
 #   spawns require an explicit harness so pondorb cannot silently skip dispatch
@@ -3584,6 +3593,51 @@ if [ "$HARNESS" = abacusai ] && [ "$LAUNCH_ENV_ENABLED" = 1 ]; then
   exit 1
 fi
 
+# Exit status for a runtime program that is not installed (header "Exit
+# status"); omp's refusal keeps exit 1.
+SPAWN_RUNTIME_MISSING_EXIT=69
+
+# spawn_claude_program_check: 0 when the program a Claude launch will run is
+# installed. A template launch runs `claude` from the pane's PATH, so this
+# looks on PATH and at Claude Code's own install locations, which a pane's
+# login shell can add to PATH even when this process lacks them. A raw launch
+# runs its first non-assignment word: an absolute path must be an executable
+# file, a bare name must resolve on PATH, and a word this process cannot judge
+# (relative, quoted, or expanded only in the pane) is never refused.
+spawn_claude_program_check() {
+  local program=claude word candidate
+  local -a words=()
+  if [ "$RAW_LAUNCH" = 1 ]; then
+    program=
+    read -ra words <<<"$LAUNCH"
+    for word in "${words[@]}"; do
+      case "$word" in [A-Za-z_]*=*) continue ;; esac
+      program=$word
+      break
+    done
+  fi
+  case "$program" in
+  '' | *[\'\"\$\`\\]*) return 0 ;;
+  \~/*) [ -n "${HOME:-}" ] || return 0; program="$HOME/${program#\~/}" ;;
+  esac
+  case "$program" in
+  /*)
+    [ -f "$program" ] && [ -x "$program" ] && return 0
+    echo "error: launch program $program is not an installed executable file; install Claude Code there or select a different verified harness" >&2
+    return 1
+    ;;
+  */*) return 0 ;;
+  esac
+  type -P -- "$program" >/dev/null 2>&1 && return 0
+  if [ "$program" = claude ] && [ -n "${HOME:-}" ]; then
+    for candidate in "$HOME/.local/bin/claude" "$HOME/.claude/local/claude"; do
+      [ -f "$candidate" ] && [ -x "$candidate" ] && return 0
+    done
+  fi
+  echo "error: $program executable not found on PATH${HOME:+, $HOME/.local/bin or $HOME/.claude/local}; install Claude Code or select a different verified harness" >&2
+  return 1
+}
+
 # Hermes is verified only as a visible tmux worker. Other backends do not
 # yet prove its profile-prefixed composer or native process identity.
 if [ "$HARNESS" = hermes ] && [ "$BACKEND" != tmux ]; then
@@ -3598,7 +3652,7 @@ if [ "$HARNESS" = hermes ]; then
   # shellcheck source=bin/fm-hermes-lib.sh
   . "$SCRIPT_DIR/fm-hermes-lib.sh"
   fm_hermes_managed_check || exit 1
-  HERMES_BIN=$(command -v hermes) || { echo 'error: hermes executable not found on PATH' >&2; exit 1; }
+  HERMES_BIN=$(command -v hermes) || { echo 'error: hermes executable not found on PATH' >&2; exit "$SPAWN_RUNTIME_MISSING_EXIT"; }
   if [ "$RELAUNCH" -eq 1 ] && [ "$HERMES_PROFILE_SET" -eq 0 ] && [ "$RELAUNCH_PRIOR_HARNESS" = hermes ]; then
     HERMES_PROFILE=$(fm_meta_get "$RELAUNCH_META" hermes_profile)
     HERMES_HOME=$(fm_meta_get "$RELAUNCH_META" hermes_home)
@@ -3621,22 +3675,26 @@ if [ "$KIND" != apprentice ]; then
 fi
 
 case "$HARNESS" in
+claude)
+  # T3 Code starts Claude from its own provider instance, not this launch.
+  [ "$BACKEND" = t3code ] || spawn_claude_program_check || exit "$SPAWN_RUNTIME_MISSING_EXIT"
+  ;;
 devin)
   DEVIN_BIN=$(command -v devin) || {
     echo "error: devin executable not found on PATH" >&2
-    exit 1
+    exit "$SPAWN_RUNTIME_MISSING_EXIT"
   }
   ;;
 commandcode)
   COMMANDCODE_BIN=$(command -v commandcode) || {
     echo "error: commandcode executable not found on PATH" >&2
-    exit 1
+    exit "$SPAWN_RUNTIME_MISSING_EXIT"
   }
   ;;
 cortex)
   CORTEX_BIN=$(command -v cortex) || {
     echo "error: cortex executable not found on PATH" >&2
-    exit 1
+    exit "$SPAWN_RUNTIME_MISSING_EXIT"
   }
   ;;
 abacusai)
@@ -3644,7 +3702,7 @@ abacusai)
   . "$SCRIPT_DIR/fm-abacusai-lib.sh"
   ABACUSAI_BIN=$(command -v abacusai) || {
     echo "error: abacusai executable not found on PATH" >&2
-    exit 1
+    exit "$SPAWN_RUNTIME_MISSING_EXIT"
   }
   ABACUSAI_VERSION=$(fm_abacusai_version "$ABACUSAI_BIN")
   [ -z "$EFFORT" ] || [ "$EFFORT" = default ] \
@@ -3656,7 +3714,7 @@ abacusai)
 pi | pi-signed)
   PI_BIN=$(resolve_pi_executable "$HARNESS") || {
     echo "error: $HARNESS executable not found on PATH; install it or select a different verified harness" >&2
-    exit 1
+    exit "$SPAWN_RUNTIME_MISSING_EXIT"
   }
   PI_TUI_MODE=
   if pi_supports_tui_mode "$PI_BIN"; then
@@ -3707,19 +3765,19 @@ omp)
 agy)
   AGY_BIN=$(resolve_pi_executable agy) || {
     echo "error: agy executable not found on PATH; install Antigravity CLI or select a different verified harness" >&2
-    exit 1
+    exit "$SPAWN_RUNTIME_MISSING_EXIT"
   }
   ;;
 kiro)
   KIRO_BIN=$(resolve_pi_executable kiro-cli) || {
     echo "error: kiro-cli executable not found on PATH; install Kiro CLI or select a different verified harness" >&2
-    exit 1
+    exit "$SPAWN_RUNTIME_MISSING_EXIT"
   }
   ;;
 polytoken)
   POLYTOKEN_BIN=$(fm_polytoken_binary) || {
     echo "error: polytoken executable not found; install Polytoken CLI or select a different verified harness" >&2
-    exit 1
+    exit "$SPAWN_RUNTIME_MISSING_EXIT"
   }
   ;;
 esac
@@ -4250,7 +4308,7 @@ effort_flag_for_harness() {
 
 case "$LAUNCH" in
 *__MUSEBIN__*)
-  MUSE_BIN=$(resolve_muse_binary) || exit 1
+  MUSE_BIN=$(resolve_muse_binary) || exit "$SPAWN_RUNTIME_MISSING_EXIT"
   MUSE_CONFIG_HOME=$(resolve_directory_input XDG_CONFIG_HOME "${XDG_CONFIG_HOME:-${HOME:-}/.config}") || exit 1
   MUSE_DATA_HOME=$(resolve_directory_input XDG_DATA_HOME "${XDG_DATA_HOME:-${HOME:-}/.local/share}") || exit 1
   MUSE_AUTH_FILE="$MUSE_CONFIG_HOME/muse/auth.json"
@@ -4270,7 +4328,7 @@ esac
 
 case "$LAUNCH" in
 *__KIMIBIN__*)
-  KIMI_BIN=$(resolve_kimi_binary) || exit 1
+  KIMI_BIN=$(resolve_kimi_binary) || exit "$SPAWN_RUNTIME_MISSING_EXIT"
   LAUNCH=${LAUNCH//__KIMIBIN__/$(shell_quote "$KIMI_BIN")}
   fm_backend_visible_capture_supported "$BACKEND" || {
     echo "error: refusing Kimi spawn because backend '$BACKEND' has no verified viewport-bounded capture; Kimi 2.0.0 gates a fresh worktree on a trust dialog that can only be answered and confirmed cleared from a scrollback-free read of the live pane" >&2
@@ -4287,7 +4345,7 @@ esac
 
 case "$LAUNCH" in
 *__ROVOBIN__*)
-  ROVO_BIN=$(resolve_rovo_binary) || exit 1
+  ROVO_BIN=$(resolve_rovo_binary) || exit "$SPAWN_RUNTIME_MISSING_EXIT"
   LAUNCH=${LAUNCH//__ROVOBIN__/$(shell_quote "$ROVO_BIN")}
   ;;
 esac

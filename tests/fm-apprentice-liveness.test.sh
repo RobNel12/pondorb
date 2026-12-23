@@ -22,6 +22,8 @@
 #   - bin/fm-bootstrap.sh's apprentice_liveness_sweep recovers only dead or
 #     missing endpoints, keeps successful recovery and already-live results
 #     silent by default, and reports ambiguous and unreadable targets distinctly.
+#   - The sweep honors an existing relaunch pause and says so, pauses at once
+#     when the runtime is not installed, and a live probe lifts the pause.
 #   - The sweep converges: once an apprentice reads alive, a later run never
 #     re-touches it (idempotent by construction, not by remembering what it
 #     already did).
@@ -208,7 +210,9 @@ test_agent_state_dispatcher_and_compatibility() {
 make_toolchain() {
   local dir=$1 fakebin
   fakebin=$(fm_fakebin "$dir")
-  fm_fake_exit0 "$fakebin" node chrome-devtools-axi pi-signed
+  # claude stands in for the default mates' installed runtime; BASE_PATH
+  # never carries the real one.
+  fm_fake_exit0 "$fakebin" node chrome-devtools-axi pi-signed claude
   fm_fake_version_tool "$fakebin" lavish-axi FM_FAKE_LAVISH_AXI_VERSION 0.1.80
   cat > "$fakebin/gh-axi" <<'SH'
 #!/usr/bin/env bash
@@ -1205,6 +1209,81 @@ test_sweep_never_acts_on_unverified_harness_dead_reading() {
   pass "sweep: an unverified harness blocks recovery with a concrete diagnostic"
 }
 
+# The relaunch pause (bin/fm-apprentice-liveness-lib.sh) is a state marker the
+# watcher writes; session start must honor it rather than relaunch again.
+test_sweep_honors_relaunch_pause() {
+  local w fb tmuxfb log out
+  w=$(new_world sweep-paused)
+  add_sm_home "$w" sm1 pondorb:fm-sm1
+  fb=$(make_toolchain "$w"); tmuxfb=$(make_liveness_tmux "$w")
+  log="$w/calls.log"; : > "$log"
+  printf '%s\tdead\n' "$(date +%s)" > "$w/home/state/.apprentice-relaunch-bound-sm1"
+
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" zsh "$log")
+
+  assert_contains "$out" "APPRENTICE_LIVENESS: apprentice sm1: skipped: automatic relaunch is paused; endpoint left dead - fix the cause, then relaunch with bin/fm-spawn.sh sm1 --apprentice" \
+    "session start must say a paused apprentice stays paused: $out"
+  [ ! -s "$log" ] || fail "session start relaunched an apprentice whose automatic relaunch is paused: $(cat "$log")"
+  [ -e "$w/home/state/.apprentice-relaunch-bound-sm1" ] || fail "session start removed the relaunch pause"
+  [ ! -e "$w/home/state/.apprentice-relaunch-sm1" ] \
+    || fail "a paused apprentice must not spend a relaunch attempt: $(cat "$w/home/state/.apprentice-relaunch-sm1")"
+  pass "sweep: session start honors an existing relaunch pause and says so"
+}
+
+test_sweep_pauses_when_runtime_not_installed() {
+  local w fb tmuxfb log out
+  w=$(new_world sweep-no-runtime)
+  add_sm_home "$w" sm1 pondorb:fm-sm1
+  fb=$(make_toolchain "$w"); tmuxfb=$(make_liveness_tmux "$w")
+  printf 'claude\n' > "$w/home/config/apprentice-harness"
+  rm -f "$fb/claude"
+  mkdir -p "$w/user-home"
+  log="$w/calls.log"; : > "$log"
+
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" zsh "$log" HOME="$w/user-home")
+
+  assert_contains "$out" "APPRENTICE_LIVENESS: apprentice sm1: respawn failed after confirmed agent absence on existing endpoint: its runtime is not installed (claude executable not found on PATH" \
+    "session start must name the missing runtime: $out"
+  assert_contains "$out" "automatic relaunch is paused - install it, then relaunch with bin/fm-spawn.sh sm1 --apprentice" \
+    "session start must say how to resume: $out"
+  [ -e "$w/home/state/.apprentice-relaunch-bound-sm1" ] || fail "a not-installed runtime did not pause automatic relaunch"
+  assert_not_contains "$(cat "$log")" "new-window" "a refused launch must not open a terminal"
+
+  : > "$log"
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" missing "$log" HOME="$w/user-home")
+  assert_contains "$out" "APPRENTICE_LIVENESS: apprentice sm1: skipped: automatic relaunch is paused" \
+    "the next session start must keep the pause: $out"
+  [ ! -s "$log" ] || fail "the next session start relaunched a paused apprentice: $(cat "$log")"
+  [ "$(awk -F '\t' '$2 == "attempt"' "$w/home/state/.apprentice-relaunch-sm1" | wc -l | tr -d ' ')" -eq 1 ] \
+    || fail "a not-installed runtime must cost exactly one attempt: $(cat "$w/home/state/.apprentice-relaunch-sm1")"
+  pass "sweep: a runtime that is not installed pauses relaunch at once and later sessions keep it"
+}
+
+test_sweep_paused_mate_recovers_after_install() {
+  local w fb tmuxfb log out
+  w=$(new_world sweep-paused-recover)
+  add_sm_home "$w" sm1 pondorb:fm-sm1
+  fb=$(make_toolchain "$w"); tmuxfb=$(make_liveness_tmux "$w")
+  log="$w/calls.log"; : > "$log"
+  printf 'claude\n' > "$w/home/config/apprentice-harness"
+  printf '%s\tmissing\n' "$(date +%s)" > "$w/home/state/.apprentice-relaunch-bound-sm1"
+
+  # The runtime is installed again (the toolchain carries claude): the
+  # documented way out is an explicit launch, then any live probe lifts the
+  # pause and restores the full attempt budget.
+  out=$(PATH="$tmuxfb:$fb:$BASE_PATH" TMUX='' FM_BACKEND=tmux FM_HOME="$w/home" \
+    FM_TEST_PANE_CMD=missing FM_TMUX_CALL_LOG="$log" FM_SPAWN_NO_GUARD=1 \
+    "$ROOT/bin/fm-spawn.sh" sm1 --apprentice 2>&1) \
+    || fail "an explicit launch of a paused apprentice failed: $out"
+  assert_contains "$(cat "$log")" "new-window" "the explicit launch did not open the apprentice"
+
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" claude "$log")
+  assert_not_contains "$out" "APPRENTICE_LIVENESS: apprentice sm1:" "a live recovered apprentice should be silent: $out"
+  [ ! -e "$w/home/state/.apprentice-relaunch-bound-sm1" ] || fail "a live probe at session start did not lift the pause"
+  assert_grep 'rearmed' "$w/home/state/.apprentice-relaunch-sm1" "lifting the pause must restore the attempt budget"
+  pass "sweep: a paused apprentice recovers by an explicit launch once its runtime is installed"
+}
+
 test_sweep_converges_no_retouch_once_alive() {
   local w fb tmuxfb log out1 out2
   w=$(new_world sweep-idempotent)
@@ -1745,6 +1824,9 @@ test_sweep_never_acts_on_ambiguous_existing_process
 test_sweep_never_acts_on_transient_unreadability
 test_sweep_reports_missing_endpoint_relaunch_failure
 test_sweep_never_acts_on_unverified_harness_dead_reading
+test_sweep_honors_relaunch_pause
+test_sweep_pauses_when_runtime_not_installed
+test_sweep_paused_mate_recovers_after_install
 test_sweep_converges_no_retouch_once_alive
 test_sweep_skipped_under_detect_only
 test_sweep_noop_with_no_apprentice_meta

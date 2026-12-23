@@ -1622,12 +1622,83 @@ test_pi_signed_missing_binary_refuses_before_endpoint_or_metadata() {
     FM_FAKE_LAUNCH_LOG="$LAUNCH_LOG" PATH="$FAKEBIN_DIR:/usr/bin:/bin:/usr/sbin:/sbin" \
     "$SPAWN" "$id" "$PROJ_DIR" --mode no-mistakes --yolo off 2>&1)
   status=$?
-  expect_code 1 "$status" "a missing pi-signed executable should refuse the spawn"
+  expect_code 69 "$status" "a missing pi-signed executable should refuse the spawn with the not-installed status"
   assert_contains "$out" "pi-signed executable not found on PATH" \
     "missing pi-signed refusal did not name the actionable requirement"
   assert_absent "$HOME_DIR/state/$id.meta" "missing pi-signed refusal wrote task metadata"
   [ ! -s "$LAUNCH_LOG" ] || fail "missing pi-signed refusal typed a launch command"
   pass "pi-signed refuses safely and actionably when the selected executable is unavailable"
+}
+
+# A claude spawn refuses with the not-installed status (69) when the program
+# its launch runs is absent, before any endpoint or task record exists.
+# CLAUDE_CHECK_PATH carries no claude here or on CI.
+CLAUDE_CHECK_PATH=/usr/bin:/bin:/usr/sbin:/sbin
+
+test_claude_missing_program_refuses_before_endpoint_or_metadata() {
+  local rec id out status
+  id=claude-missing-z40
+  rec=$(make_spawn_case claude-missing claude "$id" "$id-raw")
+  read_case_record "$rec"
+  rm -f "$FAKEBIN_DIR/claude"
+
+  out=$(PATH="$CLAUDE_CHECK_PATH" run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$PROJ_DIR")
+  status=$?
+  expect_code 69 "$status" "a missing claude program should refuse with the not-installed status: $out"
+  assert_contains "$out" "claude executable not found on PATH" "the refusal did not name the missing program"
+  assert_absent "$HOME_DIR/state/$id.meta" "a not-installed refusal wrote task metadata"
+  [ ! -s "$LAUNCH_LOG" ] || fail "a not-installed refusal typed a launch command"
+
+  out=$(PATH="$CLAUDE_CHECK_PATH" run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" \
+    "$id-raw" "$PROJ_DIR" "$CASE_DIR/absent/claude --model opus")
+  status=$?
+  expect_code 69 "$status" "a raw launch whose claude path is absent should refuse with the not-installed status: $out"
+  assert_contains "$out" "launch program $CASE_DIR/absent/claude is not an installed executable file" \
+    "the raw-launch refusal did not name the program it would run"
+  assert_absent "$HOME_DIR/state/$id-raw.meta" "a raw-launch not-installed refusal wrote task metadata"
+  [ ! -s "$LAUNCH_LOG" ] || fail "a raw-launch not-installed refusal typed a launch command"
+  pass "a claude spawn whose program is not installed refuses with status 69 before any endpoint or record"
+}
+
+test_claude_program_found_where_the_launch_runs_it_is_not_refused() {
+  local rec id out status
+  id=claude-installed-z41
+  rec=$(make_spawn_case claude-installed claude "$id" "$id-raw")
+  read_case_record "$rec"
+  rm -f "$FAKEBIN_DIR/claude"
+  # Claude Code's own install location, absent from this process's PATH: a
+  # pane's login shell adds it, so the launch would work.
+  mkdir -p "$HOME_DIR/user-home/.local/bin"
+  fm_fake_exit0 "$HOME_DIR/user-home/.local/bin" claude
+  out=$(PATH="$CLAUDE_CHECK_PATH" run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$PROJ_DIR")
+  status=$?
+  expect_code 0 "$status" "claude installed at ~/.local/bin must not be refused: $out"
+  assert_present "$HOME_DIR/state/$id.meta" "the launch at ~/.local/bin did not record its task"
+
+  # A raw launch that names its own absolute claude needs nothing on PATH.
+  rm -f "$HOME_DIR/user-home/.local/bin/claude"
+  mkdir -p "$CASE_DIR/opt"
+  fm_fake_exit0 "$CASE_DIR/opt" claude
+  out=$(PATH="$CLAUDE_CHECK_PATH" run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" \
+    "$id-raw" "$PROJ_DIR" "$CASE_DIR/opt/claude --model opus")
+  status=$?
+  expect_code 0 "$status" "a raw launch naming an installed claude path must not be refused: $out"
+  assert_present "$HOME_DIR/state/$id-raw.meta" "the raw launch did not record its task"
+  pass "a claude program installed where the launch runs it is never refused"
+}
+
+test_omp_missing_binary_keeps_exit_1() {
+  local rec id out status
+  id=omp-missing-z42
+  rec=$(make_spawn_case omp-missing omp "$id")
+  read_case_record "$rec"
+  out=$(PATH="$CLAUDE_CHECK_PATH" run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$PROJ_DIR")
+  status=$?
+  expect_code 1 "$status" "omp's missing-executable refusal must keep exit 1: $out"
+  assert_contains "$out" "error: omp executable not found on PATH; install Oh My Pi or select a different verified harness" \
+    "omp's missing-executable message changed"
+  assert_absent "$HOME_DIR/state/$id.meta" "omp's refusal wrote task metadata"
+  pass "omp's missing-executable refusal keeps its exit 1 and message"
 }
 
 test_pi_signed_persistent_apprentice_uses_pi_extensions_and_identity() {
@@ -3080,6 +3151,9 @@ test_pi_threads_model_and_max_effort
 test_pi_tui_mode_probe_is_safe_for_old_and_new_pi
 test_pi_signed_threads_shared_pi_profile_and_preserves_identity
 test_pi_signed_missing_binary_refuses_before_endpoint_or_metadata
+test_claude_missing_program_refuses_before_endpoint_or_metadata
+test_claude_program_found_where_the_launch_runs_it_is_not_refused
+test_omp_missing_binary_keeps_exit_1
 test_pi_signed_persistent_apprentice_uses_pi_extensions_and_identity
 test_pi_seeded_apprentice_preapproves_project_trust
 test_pi_worker_launch_omits_seeded_home_approve

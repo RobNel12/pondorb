@@ -221,6 +221,11 @@
 #                          the same verdict authorized recovery but the
 #                          relaunch itself failed; the attempt is ledgered and
 #                          counts toward the bound below
+#   check: apprentice <id> auto-relaunch paused: its runtime is not installed (<refusal>); ...
+#                          the relaunch ended in fm-spawn.sh's not-installed
+#                          status, which no retry can fix, so the mate is
+#                          paused at once behind the same bound marker; the
+#                          refusal names the missing program
 #   check: apprentice <id> auto-relaunch paused after <n> attempts in <s>s; ...
 #                          a mate that kept dying exceeded its bounded relaunch
 #                          budget and is parked until a probe reads it live
@@ -1282,10 +1287,13 @@ EOF
 # inside APPRENTICE_LIVENESS_WINDOW_SECS: the bound marker wakes once, further
 # probes stay silent, and a later live probe ledgers a `rearmed` row and clears
 # the marker so a manually recovered mate rejoins the guarantee with a full
-# budget. A mate stopped on purpose (the library's `parked` verdict) is left
-# stopped and silent. The per-mate liveness lock serializes this tick against
-# a concurrent session-start sweep, so neither side can kill or re-probe an
-# endpoint the other is mid-relaunch on.
+# budget. A relaunch refused because its runtime is not installed pauses the
+# mate's relaunch at once, with one wake, instead of spending the rest of that
+# budget (fm-apprentice-liveness-lib.sh's header owns the pause). A mate
+# stopped on purpose (the library's `parked` verdict) is left stopped and
+# silent. The per-mate liveness lock serializes this tick against a concurrent
+# session-start sweep, so neither side can kill or re-probe an endpoint the
+# other is mid-relaunch on.
 apprentice_liveness_tick() {
   local tick_marker="$STATE/.apprentice-liveness-tick"
   [ "$(age_of "$tick_marker")" -ge "$APPRENTICE_LIVENESS_SECS" ] || return 0
@@ -1325,6 +1333,13 @@ apprentice_liveness_tick() {
           :
         elif [ "$FM_SM_LIVE_STATUS" = skipped ]; then
           err=$FM_SM_LIVE_REASON
+        elif [ "$FM_SM_LIVE_RC" -eq "$FM_SM_LIVE_RUNTIME_MISSING_RC" ]; then
+          if fm_apprentice_liveness_pause "$id" "$FM_SM_LIVE_STATE"; then
+            reason="check: apprentice $id auto-relaunch paused: its runtime is not installed ($(fm_sm_live_last_error "$FM_SM_LIVE_OUT")) - install it, then relaunch with bin/fm-spawn.sh $id --apprentice"
+            notify_key="apprentice-relaunch-bound-$id"
+          else
+            err="relaunch pause marker could not be written after a not-installed runtime refusal; endpoint left $FM_SM_LIVE_STATE"
+          fi
         else
           reason="check: apprentice $id auto-relaunch failed after $FM_SM_LIVE_CAUSE: $(fm_sm_live_first_line "$FM_SM_LIVE_OUT")"
           notify_key="apprentice-relaunch-failed-$id-$now"
