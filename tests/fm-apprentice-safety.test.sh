@@ -1733,6 +1733,16 @@ seed_clone_retire_home() {  # <tag> <variant>
       git -C "$clone" checkout -q --detach
       git -C "$clone" commit -q --allow-empty -m DETACHED-WORK
       ;;
+    linked-pushed) git -C "$clone" worktree add -q --detach "$TMP_ROOT/$tag-linked" HEAD ;;
+    linked-detached)
+      git -C "$clone" worktree add -q --detach "$TMP_ROOT/$tag-linked" HEAD
+      git -C "$TMP_ROOT/$tag-linked" commit -q --allow-empty -m LINKED-WORK
+      ;;
+    linked-missing)
+      git -C "$clone" worktree add -q --detach "$TMP_ROOT/$tag-linked" HEAD
+      git -C "$TMP_ROOT/$tag-linked" commit -q --allow-empty -m LINKED-WORK
+      rm -rf "$TMP_ROOT/$tag-linked"
+      ;;
     tracked) printf 'edit\n' >> "$clone/tracked.txt" ;;
     untracked) printf 'new\n' > "$clone/notes.txt" ;;
     stash)
@@ -1783,7 +1793,9 @@ run_clone_retire() {  # <home> <fmroot> <fake> [--force]
 test_apprentice_teardown_refuses_clone_work() {
   local variant expect seeded home subhome fmroot fake err
   for variant in unpushed:'branch main: 1 commit' offbranch:'branch side: 1 commit' \
-      detached:'detached HEAD: 1 commit' tracked:'includes tracked edits' \
+      detached:'detached HEAD: 1 commit' \
+      linked-detached:'clone-linked-detached-linked: 1 commit' \
+      linked-missing:'clone-linked-missing-linked: 1 commit' tracked:'includes tracked edits' \
       untracked:'notes.txt' stash:'stash@{0}' corrupt:'as a git clone' plain-dir:'as a git clone'; do
     expect=${variant#*:}
     variant=${variant%%:*}
@@ -1805,14 +1817,14 @@ EOF
     assert_no_grep 'kill-window' "$fake/tmux.log" "a refused $variant retirement stopped the apprentice"
     [ -s "$fake/lease" ] || fail "a refused $variant retirement released the home lease"
   done
-  pass "apprentice retirement refuses clone work: unpushed, other-branch, detached, dirty, stashed, unreadable"
+  pass "apprentice retirement refuses clone work: unpushed, other-branch, detached, linked-worktree, dirty, stashed, unreadable"
 }
 
 # Clean, fully pushed clones, empty entries, and links retire as before; a clone
 # whose tracking ref is merely stale is refreshed rather than refused.
 test_apprentice_teardown_retires_pushed_clones() {
   local variant seeded home subhome fmroot fake err
-  for variant in clean stale-tracking; do
+  for variant in clean stale-tracking linked-pushed; do
     seeded=$(seed_clone_retire_home "pushed-$variant" "$variant")
     IFS='|' read -r home subhome fmroot fake <<EOF
 $seeded
@@ -1828,6 +1840,28 @@ EOF
     assert_present "$TMP_ROOT" "retirement followed a linked project entry"
   done
   pass "apprentice retirement still removes homes whose clones are clean and pushed"
+}
+
+# Only the clone whose own refresh failed may report an unreachable remote.
+test_apprentice_teardown_refresh_failure_stays_with_its_clone() {
+  local seeded home subhome fmroot fake err
+  seeded=$(seed_clone_retire_home clone-refresh unpushed)
+  IFS='|' read -r home subhome fmroot fake <<EOF
+$seeded
+EOF
+  git -C "$subhome/projects/alpha" remote set-url origin "$TMP_ROOT/clone-refresh-missing.git"
+  cp -R "$subhome/projects/alpha" "$subhome/projects/beta"
+  printf 'new\n' > "$subhome/projects/beta/notes.txt"
+  err="$TMP_ROOT/clone-refresh.err"
+  if run_clone_retire "$home" "$fmroot" "$fake" >/dev/null 2>"$err"; then
+    fail "retirement deleted unpushed clones with an unreachable remote"
+  fi
+  sed '/projects\/beta holds work/,$d' "$err" > "$err.alpha"
+  sed -n '/projects\/beta holds work/,$p' "$err" > "$err.beta"
+  assert_grep 'Could not refresh remote: origin' "$err.alpha" "the unreachable remote was not reported for its clone"
+  assert_grep 'branch main: 1 commit' "$err.beta" "the second clone's unpushed commit was not reported"
+  assert_no_grep 'Could not refresh remote' "$err.beta" "one clone's failed refresh was reported against another clone"
+  pass "apprentice retirement reports a failed remote refresh only for its own clone"
 }
 
 test_apprentice_force_teardown_discards_clone_work() {
@@ -3501,6 +3535,7 @@ test_fm_send_refuses_bare_window_without_home_meta
 test_apprentice_teardown_retires_empty_home
 test_apprentice_teardown_refuses_clone_work
 test_apprentice_teardown_retires_pushed_clones
+test_apprentice_teardown_refresh_failure_stays_with_its_clone
 test_apprentice_force_teardown_discards_clone_work
 test_remote_apprentice_retire_refuses_clone_work
 test_branch_actor_cannot_retire_apprentice

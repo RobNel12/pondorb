@@ -246,7 +246,7 @@ Run `bin/fm-teardown.sh <id>` for `kind=apprentice` only when the wizard or main
 The safety check is the apprentice's own home.
 Teardown refuses while its `state/*.meta` contains in-flight work.
 Non-forced retirement also refuses while any parent pending-reply for that id is still unresolved.
-Non-forced retirement also refuses, before it stops the agent or removes any record, while any project clone under the home's `projects/` holds work that exists nowhere else: uncommitted or untracked files, stashes, or commits on any local branch or detached HEAD that no remote has; a clone it cannot read refuses too, and the refusal names each clone and what it holds.
+Non-forced retirement also refuses, before it stops the agent or removes any record, while any project clone under the home's `projects/` holds work that exists nowhere else: uncommitted or untracked files, stashes, or commits on any local branch, detached HEAD, or linked worktree's HEAD that no remote has; a clone it cannot read refuses too, and the refusal names each clone and what it holds.
 A remote route delegates the in-flight and project-clone guards to its configured host and additionally refuses while the primary has a pending handoff outbox.
 SSH exit 255 preserves the route and local records because remote completion is unknown.
 When retirement proceeds, teardown kills the direct endpoint, removes every parent pending-reply record for that id including resolved leftovers and its delivery confirmation, removes the `data/apprentices.md` route, clears the main home metadata, and removes the retired apprentice home.

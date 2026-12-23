@@ -209,8 +209,9 @@
 # cannot leave durable reply expectations behind. Non-forced retirement refuses
 # while any of those records is still unresolved, and while any entry under the
 # home's projects/ holds work that is on no remote (uncommitted or untracked
-# files, a stash, or a commit on any local branch or detached HEAD that only the
-# no-mistakes mirror or no remote reaches) or cannot be read as a git clone;
+# files, a stash, or a commit on any local branch, detached HEAD, or linked
+# worktree's HEAD that only the no-mistakes mirror or no remote reaches) or
+# cannot be read as a git clone. A commit held only by a tag is not detected;
 # that check runs before the endpoint closes and again after, before any record
 # is removed, and the remote route gets it from the same teardown on its host.
 # Teardown then discards child
@@ -2344,7 +2345,8 @@ validate_worktree_teardown_safety() {
 # the clone cannot be read, and returns 0 when it holds nothing that a remote
 # lacks. Only a clean, stash-free copy is worth the remote refresh.
 apprentice_clone_work_report() {  # <clone>
-  local clone=$1 top real dirty stashes tips=() unpushed ref count
+  local clone=$1 top real dirty stashes tips=() unpushed ref count worktrees line path='' sha='' detached=()
+  FM_DOD_REFRESH_FAILED=
   real=$(CDPATH='' cd -- "$clone" 2>/dev/null && pwd -P) || return 2
   top=$(git -C "$real" rev-parse --show-toplevel 2>/dev/null) || return 2
   [ "$top" = "$real" ] || return 2
@@ -2356,9 +2358,27 @@ apprentice_clone_work_report() {  # <clone>
     # An unborn branch has no commits to lose; anything else is unreadable.
     git -C "$real" symbolic-ref --quiet HEAD >/dev/null 2>&1 || return 2
   fi
+  worktrees=$(git -C "$real" worktree list --porcelain 2>/dev/null) || return 2
+  while IFS= read -r line; do
+    case "$line" in
+      'worktree '*) path=${line#worktree }; sha='' ;;
+      'HEAD '*)
+        sha=${line#HEAD }
+        if git -C "$real" cat-file -e "$sha^{commit}" 2>/dev/null; then
+          tips+=("$sha")
+        else
+          sha=''
+        fi
+        ;;
+      detached)
+        [ -z "$sha" ] || [ "$path" = "$real" ] || detached+=("$sha $path")
+        ;;
+    esac
+  done <<EOF
+$worktrees
+EOF
   unpushed=$(commits_not_on_remote "$real" ${tips[@]+"${tips[@]}"} --branches) || return 2
   if [ -n "$unpushed" ] && [ -z "$dirty" ] && [ -z "$stashes" ]; then
-    FM_DOD_REFRESH_FAILED=
     fm_dod_refresh_remote_refs "$real" 30
     unpushed=$(commits_not_on_remote "$real" ${tips[@]+"${tips[@]}"} --branches) || return 2
   fi
@@ -2375,6 +2395,10 @@ apprentice_clone_work_report() {  # <clone>
       count=$(commits_not_on_remote "$real" HEAD | grep -c .) || count=0
       [ "$count" -eq 0 ] || echo "  detached HEAD: $count commit(s)" >&2
     fi
+    for line in ${detached[@]+"${detached[@]}"}; do
+      count=$(commits_not_on_remote "$real" "${line%% *}" | grep -c .) || count=0
+      [ "$count" -eq 0 ] || echo "  detached HEAD in worktree ${line#* }: $count commit(s)" >&2
+    done
     while IFS= read -r ref; do
       [ -n "$ref" ] || continue
       count=$(commits_not_on_remote "$real" "refs/heads/$ref" | grep -c .) || count=0
