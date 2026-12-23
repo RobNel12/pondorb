@@ -210,7 +210,7 @@ Its first line holds one word, with surrounding whitespace ignored.
 
 | Value or file state | Result |
 | --- | --- |
-| `subtle` | Plain wording: no arcane seasoning or themed outcome phrases (the required address to the wizard stays), a plain session-start closing, a plain `/scry` digest, and an unadorned `/scry lavish` board. |
+| `subtle` | Plain voice output - no themed outcome phrases (the required address to the wizard stays), a plain session-start closing, a plain `/scry` digest, and an unadorned `/scry lavish` board - and no arcane seasoning in the familiar's chat, while fixed lines in other scripts' output keep their wording at every intensity, such as the tower view's empty Done section ("nothing woven yet") and the "so it is woven" ending of merge and cleanup confirmations. |
 | `standard` | Today's light seasoning, themed outcome phrases such as "The scroll awaits your seal" with the full PR URL, a small orb banner at session start, and spellbook headings and ornament on `/scry` reports. |
 | `theatrical` | `standard` plus a fuller voice: folio numbering on `/scry` reports, illuminated capitals on the board, and one extra incantation line at session start. |
 | Absent, empty, unreadable, or unrecognized | Defaults to `standard`; the session-start digest's `persona-intensity:` line names an unrecognized value. |
