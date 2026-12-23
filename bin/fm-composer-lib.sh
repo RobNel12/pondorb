@@ -181,6 +181,12 @@
 # Re-sourcing is a cheap idempotent redefinition, so this file needs no
 # include guard (matching bin/fm-tmux-lib.sh).
 
+# The apprentice icon rule a titled composer rule is read against
+# (_fm_composer_titled_rule_row); bin/fm-given-name-lib.sh owns it.
+_FM_COMPOSER_LIB_DIR="$(d=${BASH_SOURCE[0]%/*}; [ "$d" != "${BASH_SOURCE[0]}" ] || d=.; cd "${d:-/}" && pwd)"
+# shellcheck source=bin/fm-given-name-lib.sh
+. "$_FM_COMPOSER_LIB_DIR/fm-given-name-lib.sh"
+
 # fm_composer_strip_ansi: drop every CSI escape sequence, leaving plain text.
 # Used for STRUCTURAL row/shape detection, where ghost text must be KEPT so the
 # composer box border or bare prompt glyph is still visible; content extraction
@@ -1000,6 +1006,14 @@ _fm_composer_pi_separator_row() {  # <trimmed-row>
 # _fm_composer_titled_bottom_ok holds; any other glyph leaves residue, and the
 # verdict stays `unknown`, the safe direction.
 #
+# An apprentice's title leads with its icon (bin/fm-given-name-lib.sh), so a
+# Claude apprentice draws `──────── <icon> <name> ─`. Every valid icon is one
+# two-column emoji (verified live: Claude Code 2.1.357 on hc 0.1.23 sizes the
+# rule for 🧙 and for the zero-width-joiner 🧙‍♀️ as two columns), so a valid
+# icon that is the title's first word stands for two ASCII columns
+# (_fm_composer_titled_rule_icon_mapped); any other non-ASCII glyph still
+# leaves residue.
+#
 # One non-ASCII title shape is known: the Abacus AI CLI 2.10.23 status line is
 # its composer's top rule, `──── <model> • <cwd>`, where a long cwd is cut
 # short with `…` (verified on Herdr, which has no cursor row to anchor the
@@ -1014,6 +1028,7 @@ _fm_composer_titled_rule_row() {  # <trimmed-row> <plain-rule-spaces>
     ────────*) ;;
     *) return 1 ;;
   esac
+  row=$(_fm_composer_titled_rule_icon_mapped "$row")
   [ "${FM_COMPOSER_HARNESS:-}" != abacusai ] || title=${row##*─}
   case "$title" in
     ' '[!' ']*' • '[!' ']*)
@@ -1029,6 +1044,28 @@ _fm_composer_titled_rule_row() {  # <trimmed-row> <plain-rule-spaces>
     *[![:space:]]*) return 1 ;;
   esac
   [ "$spaces" = "$expected" ]
+}
+
+# _fm_composer_titled_rule_icon_mapped: <row> with the first word after its
+# opening dash run replaced by two ASCII columns when that word is a valid
+# apprentice icon; any other row is printed unchanged. Byte-exact in every
+# locale.
+_fm_composer_titled_rule_icon_mapped() {  # <trimmed-row>
+  local row=$1 head rest icon LC_ALL=C
+  head=${row%%' '*}
+  rest=${row#*' '}
+  icon=${rest%%' '*}
+  if [ "$head" != "$row" ] && [ -z "${head//─/}" ] && [ "$icon" != "$rest" ]; then
+    case "$icon" in
+      *[!\ -~]*)
+        if fm_given_name_icon_valid "$icon"; then
+          printf '%s ..%s' "$head" "${rest#"$icon"}"
+          return 0
+        fi
+        ;;
+    esac
+  fi
+  printf '%s' "$row"
 }
 
 # Row-scan results are returned through FM_COMPOSER_SCAN_* globals (bash 3.2

@@ -95,7 +95,7 @@ phase_seed() {
   assert_absent "$HOME_DIR/projects/gamma/.no-mistakes-init" "seed wrote no-mistakes state through the parent project"
 
   # Registry line: scope from the filled brief, project list, no legacy owns field.
-  assert_grep '- design - customer onboarding charter' "$HOME_DIR/data/apprentices.md" "registry summary not from the charter"
+  assert_grep '- design - [name: Design] customer onboarding charter' "$HOME_DIR/data/apprentices.md" "registry summary not from the charter"
   assert_grep 'scope: customer onboarding from brief' "$HOME_DIR/data/apprentices.md" "registry scope not from the filled brief"
   assert_grep 'projects: alpha, beta, gamma' "$HOME_DIR/data/apprentices.md" "registry did not record the project list"
   assert_no_grep 'owns:' "$HOME_DIR/data/apprentices.md" "registry used the legacy owns field"
