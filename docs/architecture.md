@@ -449,7 +449,7 @@ After seeding an apprentice, `fm-backlog-handoff.sh` validates the tower-specifi
 The [`fm-backlog-handoff.sh`](../bin/fm-backlog-handoff.sh) header owns route-specific wake outcomes, remote outbox release after receipt, and stable wake-correlation retry behavior.
 `tests/fm-backlog-handoff.test.sh` and `tests/fm-remote-backlog-handoff.test.sh` pin the local and remote delivery boundaries.
 An unreachable remote host is unknown rather than dead, preserves its route and durable work, and is never failed over or relaunched locally.
-Idle apprentice endpoints are healthy; teardown is explicit and refuses while the apprentice home has in-flight work unless the wizard has approved discard with `--force`.
+Idle apprentice endpoints are healthy; teardown is explicit and refuses while the apprentice home has in-flight work or its project clones hold work that no remote has, unless the wizard has approved discard with `--force`; the [`fm-teardown.sh`](../bin/fm-teardown.sh) header owns the exact checks and their limits.
 
 Apprentice homes converge conservatively to the primary's version and declared inherited local material at launch and during locked session start.
 The [`apprentice-provisioning` skill](../.agents/skills/apprentice-provisioning/SKILL.md) owns the full guarded sync, propagation, nudge, and mid-session local-material push contract.
