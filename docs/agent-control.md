@@ -71,7 +71,8 @@ T3 Code has no composer and its `/mcp` tools offer no session stop, so `exit` re
 
 A successful `exit` leaves a park record at `state/<id>.control-parked`.
 In a home that opted in with [`config/control-park-stale-bound`](configuration.md#control-park-stale-alarm-bound-configcontrol-park-stale-bound), while the record stands and the endpoint holds no agent, the watcher treats that stop as deliberate rather than stale: it raises no alarm for the parked endpoint and rechecks it once per long pause cadence.
-Any relaunch, whether `relaunch` here or a direct `bin/fm-spawn.sh <id> --relaunch`, drops the record before the replacement agent starts, and teardown drops it too.
+For an apprentice the record is honored in every home: automatic relaunch of a dead or missing endpoint, at session start and on the watcher's liveness tick, leaves it stopped and raises no notification for it ([`bin/fm-apprentice-liveness-lib.sh`](../bin/fm-apprentice-liveness-lib.sh)).
+Any relaunch, whether `relaunch` here or a direct `bin/fm-spawn.sh <id> --relaunch`, drops the record before the replacement agent starts, an explicit `bin/fm-spawn.sh <id> --apprentice` launch drops it too, and so does teardown.
 
 **Teardown and discard are not verbs and will not become verbs.**
 `exit` stops an agent and preserves everything else.

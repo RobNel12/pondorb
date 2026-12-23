@@ -19,7 +19,12 @@
 #   unverified  - the endpoint is recorded under a session this home does not
 #                 own, so probing is not authorized
 #
-# Only `dead` and `missing` authorize recovery. The probe and recovery functions
+# Only `dead` and `missing` authorize recovery, and only while no deliberate
+# stop is on record: bin/fm-control.sh exit leaves state/<id>.control-parked,
+# and a dead or missing endpoint under that record reads `parked`, so neither
+# driver relaunches it or reports it again. An explicit
+# `bin/fm-spawn.sh <id> --apprentice` (or a relaunch) drops the record, after
+# which a crash is recovered as before. The probe and recovery functions
 # below own whether that means resuming the endpoint or proving its close before
 # replacement; docs/t3code-backend.md owns T3's native status meanings.
 # `ambiguous`, `unreadable`, and `unverified` leave the endpoint untouched -
@@ -87,6 +92,16 @@ fm_apprentice_liveness_unlock() {  # <id>
   fm_lock_release "$STATE/.apprentice-liveness-$1.lock" 2>/dev/null || true
 }
 
+# Turn a relaunchable verdict into `parked` while the deliberate-stop record
+# for <id> stands (header). Its presence alone is the signal, so a record that
+# cannot be read still keeps the apprentice stopped rather than relaunching it.
+fm_sm_live_honor_park() {  # <id>
+  local park="$STATE/$1.control-parked"
+  [ -e "$park" ] || [ -L "$park" ] || return 0
+  FM_SM_LIVE_STATUS=parked FM_SM_LIVE_KILL=0 FM_SM_LIVE_RESUME=0
+  FM_SM_LIVE_REASON="stopped on purpose (bin/fm-control.sh exit left $park); left stopped until an explicit bin/fm-spawn.sh $1 --apprentice"
+}
+
 fm_sm_live_first_line() {
   printf '%s\n' "$1" | sed -n '1s/[[:space:]]\{1,\}/ /g;1p'
 }
@@ -121,7 +136,7 @@ fm_apprentice_liveness_recent_attempts() {  # <id> <window-secs>
 #
 # Read-only probe of one registered apprentice's recorded endpoint. Populates:
 #
-#   FM_SM_LIVE_STATUS  silent | alive | relaunchable | skipped
+#   FM_SM_LIVE_STATUS  silent | alive | relaunchable | parked | skipped
 #   FM_SM_LIVE_STATE   the raw classifier/state word
 #   FM_SM_LIVE_KILL    1 when relaunch must first kill a confirmed-dead local
 #                      endpoint (its shell husk occupies the name)
@@ -135,7 +150,9 @@ fm_apprentice_liveness_recent_attempts() {  # <id> <window-secs>
 #   FM_SM_LIVE_LINE    verbose already-live line body, on alive
 #
 # `silent` means the meta records no endpoint at all - that shape is owned by
-# apprentice-provisioning recovery, not liveness.
+# apprentice-provisioning recovery, not liveness. `parked` is a dead or missing
+# endpoint whose stop is on record as deliberate (header); FM_SM_LIVE_REASON
+# then says so, and the caller leaves it stopped without a notification.
 #
 # The caller must hold fm_apprentice_liveness_lock for <id> whenever a
 # relaunchable verdict could be acted on.
@@ -217,6 +234,7 @@ fm_apprentice_liveness_probe() {  # <meta> <id> <full|poll>
         FM_SM_LIVE_STATUS=relaunchable
         FM_SM_LIVE_CAUSE="remote endpoint $agent_state on its configured host"
         FM_SM_LIVE_WHERE="host=$remote_host"
+        fm_sm_live_honor_park "$id"
         ;;
       ambiguous|unreadable|unverified)
         FM_SM_LIVE_REASON="remote endpoint state is $agent_state on $remote_host"
@@ -264,6 +282,7 @@ fm_apprentice_liveness_probe() {  # <meta> <id> <full|poll>
         FM_SM_LIVE_CAUSE="recorded endpoint confidently missing"
       fi
       FM_SM_LIVE_WHERE="backend=$backend"
+      fm_sm_live_honor_park "$id"
       ;;
     ambiguous)
       FM_SM_LIVE_REASON="existing endpoint has ambiguous agent process (backend=$backend)"

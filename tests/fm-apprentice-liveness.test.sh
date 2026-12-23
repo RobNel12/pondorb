@@ -704,6 +704,49 @@ test_sweep_leaves_alive_apprentice_untouched() {
   pass "sweep: an already-live apprentice is untouched and distinguishable in verbose diagnostics"
 }
 
+# A stop made on purpose (bin/fm-control.sh exit leaves state/<id>.control-parked)
+# is not a crash: the sweep leaves a dead or missing endpoint under that record
+# stopped and silent, an explicit fm-spawn --apprentice drops the record, and a
+# crash of that relaunched agent is recovered exactly as before.
+test_sweep_leaves_deliberately_stopped_apprentice_stopped() {
+  local w fb tmuxfb log out park
+  w=$(new_world sweep-parked)
+  add_sm_home "$w" sm1 pondorb:fm-sm1
+  fb=$(make_toolchain "$w"); tmuxfb=$(make_liveness_tmux "$w")
+  log="$w/calls.log"; : > "$log"
+  park="$w/home/state/sm1.control-parked"
+  printf 'parked_at=1 outcome=stopped\n' > "$park"
+
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" zsh "$log")
+  assert_not_contains "$out" "APPRENTICE_LIVENESS: apprentice sm1" \
+    "a deliberately stopped apprentice must raise no liveness line: $out"
+  [ ! -s "$log" ] || fail "a deliberately stopped apprentice was killed or relaunched: $(cat "$log")"
+  assert_absent "$w/home/state/.apprentice-relaunch-sm1" \
+    "a deliberately stopped apprentice must not spend a relaunch attempt"
+
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" missing "$log" FM_BOOTSTRAP_VERBOSE_FACTS=1)
+  assert_contains "$out" "BOOTSTRAP_INFO: apprentice sm1 stopped on purpose" \
+    "verbose diagnostics should name the deliberate stop: $out"
+  [ ! -s "$log" ] || fail "a missing endpoint under a deliberate stop was relaunched: $(cat "$log")"
+  [ -e "$park" ] || fail "the sweep dropped the deliberate-stop record"
+
+  out=$(PATH="$tmuxfb:$fb:$BASE_PATH" TMUX='' FM_BACKEND=tmux FM_HOME="$w/home" \
+    FM_TEST_PANE_CMD=missing FM_TMUX_CALL_LOG="$log" FM_SPAWN_NO_GUARD=1 \
+    "$ROOT/bin/fm-spawn.sh" sm1 --apprentice --backend tmux 2>&1) \
+    || fail "the explicit apprentice launch failed: $out"
+  assert_absent "$park" "an explicit apprentice launch must drop the deliberate-stop record"
+  assert_contains "$(cat "$log")" "new-window" "the explicit launch did not start the apprentice"
+
+  # The relaunched agent then crashes: its window remains with a bare shell.
+  : > "$log"; rm -f "$log.windows" "$log.killed"
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" zsh "$log")
+  assert_contains "$(cat "$log")" "new-window" \
+    "a crash after the explicit launch must be relaunched, not kept down by the old stop: $out"
+  assert_grep 'relaunched' "$w/home/state/.apprentice-relaunch-sm1" \
+    "the crash relaunch was not ledgered"
+  pass "sweep: a deliberately stopped apprentice stays stopped until an explicit launch"
+}
+
 test_sweep_respawns_authoritatively_missing_pi_apprentice() {
   local w fb tmuxfb log out
   w=$(new_world sweep-missing-pi)
@@ -940,6 +983,24 @@ test_remote_poll_probe_maps_states() {
   pass "poll probe: remote states map to the same contract as local, one call each"
 }
 
+# The deliberate-stop record is honored for a remote route too: the probe is
+# shared, so a dead or missing remote endpoint under it reads parked.
+test_remote_poll_probe_honors_deliberate_stop() {
+  local w out state
+  w=$(make_remote_probe_world probe-parked)
+  printf 'parked_at=1 outcome=stopped\n' > "$w/home/state/rsm1.control-parked"
+  for state in dead missing; do
+    out=$(probe_remote "$w" poll FM_FAKE_REMOTE_REPLY=$state)
+    case "$out" in
+      "parked|$state|0|remote endpoint $state on its configured host|host=lab-host|stopped on purpose "*) ;;
+      *) fail "a $state remote endpoint under a deliberate stop should read parked, got: $out" ;;
+    esac
+  done
+  out=$(probe_remote "$w" poll FM_FAKE_REMOTE_REPLY=alive)
+  [ "$out" = 'alive|alive|0|||' ] || fail "a live remote endpoint ignores the record, got: $out"
+  pass "poll probe: a remote endpoint stopped on purpose reads parked"
+}
+
 test_remote_poll_probe_unreachable_preserves_route() {
   local w out
   w=$(make_remote_probe_world probe-unreachable)
@@ -1117,6 +1178,7 @@ test_sweep_recovers_the_durable_apprentice_account
 test_sweep_serializes_distinct_apprentice_relaunches
 test_sweep_keeps_tmux_best_effort_kill_when_close_fails
 test_sweep_leaves_alive_apprentice_untouched
+test_sweep_leaves_deliberately_stopped_apprentice_stopped
 test_sweep_respawns_authoritatively_missing_pi_apprentice
 test_sweep_respawns_authoritatively_missing_pi_signed_apprentice
 test_sweep_never_acts_on_ambiguous_existing_process
@@ -1131,6 +1193,7 @@ test_relaunch_waits_for_other_mates_relaunch_lock
 test_sweep_refuses_relaunch_on_ledger_errors
 test_remote_poll_probe_maps_states
 test_remote_poll_probe_unreachable_preserves_route
+test_remote_poll_probe_honors_deliberate_stop
 test_remote_full_probe_rex_route
 test_remote_full_probe_rex_backend_drift
 test_remote_full_probe_rex_readiness_verdicts

@@ -4019,7 +4019,7 @@ The flag is a home-local preference and is not inherited by apprentice homes.
 ## Control park stale alarm bound (config/control-park-stale-bound)
 
 The optional local, gitignored `config/control-park-stale-bound` presence flag opts this home into a bound on the stuck-homunculus alarm for a homunculus stopped on purpose with `bin/fm-control.sh exit`.
-`exit` always leaves a park record at `state/<id>.control-parked`; the flag only decides whether `bin/fm-watch.sh` honors it.
+`exit` always leaves a park record at `state/<id>.control-parked`; the flag only decides whether `bin/fm-watch.sh`'s stale alarm honors it, while apprentice auto-relaunch honors it in every home ([`docs/agent-control.md`](agent-control.md)).
 It is off by default: with the file absent, the stopped homunculus's shell prompt produces a new pane hash on each redraw and re-alarms, exactly as before.
 With it present, while the park record stands and the endpoint reads `dead` or `missing`, the watcher absorbs that endpoint's stale sightings and its dead-agent report, including while an away posture is active, and logs each one to the triage log as parked.
 Once `FM_PAUSE_RESURFACE_SECS` has passed since the park, it surfaces once per that cadence with park wording, even when the pane never redraws, so a forgotten park still comes back.

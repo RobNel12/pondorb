@@ -684,6 +684,168 @@ test_reserved_pending_reply_key_closes_through_resolve_key() {
   pass "fm-send --resolve-key: a reserved pending-reply key actually closes through the operator path"
 }
 
+# seed_routed_request <home> <task> <escalate:0|1>: one delivered, reply-bearing
+# routed request to <task> in the real pending-reply library, optionally driven
+# to its keyed escalation through the library's own recovery-failure path.
+# Echoes the correlation id.
+seed_routed_request() {
+  FM_HOME="$1" FM_PENDING_REPLY_NOW=1000 bash -c '
+    set -e
+    . "$0/bin/fm-pending-reply-lib.sh"
+    state="$1/state"
+    corr=$(fm_pending_reply_create "$1" "$state" "$2" "please re-read your AGENTS.md")
+    fm_pending_reply_mark_delivered "$state" "$corr" 900
+    if [ "$3" = 1 ]; then
+      rec=$(fm_pending_reply_path "$state" "$corr")
+      fm_pending_reply_set "$rec" recovery_delivery_outcome failed
+      fm_pending_reply_set "$rec" phase recovery_failed
+      fm_pending_reply_maybe_escalate "$state" "$corr"
+    fi
+    printf "%s\n" "$corr"
+  ' "$ROOT" "$1" "$2" "$3"
+}
+
+record_field() {  # <home> <corr> <key>
+  sed -n "s/^$3=//p" "$1/state/pending-replies/$2" | tail -1
+}
+
+record_count() {  # <home>
+  find "$1/state/pending-replies" -maxdepth 1 -type f ! -name '.*' | wc -l | tr -d ' '
+}
+
+# The documented operator close of an escalated routed request settles that
+# request instead of leaving it unresolved, and delivers the answer without
+# minting a new reply expectation (so retirement is no longer blocked by it).
+test_resolve_key_settles_the_escalated_routed_request() {
+  local dir fb log home rc out corr key
+  dir="$TMP_ROOT/settle-escalated"; mkdir -p "$dir"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"
+  home=$(setup_home settle-escalated)
+  fm_write_meta "$home/state/mate.meta" "window=sess:fm-mate" "kind=apprentice" "harness=claude"
+  corr=$(seed_routed_request "$home" mate 1) || fail "could not seed an escalated routed request"
+  key="pending-reply-$corr"
+  [ "$(record_field "$home" "$corr" phase)" = escalated ] \
+    || fail "precondition: the seeded request should be escalated"
+  out=$(drain_out "$home")
+  printf '%s' "$out" | grep -F "[key=$key]" >/dev/null \
+    || fail "precondition: the escalation should list as an open decision: $out"
+
+  run_send "$fb" "$home" "$log" mate --resolve-key "$key" "withdrawn: the apprentice cannot run"; rc=$?
+  expect_code 0 "$rc" "closing an escalated routed request should succeed"
+  [ "$(record_field "$home" "$corr" phase)" = resolved ] \
+    || fail "the operator close left the routed request unresolved: $(cat "$home/state/pending-replies/$corr")"
+  [ "$(record_field "$home" "$corr" resolved_via)" = operator-resolve-key ] \
+    || fail "the settled request does not record the operator close"
+  [ "$(record_field "$home" "$corr" settled_by)" = pondorb-main ] \
+    || fail "the settled request does not say who closed it"
+  [ "$(record_count "$home")" = 1 ] \
+    || fail "the close minted a new reply expectation: $(ls "$home/state/pending-replies")"
+  assert_grep 'withdrawn: the apprentice cannot run' "$home/state/mate.inbox/001.msg" \
+    "the answer should still reach the apprentice"
+  assert_no_grep 'corr=' "$home/state/mate.inbox/001.msg" \
+    "the answer must not ask the apprentice for a correlated reply"
+  if FM_HOME="$home" bash -c '. "$0/bin/fm-pending-reply-lib.sh"; fm_pending_reply_task_has_open "$1/state" mate' "$ROOT" "$home"; then
+    fail "an unresolved routed request remains for the apprentice after the close"
+  fi
+  out=$(drain_out "$home")
+  if printf '%s' "$out" | grep -F 'OPEN DECISIONS' >/dev/null; then
+    fail "the escalation still lists as open after the close: $out"
+  fi
+  pass "fm-send --resolve-key: closing an escalated routed request settles it and mints no new one"
+}
+
+# --withdraw-reply is the supported, explicit withdrawal of one delivered
+# routed request: settled under its own lock with who and why, one audit line,
+# nothing sent, idempotent, and scoped to the named apprentice's own request.
+test_withdraw_reply_settles_one_named_request() {
+  local dir fb log home rc err corr other line
+  dir="$TMP_ROOT/withdraw"; mkdir -p "$dir"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"; err="$dir/err"
+  home=$(setup_home withdraw)
+  fm_write_meta "$home/state/mate.meta" "window=sess:fm-mate" "kind=apprentice" "harness=claude"
+  fm_write_meta "$home/state/t1.meta" "window=sess:fm-t1" "kind=apprentice" "harness=claude"
+  fm_write_meta "$home/state/t2.meta" "window=sess:fm-t2" "kind=ship"
+  corr=$(seed_routed_request "$home" mate 0) || fail "could not seed a routed request"
+  other=$(seed_routed_request "$home" t1 0) || fail "could not seed a second routed request"
+
+  env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$home" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+    "$SEND" mate --withdraw-reply "$corr" >/dev/null 2>"$err"; rc=$?
+  [ "$rc" -ne 0 ] || fail "a withdrawal without a reason should refuse"
+  assert_contains "$(cat "$err")" "requires a reason" "the missing-reason refusal should be explicit"
+  env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$home" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+    "$SEND" mate --withdraw-reply "$other" "not yours" >/dev/null 2>"$err"; rc=$?
+  [ "$rc" -ne 0 ] || fail "withdrawing another apprentice's request should refuse"
+  assert_contains "$(cat "$err")" "has no routed request with correlation $other" \
+    "the wrong-owner refusal should name the correlation"
+  env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$home" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+    "$SEND" t2 --withdraw-reply "$corr" "not an apprentice" >/dev/null 2>"$err"; rc=$?
+  [ "$rc" -ne 0 ] || fail "a withdrawal aimed at a non-apprentice should refuse"
+  env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$home" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+    "$SEND" mate --withdraw-reply "$corr" --resolve-key "pending-reply-$corr" "both" >/dev/null 2>"$err"; rc=$?
+  [ "$rc" -ne 0 ] || fail "a withdrawal combined with --resolve-key should refuse"
+  [ "$(record_field "$home" "$corr" phase)" = awaiting_report ] \
+    || fail "a refused withdrawal changed the request"
+  [ "$(record_field "$home" "$other" phase)" = awaiting_report ] \
+    || fail "a refused withdrawal changed another apprentice's request"
+  [ ! -e "$home/state/mate.status" ] || fail "a refused withdrawal wrote an audit line"
+
+  env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$home" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+    "$SEND" mate --withdraw-reply "$corr" "retiring the apprentice; it cannot run" >/dev/null 2>"$err"; rc=$?
+  expect_code 0 "$rc" "withdrawing a delivered request should succeed: $(cat "$err")"
+  [ "$(record_field "$home" "$corr" phase)" = resolved ] || fail "the withdrawal left the request unresolved"
+  [ "$(record_field "$home" "$corr" resolved_via)" = operator-withdraw ] \
+    || fail "the withdrawn request does not record how it was settled"
+  [ "$(record_field "$home" "$corr" settled_by)" = pondorb-main ] \
+    || fail "the withdrawn request does not record who withdrew it"
+  [ "$(record_field "$home" "$corr" settled_reason)" = "retiring the apprentice; it cannot run" ] \
+    || fail "the withdrawn request does not record why"
+  [ "$(record_field "$home" "$other" phase)" = awaiting_report ] \
+    || fail "the withdrawal settled a request it did not name"
+  line=$(grep -F "pending-reply-id=$corr via=operator-withdraw by=pondorb-main reason=retiring the apprentice" \
+    "$home/state/mate.status" || true)
+  [ -n "$line" ] || fail "the withdrawal left no audit line: $(cat "$home/state/mate.status" 2>/dev/null)"
+  [ ! -e "$home/state/mate.inbox" ] || fail "a withdrawal must send nothing to the apprentice"
+  [ ! -s "$log" ] || fail "a withdrawal typed text: $(cat "$log")"
+
+  env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$home" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+    "$SEND" mate --withdraw-reply "$corr" "again" >/dev/null 2>"$err"; rc=$?
+  expect_code 0 "$rc" "withdrawing an already resolved request is reported, not an error"
+  assert_contains "$(cat "$err")" "already resolved" "the repeat should say nothing was withdrawn"
+  [ "$(grep -c 'via=operator-withdraw' "$home/state/mate.status")" = 1 ] \
+    || fail "a repeat withdrawal wrote a second audit line"
+  pass "fm-send --withdraw-reply: one named request is withdrawn explicitly, audited, and nothing is sent"
+}
+
+# Withdrawing an escalated request also closes its open escalation decision,
+# and a remote apprentice's request is withdrawn in this home with no transport.
+test_withdraw_reply_closes_escalation_and_covers_remote() {
+  local dir fb log home rhome ssh_log rc out corr rcorr
+  dir="$TMP_ROOT/withdraw-escalated"; mkdir -p "$dir"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"; ssh_log="$dir/ssh.log"; : > "$ssh_log"
+  home=$(setup_home withdraw-escalated)
+  fm_write_meta "$home/state/mate.meta" "window=sess:fm-mate" "kind=apprentice" "harness=claude"
+  corr=$(seed_routed_request "$home" mate 1) || fail "could not seed an escalated routed request"
+  run_send "$fb" "$home" "$log" mate --withdraw-reply "$corr" "the apprentice cannot run"; rc=$?
+  expect_code 0 "$rc" "withdrawing an escalated request should succeed"
+  [ "$(record_field "$home" "$corr" phase)" = resolved ] || fail "the escalated request was not withdrawn"
+  [ -n "$(record_field "$home" "$corr" escalation_closed_epoch)" ] \
+    || fail "the withdrawn request does not record its escalation closed"
+  out=$(drain_out "$home")
+  if printf '%s' "$out" | grep -F 'OPEN DECISIONS' >/dev/null; then
+    fail "the escalation still lists as open after the withdrawal: $out"
+  fi
+
+  rhome=$(setup_remote_home withdraw-remote)
+  rcorr=$(seed_routed_request "$rhome" rsm 0) || fail "could not seed a remote routed request"
+  env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$rhome" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+    FM_SSH_BIN="$fb/fake-ssh" FM_SSH_LOG="$ssh_log" \
+    "$SEND" rsm --withdraw-reply "$rcorr" "remote mate retired" >/dev/null 2>&1; rc=$?
+  expect_code 0 "$rc" "withdrawing a remote apprentice's request should succeed"
+  [ "$(record_field "$rhome" "$rcorr" phase)" = resolved ] || fail "the remote request was not withdrawn"
+  [ ! -s "$ssh_log" ] || fail "a remote withdrawal used the transport: $(cat "$ssh_log")"
+  pass "fm-send --withdraw-reply: closes an open escalation, and works for a remote apprentice"
+}
+
 test_unrelated_writer_cannot_close_or_hijack_reserved_key() {
   local dir fb log home rc out key corr
   dir="$TMP_ROOT/reserved-guard"; mkdir -p "$dir"
@@ -1192,6 +1354,9 @@ test_remote_transport_failure_does_not_close
 test_flag_misuse_refuses
 test_reserved_pending_reply_key_closes_through_resolve_key
 test_unrelated_writer_cannot_close_or_hijack_reserved_key
+test_resolve_key_settles_the_escalated_routed_request
+test_withdraw_reply_settles_one_named_request
+test_withdraw_reply_closes_escalation_and_covers_remote
 test_unclosable_reserved_key_refuses_before_send
 test_long_decision_key_refuses_before_send
 test_stamped_close_line_stays_within_the_status_line_cap

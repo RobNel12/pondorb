@@ -2,6 +2,7 @@
 # Steer a task by durable record: write the message into the task's steering
 # inbox and ring a constant doorbell through its backend endpoint, best-effort.
 # Usage: fm-send.sh <target> [--resolve-key <key>]... [--fire-and-forget <delivery-id>] <text...>
+#        fm-send.sh <apprentice> --withdraw-reply <corr-id> <reason...>
 #   <target> may be an exact task id, a legacy fm-<id> task label resolved
 #   through this home's state/<id>.meta, or an explicit well-formed backend
 #   target. fm-send refuses unresolved guesses rather than falling back to a
@@ -128,6 +129,17 @@
 # without creating a reply expectation; its delivery id makes uncertain retries
 # idempotent while allowing a later identical instruction to be distinct.
 #
+# Withdrawing a routed request: --withdraw-reply <corr-id> <reason...> sends
+# nothing. It settles that one delivered or undelivered reply expectation of
+# the named apprentice as withdrawn, under the record's own lock, naming this
+# supervision actor and the reason, and appends one audit line to the
+# apprentice's parent status log that also closes the request's escalation
+# decision if one is open (bin/fm-pending-reply-lib.sh owns the operator
+# settle). It is the supported way past a request the mate will never answer,
+# such as before retiring an apprentice that cannot run; nothing is withdrawn
+# implicitly. A request already resolved is reported and left unchanged, and a
+# correlation the apprentice does not own refuses.
+#
 # Remote apprentice delivery: the send crosses fm-on.sh to a host-local leg
 # (bin/fm-remote-apprentice-control.sh cmd_send_stdin) that writes the message as a
 # durable record into the remote home's steering inbox and rings the remote
@@ -172,7 +184,9 @@
 # closed with the owning library's vocabulary note
 # (fm_pending_reply_close_note_for_key / fm_pending_reply_resolved_note), so
 # the fold actually drops it; a bare answered: note is not a reserved-key
-# transition and is never written for those keys. If this send cannot produce
+# transition and is never written for those keys. Closing a pending-reply-<corr>
+# key also settles that routed request as answered by the operator, and the
+# answer itself is delivered without a new reply expectation. If this send cannot produce
 # a note the guard will accept, or the structural key would be lost to the
 # status-line cap, it refuses before sending and names the cause rather than
 # exiting 0 on a silent no-op. A key nothing owns refuses the same way, for the
@@ -525,6 +539,8 @@ fi
 # message exactly as before, so ordinary sends are byte-identical.
 RESOLVE_KEYS=
 FIRE_AND_FORGET_ID=
+WITHDRAW_CORR=
+WITHDRAW_SET=0
 fm_send_add_resolve_key() { # <key>
   local k=$1
   case "$k" in
@@ -574,6 +590,24 @@ while :; do
     }
     FIRE_AND_FORGET_ID=${1#--fire-and-forget=}
     shift
+    ;;
+  --withdraw-reply | --withdraw-reply=*)
+    [ "$WITHDRAW_SET" = 0 ] || {
+      echo "error: duplicate --withdraw-reply" >&2
+      exit 1
+    }
+    WITHDRAW_SET=1
+    if [ "$1" = --withdraw-reply ]; then
+      [ $# -ge 2 ] || {
+        echo "error: --withdraw-reply requires a correlation id" >&2
+        exit 1
+      }
+      WITHDRAW_CORR=$2
+      shift 2
+    else
+      WITHDRAW_CORR=${1#--withdraw-reply=}
+      shift
+    fi
     ;;
   *) break ;;
   esac
@@ -750,6 +784,69 @@ if [ -n "$FIRE_AND_FORGET_ID" ]; then
     }
 fi
 
+# Who an operator settle names: this supervision actor (bin/fm-lease-lib.sh).
+fm_send_operator_identity() {
+  local actor
+  actor=$(fm_lease_actor) || return 1
+  printf 'pondorb-%s' "$actor"
+}
+
+# One line of operator text for a settle record, with no control bytes.
+fm_send_settle_text() { # <text...>
+  printf '%s' "$*" | tr '\n\r\t' '   ' | LC_ALL=C tr -d '\000-\037\177' |
+    sed 's/^[[:space:]]*//;s/[[:space:]]*$//'
+}
+
+# --withdraw-reply (the header's "Withdrawing a routed request"): settle one
+# named request and send nothing.
+if [ "$WITHDRAW_SET" = 1 ]; then
+  [ "$MARK_FROM_PONDORB" = 1 ] || {
+    echo "error: --withdraw-reply requires a recorded apprentice task selector; nothing was withdrawn" >&2
+    exit 1
+  }
+  [ -z "$RESOLVE_KEYS" ] && [ -z "$FIRE_AND_FORGET_ID" ] && [ "${1:-}" != --key ] || {
+    echo "error: --withdraw-reply cannot accompany --resolve-key, --fire-and-forget, or --key; nothing was withdrawn" >&2
+    exit 1
+  }
+  printf '%s' "$WITHDRAW_CORR" | grep -Eq '^[a-f0-9]{16}$' || {
+    echo "error: --withdraw-reply correlation id must be 16 lowercase hex characters; nothing was withdrawn" >&2
+    exit 1
+  }
+  withdraw_reason=$(fm_send_settle_text "$@")
+  [ -n "$withdraw_reason" ] || {
+    echo "error: --withdraw-reply requires a reason; nothing was withdrawn" >&2
+    exit 1
+  }
+  withdraw_by=$(fm_send_operator_identity) || exit 1
+  withdraw_key=$(fm_pending_reply_escalation_key "$WITHDRAW_CORR")
+  withdraw_max=$((FM_LINE_CAP_DEFAULT - $(status_stamp_width)))
+  fm_cap_line_var "resolved [key=$withdraw_key]: $(fm_pending_reply_withdraw_note "$TARGET_TASK_ID" "$WITHDRAW_CORR" "$withdraw_by" "$withdraw_reason")" "$withdraw_max"
+  withdraw_line=$FM_LINE_CAP_LINE
+  if [ "$(_fm_decision_key "$withdraw_line" 2>/dev/null)" != "$withdraw_key" ] ||
+    ! _fm_decision_key_transition_allowed "$withdraw_key" "$(status_line_note "$withdraw_line")"; then
+    echo "error: --withdraw-reply cannot fit its audit line for $TARGET_TASK_ID inside the $FM_LINE_CAP_DEFAULT-character status-line cap; nothing was withdrawn" >&2
+    exit 1
+  fi
+  withdraw_rc=0
+  fm_pending_reply_operator_settle "$STATE" "$WITHDRAW_CORR" "$TARGET_TASK_ID" operator-withdraw \
+    "$withdraw_by" "$withdraw_reason" "$withdraw_line" || withdraw_rc=$?
+  case "$withdraw_rc" in
+  0) echo "fm-send: withdrew routed request $WITHDRAW_CORR to $TARGET_TASK_ID (by $withdraw_by: $withdraw_reason); nothing was sent" >&2 ;;
+  3) echo "fm-send: routed request $WITHDRAW_CORR to $TARGET_TASK_ID is already resolved; nothing was withdrawn" >&2 ;;
+  2)
+    echo "error: $TARGET_TASK_ID has no routed request with correlation $WITHDRAW_CORR; nothing was withdrawn" >&2
+    exit 1
+    ;;
+  *)
+    echo "error: routed request $WITHDRAW_CORR to $TARGET_TASK_ID could not be withdrawn; it is unchanged unless its audit line already landed in $STATE/$TARGET_TASK_ID.status, and retrying is safe" >&2
+    exit 1
+    ;;
+  esac
+  exit 0
+fi
+
+# The routed requests this send's --resolve-key answers settle (header).
+RESOLVE_PENDING_REPLY_CORRS=
 if [ -n "$RESOLVE_KEYS" ]; then
   if [ -z "$TARGET_SELECTOR" ] || [ -z "$TARGET_META" ]; then
     echo "error: --resolve-key needs a task selector resolved through this home's metadata; an explicit backend target has no decision ledger here" >&2
@@ -823,6 +920,14 @@ if [ -n "$RESOLVE_KEYS" ]; then
     } >&2
     exit 1
   fi
+  for k in $RESOLVE_STATUS_KEYS; do
+    case "$k" in
+    pending-reply-*)
+      ! printf '%s' "${k#pending-reply-}" | grep -Eq '^[a-f0-9]{16}$' ||
+        RESOLVE_PENDING_REPLY_CORRS="${RESOLVE_PENDING_REPLY_CORRS}${RESOLVE_PENDING_REPLY_CORRS:+ }${k#pending-reply-}"
+      ;;
+    esac
+  done
   # The decision-answer partition (the header's "Answering a decision"
   # contract): a key that is an open needs-decision, or already a wizard-held
   # task, is a decision, and answering one is main-owned while attended. A
@@ -902,6 +1007,29 @@ fm_send_close_resolved_keys() { # <answer-text>
       ;;
     esac
     i=$((i + 1))
+  done
+  fm_send_settle_resolved_pending_replies "$note"
+}
+
+# Settle each routed request whose escalation this answer just closed (the
+# header's decision closure): its close line is already the audit line.
+fm_send_settle_resolved_pending_replies() { # <one-line-answer>
+  local reason corr by rc
+  [ -n "$RESOLVE_PENDING_REPLY_CORRS" ] || return 0
+  reason=$(fm_send_settle_text "$1")
+  reason=${reason:0:200}
+  [ -n "$reason" ] || reason=answered
+  by=$(fm_send_operator_identity) || return 1
+  for corr in $RESOLVE_PENDING_REPLY_CORRS; do
+    rc=0
+    fm_pending_reply_operator_settle "$STATE" "$corr" "$RESOLVE_TASK_ID" operator-resolve-key "$by" "$reason" || rc=$?
+    case "$rc" in
+    0 | 2 | 3) ;;
+    *)
+      echo "error: the answer was delivered to $T and decision key 'pending-reply-$corr' closed, but its routed request could not be settled; settle it with: $(fm_send_resend_env)$(fm_send_resend_exe) $RESOLVE_TASK_ID --withdraw-reply $corr <reason> - do not resend the answer." >&2
+      return 1
+      ;;
+    esac
   done
 }
 
@@ -1007,6 +1135,10 @@ else
     fm_message_mark_from_pondorb "$MESSAGE" MESSAGE
     MESSAGE="${FM_FROMFIRST_MARK}delivery=${FIRE_AND_FORGET_ID} ${MESSAGE#"$FM_FROMFIRST_MARK"}"
     FM_SEND_IDEMPOTENT=1
+  elif [ "$MARK_FROM_PONDORB" = 1 ] && [ -n "$RESOLVE_PENDING_REPLY_CORRS" ]; then
+    # This answer settles a routed request (the header's decision closure), so
+    # it asks for nothing back: marked, with no new reply expectation.
+    fm_message_mark_from_pondorb "$MESSAGE" MESSAGE
   elif [ "$MARK_FROM_PONDORB" = 1 ]; then
     # Reuse an existing correlation id for recovery resends; otherwise create a
     # durable parent expectation before delivery. Transport success never

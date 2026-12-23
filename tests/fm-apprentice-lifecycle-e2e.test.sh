@@ -225,7 +225,7 @@ phase_recovery() {
 }
 
 phase_teardown() {
-  local teardown_out corr rec leftover leftover_rec other_corr
+  local teardown_out corr rec leftover leftover_rec other_corr genuine
   corr=$(FM_HOME="$HOME_DIR" bash -c '
     . "$1"
     fm_pending_reply_create "$2" "$2/state" design "New routed work is in your backlog."
@@ -238,6 +238,13 @@ phase_teardown() {
   ' _ "$ROOT/bin/fm-pending-reply-lib.sh" "$HOME_DIR") \
     || fail "could not seed leftover resolved pending-reply"
   leftover_rec="$HOME_DIR/state/pending-replies/$leftover"
+  genuine=$(FM_HOME="$HOME_DIR" bash -c '
+    . "$1"
+    corr=$(fm_pending_reply_create "$2" "$2/state" design "Which project should go first?")
+    fm_pending_reply_mark_delivered "$2/state" "$corr" 1
+    printf "%s\n" "$corr"
+  ' _ "$ROOT/bin/fm-pending-reply-lib.sh" "$HOME_DIR") \
+    || fail "could not seed a genuine unanswered routed request"
   # Settle every parent pending-reply for this mate (earlier send/handoff
   # phases leave open records) so non-forced retirement mirrors a clean
   # wizard-approved close rather than hitting the unresolved-reply refuse.
@@ -247,11 +254,26 @@ phase_teardown() {
     for rec in "$state/pending-replies"/*; do
       [ -f "$rec" ] || continue
       [ "$(fm_pending_reply_get "$rec" task_id)" = design ] || continue
+      [ "${rec##*/}" != "$3" ] || continue
       fm_pending_reply_set "$rec" phase resolved
       fm_pending_reply_set "$rec" delivered_epoch 1
     done
-  ' _ "$ROOT/bin/fm-pending-reply-lib.sh" "$HOME_DIR" \
+  ' _ "$ROOT/bin/fm-pending-reply-lib.sh" "$HOME_DIR" "$genuine" \
     || fail "could not settle pending-replies before retirement"
+  # A genuine unanswered request still blocks retirement; withdrawing that one
+  # request explicitly is the supported way past it, short of --force.
+  if teardown_out=$(PATH="$FAKEBIN:$PATH" FM_HOME="$HOME_DIR" FM_FAKE_TMUX_LOG="$LOG" FM_FAKE_TMUX_CAPTURE="$PANE" \
+    "$ROOT/bin/fm-teardown.sh" design 2>&1); then
+    fail "retirement proceeded past a genuine unanswered routed request"
+  fi
+  assert_contains "$teardown_out" "still has an unresolved routed reply (correlation $genuine" \
+    "retirement should name the unanswered routed request"
+  assert_contains "$teardown_out" "--withdraw-reply $genuine" \
+    "retirement should name the supported withdrawal"
+  assert_present "$SUB" "a refused retirement removed the apprentice home"
+  PATH="$FAKEBIN:$PATH" FM_HOME="$HOME_DIR" FM_FAKE_TMUX_LOG="$LOG" FM_FAKE_TMUX_CAPTURE="$PANE" \
+    "$ROOT/bin/fm-send.sh" design --withdraw-reply "$genuine" "retiring the apprentice" >/dev/null 2>&1 \
+    || fail "the supported withdrawal of the unanswered routed request failed"
   mkdir -p "$TMP_ROOT/external-pending"
   printf 'task_id=design\nphase=resolved\n' > "$TMP_ROOT/external-pending/escape"
   mv "$HOME_DIR/state/pending-replies" "$HOME_DIR/state/pending-replies.safe"

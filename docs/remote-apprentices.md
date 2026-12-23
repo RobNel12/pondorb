@@ -702,7 +702,7 @@ It refuses while any of these holds:
 - The remote home has child work.
 - A project clone in the remote home holds work that no remote has, or cannot be read.
 - The primary has an unfinished backlog outbox.
-- A routed reply remains unresolved.
+- A routed reply remains unresolved; one that will never be answered is withdrawn in this primary with `bin/fm-send.sh <id> --withdraw-reply`, as for a local apprentice.
 
 Herdr retirement closes only the retiring apprentice's panes or `2ndmate-<id>` workspace in its code root's remote session, never the shared session or a sibling's workspace or panes.
 Rex retirement follows the [recorded-block and empty-session cleanup contract](rex-backend.md#cleanup-and-the-absence-proof), never stopping the shared server.

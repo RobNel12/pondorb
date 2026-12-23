@@ -832,8 +832,10 @@ retire_busy_incarnation() {
 
 # A stop this verb made is a park: state/<id>.control-parked tells the watcher
 # (bin/fm-watch.sh control_parked_stale_bound) that the stopped endpoint is
-# deliberate rather than stale, so its idle display is not re-alarmed. Only the
-# exit verb writes it; fm-spawn --relaunch drops it before any replacement starts, and
+# deliberate rather than stale, so its idle display is not re-alarmed, and
+# tells apprentice liveness (bin/fm-apprentice-liveness-lib.sh) not to relaunch
+# it. Only the exit verb writes it; fm-spawn --relaunch drops it before any
+# replacement starts, an fm-spawn --apprentice launch drops it too, and
 # teardown removes it with the task's other records.
 record_control_park() {  # <outcome>
   local park="$STATE/$ID.control-parked" tmp

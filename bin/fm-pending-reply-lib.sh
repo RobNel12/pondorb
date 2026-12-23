@@ -62,7 +62,11 @@
 #                           escalation was closed again (see the escalation
 #                           lifecycle note below); empty until then
 #   resolved_epoch=
-#   resolved_via=           status | document | helper | empty
+#   resolved_via=           status | document | helper | operator-withdraw |
+#                           operator-resolve-key | empty
+#   settled_by=             present only on an operator settle (see the
+#                           operator settle note below): who withdrew or closed
+#   settled_reason=         that operator's stated reason
 #   reply_child_id=         opt-in resolving child's task id, or "-"
 #   reply_child_state=      that child's fm-coven-state verdict as the reply
 #                           recorded it, or "unknown" (see the child result
@@ -124,6 +128,17 @@
 # fm-send --resolve-key (bin/fm-send.sh header): it must speak the close note
 # owned below (fm_pending_reply_resolved_note), because a bare answered: note is
 # not a reserved-key transition and would leave the decision open.
+#
+# Operator settle: the only way a request is resolved without the mate's
+# correlated report, and never implicit. fm_pending_reply_operator_settle
+# resolves one named record under its per-correlation lock, recording who
+# settled it, why, and resolved_via=operator-withdraw (bin/fm-send.sh
+# --withdraw-reply) or operator-resolve-key (fm-send --resolve-key
+# pending-reply-<corr> closing that request's escalation). A withdrawal also
+# appends one audit line to the asked task's parent status log in the reserved
+# close vocabulary (fm_pending_reply_withdraw_note), which closes the
+# request's escalation decision when one is open; a --resolve-key close is
+# already that line. Records still never expire on their own.
 #
 # Retryable undelivered escalation: a delivery-unknown escalation reports that
 # the request may never have reached the mate, so the request stays the owner's
@@ -1341,6 +1356,62 @@ fm_pending_reply_close_note_for_key() {  # <key> <task-id> <via> [extra]
       ;;
     *) return 1 ;;
   esac
+}
+
+# Close-note body of an operator withdrawal's audit line (operator settle note).
+fm_pending_reply_withdraw_note() {  # <task-id> <corr_id> <by> <reason>
+  fm_pending_reply_resolved_note "$1" "$2" operator-withdraw "by=$3 reason=$4"
+}
+
+# Settle one unresolved request by an explicit operator act (operator settle
+# note above). <via> is operator-withdraw or operator-resolve-key; <by> and
+# <reason> must be single-line and nonempty. When <audit-line> is given it is
+# appended to the request's parent status log before the record changes, so a
+# settled record always has its audit line. Returns 0 settled, 3 already
+# resolved (nothing changed), 2 no such request for <task_id>, 1 failure.
+fm_pending_reply_operator_settle() {  # <state-dir> <corr_id> <task_id> <via> <by> <reason> [audit-line]
+  local state=$1 corr=$2 lock rc=0
+  local STATE FM_WAKE_QUEUE FM_WAKE_QUEUE_LOCK
+  printf '%s' "$corr" | grep -Eq '^[a-f0-9]{16}$' || return 2
+  STATE=$state
+  lock="$state/.pending-reply-$corr.lock"
+  # Deliberately undirected, as at fm_pending_reply_close_escalation.
+  . "$_FM_PENDING_REPLY_LIB_DIR/fm-wake-lib.sh"
+  fm_lock_acquire_wait "$lock" || return 1
+  _fm_pending_reply_operator_settle_locked "$@" || rc=$?
+  fm_lock_release "$lock"
+  return "$rc"
+}
+
+_fm_pending_reply_operator_settle_locked() {  # <state-dir> <corr_id> <task_id> <via> <by> <reason> [audit-line]
+  local state=$1 corr=$2 task_id=$3 via=$4 by=$5 reason=$6 audit=${7-}
+  local rec parent_status append_rc now
+  case "$via" in operator-withdraw|operator-resolve-key) ;; *) return 1 ;; esac
+  [ -n "$by" ] && [ -n "$reason" ] || return 1
+  case "$by$reason$audit" in *$'\n'*|*$'\r'*) return 1 ;; esac
+  rec=$(fm_pending_reply_path "$state" "$corr")
+  [ -f "$rec" ] && [ ! -L "$rec" ] || return 2
+  [ "$(fm_pending_reply_get "$rec" task_id)" = "$task_id" ] || return 2
+  [ "$(fm_pending_reply_get "$rec" phase)" != resolved ] || return 3
+  if [ -n "$audit" ]; then
+    parent_status=$(fm_pending_reply_get "$rec" parent_status)
+    [ -n "$parent_status" ] || return 1
+    append_rc=0
+    fm_wake_status_append_self_announced "${parent_status%/*}" "$parent_status" "$audit" \
+      2>/dev/null || append_rc=$?
+    [ "$append_rc" -ne 2 ] || return 1
+  fi
+  now=$(fm_pending_reply_now)
+  fm_pending_reply_set "$rec" settled_by "$by" || return 1
+  fm_pending_reply_set "$rec" settled_reason "$reason" || return 1
+  fm_pending_reply_set "$rec" resolved_via "$via" || return 1
+  fm_pending_reply_set "$rec" resolved_epoch "$now" || return 1
+  fm_pending_reply_set "$rec" phase resolved || return 1
+  rm -f "$(fm_pending_reply_delivery_confirmation_path "$state" "$corr")" 2>/dev/null || true
+  # The operator's line already closed any open escalation decision; this only
+  # records that, or appends the close if that decision is somehow still open.
+  _fm_pending_reply_close_escalation_locked "$state" "$corr" || true
+  return 0
 }
 
 fm_pending_reply_escalation_payload() {  # <record-path> <kind>

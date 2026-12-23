@@ -2560,6 +2560,14 @@ if [ "$RELAUNCH" -eq 0 ]; then
   spawn_require_relocated_queued_work
 fi
 if [ "$KIND" = apprentice ]; then
+  # An apprentice launch ends any fm-control exit park, so liveness recovers a
+  # later crash of this agent instead of reading it as that earlier deliberate
+  # stop (bin/fm-apprentice-liveness-lib.sh). A record that cannot be dropped
+  # would keep a crashed apprentice down, so the launch refuses instead.
+  rm -f "$STATE/$ID.control-parked" || {
+    echo "error: could not drop the deliberate-stop record $STATE/$ID.control-parked for apprentice $ID; refusing the launch, because a stale record would keep this apprentice down after its next crash" >&2
+    exit 1
+  }
   if spawn_remote_apprentice "$ID"; then
     exit 0
   else

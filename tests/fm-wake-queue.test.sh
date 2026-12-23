@@ -3669,6 +3669,49 @@ test_apprentice_liveness_tick_relaunches_missing_endpoint() {
   pass "watch liveness: a missing apprentice endpoint is relaunched without a pre-kill"
 }
 
+# A stop made on purpose (bin/fm-control.sh exit leaves state/<id>.control-parked)
+# is not a crash: the tick leaves the stopped endpoint alone and queues nothing,
+# tick after tick. An explicit fm-spawn --apprentice drops the record, and a
+# crash of that relaunched agent is recovered exactly as before.
+test_apprentice_liveness_tick_leaves_deliberately_stopped_mate_stopped() {
+  local dir state pid out park
+  dir=$(make_apprentice_liveness_case liveness-parked)
+  state="$dir/state"
+  park="$state/sm1.control-parked"
+  printf 'parked_at=1 outcome=stopped\n' > "$park"
+
+  run_liveness_leg "$dir" parked FM_FAKE_TMUX_CURRENT_COMMAND=zsh; pid=$LIVENESS_PID
+  sleep 4
+  is_live_non_zombie "$pid" \
+    || fail "the watcher woke on a deliberately stopped apprentice: $(cat "$dir/watch-parked.out" "$dir/watch-parked.err")"
+  kill_liveness_leg "$pid"
+  [ ! -s "$dir/tmux.log" ] || fail "a deliberately stopped apprentice was killed or relaunched: $(cat "$dir/tmux.log")"
+  [ ! -s "$state/.wake-queue" ] || fail "a deliberately stopped apprentice queued a wake: $(cat "$state/.wake-queue")"
+  [ ! -e "$state/.apprentice-relaunch-sm1" ] \
+    || fail "a deliberately stopped apprentice spent a relaunch attempt: $(cat "$state/.apprentice-relaunch-sm1")"
+  [ ! -e "$state/.apprentice-relaunch-bound-sm1" ] \
+    || fail "a deliberately stopped apprentice was paused as a failing one"
+  [ -e "$park" ] || fail "the tick dropped the deliberate-stop record"
+
+  out=$(env PATH="$dir/fakebin:$PATH" FM_HOME="$dir" FM_ROOT_OVERRIDE="$ROOT" \
+    FM_STATE_OVERRIDE="$state" TMUX='' FM_BACKEND=tmux FM_TMUX_CALL_LOG="$dir/tmux.log" \
+    FM_FAKE_WINDOW_GONE=1 FM_SPAWN_NO_GUARD=1 \
+    "$ROOT/bin/fm-spawn.sh" sm1 --apprentice --backend tmux 2>&1) \
+    || fail "the explicit apprentice launch failed: $out"
+  [ ! -e "$park" ] || fail "an explicit apprentice launch must drop the deliberate-stop record"
+
+  # The relaunched agent then crashes: its window remains with a bare shell.
+  rm -f "$dir/tmux.log.probe.spawned" "$dir/tmux.log.probe.windows"
+  : > "$dir/tmux.log"
+  rm -f "$state/.apprentice-liveness-tick"
+  run_liveness_leg "$dir" crashed FM_FAKE_TMUX_CURRENT_COMMAND=zsh; pid=$LIVENESS_PID
+  wait_for_exit "$pid" 300 || fail "the watcher did not wake on the crash after the explicit launch"
+  grep -F 'check: apprentice sm1 auto-relaunched after confirmed agent absence on existing endpoint (backend=tmux)' \
+    "$dir/watch-crashed.out" >/dev/null \
+    || fail "a crash after the explicit launch was not relaunched: $(cat "$dir/watch-crashed.out" "$dir/watch-crashed.err")"
+  pass "watch liveness: a deliberately stopped apprentice stays stopped and silent until an explicit launch"
+}
+
 test_apprentice_liveness_tick_relaunches_every_dead_mate_before_waking() {
   local dir state pid out home id
   dir=$(make_apprentice_liveness_case liveness-several)
@@ -4072,6 +4115,7 @@ test_wake_queue_prune_task_parked_gate_prefix
 test_drain_rotates_orphaned_scratch
 test_apprentice_liveness_tick_relaunches_dead_endpoint_once
 test_apprentice_liveness_tick_relaunches_missing_endpoint
+test_apprentice_liveness_tick_leaves_deliberately_stopped_mate_stopped
 test_apprentice_liveness_tick_relaunches_every_dead_mate_before_waking
 test_apprentice_liveness_tick_leaves_alive_and_inconclusive_untouched
 test_apprentice_liveness_tick_cadence_gates_the_probe
