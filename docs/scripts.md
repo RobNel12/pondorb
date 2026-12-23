@@ -53,7 +53,7 @@ The shared no-mistakes gate lifecycle boundary is summarized in [architecture.md
 | `fm-hc-ci-cleanup.sh`    | Snapshot and tear down only job-owned `fm-hclab-*` sessions in the herdr-core CI lane |
 | `fm-rex-marks.sh`        | Opt-in: turn each Rex task's latest status into one badge and notification on its pane, plus validation progress and an optional tint (`plan`, `sync`, `clear`); the watcher runs `sync` each poll while the option or a cached record exists, and cleanup runs `clear` |
 | `fm-osc7501.sh`          | Launch-driven [OSC 7501 homunculus status bridge](configuration.md#osc-7501-homunculus-status-reporting); its header owns commands and reporting rules |
-| `fm-given-name.sh`       | Check, show, and change the [given names](configuration.md#given-names) homunculi and apprentices go by |
+| `fm-given-name.sh`       | Check, show, and change the [given names](configuration.md#given-names) homunculi and apprentices go by, and apprentices' tab icons |
 | `fm-given-name-lib.sh`   | Own given-name rules, defaults, and where each name is recorded and shown |
 | `fm-test-run.sh`         | Behavior-test runner: selection, portable lanes, bounded concurrency, budgets, coverage guard, timing/JSON; refuses to execute in the repository primary checkout when `FM_TASK_ID` marks a task homunculus |
 | `fm-ci-budget-warn.sh`   | Emit a warning-only annotation when a CI lane's measured command time crosses twenty minutes |

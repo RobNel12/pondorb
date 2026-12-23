@@ -148,7 +148,7 @@ if [ -n "${FM_APPRENTICE_NAME:-}" ] && [ "$(fm_given_name_charter "$BRIEF" || tr
 fi
 SUMMARY=$(registry_summary_for_brief "$BRIEF") || {
   [ "$BRIEF_CREATED" -eq 0 ] || rm -f -- "$BRIEF"
-  die "invalid apprentice given name in $BRIEF"
+  die "invalid apprentice given name or icon in $BRIEF"
 }
 SCOPE=$(registry_scope_for_brief "$BRIEF")
 [ -n "$SUMMARY" ] && [ -n "$SCOPE" ] || die "charter summary and routing scope must be nonempty"

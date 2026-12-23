@@ -31,7 +31,7 @@ A whole-home remote route uses:
 Each registry entry stays concise and single-line: the summary is one sentence naming the durable charter, `scope:` is the natural-language intake responsibility, `projects:` is the non-exclusive clone list, and any extra prose is limited to genuinely domain-specific hard rules that change routing or safety for that apprentice.
 Natural-language summary and `scope:` text may contain parentheses and semicolons; keep the generated `(home: ...; scope: ...; projects: ...; added ...)` suffix intact so operational consumers resolve its explicit field markers.
 The `home:` path points to the seeded home containing `data/charter.md`; no extra registry pointer field is needed.
-A named apprentice's summary starts with a `[name: <given name>]` marker that the seed and `bin/fm-given-name.sh set` write from its charter's `# Given name` section; see [Given names](../../../docs/configuration.md#given-names).
+An apprentice's summary starts with a `[name: <given name>] [icon: <icon>]` marker that the seed and `bin/fm-given-name.sh set` or `set-icon` write from its charter's `# Given name` section; see [Given names](../../../docs/configuration.md#given-names).
 For a remote route, `host:` is an OpenSSH config alias and `root:` is that host's separate tracked Pondorb code root.
 See [remote launch and recovery](../../../docs/remote-apprentices.md#launch-or-recover) for backend selection and readiness (Herdr remains the default; Rex requires explicit selection and a ready doctor verdict).
 Remote placement covers whole apprentice homes, never individual homunculi.

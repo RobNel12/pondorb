@@ -1722,7 +1722,7 @@ For `no-mistakes` projects, seeding initializes only projects newly cloned into 
 
 After creating an apprentice, move existing main-backlog queued items that you have judged in-scope with `fm-backlog-handoff.sh <apprentice-id> <item-key>...`; it refuses In flight, Done, or non-apprentice homes, and its [script header](../bin/fm-backlog-handoff.sh) owns route-specific wake outcomes and retries.
 Set `FM_APPRENTICE_CHARTER` to seed from inline charter text when no filled charter brief exists; set `FM_APPRENTICE_SCOPE` when the routing scope should differ from the charter text.
-Set `FM_APPRENTICE_NAME` (or scaffold the charter with `fm-brief.sh <id> --apprentice ... --name <name>`) to give the apprentice a [given name](#given-names).
+Set `FM_APPRENTICE_NAME` and `FM_APPRENTICE_ICON` (or scaffold the charter with `fm-brief.sh <id> --apprentice ... --name <name> --icon <icon>`) to choose the apprentice's [given name and icon](#given-names); without them it takes its id's default name and the default icon.
 
 The seeded home's `data/charter.md` owns the standard apprentice lifecycle and escalation contract; the route file points to it through the existing `home:` field instead of adding another pointer.
 
@@ -1730,8 +1730,12 @@ The seeded home's `data/charter.md` owns the standard apprentice lifecycle and e
 
 Every homunculus and apprentice can go by a given name such as "Merlin" instead of "pondorb"; the id stays the key in every record, route, and command.
 A ship or scout takes `fm-spawn.sh --name <name>`, else its task id's first word, capitalized (`hemlock-arcane-voice` goes by "Hemlock").
-An apprentice takes the `# Given name` section of its charter, which `FM_APPRENTICE_NAME` or `fm-brief.sh --apprentice --name` writes; its route summary then starts with `[name: <name>]`, and an unnamed apprentice goes by its id.
-`fm-given-name.sh set <apprentice-id> <name>` names or renames a registered apprentice without re-seeding; it takes effect at the apprentice's next restart.
+Every apprentice also has a given name and an icon, recorded in the `# Given name` section of its charter, which `fm-brief.sh --apprentice` writes from `--name` or `FM_APPRENTICE_NAME`, else from its id the same way, and refuses an id whose first word gives no valid name until `--name` is passed.
+The icon is one emoji, `🧙` unless `--icon` or `FM_APPRENTICE_ICON` chooses another such as `🧙‍♀️`; `fm-given-name.sh check-icon <icon>` says whether one is valid.
+The route summary then starts with `[name: <name>] [icon: <icon>]`.
+An apprentice seeded before names were required keeps launching and goes by its id.
+`fm-given-name.sh set <apprentice-id> <name>` names or renames a registered apprentice, and `fm-given-name.sh set-icon <apprentice-id> <icon>` changes its icon, without re-seeding; either takes effect at the apprentice's next restart.
+Pondorb titles an apprentice's terminal tab `<icon> <name>` (`<icon> <id>` while unnamed) on every launch, relaunch, and automatic restart, local or remote; a Claude Code apprentice shows it through Claude's `--name` flag, and every other harness keeps its own terminal title because no verified mechanism sets it.
 The name appears in the homunculus's launch brief and the apprentice's charter, as the terminal's OSC 7501 agent label, in parent-channel outcome lines as `<name> (<id>)`, in `fm-tower-view.sh`, and on `/scry` Afoot rows and the `/scry lavish` board.
 [`bin/fm-given-name-lib.sh`](../bin/fm-given-name-lib.sh)'s header owns the name rules and where each name is recorded.
 

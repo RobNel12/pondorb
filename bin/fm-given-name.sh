@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # fm-given-name.sh - check, show, and change the given names homunculi and
-# apprentices go by. bin/fm-given-name-lib.sh owns the name rules and where
-# each name is recorded; this command is the operator surface over it.
+# apprentices go by, and the icons apprentices show before their names in
+# their terminal tabs. bin/fm-given-name-lib.sh owns the name and icon rules
+# and where each is recorded; this command is the operator surface over it.
 #
 # Usage:
 #   fm-given-name.sh check <name>
@@ -21,6 +22,17 @@
 #       launch, so the name reaches its self-introduction and its terminal
 #       label at its next restart. A remote home's charter is republished by
 #       a same-route fm-remote-home-seed.sh rerun, which this reminds you of.
+#       The recorded icon is kept.
+#   fm-given-name.sh check-icon <icon>
+#       Exit 0 when <icon> is a valid apprentice icon, else 1 with the reason.
+#   fm-given-name.sh show-icon <apprentice-id>
+#       Print the icon of apprentice <id>: its charter's, else its registry
+#       route's, else the default (🧙).
+#   fm-given-name.sh set-icon <apprentice-id> <icon>
+#       Change a named apprentice's icon, keeping its name, in the same records
+#       and under the same lock as set. Its terminal tab shows "<icon> <name>"
+#       from its next restart. An unnamed apprentice is refused: name it with
+#       set first.
 #
 # Exit codes: 0 success; 1 refused or not found; 2 usage error.
 set -eu
@@ -46,10 +58,18 @@ check_name() {  # <name>
     die "invalid given name '$1': use 1-32 letters, digits, single spaces, hyphens, or apostrophes, starting with a letter"
 }
 
-cmd_set() {  # <apprentice-id> <name>
-  local id=$1 name=$2 lock line new_line brief home tmp
+check_icon() {  # <icon>
+  fm_given_name_icon_valid "$1" ||
+    die "invalid icon: use one emoji such as $FM_GIVEN_ICON_DEFAULT, 🧙‍♀️, or 🧙‍♂️ (a pictograph, optionally joined with others by a zero-width joiner)"
+}
+
+# cmd_set <apprentice-id> <name-or-empty> [icon]: an empty name keeps the
+# recorded one (set-icon), an empty icon keeps the recorded icon (set).
+cmd_set() {
+  local id=$1 name=$2 icon=${3:-} lock line new_line brief home tmp
   fm_given_name_valid_id "$id" || die "invalid apprentice id: $id"
-  check_name "$name"
+  [ -z "$name" ] || check_name "$name"
+  [ -z "$icon" ] || check_icon "$icon"
   # shellcheck source=bin/fm-apprentice-registry-lib.sh
   . "$SCRIPT_DIR/fm-apprentice-registry-lib.sh"
   # shellcheck source=bin/fm-wake-lib.sh
@@ -61,12 +81,16 @@ cmd_set() {  # <apprentice-id> <name>
   apprentice_registry_line_for_id "$REG" "$id" || die "no single registered apprentice route for $id in $REG"
   line=$APPRENTICE_REGISTRY_LINE
   home=$APPRENTICE_REGISTRY_HOME
-  new_line=$(fm_given_name_registry_line "$line" "$id" "$name") || die "cannot rewrite the route for $id"
+  brief="$DATA/$id/brief.md"
+  if [ -z "$name" ]; then
+    name=$(fm_given_name_charter "$brief" || fm_given_name_registry "$REG" "$id") ||
+      die "apprentice $id has no given name to show an icon beside; name it first with: fm-given-name.sh set $id <name>"
+  fi
+  new_line=$(fm_given_name_registry_line "$line" "$id" "$name" "$icon") || die "cannot rewrite the route for $id"
   apprentice_registry_parse_line "$new_line" && [ "$APPRENTICE_REGISTRY_ID" = "$id" ] ||
     die "the renamed route for $id would not parse; registry unchanged"
-  brief="$DATA/$id/brief.md"
   if [ -f "$brief" ]; then
-    fm_given_name_charter_write "$brief" "$id" "$name" || die "cannot write the given name into $brief"
+    fm_given_name_charter_write "$brief" "$id" "$name" "$icon" || die "cannot write the given name into $brief"
   fi
   tmp="$REG.given-name.$$"
   cp -p -- "$REG" "$tmp" || die "cannot stage $REG"
@@ -76,15 +100,24 @@ cmd_set() {  # <apprentice-id> <name>
   ' "$REG" >"$tmp" || { rm -f -- "$tmp"; die "cannot stage $REG"; }
   mv -f -- "$tmp" "$REG"
   if [ "$APPRENTICE_REGISTRY_REMOTE" -eq 1 ]; then
-    printf 'named %s %s; its remote home on %s keeps its old charter until a same-route bin/fm-remote-home-seed.sh rerun republishes it\n' \
-      "$id" "$name" "$APPRENTICE_REGISTRY_HOST"
+    if [ -n "$icon" ]; then
+      printf 'gave %s the icon %s' "$id" "$icon"
+    else
+      printf 'named %s %s' "$id" "$name"
+    fi
+    printf '; its remote home on %s keeps its old charter until a same-route bin/fm-remote-home-seed.sh rerun republishes it\n' \
+      "$APPRENTICE_REGISTRY_HOST"
     return 0
   fi
   if [ -f "$home/data/charter.md" ]; then
-    fm_given_name_charter_write "$home/data/charter.md" "$id" "$name" ||
+    fm_given_name_charter_write "$home/data/charter.md" "$id" "$name" "$icon" ||
       die "registry renamed, but $home/data/charter.md could not be updated"
   fi
-  printf 'named %s %s; it introduces itself by that name from its next restart\n' "$id" "$name"
+  if [ -n "$icon" ]; then
+    printf 'gave %s the icon %s; its tab shows "%s %s" from its next restart\n' "$id" "$icon" "$icon" "$name"
+  else
+    printf 'named %s %s; it introduces itself by that name from its next restart\n' "$id" "$name"
+  fi
 }
 
 [ "$#" -ge 1 ] || { usage >&2; exit 2; }
@@ -106,7 +139,22 @@ case "$cmd" in
     ;;
   set)
     [ "$#" -eq 2 ] || { usage >&2; exit 2; }
+    check_name "$2"
     cmd_set "$1" "$2"
+    ;;
+  check-icon)
+    [ "$#" -eq 1 ] || { usage >&2; exit 2; }
+    check_icon "$1"
+    ;;
+  show-icon)
+    [ "$#" -eq 1 ] || { usage >&2; exit 2; }
+    fm_given_name_valid_id "$1" || die "invalid apprentice id: $1"
+    fm_given_name_icon_of "$DATA/$1/brief.md" "$REG" "$1"
+    ;;
+  set-icon)
+    [ "$#" -eq 2 ] || { usage >&2; exit 2; }
+    check_icon "$2"
+    cmd_set "$1" "" "$2"
     ;;
   -h | --help) usage; exit 0 ;;
   *) usage >&2; exit 2 ;;

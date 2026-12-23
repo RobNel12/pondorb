@@ -16,7 +16,7 @@
 # PR instead of shipping a new one).
 # Usage: fm-brief.sh <task-id> <repo-name> --mode <no-mistakes|direct-PR|local-only> [--branch-prefix <prefix>] [--base-branch <branch>] [--forge <none|gerrit|forgejo|external> [--shape squash]] [--pr <auto|manual>] [--closes <issue>] [--herdr-lab]
 #        fm-brief.sh <task-id> [<repo-name>] --scout [--base-branch <branch>] [--herdr-lab]
-#        fm-brief.sh <task-id> --apprentice {<project>...|--no-projects} [--name <name>]
+#        fm-brief.sh <task-id> --apprentice {<project>...|--no-projects} [--name <name>] [--icon <icon>]
 #   --scout writes the scout contract instead: the deliverable is a report at
 #   data/<task-id>/report.md (no branch, no push, no PR) and the worktree is scratch.
 #   It offers the Lavish review loop only when `fm-bootstrap.sh lavish-compatible`
@@ -35,9 +35,13 @@
 #   --name <name> (or FM_APPRENTICE_NAME='<name>') gives the apprentice a given
 #   name, written as the charter's "# Given name" section, which tells it to
 #   introduce itself by that name; bin/fm-given-name-lib.sh owns the name
-#   rules. Without one the charter is unnamed and the apprentice goes by its
-#   id. Refused on ship and scout briefs: a homunculus is named at spawn
-#   (bin/fm-spawn.sh --name).
+#   rules. Without one the name defaults to the apprentice id's first word,
+#   capitalized, as a homunculus's does, and an id whose first word is not a
+#   valid name is refused until --name is passed, so no apprentice is created
+#   nameless. --icon <icon> (or FM_APPRENTICE_ICON='<icon>') sets the emoji
+#   shown before the name in its terminal tab, recorded in the same section;
+#   it defaults to 🧙. Both are refused on ship and scout briefs: a homunculus
+#   is named at spawn (bin/fm-spawn.sh --name) and has no icon.
 #   --herdr-lab is mandatory when the task will issue Herdr lifecycle commands.
 #   It adds the hard isolation contract backed by bin/fm-herdr-lab.sh.
 #   The flag must be explicit because {TASK} and {PONDORB_SPEC} are filled
@@ -260,6 +264,8 @@ CLOSES=
 CLOSES_SET=0
 GIVEN_NAME=
 GIVEN_NAME_SET=0
+GIVEN_ICON=
+GIVEN_ICON_SET=0
 PROJECT_DIR=
 PROJECT_DIR_SET=0
 POS=()
@@ -279,6 +285,7 @@ for a in "$@"; do
       upstream-consent) UPSTREAM_CONSENT=$a; UPSTREAM_CONSENT_SET=1 ;;
       closes) CLOSES=$a; CLOSES_SET=1 ;;
       name) GIVEN_NAME=$a; GIVEN_NAME_SET=1 ;;
+      icon) GIVEN_ICON=$a; GIVEN_ICON_SET=1 ;;
       project) PROJECT_DIR=$a; PROJECT_DIR_SET=1 ;;
       *) echo "error: internal parser state for --$want_value" >&2; exit 1 ;;
     esac
@@ -308,6 +315,8 @@ for a in "$@"; do
     --closes=*) CLOSES=${a#--closes=}; CLOSES_SET=1 ;;
     --name) want_value="name" ;;
     --name=*) GIVEN_NAME=${a#--name=}; GIVEN_NAME_SET=1 ;;
+    --icon) want_value="icon" ;;
+    --icon=*) GIVEN_ICON=${a#--icon=}; GIVEN_ICON_SET=1 ;;
     --project) want_value="project" ;;
     --project=*) PROJECT_DIR=${a#--project=}; PROJECT_DIR_SET=1 ;;
     # yolo never reaches the worker: it is pondorb's merge authority, not a
@@ -464,12 +473,35 @@ if [ "$GIVEN_NAME_SET" -eq 1 ] && [ "$KIND" != apprentice ]; then
   echo "error: --name applies only to --apprentice charters; a homunculus is named at spawn with bin/fm-spawn.sh --name" >&2
   exit 1
 fi
+if [ "$GIVEN_ICON_SET" -eq 1 ] && [ "$KIND" != apprentice ]; then
+  echo "error: --icon applies only to --apprentice charters; a homunculus has no icon" >&2
+  exit 1
+fi
 if [ "$KIND" = apprentice ] && [ "$GIVEN_NAME_SET" -eq 0 ] && [ -n "${FM_APPRENTICE_NAME:-}" ]; then
   GIVEN_NAME=$FM_APPRENTICE_NAME
+  GIVEN_NAME_SET=1
+fi
+if [ "$KIND" = apprentice ] && [ "$GIVEN_NAME_SET" -eq 0 ]; then
+  # Every apprentice is created named: the id's default, as for a homunculus.
+  GIVEN_NAME=$(fm_given_name_default "$ID" || true)
+  [ -n "$GIVEN_NAME" ] || {
+    echo "error: apprentice id '$ID' gives no default given name (its first word must start with a letter); pass --name <name>" >&2
+    exit 1
+  }
 fi
 if [ -n "$GIVEN_NAME" ] || [ "$GIVEN_NAME_SET" -eq 1 ]; then
   fm_given_name_valid "$GIVEN_NAME" || {
     echo "error: invalid given name '$GIVEN_NAME': use 1-32 letters, digits, single spaces, hyphens, or apostrophes, starting with a letter" >&2
+    exit 1
+  }
+fi
+if [ "$KIND" = apprentice ] && [ "$GIVEN_ICON_SET" -eq 0 ] && [ -n "${FM_APPRENTICE_ICON:-}" ]; then
+  GIVEN_ICON=$FM_APPRENTICE_ICON
+  GIVEN_ICON_SET=1
+fi
+if [ "$GIVEN_ICON_SET" -eq 1 ]; then
+  fm_given_name_icon_valid "$GIVEN_ICON" || {
+    echo "error: invalid icon: use one emoji such as $FM_GIVEN_ICON_DEFAULT, 🧙‍♀️, or 🧙‍♂️ (bin/fm-given-name.sh check-icon)" >&2
     exit 1
   }
 fi
@@ -620,7 +652,7 @@ else
 fi
 GIVEN_NAME_BLOCK=
 if [ -n "$GIVEN_NAME" ]; then
-  GIVEN_NAME_BLOCK="$(fm_given_name_charter_section "$ID" "$GIVEN_NAME")"$'\n\n'
+  GIVEN_NAME_BLOCK="$(fm_given_name_charter_section "$ID" "$GIVEN_NAME" "$GIVEN_ICON")"$'\n\n'
 fi
 cat > "$BRIEF" <<EOF
 You are a persistent apprentice managed by the main pondorb. Work on your own; do not wait for a human.

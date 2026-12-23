@@ -125,7 +125,7 @@ EOF
     FM_APPRENTICE_SCOPE='feature design for alpha beta' \
     "$ROOT/bin/fm-home-seed.sh" design "$design" alpha beta >/dev/null \
     || fail "initial seed failed"
-  assert_grep '- design - feature design for alpha beta' "$home/data/apprentices.md" "design registry line missing"
+  assert_grep '- design - [name: Design] [icon: 🧙] feature design for alpha beta' "$home/data/apprentices.md" "design registry line missing"
   assert_grep 'projects: alpha, beta' "$home/data/apprentices.md" "design project clone list missing"
   assert_no_grep 'owns:' "$home/data/apprentices.md" "registry used the legacy owns field"
 
@@ -134,7 +134,7 @@ EOF
     FM_APPRENTICE_SCOPE='issue triage for beta' \
     "$ROOT/bin/fm-home-seed.sh" other "$other" beta >/dev/null 2>&1 \
     || fail "seed refused overlapping project clones across different scopes"
-  assert_grep '- other - issue triage for beta' "$home/data/apprentices.md" "overlapping registry line missing"
+  assert_grep '- other - [name: Other] [icon: 🧙] issue triage for beta' "$home/data/apprentices.md" "overlapping registry line missing"
   FM_HOME="$home" "$ROOT/bin/fm-home-seed.sh" validate >/dev/null || fail "registry validation rejected overlapping clones"
 
   if FM_HOME="$home" "$ROOT/bin/fm-home-seed.sh" owner alpha >/dev/null 2>&1; then
@@ -283,13 +283,13 @@ test_home_seed_preserves_scope_punctuation() {
   FM_HOME="$home" FM_APPRENTICE_CHARTER="$summary" FM_APPRENTICE_SCOPE="$scope" \
     "$ROOT/bin/fm-home-seed.sh" frezz "$sub" --no-projects >/dev/null \
     || fail "seed failed for a scope with semicolons and parentheses"
-  assert_grep "- frezz - $summary (home: " "$home/data/apprentices.md" "registry summary lost its punctuation"
+  assert_grep "- frezz - [name: Frezz] [icon: 🧙] $summary (home: " "$home/data/apprentices.md" "registry summary lost its punctuation"
   assert_grep "; scope: $scope; projects: ;" "$home/data/apprentices.md" "registry scope lost its punctuation"
   FM_HOME="$home" "$ROOT/bin/fm-home-seed.sh" validate >/dev/null \
     || fail "registry validation rejected a punctuated scope"
   parsed=$(bash -c '. "$1/bin/fm-apprentice-registry-lib.sh"; apprentice_registry_line_for_id "$2" frezz && printf "%s\n%s" "$APPRENTICE_REGISTRY_SUMMARY" "$APPRENTICE_REGISTRY_SCOPE"' \
     _ "$ROOT" "$home/data/apprentices.md") || fail "registry parser could not read the punctuated route"
-  assert_equals "$summary"$'\n'"$scope" "$parsed" "registry parser did not recover the exact summary and scope"
+  assert_equals "[name: Frezz] [icon: 🧙] $summary"$'\n'"$scope" "$parsed" "registry parser did not recover the exact summary and scope"
   pass "home seed keeps semicolons and parentheses in the registry summary and scope"
 }
 
@@ -572,7 +572,7 @@ test_home_seed_no_projects_end_to_end() {
   printf '%s\n' "$out" | grep -F "home=$sub_abs" >/dev/null || fail "seed did not report the project-less subhome"
 
   # Registered with an empty projects field, marked, charter copied, no clones.
-  assert_grep '- fdev - pondorb self-development' "$home/data/apprentices.md" "project-less registry line missing"
+  assert_grep '- fdev - [name: Fdev] [icon: 🧙] pondorb self-development' "$home/data/apprentices.md" "project-less registry line missing"
   assert_grep 'scope: pondorb repo work' "$home/data/apprentices.md" "project-less registry scope missing"
   assert_grep 'projects: ;' "$home/data/apprentices.md" "project-less registry did not render an empty projects field"
   [ "$(cat "$sub/.fm-apprentice-home")" = fdev ] || fail "project-less seed did not mark the subhome"

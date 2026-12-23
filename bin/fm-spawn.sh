@@ -75,6 +75,15 @@
 #   terminal's agent label; bin/fm-given-name-lib.sh owns the rules, defaults,
 #   and an apprentice's charter-sourced name. --name is refused on apprentices,
 #   relaunches (which keep the recorded name), and batches.
+#   An apprentice's terminal tab title is "<icon> <name>" (fm_given_name_tab_title,
+#   "<icon> <id>" while unnamed), read fresh from its charter on every launch,
+#   relaunch, and automatic restart. Pondorb sets it only through a harness
+#   mechanism verified live: a Claude apprentice launch carries
+#   `--name '<title>'` (__CLAUDENAME__), which Claude Code shows as the
+#   terminal title and draws into its composer's top rule (verified with Claude
+#   Code 2.1.357 on hc 0.1.23, including a zero-width-joiner emoji and with
+#   --resume). Every other harness keeps its own title, and a homunculus gets
+#   no --name.
 #   Ship/scout launches always put fm-dod-lib.sh's current worker role scope
 #   first in the private launch-brief overlay, including the exact task-owned
 #   steering inbox. This never rewrites a project's instruction files or a
@@ -587,6 +596,9 @@
 #   relaunch, and recovery re-reads the file; an absent file changes nothing.
 #   Launch templates live in launch_template() below; placeholders replaced before launch:
 #     __BRIEF__    absolute path to data/<task-id>/brief.md
+#     __CLAUDENAME__ optional `--name '<icon> <name>' ` tab title on a Claude
+#                  apprentice launch (supplies its own trailing space, empty on
+#                  every homunculus and scout launch)
 #     __CLAUDERESUME__ optional relaunch-only `--resume <session-id> ` that keeps a
 #                  Claude replacement on the conversation recorded in the task
 #                  record's claude_session_id (relaunch_claude_resume_args below
@@ -3135,7 +3147,7 @@ launch_template() {
     # record-backed doorbell: the full envelope is published into the receiving
     # home's state/operational-inbox before launch and only a printable doorbell
     # naming it is passed. A record that cannot be published stops the spawn.
-    printf '%s' '__MODELFLAG____EFFORTFLAG____BRIEFDOORBELL__'
+    printf '%s' '__MODELFLAG____EFFORTFLAG____CLAUDENAME____BRIEFDOORBELL__'
     ;;
   # --disable hooks (equivalent to -c features.hooks=false) requests that codex
   # turn its whole lifecycle-hook layer off for HOMUNCULUS and SCOUT launches only.
@@ -4565,6 +4577,11 @@ elif [ "$RELAUNCH" -eq 1 ]; then
   fm_given_name_valid "$GIVEN_NAME" || GIVEN_NAME=
 elif [ -z "$GIVEN_NAME" ]; then
   GIVEN_NAME=$(fm_given_name_default "$ID" || true)
+fi
+# An apprentice's terminal tab title (header "--name"); empty for a homunculus.
+TAB_TITLE=
+if [ "$KIND" = apprentice ]; then
+  TAB_TITLE=$(fm_given_name_tab_title "$(fm_given_name_icon_of "$BRIEF" "$DATA/apprentices.md" "$ID")" "$GIVEN_NAME" "$ID" || true)
 fi
 if [ "$RELAUNCH" -eq 0 ] && [ "$KIND" != apprentice ] &&
   git -C "$PROJ_ABS" rev-parse --git-dir >/dev/null 2>&1 &&
@@ -8077,6 +8094,9 @@ if [ "$RELAUNCH" -eq 1 ]; then
   CLAUDE_RESUME_ARGS=$(relaunch_claude_resume_args "$HARNESS" "$BACKEND" "$RELAUNCH_PRIOR_HARNESS" "$RELAUNCH_PRIOR_CLAUDE_SESSION") || CLAUDE_RESUME_ARGS=
 fi
 LAUNCH=${LAUNCH//__CLAUDERESUME__/$CLAUDE_RESUME_ARGS}
+CLAUDE_NAME_ARG=
+[ -z "$TAB_TITLE" ] || CLAUDE_NAME_ARG="--name $(shell_quote "$TAB_TITLE") "
+LAUNCH=${LAUNCH//__CLAUDENAME__/$CLAUDE_NAME_ARG}
 LAUNCH=${LAUNCH//__CLAUDEPERMFLAG__/$CLAUDE_PERM_FLAG}
 CLAUDE_EXCLUDE=
 [ -z "$EXCLUDE_TOOLS" ] || [ "$HARNESS" != claude ] || CLAUDE_EXCLUDE="--disallowedTools $(shell_quote "$EXCLUDE_TOOLS") "
