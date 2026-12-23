@@ -704,7 +704,7 @@ ok - pi 1.6.0: a real rejected first prompt never records a session or reads bus
 
 ## Claude launch gate
 
-`bin/fm-spawn.sh` reports a Claude launch delivered only once the positional brief's own `UserPromptSubmit` hook has moved the busy record past the fm-spawn seed, refuses the spawn when `fm_composer_blocking_dialog` names a Claude launch dialog on the pane or `fm_busy_claude_imports_prompt` matches the external CLAUDE.md imports dialog, and otherwise warns that the start could not be confirmed.
+`bin/fm-spawn.sh` reports a Claude launch delivered only once the positional brief's own `UserPromptSubmit` hook has moved the busy record past the fm-spawn seed, refuses the spawn when `fm_composer_blocking_dialog` names a Claude launch dialog on the pane or `fm_busy_claude_imports_prompt_live` finds the external CLAUDE.md imports dialog at the live end of the screen, and otherwise warns that the start could not be confirmed.
 `tests/fm-spawn-claude-launch-gate-live-e2e.test.sh` runs the real spawn against the installed claude in a private tmux server, as an apprentice launch into a fresh temporary `CLAUDE_CONFIG_DIR` seeded with onboarding and the trust of the directories the launch grants, so the real bypass-permissions warning is what stops it.
 It spends no model tokens and refreshes this record after a Claude upgrade.
 

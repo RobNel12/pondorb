@@ -1068,11 +1068,28 @@ fm_busy_claude_launch_prompt_tail() {
   fm_busy_claude_imports_prompt "$buf"
 }
 
-# fm_busy_claude_imports_prompt: the external-CLAUDE.md-imports dialog alone,
-# also read by bin/fm-spawn.sh's Claude launch gate.
+# The imports dialog's two option labels, shared by both checks below.
+FM_BUSY_CLAUDE_IMPORTS_OPTIONS='No, disable external imports|Yes, allow external imports'
+
+# fm_busy_claude_imports_prompt: the external-CLAUDE.md-imports dialog's text
+# anywhere in the capture, quoted text included.
 fm_busy_claude_imports_prompt() {  # <screen>
   printf '%s' "$1" | grep -qiE "${FM_BUSY_CLAUDE_IMPORTS_PROMPT_REGEX:-Allow external CLAUDE\\.md file imports\\?}" \
-    && printf '%s' "$1" | grep -qiE 'No, disable external imports|Yes, allow external imports'
+    && printf '%s' "$1" | grep -qiE "$FM_BUSY_CLAUDE_IMPORTS_OPTIONS"
+}
+
+# fm_busy_claude_imports_prompt_live: the same dialog, only while it is the live
+# end of the screen: its question, then both option rows, then nothing but an
+# optional key-hint footer. bin/fm-spawn.sh's Claude launch gate closes the pane
+# on a match, so quoted or scrolled-off text must not count.
+fm_busy_claude_imports_prompt_live() {  # <plain-screen>
+  local rows options
+  fm_busy_claude_imports_prompt "$1" || return 1
+  rows=$(printf '%s\n' "$1" | grep '[^[:space:]]' \
+    | sed '${/^[[:space:]]*[Ee]nter to confirm · [Ee]sc to cancel[[:space:]]*$/d;}')
+  options=$(printf '%s\n' "$rows" | tail -n 2 \
+    | grep -ciE "^[[:space:]]*((❯|>) )?($FM_BUSY_CLAUDE_IMPORTS_OPTIONS)[[:space:]]*\$") || return 1
+  [ "$options" -eq 2 ]
 }
 
 # fm_busy_pi_launch_prompt_tail: Pi's project-trust dialog. Live-verified on

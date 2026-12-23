@@ -138,11 +138,23 @@ if out=$(claude_spawn cl-imports "$case_dir/imports.pane" 0 2>&1); then
 fi
 assert_contains "$out" 'external CLAUDE.md imports dialog' "the refusal did not name the imports dialog: $out"
 assert_contains "$out" "Open Claude in $case_dir/wt-cl-imports by hand" "the refusal did not name the directory: $out"
-assert_contains "$out" 'then spawn cl-imports again' "a fresh refusal lost its retry step: $out"
+assert_contains "$out" "choose 'Yes, allow external imports'; a retry needs that answer, and declining blocks later spawns" \
+  "the refusal did not name the answer a retry needs: $out"
+assert_contains "$out" 'Then spawn cl-imports again' "a fresh refusal lost its retry step: $out"
 assert_present "$case_dir/cl-imports.pane/killed" 'the Claude parked on the imports dialog was left running'
 [ "$(grep -c . "$case_dir/cl-imports.pane/enters")" = "$(grep -c . "$case_dir/cl-ok.pane/enters")" ] \
   || fail 'a key beyond the launch line reached the imports dialog'
 pass "the external CLAUDE.md imports dialog refuses the spawn and gets no key"
+
+# The same dialog with Claude's selection glyph, its key-hint footer, and the
+# blank rows a taller pane leaves below it.
+printf '%s\n' 'Allow external CLAUDE.md file imports?' '' ' ❯ No, disable external imports' '   Yes, allow external imports' \
+  '' ' Enter to confirm · Esc to cancel' '' '' > "$case_dir/imports-footer.pane"
+if out=$(claude_spawn cl-imports-footer "$case_dir/imports-footer.pane" 0 2>&1); then
+  fail "a launch parked on the imports dialog with its footer was accepted: $out"
+fi
+assert_contains "$out" 'external CLAUDE.md imports dialog' "the footer hid the imports dialog: $out"
+pass "the imports dialog is recognized with its key-hint footer"
 
 # A pinned config directory is the one the remedy names.
 cfg="$case_dir/claude account"
@@ -197,6 +209,14 @@ if ! out=$(relaunch cl-ok "$empty_screen" 0 2>&1); then fail "an unconfirmed rel
 assert_contains "$out" 'the start of cl-ok could not be confirmed' "the old incarnation's hook confirmed the replacement: $out"
 if ! out=$(relaunch cl-ok "$empty_screen" 1 2>&1); then fail "a relaunch whose brief turn started failed: $out"; fi
 assert_contains "$out" 'has its instructions' "a started relaunch was not reported delivered: $out"
+# The previous incarnation's screen, or a file it printed, can still show the
+# imports dialog's text above the relaunch's shell prompt.
+{ cat "$case_dir/imports.pane"; printf '%s\n' '' 'user@host:~/wt$ . /tmp/launch.sh'; } > "$case_dir/imports-stale.pane"
+rm -f "$case_dir/cl-ok.pane/killed"
+if ! out=$(relaunch cl-ok "$case_dir/imports-stale.pane" 0 2>&1); then fail "old imports text refused a relaunch: $out"; fi
+assert_contains "$out" 'the start of cl-ok could not be confirmed' "old imports text changed the verdict: $out"
+assert_absent "$case_dir/cl-ok.pane/killed" 'old imports text closed the relaunched Claude'
+pass "relaunch: imports dialog text above a shell prompt does not refuse the launch"
 if out=$(relaunch cl-ok "$CAPTURES/bypass.pane" 0 2>&1); then fail "a relaunch onto the bypass warning was accepted: $out"; fi
 assert_contains "$out" 'bypass-permissions warning' "the relaunch refusal did not name the warning: $out"
 assert_contains "$out" 'bin/fm-control.sh cl-ok relaunch --note' "a relaunch refusal did not name the relaunch command: $out"

@@ -6615,8 +6615,8 @@ claude_wait_for_launch() {
         return 1
         ;;
     esac
-    if fm_busy_claude_imports_prompt "$pane"; then
-      CLAUDE_GATE_DETAIL="Claude stopped at its external CLAUDE.md imports dialog in window $T, so $ID was not started; Pondorb sends that dialog no key. Open Claude in $WT by hand with the Claude config directory this launch uses (${CLAUDE_CONFIG_DIR:-the default}) and answer the prompt, then $retry"
+    if fm_busy_claude_imports_prompt_live "$(printf '%s\n' "$pane" | fm_composer_strip_ansi)"; then
+      CLAUDE_GATE_DETAIL="Claude stopped at its external CLAUDE.md imports dialog in window $T, so $ID was not started; Pondorb sends that dialog no key. Open Claude in $WT by hand with the Claude config directory this launch uses (${CLAUDE_CONFIG_DIR:-the default}) and choose 'Yes, allow external imports'; a retry needs that answer, and declining blocks later spawns for that project. Then $retry"
       return 1
     fi
     i=$((i + 1))
