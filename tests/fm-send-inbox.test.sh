@@ -65,13 +65,17 @@ case "${1:-}" in
     done
     if [ "$literal" = 1 ]; then
       printf '%s\n' "${1:-}" >> "$FM_SEND_LOG"
+    else
+      printf '%s\n' "$@" >> "$FM_SEND_LOG.keys"
     fi
     exit 0 ;;
   display-message)
     for a in "$@"; do case "$a" in *cursor_y*) printf '1\n'; exit 0 ;; esac; done
     printf 'fakepane\n'; exit 0 ;;
   capture-pane)
-    if [ "${FM_FAKE_TMUX_COMPOSER:-}" = pending ]; then
+    if [ -n "${FM_FAKE_TMUX_PANE:-}" ]; then
+      cat "$FM_FAKE_TMUX_PANE"
+    elif [ "${FM_FAKE_TMUX_COMPOSER:-}" = pending ]; then
       printf '╭──────────────╮\n│ leftover txt │\n╰──────────────╯\n'
     else
       printf '╭────╮\n│    │\n╰────╯\n'
@@ -109,6 +113,7 @@ run_send() { # <case-dir> <err-file> [env...] -- <fm-send args...>
   done
   shift
   : >"$dir/send.log"
+  : >"$dir/send.log.keys"
   env PATH="$dir/fakebin:$PATH" \
     FM_ROOT_OVERRIDE="$dir/home" FM_HOME="$dir/home" FM_SEND_LOG="$dir/send.log" \
     FM_SEND_SETTLE=0 ${envs[@]+"${envs[@]}"} \
@@ -227,6 +232,37 @@ test_pending_composer_skips_ring_advisorily() {
   assert_contains "$(cat "$err")" "watcher will re-ring" \
     "the skip notice should point at the re-ring"
   pass "fm-send inbox: a visibly pending composer skips the ring, and the steer stays durably sent"
+}
+
+# Claude Code 2.1.357's launch dialogs (real captures) default to "No, exit":
+# the doorbell's Enter would close Claude. The ring must type and press
+# nothing, name the dialog, and keep the steer; quoted text does not count.
+test_claude_launch_dialog_gets_no_doorbell() {
+  local dir err rc name want caps=$ROOT/tests/captures/claude-2.1.357-launch-dialogs
+  for name in bypass trust; do
+    case "$name" in
+      bypass) want='Claude bypass-permissions warning' ;;
+      trust) want='Claude workspace-trust dialog' ;;
+    esac
+    dir=$(setup_case "launch-dialog-$name")
+    err="$dir/send.err"
+    run_send "$dir" "$err" FM_FAKE_TMUX_PANE="$caps/$name.pane" -- t1 "steer at a launch dialog"
+    rc=$?
+    expect_code 0 "$rc" "a steer refused at the $name dialog is still sent"
+    [ -f "$dir/home/state/t1.inbox/001.msg" ] || fail "the steer at the $name dialog was not recorded"
+    [ ! -s "$dir/send.log" ] || fail "nothing may be typed into the $name dialog:"$'\n'"$(cat "$dir/send.log")"
+    [ ! -s "$dir/send.log.keys" ] || fail "no key may reach the $name dialog:"$'\n'"$(cat "$dir/send.log.keys")"
+    assert_contains "$(cat "$err")" "shows a dialog ($want)" "fm-send should name the $name dialog"
+  done
+  dir=$(setup_case launch-dialog-quoted)
+  err="$dir/send.err"
+  cat "$caps/bypass.pane" > "$dir/quoted.pane"
+  printf '╭────╮\n│    │\n╰────╯\n' >> "$dir/quoted.pane"
+  run_send "$dir" "$err" FM_FAKE_TMUX_PANE="$dir/quoted.pane" -- t1 "steer below quoted text"
+  assert_contains "$(cat "$dir/send.log")" "Pondorb instruction waiting" \
+    "quoted dialog text above an empty composer must still ring"
+  assert_not_contains "$(cat "$err")" "shows a dialog" "quoted dialog text must not be named as a dialog"
+  pass "fm-send inbox: Claude's launch dialogs get no doorbell and no key, while quoted dialog text still rings"
 }
 
 test_failed_ring_is_still_sent() {
@@ -547,6 +583,7 @@ test_deep_home_doorbell_stays_short
 test_multiline_steer_is_legal
 test_resend_enqueues_new_sequence
 test_pending_composer_skips_ring_advisorily
+test_claude_launch_dialog_gets_no_doorbell
 test_failed_ring_is_still_sent
 test_fire_and_forget_unlanded_ring_owes_one_retry
 test_fire_and_forget_retry_stays_off_without_the_flag

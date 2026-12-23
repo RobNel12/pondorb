@@ -1181,6 +1181,45 @@ test_exit_refuses_an_open_background_picker() {
   pass "fm-control exit: an already-open background-task picker is not typed into"
 }
 
+# Claude Code 2.1.357's launch dialogs, from real captures. Both default to
+# "No, exit", and Enter or Escape closes Claude, so a launch still seeded busy
+# by fm-spawn must not get exit's interrupt-first Escape, nor interrupt's, nor
+# the discard key.
+test_claude_launch_dialogs_get_no_control_key() {
+  local dir out rc name want verb caps=$ROOT/tests/captures/claude-2.1.357-launch-dialogs
+  for name in bypass trust; do
+    case "$name" in
+      bypass) want='Claude bypass-permissions warning' ;;
+      trust) want='Claude workspace-trust dialog' ;;
+    esac
+    for verb in exit interrupt "exit --discard-composer"; do
+      dir=$(new_case "launch-dialog-$name")
+      add_task "$dir" t1 claude
+      alive_as "$dir" claude
+      "$ROOT/bin/fm-busy-event.sh" arm "$dir/home/state" t1 >/dev/null
+      cp "$caps/$name.pane" "$dir/fake/pane"
+      # shellcheck disable=SC2086 # the verb carries its flag
+      out=$(FM_FAKE_INTERRUPT_STOPS_AGENT=1 run_control "$dir" t1 $verb); rc=$?
+      expect_code 1 "$rc" "$verb at the $name dialog should refuse"$'\n'"$out"
+      assert_contains "$out" "blocked on a prompt: $want" "$verb should name the $name dialog"
+      [ ! -s "$dir/fake/keys" ] || fail "$verb sent keys into the $name dialog: $(cat "$dir/fake/keys")"
+      [ ! -s "$dir/fake/literal" ] || fail "$verb typed into the $name dialog: $(literals "$dir")"
+      [ ! -e "$dir/home/state/t1.control-parked" ] || fail "a refused $verb must not record a park"
+    done
+  done
+  # The same text quoted above Claude's composer is not a dialog: exit keeps
+  # its ordinary composer refusal rather than naming a prompt.
+  dir=$(new_case launch-dialog-quoted)
+  add_task "$dir" t1 claude
+  alive_as "$dir" claude
+  cat "$caps/bypass.pane" "$caps/composer.pane" > "$dir/fake/pane"
+  out=$(run_control "$dir" t1 exit); rc=$?
+  expect_code 1 "$rc" "quoted dialog text above an unproven composer keeps the composer refusal"$'\n'"$out"
+  assert_not_contains "$out" "blocked on a prompt" "quoted dialog text must not be named as a prompt"
+  assert_contains "$out" "not proven empty" "quoted dialog text keeps the ordinary composer refusal"
+  pass "fm-control: Claude's launch dialogs get no interrupt, exit, or discard key, and quoted dialog text is not named as one"
+}
+
 test_exit_refuses_the_confirming_enter() {
   local dir out rc enters
   dir=$(new_case confirm-picker)
@@ -1564,6 +1603,7 @@ test_busy_agent_is_interrupted_before_the_exit_command
 test_idle_agent_is_not_interrupted
 test_exit_drops_meta_busy_gen_with_the_sidecar
 test_exit_refuses_an_open_background_picker
+test_claude_launch_dialogs_get_no_control_key
 test_exit_refuses_the_confirming_enter
 test_exit_names_a_picker_that_renders_after_the_submit
 test_interrupt_without_acknowledgement_preserves_busy_state

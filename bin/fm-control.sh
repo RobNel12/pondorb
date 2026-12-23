@@ -474,8 +474,20 @@ refuse_blocking_prompt() {  # <dialog-name>
   case "$1" in
     'Codex hook review picker'|'Codex hook browser')
       die "task $ID is blocked on a prompt: $1. Refusing further input. Resolve the dialog in Codex, then retry '$VERB'." ;;
+    'Claude bypass-permissions warning'|'Claude workspace-trust dialog')
+      die "task $ID is blocked on a prompt: $1. Refusing to send any key: its default answer exits Claude, and so does a cancel. Someone at that terminal has to answer it, then retry '$VERB'." ;;
     *) die "task $ID is blocked on a prompt: $1. Refusing to type Enter into it." ;;
   esac
+}
+
+# refuse_open_dialog: read the screen once before the first key of a verb. An
+# interrupt key reaches a dialog as an answer too, and on Claude's launch
+# dialogs it closes Claude.
+refuse_open_dialog() {
+  : > "$FM_COMPOSER_DIALOG_SINK" \
+    || die "task $ID's dialog check could not be recorded"
+  fm_backend_composer_state "$BACKEND" "$T" "$LABEL" >/dev/null 2>&1 || true
+  [ ! -s "$FM_COMPOSER_DIALOG_SINK" ] || refuse_blocking_prompt "$(cat "$FM_COMPOSER_DIALOG_SINK")"
 }
 
 # rendered_matches <ere>: whether any row of the visible viewport matches.
@@ -917,6 +929,7 @@ do_exit() {
       esac
       ;;
   esac
+  refuse_open_dialog
   # A busy agent is interrupted first before the exit command is submitted.
   case "$(busy_verdict)" in
     busy*)
@@ -1479,6 +1492,7 @@ case "$VERB" in
       dead|missing) die "no agent is running at task $ID's recorded endpoint (state: $state); there is nothing to interrupt" ;;
       *) die "task $ID's endpoint reads '$state' rather than a positively classified state; refusing to send a lifecycle key into an unattributed endpoint" ;;
     esac
+    refuse_open_dialog
     proof=$(do_interrupt)
     echo "interrupt-delivered $ID harness=$HARNESS backend=$BACKEND verified=$proof"
     ;;

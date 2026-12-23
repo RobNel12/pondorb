@@ -32,7 +32,10 @@
 # the operator's own already-onboarded config, exactly the shape a real
 # homunculus spawn produces, never a fresh CLAUDE_CONFIG_DIR. An unonboarded
 # machine reports that precondition explicitly rather than failing the
-# signature.
+# signature. The bypass-permissions arm is the one exception: that warning's
+# acceptance lives in the config directory, so it launches into a fresh
+# temporary CLAUDE_CONFIG_DIR inside its lab, seeded only with onboarding and
+# that worktree's trust, and never writes the acceptance.
 #
 # Run explicitly with FM_LAUNCH_PROMPT_SIGNALS_LIVE=1. Refresh
 # docs/verification/runtime-backends.md ("Launch-prompt backstop signatures")
@@ -66,6 +69,8 @@ fm_live_gate opt-in FM_LAUNCH_PROMPT_SIGNALS_LIVE tmux
 
 # shellcheck source=bin/fm-busy-lib.sh
 . "$ROOT/bin/fm-busy-lib.sh"
+# shellcheck source=bin/fm-composer-lib.sh
+. "$ROOT/bin/fm-composer-lib.sh"
 EV="$ROOT/bin/fm-busy-event.sh"
 
 # watcher_gate_not_busy: exercise the watcher's production absorb predicate on
@@ -148,10 +153,23 @@ CLAUDE_BIN=$(command -v claude 2>/dev/null || true)
 if [ -x "${CLAUDE_BIN:-}" ]; then
   VERSION_OUT=$("$CLAUDE_BIN" --version 2>&1) || fail "claude --version failed: $VERSION_OUT"
   note "live claude version: $VERSION_OUT"
+  CLAUDE_TAIL=$(mktemp "${TMPDIR:-/tmp}/fm-launch-prompt-claude-tail.XXXXXX") || fail "claude: could not create a tail file"
+  LABS+=("$CLAUDE_TAIL")
   check_harness claude fm-lp-claude-$$ '' '' \
-    'Is this a project you created or one you trust' '' 'unknown launch-prompt' \
+    'Trust this folder\?|Is this a project you created or one you trust' "$CLAUDE_TAIL" 'unknown launch-prompt' \
     "$CLAUDE_BIN" --dangerously-skip-permissions hello
+  [ "$(fm_composer_blocking_dialog "$(cat "$CLAUDE_TAIL")")" = 'Claude workspace-trust dialog' ] \
+    || fail "claude ${VERSION_OUT}: the real trust dialog is not a recognized blocking dialog"
   pass "claude: a real launch parked on its own rendered trust dialog surfaces through the watcher gate"
+  # shellcheck disable=SC2016 # the inner shell expands it
+  check_harness claude fm-lp-claude-bypass-$$ '' '' \
+    'Claude Code running in Bypass Permissions mode' "$CLAUDE_TAIL" 'unknown launch-prompt' \
+    bash -c 'cfg=$(mktemp -d "$PWD/../claude-config.XXXXXX") || exit 1
+      printf "{\"hasCompletedOnboarding\":true,\"theme\":\"dark\",\"projects\":{\"%s\":{\"hasTrustDialogAccepted\":true}}}\n" "$(pwd -P)" > "$cfg/.claude.json"
+      CLAUDE_CONFIG_DIR=$cfg exec "$0" --dangerously-skip-permissions hello' "$CLAUDE_BIN"
+  [ "$(fm_composer_blocking_dialog "$(cat "$CLAUDE_TAIL")")" = 'Claude bypass-permissions warning' ] \
+    || fail "claude ${VERSION_OUT}: the real bypass-permissions warning is not a recognized blocking dialog"
+  pass "claude: a real launch parked on its bypass-permissions warning surfaces through the watcher gate"
 else
   note "claude not installed - launch-prompt signature not checked"
 fi

@@ -416,7 +416,10 @@ fm_task_inbox_doorbell_line() {  # <record-path>
 # failed, 3 skipped because the endpoint is positively dead or missing (nothing
 # typed; recovery owns the record), 4 refused because the terminal itself
 # reports it is blocked waiting on input (fm_backend_input_blocked; nothing
-# typed and never forced - the watcher counts it on the re-ring ladder). No
+# typed and never forced - the watcher counts it on the re-ring ladder), or
+# because the screen shows a dialog fm_composer_blocking_dialog recognizes,
+# whose name is left in FM_TASK_INBOX_RING_DIALOG. Claude's launch dialogs
+# close Claude on Enter, so that read comes before any key. No
 # return value is delivery proof; the acknowledgement move is the only
 # delivery signal.
 # The skip is deliberately narrow: only an exact `pending` verdict can defer,
@@ -433,6 +436,7 @@ fm_task_inbox_doorbell_line() {  # <record-path>
 # (fm_task_inbox_ring_busy).
 fm_task_inbox_ring() {  # <backend> <target> <record-path> [expected-label]
   local backend=$1 target=$2 rec=$3 label=${4:-} line cstate verdict
+  FM_TASK_INBOX_RING_DIALOG=
   case "$(fm_backend_agent_state "$backend" "$target" 2>/dev/null || true)" in
     dead|missing) return 3 ;;
   esac
@@ -440,7 +444,13 @@ fm_task_inbox_ring() {  # <backend> <target> <record-path> [expected-label]
     return 2
   fi
   ! fm_backend_input_blocked "$backend" "$target" || return 4
+  # The composer read notes a recognized dialog in the sink. That read runs in
+  # a subshell, so the sink helpers must be loaded in this one.
+  fm_backend_source "$backend" && fm_composer_dialog_sink_prepare || return 2
   cstate=$(fm_backend_composer_state "$backend" "$target" "$label" 2>/dev/null) || cstate=unknown
+  FM_TASK_INBOX_RING_DIALOG=$(fm_composer_blocking_dialog_noted) || FM_TASK_INBOX_RING_DIALOG=
+  fm_composer_dialog_sink_release
+  [ -z "$FM_TASK_INBOX_RING_DIALOG" ] || return 4
   case "$cstate" in
     pending)
       fm_task_inbox_composer_holds "$backend" "$target" "$line" "$label" \

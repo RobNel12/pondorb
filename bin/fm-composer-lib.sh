@@ -2274,6 +2274,7 @@ EOF
 _fm_composer_dialog_candidate() {  # <plain-screen>
   case "$1" in
     *'Background work is running'*|*'Hooks need review'*|*'Lifecycle hooks from config and'*|*'t trust · esc back'*) return 0 ;;
+    *'Bypass Permissions mode'*|*'Trust this folder?'*|*'Is this a project you created or one you trust?'*) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -2285,6 +2286,15 @@ _fm_composer_plain_blocking_dialog() {  # <plain-screen> -> dialog name
     # Claude Code 2.1.289: /exit while a background shell is still running.
     /^[ \t]*Background work is running[ \t\r]*$/ { claude_heading = 1 }
     claude_heading && /^[ \t]*❯ 1\. Exit and stop tasks[ \t\r]*$/ { claude_selected = 1 }
+
+    # Claude Code launch dialogs (2.1.357; the trust heading before it read
+    # "Quick safety check: ..."). Both default to "No, exit", and Enter or
+    # Escape there closes Claude. Heading, then both options, then the footer.
+    /^[ \t]*WARNING: Claude Code running in Bypass Permissions mode[ \t\r]*$/ { launch = 1; launch_kind = "bypass" }
+    /^[ \t]*Trust this folder\?[ \t\r]*$/ || /^[ \t]*Quick safety check: Is this a project you created or one you trust\?/ { launch = 1; launch_kind = "trust" }
+    launch == 1 && /^[ \t]*((❯|>) )?No, exit[ \t\r]*$/ { launch = 2 }
+    launch == 2 && launch_kind == "bypass" && /^[ \t]*((❯|>) )?Yes, I accept[ \t\r]*$/ { launch = 3 }
+    launch == 2 && launch_kind == "trust" && /^[ \t]*((❯|>) )?Yes, I trust this folder[ \t\r]*$/ { launch = 3 }
 
     # Codex startup consent picker. Any selected option can look like a bare
     # composer; only recognize the numbered choices below the hook count.
@@ -2313,6 +2323,8 @@ _fm_composer_plain_blocking_dialog() {  # <plain-screen> -> dialog name
     END {
       if (claude_selected && last ~ /^[ \t]*Enter to confirm · Esc to cancel[ \t\r]*$/)
         printf "%s", "Claude background-task exit picker"
+      else if (launch == 3 && last ~ /^[ \t]*[Ee]nter to confirm · [Ee]sc to (cancel|exit)[ \t\r]*$/)
+        printf "%s", (launch_kind == "bypass" ? "Claude bypass-permissions warning" : "Claude workspace-trust dialog")
       else if (picker == 5 && last ~ /^[ \t]*(enter confirm · esc skip|Press enter to confirm or esc to go back)[ \t\r]*$/)
         printf "%s", "Codex hook review picker"
       else if ((browser == 4 && last ~ /^[ \t]*(t trust all · enter review|enter details) · esc close[ \t\r]*$/) ||
@@ -2399,7 +2411,7 @@ fm_composer_classify_screen() {  # <caps> <screen> [cursor_row] [identity]
     printf '%s' "$dialog" > "$FM_COMPOSER_DIALOG_SINK" || true
   fi
   case "$dialog" in
-    'Codex hook review picker'|'Codex hook browser')
+    'Codex hook review picker'|'Codex hook browser'|'Claude bypass-permissions warning'|'Claude workspace-trust dialog')
       # The highlighted row belongs to the overlay, not the composer. A
       # draft could be hidden behind it, so do not prove the composer empty.
       printf 'unknown'; return 0 ;;

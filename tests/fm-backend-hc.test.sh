@@ -45,7 +45,7 @@ case "$cmd" in
     cat "$D/$last.json"
     ;;
   rm) [ -e "$D/rm-sticks" ] || rm -f "$D/$last.json"; printf '{}\n' ;;
-  read) printf 'screen of %s\n' "$last" ;;
+  read) if [ -f "$D/$last.screen" ]; then cat "$D/$last.screen"; else printf 'screen of %s\n' "$last"; fi ;;
   send)
     if [ -f "$D/send.exit" ]; then
       printf '{"error":{"kind":"%s"}}\n' "$(cat "$D/send.kind" 2>/dev/null || echo blocked)" >&2
@@ -670,6 +670,102 @@ test_doorbell_reports_a_blocked_terminal_and_never_types() {
   pass "hc: a blocked terminal's doorbell refusal is reported, never typed, and rings once unblocked"
 }
 
+# Claude Code 2.1.357 waits at its bypass-permissions warning, or its trust
+# dialog, with no hc status (verified live: "status":null), so hc's own
+# blocked refusal is silent there. Enter or Escape closes Claude. The doorbell
+# and both control verbs must read the screen and send nothing; an ordinary
+# composer, even below quoted dialog text, still gets its doorbell.
+hc_keys_or_sends() {
+  grep -E $'\x1f(send|keys)\x1f' "$D/log" 2>/dev/null || true
+}
+
+test_claude_launch_dialog_gets_no_doorbell_and_no_control_key() {
+  local tag out rc state name want verb rec caps=$FM_TEST_ROOT/tests/captures/claude-2.1.357-launch-dialogs
+  for name in bypass trust; do
+    case "$name" in
+      bypass) want='Claude bypass-permissions warning' ;;
+      trust) want='Claude workspace-trust dialog' ;;
+    esac
+    setup_case "launch-dialog-$name"
+    tag=$(hometag_of)
+    state="$HOMEDIR/state"
+    mkdir -p "$state" "$HOMEDIR/data"
+    write_terminal "$D" t1 live fm-a1 "$tag" claude claude
+    cp "$caps/$name.pane" "$D/t1.screen"
+    printf 'window=fmtest:t1\nendpoint_task_id=a1\nworktree=%s\nproject=%s\nbackend=hc\nhc_session=fmtest\nhc_terminal=t1\nkind=ship\nharness=claude\n' \
+      "$D" "$D" > "$state/a1.meta"
+    # fm-spawn's launch seed, which made exit press Escape first.
+    "$FM_TEST_ROOT/bin/fm-busy-event.sh" arm "$state" a1 >/dev/null
+
+    # shellcheck disable=SC2016 # the inner shell expands it
+    out=$(STATE_DIR=$state INBOX_LIB=$FM_TEST_ROOT/bin/fm-task-inbox-lib.sh hc_shell '
+      . "$INBOX_LIB"
+      rec=$(fm_task_inbox_write "$STATE_DIR" a1 "first steer") || exit 91
+      rc=0
+      fm_task_inbox_ring hc fmtest:t1 "$rec" fm-a1 || rc=$?
+      printf "rc=%s dialog=%s" "$rc" "$FM_TASK_INBOX_RING_DIALOG"')
+    assert_equals "$out" "rc=4 dialog=$want" "the $name doorbell must be refused as blocked, naming the dialog"
+    assert_equals "$(hc_keys_or_sends)" "" "the $name doorbell must type nothing"
+
+    rc=0
+    out=$(FAKE_HC_DIR=$D PATH="$FB:$PATH" FM_HC_BIN=$FB/hc HC_SESSION=fmtest \
+      FM_HOME=$HOMEDIR FM_ROOT_OVERRIDE=$HOMEDIR FM_STATE_OVERRIDE=$state \
+      "$FM_TEST_ROOT/bin/fm-send.sh" a1 "second steer" 2>&1) || rc=$?
+    assert_equals "$rc" 0 "a steer refused at the $name dialog is still durably recorded"
+    assert_contains "$out" "shows a dialog ($want)" "fm-send must name the $name dialog"
+    [ -n "$(find "$state/a1.inbox" -maxdepth 1 -name '*.msg' -exec grep -l 'second steer' {} +)" ] \
+      || fail "the steer refused at the $name dialog was not recorded"
+
+    for verb in exit interrupt "exit --discard-composer"; do
+      rc=0
+      # shellcheck disable=SC2086 # the verb carries its flag
+      out=$(FAKE_HC_DIR=$D PATH="$FB:$PATH" FM_HC_BIN="$FB/hc" FM_HOME=$HOMEDIR FM_ROOT_OVERRIDE=$HOMEDIR \
+        FM_STATE_OVERRIDE="$state" FM_DATA_OVERRIDE="$HOMEDIR/data" FM_CONTROL_POLL=0.05 \
+        "$FM_TEST_ROOT/bin/fm-control.sh" a1 $verb 2>&1) || rc=$?
+      expect_code 1 "$rc" "fm-control $verb must refuse at the $name dialog"$'\n'"$out"
+      assert_contains "$out" "blocked on a prompt: $want" "fm-control $verb must name the $name dialog"
+      assert_equals "$(hc_keys_or_sends)" "" "fm-control $verb must send no key into the $name dialog"
+    done
+    [ ! -e "$state/a1.control-parked" ] || fail "a refused exit must not record a park"
+
+    # The watcher's ladder (RING_MAX=2) types nothing and, once spent,
+    # escalates once naming the dialog rather than an idle pane.
+    for rec in "$state"/a1.inbox/*.msg; do touch -t 202001010000 "$rec"; done
+    watch_steer_check "$state"
+    watch_steer_check "$state"
+    watch_steer_check "$state"
+    assert_equals "$(hc_keys_or_sends)" "" "the watcher must ring nothing into the $name dialog"
+    assert_equals "$(grep -c 'unread pondorb instruction' "$state/.wake-queue" 2>/dev/null || true)" 1 \
+      "a spent ladder at the $name dialog must escalate exactly once"
+    assert_contains "$(cat "$state/.wake-queue")" "shows a dialog ($want)" "the escalation must name the $name dialog"
+  done
+
+  # An ordinary Claude composer, alone and below quoted dialog text, still rings.
+  for name in composer quoted; do
+    setup_case "launch-dialog-$name"
+    tag=$(hometag_of)
+    state="$HOMEDIR/state"
+    mkdir -p "$state"
+    write_terminal "$D" t1 live fm-a1 "$tag" claude claude
+    if [ "$name" = quoted ]; then
+      cat "$caps/bypass.pane" "$caps/composer.pane" > "$D/t1.screen"
+    else
+      cp "$caps/composer.pane" "$D/t1.screen"
+    fi
+    # shellcheck disable=SC2016 # the inner shell expands it
+    out=$(STATE_DIR=$state INBOX_LIB=$FM_TEST_ROOT/bin/fm-task-inbox-lib.sh hc_shell '
+      . "$INBOX_LIB"
+      rec=$(fm_task_inbox_write "$STATE_DIR" a1 "steer") || exit 91
+      rc=0
+      fm_task_inbox_ring hc fmtest:t1 "$rec" fm-a1 || rc=$?
+      printf "rc=%s" "$rc"')
+    assert_equals "$out" rc=0 "a $name Claude screen must still ring"
+    grep $'\x1fsend\x1f' "$D/log" | grep -q 'steering inbox' \
+      || fail "the doorbell was not sent to a $name Claude screen"
+  done
+  pass "hc: Claude's launch dialogs get no doorbell and no interrupt, exit, or discard key, while an ordinary composer still rings"
+}
+
 # The watcher's re-ring ladder on a blocked hc terminal (reported incident: a
 # steer refused while a decision held the terminal blocked was escalated on
 # first sight, and the escalation marker then silenced every later steer even
@@ -817,6 +913,7 @@ fm_test_run \
   test_container_ensure_gates_binary_version_and_generation \
   test_send_text_submit_confirms_through_send_wait \
   test_doorbell_reports_a_blocked_terminal_and_never_types \
+  test_claude_launch_dialog_gets_no_doorbell_and_no_control_key \
   test_watcher_rerings_a_blocked_refusal_and_escalates_only_when_spent \
   test_watcher_rings_a_blocked_escalation_once_the_terminal_unblocks \
   test_send_delimiters_and_binary_socket_pins

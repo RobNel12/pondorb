@@ -441,6 +441,27 @@ This project'"'"'s CLAUDE.md imports files outside the current working directory
   pass "a Claude launch parked on its trust or external-imports dialog classifies unknown launch-prompt"
 }
 
+# Claude Code 2.1.357 renders its trust dialog as "Trust this folder?" and
+# shows a bypass-permissions warning in a config directory that never
+# accepted it; both are real captures. omp keeps Pi's signature unchanged.
+test_launch_prompt_claude_2_1_357_dialogs() {
+  local state out name dir=$ROOT/tests/captures/claude-2.1.357-launch-dialogs
+  state=$(new_state_dir launch-prompt-claude-357)
+  "$EV" arm "$state" t1 >/dev/null
+  for name in bypass bypass-80col trust; do
+    out=$(fm_busy_classify tmux w1 claude t1 "$state" "$(cat "$dir/$name.pane")")
+    [ "$out" = "unknown launch-prompt" ] \
+      || fail "a launch pinned at fm-spawn parked on Claude 2.1.357's $name dialog must classify unknown launch-prompt, got '$out'"
+    out=$(fm_busy_classify tmux w1 claude t1 "$state" "$(cat "$dir/$name.pane" "$dir/composer.pane")")
+    [ "$out" = "busy fm-spawn" ] \
+      || fail "$name text quoted above Claude's composer must leave the seed busy fm-spawn, got '$out'"
+    out=$(fm_busy_classify tmux w1 omp t1 "$state" "$(cat "$dir/$name.pane")")
+    [ "$out" = "busy fm-spawn" ] \
+      || fail "Claude's $name dialog must not match omp's launch-prompt signature, got '$out'"
+  done
+  pass "a Claude 2.1.357 launch parked on its bypass warning or trust dialog classifies unknown launch-prompt, and quoted text does not"
+}
+
 test_launch_prompt_pi_trust_dialog() {
   local state out h
   for h in pi pi-signed omp; do
@@ -863,6 +884,7 @@ test_record_without_sidecar_unknown
 test_source_mismatch_cross_adapter
 test_converted_adapters_ignore_footer_text
 test_launch_prompt_claude_trust_dialog
+test_launch_prompt_claude_2_1_357_dialogs
 test_launch_prompt_pi_trust_dialog
 test_launch_prompt_pi_requires_both_markers
 test_launch_prompt_gemini_dialogs
