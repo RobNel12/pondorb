@@ -25,8 +25,9 @@
 # stop is on record: bin/fm-control.sh exit leaves state/<id>.control-parked,
 # and a dead or missing endpoint under that record reads `parked`, so neither
 # driver relaunches it or reports it again. A remote apprentice is stopped on
-# its own host, so its record lives there and only the remote state verb reports
-# it; a host whose Pondorb copy predates that word still answers dead or missing
+# its own host (docs/remote-apprentices.md "Stop on purpose"), so its record
+# lives there and only the remote state verb reports it; a host whose Pondorb
+# copy predates that word still answers dead or missing
 # and is relaunched. An explicit launch drops the record once its endpoint is
 # ready: `bin/fm-control.sh <id> relaunch` while the stopped local endpoint still
 # exists, `bin/fm-spawn.sh <id> --apprentice` once it is gone. A check that

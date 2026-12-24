@@ -37,10 +37,11 @@
 # bin/fm-ff-lib.sh, so the clean, ancestry, and branch guards have a single owner.
 #
 # state prints the endpoint's recovery-grade state word. A dead or missing
-# endpoint whose stop is on record on this host as deliberate (bin/fm-control.sh
-# exit, run here, leaves <id>.control-parked in the private state directory
-# below) prints `parked` instead, so the parent leaves it stopped. Every launch
-# drops that record, and so does state itself once the endpoint reads alive,
+# endpoint whose stop is on record on this host as deliberate (the stop
+# command in docs/remote-apprentices.md "Stop on purpose", run here, leaves
+# <id>.control-parked in the private state directory below) prints
+# `parked` instead, so the parent leaves it stopped. Every launch drops that
+# record, and so does state itself once the endpoint reads alive,
 # unless a stop, liveness check, or relaunch on this host holds the
 # apprentice's liveness lock at that moment.
 #

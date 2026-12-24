@@ -470,10 +470,26 @@ The watcher's liveness tick applies the identical rule during ordinary supervisi
 
 - The remote endpoint is probed once per cadence, without touching the endpoint.
 - Only a positive `dead` or `missing` reply relaunches through that command.
-- A `parked` reply means the apprentice was stopped on purpose on its host (`bin/fm-control.sh <id> exit` run there), so it stays stopped until an explicit launch, which clears that host's record.
+- A `parked` reply means the apprentice was [stopped on purpose on its host](#stop-on-purpose), so it stays stopped until an explicit launch, which clears that host's record.
   An `alive` reply also clears a leftover record there, unless a stop, liveness check, or relaunch is in progress on that host.
   A host whose Pondorb copy predates this reply still answers `dead` or `missing`, and its apprentice is relaunched; update that host first.
 - An unreachable transport or inconclusive state is left untouched rather than replaced locally.
+
+### Stop on purpose
+
+Run the stop on the apprentice's host, from the code root:
+
+```sh
+FM_HOME=<remote-root> FM_ROOT_OVERRIDE=<remote-root> \
+  FM_STATE_OVERRIDE=<remote-home>/state/parent-route \
+  FM_DATA_OVERRIDE=<remote-home>/data/.parent-route \
+  FM_CONFIG_OVERRIDE=<remote-home>/config \
+  FM_BACKEND_REX_NO_AUTOSTART=1 \
+  bin/fm-control.sh <id> exit
+```
+
+For a Herdr endpoint only, also put `HERDR_SESSION=<session>` in front, with the `herdr_session=` value recorded in `<remote-home>/state/parent-route/<id>.meta`.
+The plain `bin/fm-control.sh <id> exit` finds no task there and stops nothing, because the host keeps this endpoint's record in that `parent-route` directory.
 
 ### Inventory reconcile for markerless routes
 

@@ -75,7 +75,7 @@ For an apprentice the record is honored in every home: automatic relaunch of a d
 An apprentice's record is written before its agent is stopped, and a stop that fails removes the record it created.
 An apprentice's `exit` also takes the lock its automatic liveness check and relaunch run under: it waits about 10 seconds for one in progress, then refuses with nothing changed and asks for a retry.
 On a remote apprentice's host that lock covers only relaunches driven on that host, not one the primary is driving at the same moment.
-A remote apprentice is stopped on its own host, which keeps the record and reports it to the primary; a host whose Pondorb copy is too old to report it still reads as dead or missing, so [its apprentice is relaunched](remote-apprentices.md#liveness-recovery).
+A remote apprentice is [stopped on its own host](remote-apprentices.md#stop-on-purpose), which keeps the record and reports it to the primary; a host whose Pondorb copy is too old to report it still reads as dead or missing, so [its apprentice is relaunched](remote-apprentices.md#liveness-recovery).
 Any relaunch, whether `relaunch` here or a direct `bin/fm-spawn.sh <id> --relaunch`, drops the record before the replacement agent starts, an explicit `bin/fm-spawn.sh <id> --apprentice` launch drops it too, and so does teardown.
 A launch refused before its endpoint is ready keeps the record.
 `exit` keeps the endpoint, so bring a local apprentice back with `bin/fm-control.sh <id> relaunch`; `bin/fm-spawn.sh <id> --apprentice` is for one whose endpoint is gone, and can refuse while the old one still exists.

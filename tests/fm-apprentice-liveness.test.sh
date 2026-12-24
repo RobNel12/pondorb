@@ -1418,9 +1418,12 @@ SH
 }
 
 stop_on_host() {  # <w>: the operator's deliberate stop, run on the apprentice's host
-  env HOME="$1/account" PATH="$1/hostbin:$PATH" FM_HOME="$1/host" FM_ROOT_OVERRIDE="$ROOT" \
-    FM_STATE_OVERRIDE="$1/host/state/parent-route" FM_DATA_OVERRIDE="$1/host/data" \
-    FM_CONFIG_OVERRIDE="$1/host/config" "$ROOT/bin/fm-control.sh" rsm1 exit 2>&1
+  env HOME="$1/account" PATH="$1/hostbin:$PATH" HERDR_SESSION=fm-remote \
+    FM_HOME="$ROOT" FM_ROOT_OVERRIDE="$ROOT" \
+    FM_STATE_OVERRIDE="$1/host/state/parent-route" \
+    FM_DATA_OVERRIDE="$1/host/data/.parent-route" \
+    FM_CONFIG_OVERRIDE="$1/host/config" FM_BACKEND_REX_NO_AUTOSTART=1 \
+    "$ROOT/bin/fm-control.sh" rsm1 exit 2>&1
 }
 
 # A remote apprentice is stopped on its own host, which holds the record. The
