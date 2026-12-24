@@ -33,7 +33,7 @@ The why-two-entries mechanism and the consent-gating logic live in the script's 
 
 Never try to answer either dialog with a key.
 Pondorb's key plane carries only Enter, Escape, and C-c with no arrow navigation, so it cannot move a dialog's selection at all, and both dialogs render with the cursor on their declining option, which means a sent Enter ends the session instead of accepting.
-A visible trust dialog means pre-registration did not take effect (or the project entry already carries an explicit decline) - inspect the store and the spawn's error output rather than sending keys.
+A visible trust dialog means pre-registration did not take effect - inspect the store and the spawn's error output rather than sending keys.
 An external-imports dialog appears at launch whenever the project entry has no prior explicit approval on record - the common first-spawn case - and `../../../bin/fm-spawn.sh` then refuses the spawn and closes that pane without sending a key.
 Escape is not safe on the workspace-trust dialog either: on 2.1.357 it exits Claude, so `fm-control.sh <id> interrupt`, which delivers Escape, refuses while that dialog shows ([`docs/agent-control.md`](../../../../../docs/agent-control.md)).
 Escape on the external-imports dialog is different: it records a permanent decline (`hasClaudeMdExternalIncludesApproved: false`, `hasClaudeMdExternalIncludesWarningShown: true`) that `../../../bin/fm-claude-trust.sh` then correctly refuses to override on every later spawn for that project.

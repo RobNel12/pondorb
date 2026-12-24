@@ -536,7 +536,7 @@ One limitation belongs beside that result.
 An intermediate arm run against an isolated `CLAUDE_CONFIG_DIR` holding only a copied `.claude.json` cleared the trust dialog but then surfaced the separate Bypass Permissions warning, whose acceptance lives in the config directory ([Claude launch dialogs](#claude-launch-dialogs)).
 That warning rendered in the same shape as the trust dialog, with the selection cursor on `No, exit` and the footer `Enter to confirm . Esc to cancel`, so a sent Enter would end that homunculus too.
 That gate is not a production blocker, because a normal environment has already accepted it and the treatment arm above ran against the real config and saw neither dialog.
-This change does not address that warning and does not claim to.
+Pre-registration does not address that warning; a spawn that stops there is refused by the [Claude launch gate](#claude-launch-gate).
 
 ### Apprentice homes
 
