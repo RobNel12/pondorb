@@ -77,6 +77,8 @@ An apprentice's `exit` also takes the lock its automatic liveness check and rela
 On a remote apprentice's host that lock covers only relaunches driven on that host, not one the primary is driving at the same moment.
 A remote apprentice is stopped on its own host, which keeps the record and reports it to the primary; a host whose Pondorb copy is too old to report it still reads as dead or missing, so [its apprentice is relaunched](remote-apprentices.md#liveness-recovery).
 Any relaunch, whether `relaunch` here or a direct `bin/fm-spawn.sh <id> --relaunch`, drops the record before the replacement agent starts, an explicit `bin/fm-spawn.sh <id> --apprentice` launch drops it too, and so does teardown.
+A launch refused before its endpoint is ready keeps the record.
+`exit` keeps the endpoint, so bring a local apprentice back with `bin/fm-control.sh <id> relaunch`; `bin/fm-spawn.sh <id> --apprentice` is for one whose endpoint is gone, and can refuse while the old one still exists.
 An apprentice's record also ends when a liveness check positively reads its agent running again, however it was restarted, so a later crash is recovered; any other reading leaves the record in place.
 On a remote apprentice's host the state check the primary runs does the same, unless a stop, liveness check, or relaunch is in progress on that host.
 

@@ -27,9 +27,10 @@
 # driver relaunches it or reports it again. A remote apprentice is stopped on
 # its own host, so its record lives there and only the remote state verb reports
 # it; a host whose Pondorb copy predates that word still answers dead or missing
-# and is relaunched. An explicit
-# `bin/fm-spawn.sh <id> --apprentice` (or a relaunch) drops the record, and so
-# does a check that positively reads the apprentice `alive` again, however it was
+# and is relaunched. An explicit launch drops the record once its endpoint is
+# ready: `bin/fm-control.sh <id> relaunch` while the stopped local endpoint still
+# exists, `bin/fm-spawn.sh <id> --apprentice` once it is gone. A check that
+# positively reads the apprentice `alive` again drops it too, however it was
 # restarted, after which a crash is recovered as before. The probe and recovery functions
 # below own whether that means resuming the endpoint or proving its close before
 # replacement; docs/t3code-backend.md owns T3's native status meanings.
@@ -102,10 +103,12 @@ fm_apprentice_liveness_unlock() {  # <id>
 # record for <id> stands (header). Its presence alone is the signal, so a record that
 # cannot be read still keeps the apprentice stopped rather than relaunching it.
 fm_sm_live_honor_park() {  # <id>
-  local park="$STATE/$1.control-parked"
+  local park="$STATE/$1.control-parked" launch="bin/fm-spawn.sh $1 --apprentice"
   [ -e "$park" ] || [ -L "$park" ] || return 0
+  # A stop keeps the endpoint, which a fresh spawn refuses to launch beside.
+  [ "$FM_SM_LIVE_STATE" != dead ] || launch="bin/fm-control.sh $1 relaunch"
   FM_SM_LIVE_STATUS=parked FM_SM_LIVE_KILL=0 FM_SM_LIVE_RESUME=0
-  FM_SM_LIVE_REASON="stopped on purpose (bin/fm-control.sh exit left $park); left stopped until an explicit bin/fm-spawn.sh $1 --apprentice"
+  FM_SM_LIVE_REASON="stopped on purpose (bin/fm-control.sh exit left $park); left stopped until an explicit $launch"
 }
 
 # A local apprentice positively running again has ended its deliberate stop, so

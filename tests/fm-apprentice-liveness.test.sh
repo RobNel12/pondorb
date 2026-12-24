@@ -786,6 +786,35 @@ test_sweep_leaves_deliberately_stopped_apprentice_stopped() {
   pass "sweep: a deliberately stopped apprentice stays stopped until an explicit launch"
 }
 
+# A stop keeps its pane, and a fresh spawn refuses to open a second one under
+# the same name. That refused launch started nothing, so the stop still stands.
+test_refused_launch_keeps_the_stop_record() {
+  local w fb tmuxfb log out park
+  w=$(new_world refused-launch)
+  add_sm_home "$w" sm1 pondorb:fm-sm1
+  fb=$(make_toolchain "$w"); tmuxfb=$(make_liveness_tmux "$w")
+  log="$w/calls.log"; : > "$log"
+  park="$w/home/state/sm1.control-parked"
+  printf 'parked_at=1 outcome=stopped\n' > "$park"
+
+  if out=$(PATH="$tmuxfb:$fb:$BASE_PATH" TMUX='' FM_BACKEND=tmux FM_HOME="$w/home" \
+    FM_TEST_PANE_CMD=zsh FM_TMUX_CALL_LOG="$log" FM_SPAWN_NO_GUARD=1 \
+    "$ROOT/bin/fm-spawn.sh" sm1 --apprentice --backend tmux 2>&1); then
+    fail "precondition: a launch beside the stopped pane should be refused: $out"
+  fi
+  assert_contains "$out" "already exists" "the launch was refused for another reason"
+  assert_grep 'outcome=stopped' "$park" "a refused launch dropped the deliberate-stop record"
+
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" zsh "$log" FM_BOOTSTRAP_VERBOSE_FACTS=1)
+  [ ! -s "$log" ] || fail "the sweep restarted a stopped apprentice after a refused launch: $(cat "$log")"
+  assert_contains "$out" "bin/fm-control.sh sm1 relaunch" \
+    "the stop notice should name the launch that reuses the existing pane: $out"
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" missing "$log" FM_BOOTSTRAP_VERBOSE_FACTS=1)
+  assert_contains "$out" "bin/fm-spawn.sh sm1 --apprentice" \
+    "the stop notice should name the launch that replaces a missing pane: $out"
+  pass "spawn: a refused apprentice launch leaves the deliberate stop on record"
+}
+
 # A record beside an apprentice that is running again describes a stop that is
 # over (an older version's automatic relaunch, or a restart by hand, left it).
 test_check_ends_the_stop_of_a_running_apprentice() {
@@ -1696,6 +1725,7 @@ test_sweep_serializes_distinct_apprentice_relaunches
 test_sweep_keeps_tmux_best_effort_kill_when_close_fails
 test_sweep_leaves_alive_apprentice_untouched
 test_sweep_leaves_deliberately_stopped_apprentice_stopped
+test_refused_launch_keeps_the_stop_record
 test_check_ends_the_stop_of_a_running_apprentice
 test_inconclusive_check_keeps_the_stop_record
 test_unremovable_stop_record_keeps_the_alive_verdict

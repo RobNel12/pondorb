@@ -2568,14 +2568,6 @@ if [ "$RELAUNCH" -eq 0 ]; then
   spawn_require_relocated_queued_work
 fi
 if [ "$KIND" = apprentice ]; then
-  # An apprentice launch ends any fm-control exit park, so liveness recovers a
-  # later crash of this agent instead of reading it as that earlier deliberate
-  # stop (bin/fm-apprentice-liveness-lib.sh). A record that cannot be dropped
-  # would keep a crashed apprentice down, so the launch refuses instead.
-  rm -f "$STATE/$ID.control-parked" || {
-    echo "error: could not drop the deliberate-stop record $STATE/$ID.control-parked for apprentice $ID; refusing the launch, because a stale record would keep this apprentice down after its next crash" >&2
-    exit 1
-  }
   if spawn_remote_apprentice "$ID"; then
     exit 0
   else
@@ -7025,9 +7017,16 @@ if [ "$RELAUNCH" -eq 1 ]; then
     echo "error: could not retire $RELAUNCH_PRIOR_HARNESS wiring for task $ID; refusing to arm the replacement" >&2
     exit 1
   }
+fi
+if [ "$RELAUNCH" -eq 1 ] || [ "$KIND" = apprentice ]; then
   # A replacement agent ends any fm-control exit park, so its own later death
-  # is reported rather than absorbed as that earlier deliberate stop.
-  rm -f "$STATE/$ID.control-parked"
+  # is reported or recovered rather than read as that earlier deliberate stop
+  # (bin/fm-apprentice-liveness-lib.sh). Dropped only here, once the endpoint is
+  # ready, so a launch refused earlier leaves the stop on record.
+  rm -f "$STATE/$ID.control-parked" || {
+    echo "error: could not drop the deliberate-stop record $STATE/$ID.control-parked for task $ID; refusing the launch, because a stale record would hide this agent's next crash" >&2
+    exit 1
+  }
 fi
 if [ "$HARNESS" = polytoken ] && [ "$RAW_LAUNCH" -eq 0 ]; then
   fm_polytoken_require_hooks_free "$WT" || exit 1
