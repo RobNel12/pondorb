@@ -826,7 +826,10 @@ case "$mode" in
     # process-group kill is only the backstop for a scan wedged outside every
     # bounded section (an unbounded lock wait), so it fires one second after
     # the deadline instead of racing the clean bounded exit it exists to guard.
-    if fm_run_timed $((FM_INACTIVE_RECONCILE_BUDGET_SECS + 1)) "$0" _scan-locked "$startup"; then
+    # Interruptible: a watcher stopped mid-scan reads this scan's output, so
+    # its stop must end the scan too. Every scan write is a temp-and-rename or
+    # a keyed pending record, already safe against that same group kill.
+    if fm_run_timed_interruptible $((FM_INACTIVE_RECONCILE_BUDGET_SECS + 1)) "$0" _scan-locked "$startup"; then
       :
     elif [ "$?" -ne 124 ]; then
       exit 1
