@@ -4023,7 +4023,7 @@ The optional local, gitignored `config/control-park-stale-bound` presence flag o
 It is off by default: with the file absent, the stopped homunculus's shell prompt produces a new pane hash on each redraw and re-alarms, exactly as before.
 With it present, while the park record stands and the endpoint reads `dead` or `missing`, the watcher absorbs that endpoint's stale sightings and its dead-agent report, including while an away posture is active, and logs each one to the triage log as parked.
 Once `FM_PAUSE_RESURFACE_SECS` has passed since the park, it surfaces once per that cadence with park wording, even when the pane never redraws, so a forgotten park still comes back.
-A live agent at the endpoint ignores the record, any relaunch drops it, and teardown removes it ([`agent-control.md`](agent-control.md)).
+The stale alarm ignores the record while a live agent is at the endpoint, a liveness check that reads an apprentice running again removes that apprentice's record, any relaunch drops it, and teardown removes it ([`agent-control.md`](agent-control.md)).
 The flag is a home-local preference and is not inherited by apprentice homes.
 
 ## Heartbeat progress sweep (config/progress-sweep)

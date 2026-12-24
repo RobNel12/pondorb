@@ -865,8 +865,9 @@ retire_busy_incarnation() {
 # teardown removes it with the task's other records. For an apprentice the exit
 # verb writes it before the stop, so no liveness check can see the dead agent
 # without it, then rewrites it with the outcome; a stop that fails removes the
-# record that call created (control_cleanup). Readers ignore it while the agent
-# is alive.
+# record that call created (control_cleanup). The watcher's stale alarm ignores
+# it while the agent is alive, and the next liveness check that reads an
+# apprentice alive removes it.
 record_control_park() {  # <outcome>
   local park="$STATE/$ID.control-parked" tmp
   tmp=$(mktemp "$STATE/.$ID.control-parked.XXXXXX") || return 1

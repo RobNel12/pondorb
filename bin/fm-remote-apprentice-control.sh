@@ -40,7 +40,9 @@
 # endpoint whose stop is on record on this host as deliberate (bin/fm-control.sh
 # exit, run here, leaves <id>.control-parked in the private state directory
 # below) prints `parked` instead, so the parent leaves it stopped. Every launch
-# drops that record.
+# drops that record, and so does state itself once the endpoint reads alive,
+# unless a stop, liveness check, or relaunch on this host holds the
+# apprentice's liveness lock at that moment.
 #
 # A private parent-route state directory stores only the remote apprentice
 # agent's endpoint record; the home's own
@@ -211,6 +213,18 @@ state_value() { # <id>; prints recovery-grade state
   remote_agent_state "$REMOTE_ENDPOINT_BACKEND" "$REMOTE_ENDPOINT_TARGET" "$REMOTE_ENDPOINT_META"
 }
 
+# The endpoint is read again under the lock, because a stop may have finished
+# between the caller's read and the lock, and its record must stand.
+end_park_if_alive() { # <id>
+  local id=$1 park="${CONTROL_STATE:?}/${1:?}.control-parked" lock="$CONTROL_STATE/.apprentice-liveness-$1.lock"
+  [ -e "$park" ] || [ -L "$park" ] || return 0
+  fm_lock_try_acquire "$lock" || return 0
+  if [ "$(state_value "$id")" = alive ]; then
+    rm -f "$park" || printf 'warning: could not remove the old deliberate-stop record %s\n' "$park" >&2
+  fi
+  fm_lock_release "$lock" || true
+}
+
 cmd_state() { # <id>
   local id=$1 state park
   validate_id "$id"
@@ -219,6 +233,7 @@ cmd_state() { # <id>
   park="$CONTROL_STATE/$id.control-parked"
   case "$state" in
     dead|missing) if [ -e "$park" ] || [ -L "$park" ]; then state=parked; fi ;;
+    alive) end_park_if_alive "$id" ;;
   esac
   printf '%s\n' "$state"
 }

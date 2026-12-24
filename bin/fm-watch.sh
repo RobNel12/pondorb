@@ -3601,7 +3601,8 @@ unknown_alive_progressing() {  # <task>
 # supervisor itself made. While the record stands and the endpoint reads dead or
 # missing, the alarm is absorbed for PAUSE_RESURFACE_SECS after the park and then
 # re-surfaces once per that cadence, so a forgotten park still cannot rot. A live
-# agent at the endpoint ignores the record. Sets STALE_WAIT_DECLARATION to the
+# agent at the endpoint makes this bound ignore the record (for an apprentice,
+# the liveness tick then removes it). Sets STALE_WAIT_DECLARATION to the
 # park's scope and STALE_PARK_REASON to its recheck wording whenever the record
 # applies; returns 0 to absorb, 1 otherwise (the caller alarms when the
 # declaration is set, and records the throttle through stale_wait_record).

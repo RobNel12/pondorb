@@ -28,8 +28,9 @@
 # its own host, so its record lives there and only the remote state verb reports
 # it; a host whose Pondorb copy predates that word still answers dead or missing
 # and is relaunched. An explicit
-# `bin/fm-spawn.sh <id> --apprentice` (or a relaunch) drops the record, after
-# which a crash is recovered as before. The probe and recovery functions
+# `bin/fm-spawn.sh <id> --apprentice` (or a relaunch) drops the record, and so
+# does a check that positively reads the apprentice `alive` again, however it was
+# restarted, after which a crash is recovered as before. The probe and recovery functions
 # below own whether that means resuming the endpoint or proving its close before
 # replacement; docs/t3code-backend.md owns T3's native status meanings.
 # `ambiguous`, `unreadable`, and `unverified` leave the endpoint untouched -
@@ -107,6 +108,16 @@ fm_sm_live_honor_park() {  # <id>
   FM_SM_LIVE_REASON="stopped on purpose (bin/fm-control.sh exit left $park); left stopped until an explicit bin/fm-spawn.sh $1 --apprentice"
 }
 
+# A local apprentice positively running again has ended its deliberate stop, so
+# drop the record before it can hide a later crash. The caller holds the
+# liveness lock, which bin/fm-control.sh exit also holds from before it writes
+# the record until its stop is settled, so a stop in progress keeps its record.
+fm_sm_live_end_park() {  # <id>
+  local park="${STATE:?}/${1:?}.control-parked"
+  rm -f "$park" 2>/dev/null \
+    || FM_SM_LIVE_LINE="$FM_SM_LIVE_LINE; its old deliberate-stop record $park could not be removed and would keep it down after a crash"
+}
+
 fm_sm_live_first_line() {
   printf '%s\n' "$1" | sed -n '1s/[[:space:]]\{1,\}/ /g;1p'
 }
@@ -139,7 +150,9 @@ fm_apprentice_liveness_recent_attempts() {  # <id> <window-secs>
 
 # fm_apprentice_liveness_probe <meta> <id> <full|poll>
 #
-# Read-only probe of one registered apprentice's recorded endpoint. Populates:
+# Probe of one registered apprentice's recorded endpoint. It never touches the
+# endpoint; its one write drops the deliberate-stop record of a local apprentice
+# that positively reads alive (header). Populates:
 #
 #   FM_SM_LIVE_STATUS  silent | alive | relaunchable | parked | skipped
 #   FM_SM_LIVE_STATE   the raw classifier/state word
@@ -159,8 +172,7 @@ fm_apprentice_liveness_recent_attempts() {  # <id> <window-secs>
 # endpoint whose stop is on record as deliberate (header); FM_SM_LIVE_REASON
 # then says so, and the caller leaves it stopped without a notification.
 #
-# The caller must hold fm_apprentice_liveness_lock for <id> whenever a
-# relaunchable verdict could be acted on.
+# The caller must hold fm_apprentice_liveness_lock for <id>.
 fm_apprentice_liveness_probe() {  # <meta> <id> <full|poll>
   local meta=$1 id=$2 mode=$3
   FM_SM_LIVE_STATUS=skipped FM_SM_LIVE_STATE=unknown FM_SM_LIVE_KILL=0 FM_SM_LIVE_RESUME=0
@@ -270,6 +282,7 @@ fm_apprentice_liveness_probe() {  # <meta> <id> <full|poll>
     alive)
       FM_SM_LIVE_STATUS=alive
       FM_SM_LIVE_LINE="apprentice $id already live (backend=$backend)"
+      fm_sm_live_end_park "$id"
       ;;
     dead|missing)
       FM_SM_LIVE_STATUS=relaunchable
