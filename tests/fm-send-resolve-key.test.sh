@@ -754,6 +754,34 @@ test_resolve_key_settles_the_escalated_routed_request() {
   pass "fm-send --resolve-key: closing an escalated routed request settles it and mints no new one"
 }
 
+# One send that settles two routed requests carries one delivery token naming
+# both in sorted order, whichever order the keys were given in.
+test_settling_two_requests_gives_one_token_in_either_order() {
+  local dir fb log home other a b want got_ab got_ba rc
+  dir="$TMP_ROOT/settle-two"; mkdir -p "$dir"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"
+  home=$(setup_home settle-two)
+  fm_write_meta "$home/state/mate.meta" "window=sess:fm-mate" "kind=apprentice" "harness=claude"
+  a=$(seed_routed_request "$home" mate 1) || fail "could not seed the first request"
+  b=$(seed_routed_request "$home" mate 1) || fail "could not seed the second request"
+  other=$(setup_home settle-two-other); rmdir "$other/state"
+  cp -R "$home/state" "$other/state"
+  sed -i.bak -e "s#^parent_home=.*#parent_home=$other#" \
+    -e "s#^parent_status=.*#parent_status=$other/state/mate.status#" "$other/state/pending-replies/"*
+  rm -f "$other/state/pending-replies/"*.bak
+  want=$(printf '%s\n%s\n' "$a" "$b" | LC_ALL=C sort | paste -sd- -)
+
+  run_send "$fb" "$home" "$log" mate --resolve-key "pending-reply-$a" --resolve-key "pending-reply-$b" "both withdrawn"; rc=$?
+  expect_code 0 "$rc" "settling two requests in one send should succeed"
+  run_send "$fb" "$other" "$log" mate --resolve-key "pending-reply-$b" --resolve-key "pending-reply-$a" "both withdrawn"; rc=$?
+  expect_code 0 "$rc" "settling the same two requests in the other order should succeed"
+  got_ab=$(grep -Eo 'delivery=[^ ]+' "$home/state/mate.inbox/001.msg") || fail "the first settle carries no delivery token"
+  got_ba=$(grep -Eo 'delivery=[^ ]+' "$other/state/mate.inbox/001.msg") || fail "the second settle carries no delivery token"
+  [ "$got_ab" = "delivery=$want" ] || fail "the settle token should name both requests in sorted order: $got_ab, want delivery=$want"
+  [ "$got_ab" = "$got_ba" ] || fail "the key order changed the settle token: $got_ab vs $got_ba"
+  pass "fm-send --resolve-key: settling two requests gives one sorted token in either key order"
+}
+
 # still_open <home> <corr>: run the library's own resolve pass, then succeed
 # only when the request still awaits its reply.
 still_open() {
@@ -1615,6 +1643,7 @@ test_flag_misuse_refuses
 test_reserved_pending_reply_key_closes_through_resolve_key
 test_unrelated_writer_cannot_close_or_hijack_reserved_key
 test_resolve_key_settles_the_escalated_routed_request
+test_settling_two_requests_gives_one_token_in_either_order
 test_withdraw_reply_settles_one_named_request
 test_withdraw_reply_closes_escalation_and_covers_remote
 test_no_reply_keeps_the_ordinary_delivery_guarantee

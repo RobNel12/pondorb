@@ -1204,7 +1204,7 @@ else
     # so it asks for nothing back: marked, with no new reply expectation. The
     # delivery token names every settled request in a fixed order, so the remote
     # enqueue deduplicates a retry of this close and never another one.
-    settle_delivery=$(printf '%s\n' $RESOLVE_PENDING_REPLY_CORRS | LC_ALL=C sort | paste -sd- -) || exit 1
+    settle_delivery=$(printf '%s\n' "$RESOLVE_PENDING_REPLY_CORRS" | tr ' ' '\n' | LC_ALL=C sort | paste -sd- -) || exit 1
     fm_message_mark_from_pondorb "$MESSAGE" MESSAGE
     MESSAGE="${FM_FROMFIRST_MARK}delivery=${settle_delivery} ${MESSAGE#"$FM_FROMFIRST_MARK"}"
   elif [ "$MARK_FROM_PONDORB" = 1 ]; then
