@@ -24,6 +24,8 @@
 #                 "NUDGE_APPRENTICES: apprentice <id>: send failed: <reason>",
 #                 "BOOTSTRAP_INFO: nudged fm-<id> with '<message>'",
 #                 "APPRENTICE_LIVENESS: apprentice <id>: skipped: <reason>|respawn failed after <cause>: <reason>",
+#                 "warning: the start of <id> could not be confirmed: ..." after that
+#                 apprentice's relaunch fact,
 #                 "APPRENTICE_HANDOFF: apprentice <id>: pending delivery: <n> item(s)",
 #                 "FMX: X mode on ..." or "FMX: X mode off ...",
 #                 "GATE_AGENT: <no runnable gate agent, or a setup conflict>",
@@ -788,10 +790,12 @@ apprentice_sync() {
 # the local pass that digest has not been composed yet, so the fact stays behind
 # FM_BOOTSTRAP_VERBOSE_FACTS as before; on the deferred network pass the digest
 # is already out, so reporting it is what keeps the superseded record from being
-# acted on.
-report_relaunch() {  # <id> <cause> <where>
-  [ "${FM_BOOTSTRAP_VERBOSE_FACTS:-0}" = 1 ] || ! local_phase || return 0
+# acted on. A start fm-spawn could not confirm is a diagnostic, not a completed
+# fact, so it is always reported.
+report_relaunch() {  # <id> <cause> <where> <unconfirmed-start-warning>
+  [ -n "$4" ] || [ "${FM_BOOTSTRAP_VERBOSE_FACTS:-0}" = 1 ] || ! local_phase || return 0
   echo "BOOTSTRAP_INFO: apprentice $1 relaunched after $2 ($3)"
+  [ -z "$4" ] || printf '%s\n' "$4"
 }
 
 apprentice_liveness_sweep() {
@@ -862,7 +866,8 @@ apprentice_liveness_one() {  # <meta> <id>
     relaunchable)
       if fm_apprentice_liveness_relaunch "$meta" "$id"; then
         [ "$FM_SM_LIVE_RESUME" = 1 ] || apprentice_note_respawned "$id"
-        report_relaunch "$id" "$FM_SM_LIVE_CAUSE" "$FM_SM_LIVE_WHERE"
+        report_relaunch "$id" "$FM_SM_LIVE_CAUSE" "$FM_SM_LIVE_WHERE" \
+          "$(fm_spawn_unconfirmed_start "$FM_SM_LIVE_OUT")"
       elif [ "$FM_SM_LIVE_STATUS" = parked ]; then
         [ "${FM_BOOTSTRAP_VERBOSE_FACTS:-0}" != 1 ] || echo "BOOTSTRAP_INFO: apprentice $id $FM_SM_LIVE_REASON"
       elif [ "$FM_SM_LIVE_STATUS" = skipped ]; then

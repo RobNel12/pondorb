@@ -410,6 +410,45 @@ test_sweep_respawns_confirmed_dead_apprentice() {
   pass "sweep: a confirmed-dead apprentice endpoint is killed and respawned"
 }
 
+# FM_CLAUDE_START_POLLS=0 (tests/lib.sh) leaves every Claude start unconfirmed.
+test_relaunch_reports_carry_an_unconfirmed_claude_start() {
+  local w fb tmuxfb log out line
+  w=$(new_world sweep-unconfirmed)
+  printf 'claude\n' > "$w/home/config/coven-harness"
+  mkdir -p "$w/user-home"
+  add_sm_home "$w" sm1 pondorb:fm-sm1
+  fb=$(make_toolchain "$w"); tmuxfb=$(make_liveness_tmux "$w")
+  fm_fake_exit0 "$tmuxfb" claude
+  log="$w/calls.log"; : > "$log"
+
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" zsh "$log" HOME="$w/user-home" CLAUDE_CONFIG_DIR=)
+  assert_contains "$out" 'BOOTSTRAP_INFO: apprentice sm1 relaunched after ' \
+    "session start did not report the relaunch the warning belongs to"
+  [ "$(printf '%s\n' "$out" | grep -c '^warning: the start of sm1 could not be confirmed')" -eq 1 ] \
+    || fail "session start dropped the unconfirmed start: $out"
+  assert_not_contains "$out" "spawned sm1" "session start carried more than the warning line"
+  assert_grep 'relaunched' "$w/home/state/.apprentice-relaunch-sm1" \
+    "an unconfirmed start must still count as relaunched"
+
+  w=$(new_world watch-unconfirmed)
+  printf 'claude\n' > "$w/home/config/coven-harness"
+  mkdir -p "$w/user-home" "$w/home/data"
+  add_sm_home "$w" sm1 pondorb:fm-sm1
+  fb=$(make_toolchain "$w"); tmuxfb=$(make_liveness_tmux "$w")
+  fm_fake_exit0 "$tmuxfb" claude
+  log="$w/calls.log"; : > "$log"
+  out=$(PATH="$tmuxfb:$fb:$BASE_PATH" TMUX='' FM_BACKEND=tmux FM_HOME="$w/home" HOME="$w/user-home" \
+    CLAUDE_CONFIG_DIR='' FM_TEST_PANE_CMD=zsh FM_TMUX_CALL_LOG="$log" FM_APPRENTICE_LIVENESS_SECS=1 \
+    FM_POLL=1 FM_SIGNAL_GRACE=0 FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 \
+    timeout 60 "$ROOT/bin/fm-watch.sh" 2>&1) || true
+  line=$(printf '%s\n' "$out" | grep 'check: apprentice sm1 auto-relaunched after ') \
+    || fail "the watcher reported no relaunch: $out"
+  assert_contains "$line" "warning: the start of sm1 could not be confirmed" \
+    "the watcher reported the relaunch without the warning"
+  assert_not_contains "$out" "spawned sm1" "the watcher carried more than the warning line"
+  pass "relaunch reports: session start and the watcher carry an unconfirmed Claude start"
+}
+
 test_sweep_respawns_on_the_recorded_backend() {
   local w fb tmuxfb log out
   w=$(new_world sweep-pinned-backend)
@@ -1640,6 +1679,7 @@ test_tmux_agent_state_rejects_malformed_targets_before_probe
 test_herdr_agent_state_preserves_husk_classifier
 test_agent_state_dispatcher_and_compatibility
 test_sweep_respawns_confirmed_dead_apprentice
+test_relaunch_reports_carry_an_unconfirmed_claude_start
 test_sweep_respawns_on_the_recorded_backend
 test_sweep_respawns_finished_hc_apprentice_in_its_home
 test_sweep_recovers_the_durable_apprentice_account

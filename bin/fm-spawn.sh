@@ -811,6 +811,13 @@
 # active without a markdown file; any active automatic backend without
 # compatible tasks-axi refuses before creating lifecycle state.
 # On success prints: spawned <id> harness=<name> kind=<ship|scout|apprentice> [mode=<mode> yolo=<on|off>] window=<backend-target> worktree=<path>
+# A claude launch outside T3, raw or canonical, then waits for its first turn
+# (claude_wait_for_launch below): a recognized launch dialog refuses the spawn
+# and closes its endpoint unanswered (a tmux ship or scout relaunch keeps the
+# window and stops only Claude, so it can be relaunched there), and a start it
+# cannot confirm still exits 0 with its record kept, a `warning:` line on stderr saying so instead of a
+# final line claiming the brief arrived. A raw claude apprentice has no start
+# signal, so it skips the wait and always ends with that warning.
 # A ship task records the explicit mode/yolo it was passed; an apprentice spawn records
 # mode=apprentice, yolo=off, home=, and projects=; a scout records neither, and both the
 # success line and state/<id>.meta omit them.
@@ -1828,6 +1835,7 @@ spawn_remote_apprentice() {
   fi
   [ ! -e "$CONFIG/tower-ledger" ] || FM_HOME=$FM_HOME FM_STATE_OVERRIDE=$STATE FM_CONFIG_OVERRIDE=$CONFIG "$SCRIPT_DIR/fm-tower-ledger.sh" dispatched "$id" apprentice "" "$harness" "${model#-}" || true
   echo "spawned $id harness=$harness kind=apprentice mode=apprentice yolo=off window=remote:$id worktree=$home remote=$host backend=$remote_backend"
+  fm_spawn_unconfirmed_start "$out" >&2
   return 0
 }
 
@@ -6558,6 +6566,121 @@ polytoken_spawn_fail() {  # <detail>
   rovo_endpoint_cleanup
 }
 
+# Claude's launch gate, in the abacusai launch-then-confirm shape. The brief
+# rides Claude's argv, so a typed launch line proves nothing about whether
+# Claude began it. The proof is the positional prompt's own UserPromptSubmit
+# hook moving the busy record past the fm-spawn seed (verified for the argv
+# launch prompt, docs/verification/supervision.md), which reads the same on
+# every pane backend. Claude's launch dialogs stop it before that hook can
+# fire; bin/fm-composer-lib.sh's blocking-dialog matcher, the one owner of
+# their rendered shape, names them on the captured pane, except the external
+# CLAUDE.md imports dialog, which bin/fm-busy-lib.sh recognizes. The gate never
+# sends such a dialog a key, because Enter or Escape there closes Claude, and
+# never writes an acceptance on the operator's behalf.
+# claude_wait_for_launch returns 0 once the turn has started, 1 on a
+# recognized launch dialog (CLAUDE_GATE_DETAIL names it and its remedy), and
+# 2 when neither appeared within FM_CLAUDE_START_POLLS polls or a deferred
+# signal ended the wait.
+CLAUDE_GATE_DETAIL=
+CLAUDE_START_UNCONFIRMED=
+
+claude_turn_started() {
+  local rec state source event
+  rec=$(fm_busy_record_read "$STATE_REAL" "$ID" 2>/dev/null) || return 1
+  # "<state> <source> <event> <seq>". SessionEnd alone closes a session that
+  # may never have begun a turn, so it proves nothing about a start.
+  read -r state source event _ <<<"$rec"
+  [ "$source" = claude-hook ] && [ -n "$state" ] && [ "$event" != session-end ]
+}
+
+# A raw command can set its own CLAUDE_CONFIG_DIR and never reads
+# config/claude-permission-mode, so its remedies name neither.
+claude_bypass_remedy() {
+  if [ "$RAW_LAUNCH" -ne 0 ]; then
+    printf "the Claude config directory your launch command uses (run claude --dangerously-skip-permissions with that directory and choose 'Yes, I accept')"
+    return
+  fi
+  if [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then
+    printf "the Claude config directory this launch uses, %s (run CLAUDE_CONFIG_DIR=%s claude --dangerously-skip-permissions and choose 'Yes, I accept')" \
+      "$CLAUDE_CONFIG_DIR" "$(shell_quote "$CLAUDE_CONFIG_DIR")"
+  else
+    printf "the default Claude config directory this launch uses (run claude --dangerously-skip-permissions with CLAUDE_CONFIG_DIR unset and choose 'Yes, I accept')"
+  fi
+  printf ', or write auto to %s/claude-permission-mode so Claude launches without bypass mode' "$CONFIG"
+}
+
+claude_wait_for_launch() {
+  local pane dialog retry="spawn $ID again"
+  local config_dir="the Claude config directory this launch uses (${CLAUDE_CONFIG_DIR:-the default})"
+  local i=0 max=${FM_CLAUDE_START_POLLS:-60} interval=${FM_CLAUDE_START_POLL_INTERVAL:-0.5}
+  if [ "$KIND" = apprentice ]; then
+    retry="run bin/fm-spawn.sh $ID --apprentice"
+  elif [ "$RELAUNCH" -eq 1 ]; then
+    retry="run bin/fm-control.sh $ID relaunch --note '<what happened>'"
+  fi
+  [ "$RAW_LAUNCH" -eq 0 ] || config_dir="the Claude config directory your launch command uses"
+  declare -F fm_composer_blocking_dialog >/dev/null 2>&1 ||
+    . "$SCRIPT_DIR/fm-composer-lib.sh"
+  while [ "$i" -lt "$max" ] && [ -z "$SPAWN_DEFERRED_SIGNAL" ]; do
+    claude_turn_started && return 0
+    pane=$(fm_backend_rendered_capture "$BACKEND" "$T" 40 "$W" 2>/dev/null || true)
+    dialog=$(fm_composer_blocking_dialog "$pane" 2>/dev/null) || dialog=
+    case "$dialog" in
+      'Claude bypass-permissions warning')
+        CLAUDE_GATE_DETAIL="Claude stopped at its bypass-permissions warning in window $T, so $ID was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in $(claude_bypass_remedy), then $retry"
+        return 1
+        ;;
+      'Claude workspace-trust dialog')
+        CLAUDE_GATE_DETAIL="Claude stopped at its workspace-trust dialog for $WT in window $T, so $ID was not started; Pondorb sends that dialog no key. The trust registered before launch did not reach $config_dir; open Claude in $WT by hand with that config directory and trust the folder, then $retry"
+        return 1
+        ;;
+    esac
+    if fm_busy_claude_imports_prompt_live "$(printf '%s\n' "$pane" | fm_composer_strip_ansi)"; then
+      CLAUDE_GATE_DETAIL="Claude stopped at its external CLAUDE.md imports dialog in window $T, so $ID was not started; Pondorb sends that dialog no key. Open Claude in $WT by hand with $config_dir and choose 'Yes, allow external imports'; a retry needs that answer, and declining blocks later spawns for that project. Then $retry"
+      return 1
+    fi
+    i=$((i + 1))
+    [ "$i" -ge "$max" ] || [ -n "$SPAWN_DEFERRED_SIGNAL" ] || sleep "$interval"
+  done
+  return 2
+}
+
+# A tmux window that is gone cannot be proven absent, so fm-control.sh relaunch,
+# the retry a refused ship or scout relaunch names, needs the window kept with
+# no agent in it. Signal the pane's foreground process group instead: that ends
+# the dialog without a key, and leaves the worktree's shell in place.
+claude_stop_in_tmux_pane() {
+  local pid i=0
+  while [ "$(fm_backend_agent_state tmux "$T")" != dead ]; do
+    [ "$i" -lt 20 ] || return 1
+    if [ "$((i % 10))" -eq 0 ]; then
+      while IFS= read -r pid; do
+        [ -z "$pid" ] || kill -TERM "$pid" 2>/dev/null || true
+      done <<<"$(fm_backend_tmux_foreground_pids "$T")"
+    fi
+    i=$((i + 1))
+    sleep 0.5
+  done
+}
+
+claude_spawn_fail() {  # <detail>
+  printf '%s\n' "$(status_stamp_line "failed: $1")" >>"$STATE/$ID.status"
+  echo "error: $1" >&2
+  if [ "$RELAUNCH" -eq 1 ] && [ "$KIND" != apprentice ] && [ "$BACKEND" = tmux ]; then
+    claude_stop_in_tmux_pane ||
+      echo "warning: could not stop the refused Claude launch of $ID; it may still be waiting at that dialog in window $T - end it there by hand, keeping the window, before relaunching" >&2
+    return 0
+  fi
+  # Closing the endpoint ends the dialog without answering it.
+  rovo_endpoint_cleanup
+  if [ "$SPAWN_ENDPOINT_CLOSED" != 1 ]; then
+    # Claude is still waiting there, and answering the dialog by hand would
+    # start it, so the record stays for supervision and teardown.
+    SPAWN_FRESH_COMMIT_PENDING=0
+    echo "warning: could not close endpoint $T after the refused Claude launch of $ID; it is still waiting at that dialog, so its task record is kept - close that window by hand, then tear $ID down" >&2
+  fi
+}
+
 if [ "$RELAUNCH" -eq 1 ] && [ "$BACKEND" = orca ]; then
   [ "$KIND" = apprentice ] || validate_spawn_worktree "relaunch" "$T"
 elif [ "$RELAUNCH" -eq 1 ]; then
@@ -8016,6 +8139,10 @@ spawn_report_preserved_state() {
     SPAWN_PRESERVED_CLAIM="preservation could not be verified: its paired task record is missing; close out its backlog item by hand"
     return 1
   fi
+  if [ "$BACKLOG_TRANSITION" != 1 ]; then
+    SPAWN_PRESERVED_CLAIM="verified preserved: its paired task record is present"
+    return 0
+  fi
   if ! fm_backlog_row_probe "$DATA" "$ID"; then
     if [ "$FM_BACKLOG_ROW_RESULT" = not_found ]; then
       SPAWN_PRESERVED_CLAIM="preservation could not be verified: its backlog item was not found; close out its paired task record by hand"
@@ -8817,6 +8944,42 @@ if [ "$HARNESS" = abacusai ] && [ "$RAW_LAUNCH" -eq 0 ]; then
     exit 1
   fi
 fi
+# Claude's gate also covers a raw launch, because a ship's or scout's busy hooks
+# live in its worktree settings, which a raw command still reads. A raw
+# apprentice is not armed, so it has no start signal: nothing is waited for and
+# its start is reported unconfirmed. T3 is skipped: it starts Claude itself with
+# the brief as the thread's first turn and has no pane to read.
+# An unconfirmed start is not a refusal: the spawn exits 0 and keeps its record
+# and pane, and a warning replaces its final line. A non-zero exit there would roll
+# back a fresh record while a slow but healthy Claude keeps running unowned, make
+# fm-control report a relaunch as failed, and count a failure against the
+# watcher's apprentice relaunch bound, each inviting a second launch on top of
+# the first. Kept, the record leaves that judgment to the liveness probe and
+# stale-worker supervision, which relaunch only an endpoint they find dead.
+# A signal during the wait is held the same way until the commit below, so it
+# cannot roll back the record of a Claude that is already running.
+SPAWN_DEFERRED_SIGNAL=
+spawn_defer_signals() {
+  trap 'SPAWN_DEFERRED_SIGNAL=HUP' HUP
+  trap 'SPAWN_DEFERRED_SIGNAL=INT' INT
+  trap 'SPAWN_DEFERRED_SIGNAL=TERM' TERM
+}
+if [[ "$HARNESS" = claude* ]] && [ "$BACKEND" != t3code ]; then
+  if [ -n "$BUSY_GEN" ]; then
+    spawn_defer_signals
+    CLAUDE_GATE_STATUS=0
+    claude_wait_for_launch || CLAUDE_GATE_STATUS=$?
+    case "$CLAUDE_GATE_STATUS" in
+      1)
+        claude_spawn_fail "$CLAUDE_GATE_DETAIL"
+        exit 1
+        ;;
+      2) CLAUDE_START_UNCONFIRMED="Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting" ;;
+    esac
+  else
+    CLAUDE_START_UNCONFIRMED="this raw launch has no start signal, so its start was not checked"
+  fi
+fi
 
 if [ "$KIND" = apprentice ] && [ "${FM_SKIP_APPRENTICE_INHERIT:-0}" != 1 ]; then
   if ! fm_config_reread_discard_pending "$PROJ_ABS" "$ID" "$FM_HOME"; then
@@ -8836,12 +8999,7 @@ if [ "$SPAWN_META_LOCK_HELD" != 1 ]; then
   fm_lock_acquire_wait "$SPAWN_META_LOCK"
   SPAWN_META_LOCK_HELD=1
 fi
-SPAWN_DEFERRED_SIGNAL=
-if [ "$BACKLOG_TRANSITION" = 1 ]; then
-  trap 'SPAWN_DEFERRED_SIGNAL=HUP' HUP
-  trap 'SPAWN_DEFERRED_SIGNAL=INT' INT
-  trap 'SPAWN_DEFERRED_SIGNAL=TERM' TERM
-fi
+[ "$BACKLOG_TRANSITION" != 1 ] || spawn_defer_signals
 SPAWN_BACKLOG_COMMIT_STATUS=0
 # Both the commit and its preservation read-back run under this task's meta
 # lock, so an unresponsive tasks-axi there would hold the lock - and every
@@ -8914,4 +9072,8 @@ if [ "$BACKEND" = rex ] && [ "$HARNESS" = claude ] && rex_claude_resume_enabled;
   record_claude_session_id "$T" "$WT" "$STATE/$ID.meta" || true
 fi
 echo "spawned $ID harness=$HARNESS kind=$KIND$SPAWN_DELIVERY window=$META_WINDOW worktree=$WT$SPAWN_ACCOUNT"
-echo "The work is afoot: $ID has its instructions."
+if [ -n "$CLAUDE_START_UNCONFIRMED" ]; then
+  echo "warning: the start of $ID could not be confirmed: $CLAUDE_START_UNCONFIRMED; inspect window $T before relaunching it." >&2
+else
+  echo "The work is afoot: $ID has its instructions."
+fi

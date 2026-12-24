@@ -172,7 +172,7 @@ report_unreached() {  # <id> <reason>
 }
 
 restart_mate() {  # <array-index>
-  local i=$1 id restart_out restart_rc restart_reason ran_on
+  local i=$1 id restart_out restart_rc restart_reason ran_on unconfirmed
   id=${IDS[$i]}
   if [ "${PLACEMENT[i]}" = remote ]; then
     restart_out=$(FM_HOME="$FM_HOME" FM_STATE_OVERRIDE="$STATE" \
@@ -187,10 +187,11 @@ restart_mate() {  # <array-index>
   if [ "$restart_rc" -eq 0 ]; then
     ran_on=$(printf '%s\n' "$restart_out" | sed -n 's/^relaunched .* harness=\([^ ]*\).*/\1/p' | tail -1)
     [ -n "$ran_on" ] || ran_on=${HARNESS[i]}
+    unconfirmed=$(fm_spawn_unconfirmed_start "$restart_out")
     if [ "${PLACEMENT[i]}" = remote ]; then
-      printf 'restarted: %s on %s (%s)\n' "$id" "${HOST[i]}" "$ran_on"
+      printf 'restarted: %s on %s (%s)%s\n' "$id" "${HOST[i]}" "$ran_on" "${unconfirmed:+ - $unconfirmed}"
     else
-      printf 'restarted: %s (%s)\n' "$id" "$ran_on"
+      printf 'restarted: %s (%s)%s\n' "$id" "$ran_on" "${unconfirmed:+ - $unconfirmed}"
     fi
     return
   fi

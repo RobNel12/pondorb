@@ -161,6 +161,16 @@ if [ -x "${CLAUDE_BIN:-}" ]; then
   [ "$(fm_composer_blocking_dialog "$(cat "$CLAUDE_TAIL")")" = 'Claude workspace-trust dialog' ] \
     || fail "claude ${VERSION_OUT}: the real trust dialog is not a recognized blocking dialog"
   pass "claude: a real launch parked on its own rendered trust dialog surfaces through the watcher gate"
+  # A linked worktree, where homunculi run, words the same dialog differently.
+  # shellcheck disable=SC2016 # the inner shell expands it
+  check_harness claude fm-lp-claude-worktree-$$ '' '' \
+    'Trust this repository\?' "$CLAUDE_TAIL" 'unknown launch-prompt' \
+    bash -c 'git -c user.name=fm -c user.email=fm@example.invalid commit -q --allow-empty -m init \
+      && git worktree add -q ../linked && cd ../linked \
+      && exec "$0" --dangerously-skip-permissions hello' "$CLAUDE_BIN"
+  [ "$(fm_composer_blocking_dialog "$(cat "$CLAUDE_TAIL")")" = 'Claude workspace-trust dialog' ] \
+    || fail "claude ${VERSION_OUT}: the real linked-worktree trust dialog is not a recognized blocking dialog"
+  pass "claude: a real launch parked on its linked-worktree trust dialog surfaces through the watcher gate"
   # shellcheck disable=SC2016 # the inner shell expands it
   check_harness claude fm-lp-claude-bypass-$$ '' '' \
     'Claude Code running in Bypass Permissions mode' "$CLAUDE_TAIL" 'unknown launch-prompt' \

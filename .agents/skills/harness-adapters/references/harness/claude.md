@@ -18,7 +18,7 @@ These command-line and terminal facts apply to pane-backed sessions; for T3 Code
 
 ## Workspace trust
 
-Claude gates a folder it has never seen behind an interactive workspace-trust dialog (titled "Trust this folder?" on 2.1.357, and "Quick safety check: Is this a project you created or one you trust?" on older versions), so every fresh task worktree would hit it, and so would every apprentice home no operator has opened by hand.
+Claude gates a folder it has never seen behind an interactive workspace-trust dialog (titled "Trust this folder?" on 2.1.357, or "Trust this repository?" in a linked worktree, and "Quick safety check: Is this a project you created or one you trust?" on older versions), so every fresh task worktree would hit it, and so would every apprentice home no operator has opened by hand.
 `--dangerously-skip-permissions` does not cover that gate: `claude --help` records that the dialog is skipped only in non-interactive mode, through `-p` or a non-TTY stdout, while Pondorb's pane-backed and T3 provider sessions are interactive.
 Every Claude spawn therefore pre-registers its launch directory before launch, and the dialog does not appear: the task worktree for a ship or scout, and the home itself for a `--apprentice` spawn, in either seeded shape (a leased worktree or a standalone clone).
 
@@ -27,24 +27,26 @@ A second, separate dialog - "Allow external CLAUDE.md file imports?" - renders w
 
 `../../../bin/fm-claude-trust.sh` records `hasTrustDialogAccepted` for both the worktree and its primary checkout in `${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json`, where a home's homunculus account pin or the declared account a spawn names decides `CLAUDE_CONFIG_DIR` (`../../../docs/configuration.md` "Homunculus account pin"), for a ship or scout spawn; an apprentice spawn registers only its own home entry, since an apprentice home has no separate primary-checkout entry to carry import consent forward from.
 For a ship or scout spawn, the external-imports flags (`hasClaudeMdExternalIncludesApproved`, `hasClaudeMdExternalIncludesWarningShown`) are carried forward alongside the trust flag only when the primary checkout's project entry already carries an explicit `hasClaudeMdExternalIncludesApproved===true` from a prior interactive session - the common first-spawn case is a project claude has never been asked about, so those two flags are left unwritten and the import dialog still renders, even though trust registers normally.
-When the project entry instead already carries an explicit decline (`hasClaudeMdExternalIncludesApproved===false` with `hasClaudeMdExternalIncludesWarningShown===true`), the whole registration refuses - including the trust flag - rather than manufacture consent the human never gave, so that spawn wedges on the trust dialog before it would even reach the import one.
+When the project entry instead already carries an explicit decline (`hasClaudeMdExternalIncludesApproved===false` with `hasClaudeMdExternalIncludesWarningShown===true`), the whole registration refuses - including the trust flag - rather than manufacture consent the human never gave, so that spawn is refused before Claude launches.
 Both flags `false` is Claude Code's default entry for a project never asked, not a decline, and is treated like an absent flag: trust registers and the import dialog still renders.
 The why-two-entries mechanism and the consent-gating logic live in the script's own header comment, which is the one owner for that contract; the fact worth repeating here is that `../../../bin/fm-spawn.sh` refuses the spawn when the trust flag fails to land, rather than launching a homunculus that would wedge on that dialog.
 
 Never try to answer either dialog with a key.
 Pondorb's key plane carries only Enter, Escape, and C-c with no arrow navigation, so it cannot move a dialog's selection at all, and both dialogs render with the cursor on their declining option, which means a sent Enter ends the session instead of accepting.
-A visible trust dialog means pre-registration did not take effect (or the project entry already carries an explicit decline) - inspect the store and the spawn's error output rather than sending keys.
-A visible external-imports dialog is expected, not a failure signal, whenever the project entry has no prior explicit approval on record - the common first-spawn case.
+A visible trust dialog means pre-registration did not take effect - inspect the store and the spawn's error output rather than sending keys.
+An external-imports dialog appears at launch whenever the project entry has no prior explicit approval on record - the common first-spawn case - and `../../../bin/fm-spawn.sh` then refuses the spawn and closes that pane without sending a key.
 Escape is not safe on the workspace-trust dialog either: on 2.1.357 it exits Claude, so `fm-control.sh <id> interrupt`, which delivers Escape, refuses while that dialog shows ([`docs/agent-control.md`](../../../../../docs/agent-control.md)).
 Escape on the external-imports dialog is different: it records a permanent decline (`hasClaudeMdExternalIncludesApproved: false`, `hasClaudeMdExternalIncludesWarningShown: true`) that `../../../bin/fm-claude-trust.sh` then correctly refuses to override on every later spawn for that project.
-Leave a pane showing the external-imports dialog alone and have a person answer it interactively instead of interrupting it.
+To clear that refusal, have a person open Claude by hand in the directory and Claude config directory the refusal names, choose 'Yes, allow external imports', and then run the retry command it gives.
 To recover from an already-recorded decline, remove both flags from the project's entry in `~/.claude.json` and approve the imports dialog once by hand.
 
 The bypass-permissions confirmation is a third, separate dialog, accepted once per Claude config directory rather than per machine or path, and pre-registration does not address it.
 Each `CLAUDE_CONFIG_DIR` a launch uses, such as an account pin's directory, therefore needs its own acceptance.
 Never send Enter or Escape to that one either: on 2.1.357 it renders in the same shape as the trust dialog, with the selection on `No, exit` and the footer `enter to confirm · esc to cancel`, and either key ends the session rather than accepting.
 Pondorb cannot move a selection with Enter, Escape, and C-c alone, so it cannot accept this dialog at all, and an operator accepts it once in each config directory instead.
-Inspect the session to identify which dialog is on screen, and report it rather than answering it.
+At launch `../../../bin/fm-spawn.sh` refuses the spawn, closes that pane, and names the dialog and its remedy; report that refusal rather than answering the dialog.
+A refused ship or scout relaunch on tmux instead stops only Claude and keeps the window, because `fm-control.sh <id> relaunch` cannot recover a tmux task whose window is gone.
+When the spawn instead warns that the start could not be confirmed, the pane is kept: inspect it to identify what is on screen before any relaunch.
 A launch under `config/claude-permission-mode=auto` never meets the bypass confirmation, because it does not request bypass mode: on 2.1.269 `claude --permission-mode auto` reached the composer directly with the footer `⏵⏵ auto mode on (shift+tab to cycle)`, so a wizard who refuses the bypass dialog selects `auto` there instead of accepting it.
 The workspace-trust dialog is unaffected by the permission mode and still needs the pre-registration above.
 
