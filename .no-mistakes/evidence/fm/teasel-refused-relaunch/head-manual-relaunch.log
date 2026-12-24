@@ -1,0 +1,17 @@
+=== HEAD manual relaunch: code root 75a78870, 2.1.358 (Claude Code), tmux 3.6
+--- record before:
+window=pondorb:fm-sm1
+kind=apprentice
+harness=claude
+home=<lab>/sm1
+--- fm-spawn.sh sm1 <sm-home> claude --apprentice  -> exit 1
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <lab>/primary
+warning: apprentice sm1 sync skipped before launch: primary default-branch commit cannot be resolved
+error: Claude stopped at its bypass-permissions warning in window pondorb:fm-sm1, so sm1 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, <lab>/cfg (run CLAUDE_CONFIG_DIR='<lab>/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to <lab>/primary/config/claude-p
+RECORD: present, byte-identical to before
+COPIES: 0 leftover .sm1.meta.* files
+WINDOWS: [bash ]
+CLAUDE PROCS in lab: 0
+0 (pane pids: 193529:bash )
+--- status log:
+failed [at=1798115634]: Claude stopped at its bypass-permissions warning in window pondorb:fm-sm1, so sm1 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, <lab>/cfg (run CLAUDE_CONFIG_DIR='<lab>/c

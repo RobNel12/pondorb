@@ -1,0 +1,42 @@
+=== BASE 0d0b9510 watcher legs (reproduction): code root fm-base-0d0b9510.eQ3vgj, 2.1.358 (Claude Code), tmux 3.6
+--- record before:
+window=pondorb:fm-sm1
+kind=apprentice
+harness=claude
+home=<lab>/sm1
+--- watcher leg 1 (fm-watch.sh exit 0):
+check: apprentice sm1 auto-relaunch failed after recorded endpoint confidently missing: fm-gate-refuse: gate agent lifecycle permitted only against lab home <lab>/primary
+RECORD: ABSENT (state/sm1.meta is gone)
+COPIES: 0 leftover .sm1.meta.* files
+WINDOWS: [bash ]
+CLAUDE PROCS in lab: 0 (pane pids: 198170:bash )
+--- watcher leg 2 (fm-watch.sh exit 0):
+signal: <lab>/primary/state/sm1.status
+RECORD: ABSENT (state/sm1.meta is gone)
+COPIES: 0 leftover .sm1.meta.* files
+WINDOWS: [bash ]
+CLAUDE PROCS in lab: 0 (pane pids: 198170:bash )
+--- watcher leg 3 (fm-watch.sh exit 124):
+
+RECORD: ABSENT (state/sm1.meta is gone)
+COPIES: 0 leftover .sm1.meta.* files
+WINDOWS: [bash ]
+CLAUDE PROCS in lab: 0 (pane pids: 198170:bash )
+--- watcher leg 4 (fm-watch.sh exit 124):
+Terminated                 sleep "$secs"
+RECORD: ABSENT (state/sm1.meta is gone)
+COPIES: 0 leftover .sm1.meta.* files
+WINDOWS: [bash ]
+CLAUDE PROCS in lab: 0 (pane pids: 198170:bash )
+--- watcher leg 5 (fm-watch.sh exit 124):
+
+RECORD: ABSENT (state/sm1.meta is gone)
+COPIES: 0 leftover .sm1.meta.* files
+WINDOWS: [bash ]
+CLAUDE PROCS in lab: 0 (pane pids: 198170:bash )
+--- relaunch ledger (state/.apprentice-relaunch-sm1):
+1798115648	attempt
+1798115653	failed
+--- bound marker: 
+--- status log:
+failed [at=1798115653]: Claude stopped at its bypass-permissions warning in window pondorb:fm-sm1, so sm1 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, <lab>/cfg (run CLAUDE_CONFIG_DIR='<lab>/c

@@ -1,0 +1,48 @@
+=== HEAD watcher legs: code root 75a78870, 2.1.358 (Claude Code), tmux 3.6
+--- record before:
+window=pondorb:fm-sm1
+kind=apprentice
+harness=claude
+home=<lab>/sm1
+--- watcher leg 1 (fm-watch.sh exit 0):
+check: apprentice sm1 auto-relaunch failed after recorded endpoint confidently missing: fm-gate-refuse: gate agent lifecycle permitted only against lab home <lab>/primary
+RECORD: present, byte-identical to before
+COPIES: 0 leftover .sm1.meta.* files
+WINDOWS: [bash ]
+CLAUDE PROCS in lab: 0 (pane pids: 293815:bash )
+--- watcher leg 2 (fm-watch.sh exit 0):
+check: apprentice sm1 auto-relaunch failed after recorded endpoint confidently missing: fm-gate-refuse: gate agent lifecycle permitted only against lab home <lab>/primary
+RECORD: present, byte-identical to before
+COPIES: 0 leftover .sm1.meta.* files
+WINDOWS: [bash ]
+CLAUDE PROCS in lab: 0 (pane pids: 293815:bash )
+--- watcher leg 3 (fm-watch.sh exit 0):
+check: apprentice sm1 auto-relaunch failed after recorded endpoint confidently missing: fm-gate-refuse: gate agent lifecycle permitted only against lab home <lab>/primary
+RECORD: present, byte-identical to before
+COPIES: 0 leftover .sm1.meta.* files
+WINDOWS: [bash ]
+CLAUDE PROCS in lab: 0 (pane pids: 293815:bash )
+--- watcher leg 4 (fm-watch.sh exit 0):
+check: apprentice sm1 auto-relaunch paused after 3 attempts in 3600s; endpoint still missing - relaunch it manually or retire the route
+RECORD: present, byte-identical to before
+COPIES: 0 leftover .sm1.meta.* files
+WINDOWS: [bash ]
+CLAUDE PROCS in lab: 0 (pane pids: 293815:bash )
+--- watcher leg 5 (fm-watch.sh exit 0):
+signal: <lab>/primary/state/sm1.status
+RECORD: present, byte-identical to before
+COPIES: 0 leftover .sm1.meta.* files
+WINDOWS: [bash ]
+CLAUDE PROCS in lab: 0 (pane pids: 293815:bash )
+--- relaunch ledger (state/.apprentice-relaunch-sm1):
+1798116127	attempt
+1798116132	failed
+1798116136	attempt
+1798116141	failed
+1798116145	attempt
+1798116149	failed
+--- bound marker: <lab>/primary/state/.apprentice-relaunch-bound-sm1
+--- status log:
+failed [at=1798116131]: Claude stopped at its bypass-permissions warning in window pondorb:fm-sm1, so sm1 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, <lab>/cfg (run CLAUDE_CONFIG_DIR='<lab>/c
+failed [at=1798116140]: Claude stopped at its bypass-permissions warning in window pondorb:fm-sm1, so sm1 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, <lab>/cfg (run CLAUDE_CONFIG_DIR='<lab>/c
+failed [at=1798116149]: Claude stopped at its bypass-permissions warning in window pondorb:fm-sm1, so sm1 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, <lab>/cfg (run CLAUDE_CONFIG_DIR='<lab>/c
