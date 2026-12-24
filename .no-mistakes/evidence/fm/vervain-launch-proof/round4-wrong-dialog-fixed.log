@@ -1,0 +1,89 @@
+== refused relaunch, operator accepts, retry meets Claude's API-key prompt while the old bypass warning is still visible (failed in round 3)
+
+$ bin/fm-spawn.sh e1 /tmp/fm-labx.4rtSep/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.tDmuVa
+spawned e1 harness=claude kind=scout window=primary:fm-e1 worktree=/tmp/fm-labx.4rtSep/home/.treehouse/proj-ee6b80/1/proj
+The work is afoot: e1 has its instructions.
+[exit 0, 12.15s]
+(acceptance removed)
+
+$ bin/fm-control.sh e1 relaunch --note exited
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.tDmuVa
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.tDmuVa
+error: Claude stopped at its bypass-permissions warning in window primary:fm-e1, so e1 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, /tmp/fm-labx.4rtSep/cfg (run CLAUDE_CONFIG_DIR='/tmp/fm-labx.4rtSep/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.tDmuVa/config/claude-permission-mode so Claude launches without bypass mode, then run bin/fm-control.sh e1 relaunch --note '<what happened>'
+error: the replacement agent for e1 could not be launched on claude
+error: e1 was relaunched on claude but no running agent could be confirmed; its work is preserved at /tmp/fm-labx.4rtSep/home/.treehouse/proj-ee6b80/1/proj
+[exit 1, 15.28s]
+windows: bash(shell pid 1681248, running bash) fm-e1(shell pid 1683677, running bash) 
+record e1.meta: present
+bypass acceptance stored: no
+--- real pane operator ---
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+--- end pane ---
+(operator accepted by hand)
+windows: bash(shell pid 1681248, running bash) fm-e1(shell pid 1683677, running bash) 
+record e1.meta: present
+bypass acceptance stored: yes
+(API key no longer approved, so Claude asks about it)
+printed command: bin/fm-control.sh e1 relaunch --note '<what happened>'
+
+$ env FM_CLAUDE_START_POLLS=20 bash -c bin/fm-control.sh e1 relaunch --note '<what happened>'
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.tDmuVa
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.tDmuVa
+warning: the start of e1 could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window primary:fm-e1 before relaunching it.
+relaunched e1 harness=claude from=claude model=default effort=default backend=tmux endpoint=primary:fm-e1 worktree=/tmp/fm-labx.4rtSep/home/.treehouse/proj-ee6b80/1/proj
+[exit 0, 18.22s]
+--- real pane fm-e1 ---
+export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:~/.treehouse/proj-ee6b80/1/proj$ export COMPACT_ADVISER_DISABLE=1
+export FM_TASK_ID=e1
+ubuntu@vps-8d4e0216:~/.treehouse/proj-ee6b80/1/proj$ export FM_TASK_ID=e1
+ubuntu@vps-8d4e0216:~/.treehouse/proj-ee6b80/1/proj$ export FM_HOME='/tmp/fm-lab.tDmuVa'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-ee6b80/1/proj$ . '/tmp/fm-e1+7f4aea2a3efc27171b5c21da9420009f5893be135ec61c36a98614ebeedf5b38/launch.s1798071806.1697148.3
+0245.sh'
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  WARNING: Claude Code running in Bypass Permissions mode
+  In Bypass Permissions mode, Claude Code will not ask for your approval before running potentially dangerous commands.
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+ubuntu@vps-8d4e0216:~/.treehouse/proj-ee6b80/1/proj$ cd -- '/tmp/fm-labx.4rtSep/home/.treehouse/proj-ee6b80/1/proj'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-ee6b80/1/proj$ export GOTMPDIR=/tmp/fm-e1/gotmp
+export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:~/.treehouse/proj-ee6b80/1/proj$ export COMPACT_ADVISER_DISABLE=1
+export FM_TASK_ID=e1
+ubuntu@vps-8d4e0216:~/.treehouse/proj-ee6b80/1/proj$ export FM_TASK_ID=e1
+ubuntu@vps-8d4e0216:~/.treehouse/proj-ee6b80/1/proj$ export FM_HOME='/tmp/fm-lab.tDmuVa'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-ee6b80/1/proj$ . '/tmp/fm-e1+7f4aea2a3efc27171b5c21da9420009f5893be135ec61c36a98614ebeedf5b38/launch.s1798071821.1709897.2
+0041.sh'
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Detected a custom API key in your environment
+  ANTHROPIC_API_KEY: sk-ant-...lab-key-000000000000
+  Do you want to use this API key?
+    Yes
+  ❯ No (recommended)
+  enter to confirm · esc to cancel
+--- end pane ---
+windows: bash(shell pid 1681248, running bash) fm-e1(shell pid 1683677, running claude) 
+record e1.meta: present
+bypass acceptance stored: yes
+== the operator answers that prompt in the kept pane: work starts
+--- real pane fm-e1 ---
+  operational input.
+● LAB EMULATOR: brief received.
+✻ Crunched for 0s · done 12:23 AM
+                                                                                                                                            ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+--- end pane ---
+(lab removed: yes)

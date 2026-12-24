@@ -1,0 +1,72 @@
+== d6 healthy relaunch over old dialog text; relaunch onto unnamed prompt carries warning
+
+$ bin/fm-spawn.sh d6 /tmp/fm-labx.XM2VDH/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.fgfbjt
+spawned d6 harness=claude kind=scout window=primary:fm-d6 worktree=/tmp/fm-labx.XM2VDH/home/.treehouse/proj-c9b5bf/1/proj
+The work is afoot: d6 has its instructions.
+[exit 0, 12.2s]
+--- real pane fm-d6 ---
+  Allow external CLAUDE.md file imports?
+  This project's CLAUDE.md or .claude/rules imports files outside the current
+  working directory. Never allow this for third-party repositories.
+  External imports:
+    /tmp/lab/outside.md
+  Important: Only use Claude Code with files you trust. Accessing untrusted
+  files may pose security risks https://code.claude.com/docs/en/security
+  ❯ No, disable external imports
+    Yes, allow external imports
+  enter to confirm · esc to disable
+ubuntu@vps-8d4e0216:~/.treehouse/proj-c9b5bf/1/proj$
+--- end pane ---
+
+$ bin/fm-control.sh d6 relaunch --note exited
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.fgfbjt
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.fgfbjt
+relaunched d6 harness=claude from=claude model=default effort=default backend=tmux endpoint=primary:fm-d6 worktree=/tmp/fm-labx.XM2VDH/home/.treehouse/proj-c9b5bf/1/proj
+[exit 0, 7.6s]
+windows: bash(shell pid 1258740, running bash) fm-d6(shell pid 1260792, running claude) 
+record d6.meta: present
+status: 
+busy: g1798070672.1272133.31270
+bypass acceptance stored: yes
+--- real pane fm-d6 ---
+  WARNING: Claude Code running in Bypass Permissions mode
+  In Bypass Permissions mode, Claude Code will not ask for your approval before running potentially dangerous commands.
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+ubuntu@vps-8d4e0216:~/.treehouse/proj-c9b5bf/1/proj$
+--- end pane ---
+
+$ bin/fm-control.sh d6 relaunch --note exited
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.fgfbjt
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.fgfbjt
+relaunched d6 harness=claude from=claude model=default effort=default backend=tmux endpoint=primary:fm-d6 worktree=/tmp/fm-labx.XM2VDH/home/.treehouse/proj-c9b5bf/1/proj
+[exit 0, 8.3s]
+windows: bash(shell pid 1258740, running bash) fm-d6(shell pid 1260792, running claude) 
+record d6.meta: present
+status: 
+busy: g1798070681.1275533.24903
+bypass acceptance stored: yes
+
+$ env FM_CLAUDE_START_POLLS=20 bin/fm-control.sh d6 relaunch --note exited
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.fgfbjt
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.fgfbjt
+error: Claude stopped at its bypass-permissions warning in window primary:fm-d6, so d6 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, /tmp/fm-labx.XM2VDH/cfg (run CLAUDE_CONFIG_DIR='/tmp/fm-labx.XM2VDH/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.fgfbjt/config/claude-permission-mode so Claude launches without bypass mode, then run bin/fm-control.sh d6 relaunch --note '<what happened>'
+error: the replacement agent for d6 could not be launched on claude
+error: d6 was relaunched on claude but no running agent could be confirmed; its work is preserved at /tmp/fm-labx.XM2VDH/home/.treehouse/proj-c9b5bf/1/proj
+[exit 1, 11.7s]
+  Do you want to use this API key?
+    Yes
+  ❯ No (recommended)
+  enter to confirm · esc to cancel
+ubuntu@vps-8d4e0216:~/.treehouse/proj-c9b5bf/1/proj$
+--- end pane ---
+windows: bash(shell pid 1258740, running bash) fm-d6(shell pid 1260792, running bash) 
+record d6.meta: present
+status: failed [at=1798070697]: Claude stopped at its bypass-permissions warning in window primary:fm-d6, so d6 was not started; Pondorb sends that 
+busy: g1798070693.1280944.24132
+bypass acceptance stored: yes

@@ -1,0 +1,44 @@
+== Real Claude parked at the bypass warning, then remedied by hand
+
+$ bin/fm-spawn.sh a1 /tmp/fm-labx.KIpJBZ/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.ZWHvB0
+error: Claude stopped at its bypass-permissions warning in window primary:fm-a1, so a1 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, /tmp/fm-labx.KIpJBZ/cfg (run CLAUDE_CONFIG_DIR='/tmp/fm-labx.KIpJBZ/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.ZWHvB0/config/claude-permission-mode so Claude launches without bypass mode, then spawn a1 again
+warning: leaving task a1's slot claim on /tmp/fm-labx.KIpJBZ/home/.treehouse/proj-ada51a/1/proj in place; the Treehouse project lock is no longer held, so the next spawn's claim replaces it
+[exit 1, 13.0s]
+windows: bash 
+record a1.meta: absent
+status: failed [at=1798069617]: Claude stopped at its bypass-permissions warning in window primary:fm-a1, so a1 was not started; Pondorb sends that 
+busy: 
+bypass acceptance stored: no
+== operator follows the printed remedy
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+
+$ bin/fm-spawn.sh a1 /tmp/fm-labx.KIpJBZ/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.ZWHvB0
+spawned a1 harness=claude kind=scout window=primary:fm-a1 worktree=/tmp/fm-labx.KIpJBZ/home/.treehouse/proj-ada51a/1/proj
+The work is afoot: a1 has its instructions.
+[exit 0, 8.0s]
+--- real pane fm-a1 ---
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   ~/.treehouse/proj-ada51a/1/proj
+❯ : Pondorb operational input waiting: read '/tmp/fm-lab.ZWHvB0/state/operational-inbox/1798069628-f7356685a22256e6.msg' and handle its contents as Pondorb
+  operational input.
+● LAB EMULATOR: brief received.
+✻ Brewed for 0s · done 11:47 PM
+                                                                                                                                            ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+--- end pane ---
+windows: bash operator fm-a1 
+record a1.meta: present
+status: failed [at=1798069617]: Claude stopped at its bypass-permissions warning in window primary:fm-a1, so a1 was not started; Pondorb sends that 
+busy: v1 gen=g1798069626.850824.11640 seq=3 state=idle source=claude-hook event=stop ts=1798069630
+bypass acceptance stored: /tmp/fm-labx.KIpJBZ/cfg/settings.json

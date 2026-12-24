@@ -1,0 +1,77 @@
+== Real Claude parked at the bypass warning, then remedied by hand
+
+$ bin/fm-spawn.sh a1 /tmp/fm-labx.owXBHV/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.VAYjvh
+error: Claude stopped at its bypass-permissions warning in window pondorb:fm-a1, so a1 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, /tmp/fm-labx.owXBHV/cfg (run CLAUDE_CONFIG_DIR='/tmp/fm-labx.owXBHV/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.VAYjvh/config/claude-permission-mode so Claude launches without bypass mode, then spawn a1 again
+warning: leaving task a1's slot claim on /tmp/fm-labx.owXBHV/home/.treehouse/proj-86dbfb/1/proj in place; the Treehouse project lock is no longer held, so the next spawn's claim replaces it
+[exit 1, 14.4s]
+windows: bash 
+record a1.meta: absent
+status: V/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.VAYjvh/config/claude-permission-mode so Claude launches without bypass mode, then spawn a1 again
+busy: 
+bypass acceptance stored: no
+== operator follows the printed remedy (own shell, lab config dir)
+env HOME=/tmp/fm-labx.owXBHV/home CLAUDE_CONFIG_DIR=/tmp/fm-labx.owXBHV/cfg ANTHROPIC_API_KEY=lab-key-000000000000 ANTHROPIC_BASE_URL=http://127.0.0.1:43647 cla
+ude --dangerously-skip-permissions
+ubuntu@vps-8d4e0216:/tmp/fm-lab.VAYjvh$ env HOME=/tmp/fm-labx.owXBHV/home CLAUDE_CONFIG_DIR=/tmp/fm-labx.owXBHV/cfg ANTHROPIC_API_KEY=lab-key-000000000000 ANTHR
+OPIC_BASE_URL=http://127.0.0.1:43647 claude --dangerously-skip-permissions
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  WARNING: Claude Code running in Bypass Permissions mode
+  In Bypass Permissions mode, Claude Code will not ask for your approval before running potentially dangerous commands.
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   /tmp/fm-lab.VAYjvh
+                                                                                                                                            ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+windows: bash 
+record a1.meta: absent
+status: V/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.VAYjvh/config/claude-permission-mode so Claude launches without bypass mode, then spawn a1 again
+busy: 
+bypass acceptance stored: /tmp/fm-labx.owXBHV/cfg/settings.json
+== retry
+
+$ bin/fm-spawn.sh a1 /tmp/fm-labx.owXBHV/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.VAYjvh
+spawned a1 harness=claude kind=scout window=pondorb:fm-a1 worktree=/tmp/fm-labx.owXBHV/home/.treehouse/proj-86dbfb/1/proj
+The work is afoot: a1 has its instructions.
+[exit 0, 8.5s]
+--- real pane fm-a1 ---
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   ~/.treehouse/proj-86dbfb/1/proj
+❯ : Pondorb operational input waiting: read
+  '/tmp/fm-lab.VAYjvh/state/operational-inbox/1798068740-2be363f4eb5c3cfd.msg'
+  and handle its contents as Pondorb operational input.
+● LAB EMULATOR: brief received.
+✻ Brewed for 0s · done 11:32 PM
+                                                            ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+--- end pane ---
+windows: bash fm-a1 
+record a1.meta: present
+status: V/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.VAYjvh/config/claude-permission-mode so Claude launches without bypass mode, then spawn a1 again
+busy: g1798068738.512184.20304 v1 gen=g1798068738.512184.20304 seq=3 state=idle source=claude-hook event=stop ts=1798068742 
+bypass acceptance stored: /tmp/fm-labx.owXBHV/cfg/settings.json
+.fm-lab-tmux-dir
+.last-watcher-beat
+a1.busy-gen
+a1.busy-state
+a1.git-hooks
+a1.inbox
+a1.meta
+a1.status
+a1.turn-ended
+home-summary.json
+operational-inbox

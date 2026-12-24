@@ -1,0 +1,43 @@
+== raw scout in a 70x24 pane: bypass refused, healthy start delivered, linked-worktree trust dialog refused
+
+$ bin/fm-spawn.sh e4 /tmp/fm-labx.ucEDM6/proj claude --dangerously-skip-permissions hello --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.1uKGvP
+error: Claude stopped at its bypass-permissions warning in window primary:fm-e4, so e4 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory your launch command uses (run claude --dangerously-skip-permissions with that directory and choose 'Yes, I accept'), then spawn e4 again
+warning: leaving task e4's slot claim on /tmp/fm-labx.ucEDM6/home/.treehouse/proj-1fe330/1/proj in place; the Treehouse project lock is no longer held, so the next spawn's claim replaces it
+[exit 1, 7.891s]
+windows: bash(shell pid 1721557, running bash) 
+record e4.meta: absent
+bypass acceptance stored: no
+
+$ bin/fm-spawn.sh e4 /tmp/fm-labx.ucEDM6/proj claude --dangerously-skip-permissions hello --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.1uKGvP
+spawned e4 harness=claude kind=scout window=primary:fm-e4 worktree=/tmp/fm-labx.ucEDM6/home/.treehouse/proj-1fe330/1/proj
+The work is afoot: e4 has its instructions.
+[exit 0, 7.567s]
+--- real pane fm-e4 ---
+ ▐▛███▂█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   ~/.treehouse/proj-1fe330/1/proj
+❯ hello
+● LAB EMULATOR: brief received.
+✢ Sock-hopping… (running Stop hook · 0s · ↓ 1 tokens)
+                                                  ◐ medium · /effort
+──────────────────────────────────────────────────────────────────────
+❯ 
+──────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · esc to interrupt …
+--- end pane ---
+windows: bash(shell pid 1721557, running bash) fm-e4(shell pid 1725566, running claude) 
+record e4.meta: present
+bypass acceptance stored: yes
+
+$ bin/fm-spawn.sh e4b /tmp/fm-labx.ucEDM6/proj CLAUDE_CONFIG_DIR=/tmp/fm-labx.ucEDM6/cfg2 claude --dangerously-skip-permissions hello --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.1uKGvP
+error: Claude stopped at its workspace-trust dialog for /tmp/fm-labx.ucEDM6/home/.treehouse/proj-1fe330/2/proj in window primary:fm-e4b, so e4b was not started; Pondorb sends that dialog no key. The trust registered before launch did not reach the Claude config directory your launch command uses; open Claude in /tmp/fm-labx.ucEDM6/home/.treehouse/proj-1fe330/2/proj by hand with that config directory and trust the folder, then spawn e4b again
+warning: leaving task e4b's slot claim on /tmp/fm-labx.ucEDM6/home/.treehouse/proj-1fe330/2/proj in place; the Treehouse project lock is no longer held, so the next spawn's claim replaces it
+[exit 1, 7.673s]
+windows: bash(shell pid 1721557, running bash) fm-e4(shell pid 1725566, running claude) 
+record e4b.meta: absent
+bypass acceptance stored: yes
+trusted entries in cfg2 (2 seeded): 2
+(lab removed: yes)

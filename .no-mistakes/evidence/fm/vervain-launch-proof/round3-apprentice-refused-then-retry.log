@@ -1,0 +1,51 @@
+== d9 registered apprentice refused at bypass, printed command retried
+
+$ bin/fm-spawn.sh d9 --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.rEuacT
+warning: apprentice d9 sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for /tmp/fm-labx.NuflrW/d9/config: destination does not allow inherited item (not gitignored or guard failed)
+error: Claude stopped at its bypass-permissions warning in window primary:fm-d9, so d9 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, /tmp/fm-labx.NuflrW/cfg (run CLAUDE_CONFIG_DIR='/tmp/fm-labx.NuflrW/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.rEuacT/config/claude-permission-mode so Claude launches without bypass mode, then run bin/fm-spawn.sh d9 --apprentice
+[exit 1, 5.9s]
+windows: bash(shell pid 1319763, running bash) 
+record d9.meta: absent
+status: failed [at=1798070861]: Claude stopped at its bypass-permissions warning in window primary:fm-d9, so d9 was not started; Pondorb sends that 
+busy: 
+bypass acceptance stored: no
+printed command: bin/fm-spawn.sh d9 --apprentice
+--- real pane operator ---
+bash-5.3$ claude --dangerously-skip-permissions
+  WARNING: Claude Code running in Bypass Permissions mode
+  In Bypass Permissions mode, Claude Code will not ask for your approval before running potentially dangerous commands.
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+--- end pane ---
+
+$ bash -c bin/fm-spawn.sh d9 --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.rEuacT
+warning: apprentice d9 sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for /tmp/fm-labx.NuflrW/d9/config: destination does not allow inherited item (not gitignored or guard failed)
+spawned d9 harness=claude kind=apprentice mode=apprentice yolo=off window=primary:fm-d9 worktree=/tmp/fm-labx.NuflrW/d9
+The work is afoot: d9 has its instructions.
+[exit 0, 6.4s]
+--- real pane fm-d9 ---
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   /tmp/fm-labx.NuflrW/d9
+❯ : Pondorb operational input waiting: read '/tmp/fm-labx.NuflrW/d9/state/operational-inbox/1798070871-f7a8dbf02a3b187f.msg' and handle its contents as Pondorb
+  operational input.
+● LAB EMULATOR: brief received.
+✻ Churned for 0s · done 12:07 AM
+                                                                                                                                            ◐ medium · /effort
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 🧙 D9 ─
+❯ 
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+--- end pane ---
+windows: bash(shell pid 1319763, running bash) fm-d9(shell pid 1322231, running claude) 
+record d9.meta: present
+status: failed [at=1798070861]: Claude stopped at its bypass-permissions warning in window primary:fm-d9, so d9 was not started; Pondorb sends that 
+busy: g1798070869.1322286.21297
+bypass acceptance stored: yes

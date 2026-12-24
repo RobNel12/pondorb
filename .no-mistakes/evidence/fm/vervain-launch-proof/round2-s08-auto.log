@@ -1,0 +1,26 @@
+== other printed remedy: claude-permission-mode=auto, bypass never accepted
+
+$ bin/fm-spawn.sh a8 /tmp/fm-labx.Dzvr55/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.lOke02
+spawned a8 harness=claude kind=scout window=primary:fm-a8 worktree=/tmp/fm-labx.Dzvr55/home/.treehouse/proj-b68b81/1/proj
+The work is afoot: a8 has its instructions.
+[exit 0, 14.7s]
+--- real pane fm-a8 ---
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   ~/.treehouse/proj-b68b81/1/proj
+❯ : Pondorb operational input waiting: read '/tmp/fm-lab.lOke02/state/operational-inbox/1798069619-5f4b4180b54b27fe.msg' and handle its contents as Pondorb
+  operational input.
+● LAB EMULATOR: brief received.
+✻ Baked for 1s · done 11:47 PM
+                                                                                                                                            ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · ← for agents
+--- end pane ---
+windows: bash fm-a8 
+record a8.meta: present
+status: 
+busy: v1 gen=g1798069614.840798.20767 seq=3 state=idle source=claude-hook event=stop ts=1798069622
+bypass acceptance stored: no

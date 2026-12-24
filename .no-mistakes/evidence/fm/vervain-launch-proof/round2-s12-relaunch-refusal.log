@@ -1,0 +1,53 @@
+== healthy scout, then fm-control relaunch onto the bypass warning, then the printed remedy
+
+$ bin/fm-spawn.sh c1 /tmp/fm-labx.phI0Df/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.N0BM8Y
+spawned c1 harness=claude kind=scout window=primary:fm-c1 worktree=/tmp/fm-labx.phI0Df/home/.treehouse/proj-e64d14/1/proj
+The work is afoot: c1 has its instructions.
+[exit 0, 6.7s]
+(bypass acceptance removed from the lab config directory)
+
+$ bin/fm-control.sh c1 relaunch --note exited
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.N0BM8Y
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.N0BM8Y
+error: Claude stopped at its bypass-permissions warning in window primary:fm-c1, so c1 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, /tmp/fm-labx.phI0Df/cfg (run CLAUDE_CONFIG_DIR='/tmp/fm-labx.phI0Df/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.N0BM8Y/config/claude-permission-mode so Claude launches without bypass mode, then run bin/fm-control.sh c1 relaunch --note '<what happened>'
+error: the replacement agent for c1 could not be launched on claude
+error: c1 was relaunched on claude but no running agent could be confirmed; its work is preserved at /tmp/fm-labx.phI0Df/home/.treehouse/proj-e64d14/1/proj
+[exit 1, 6.4s]
+windows: bash 
+record c1.meta: present
+status: failed [at=1798069900]: Claude stopped at its bypass-permissions warning in window primary:fm-c1, so c1 was not started; Pondorb sends that 
+busy: v1 gen=g1798069897.1009005.22062 seq=2 state=idle source=claude-hook event=session-end ts=1798069900
+bypass acceptance stored: no
+== operator accepts by hand, then runs the printed command
+
+$ bin/fm-control.sh c1 relaunch --note accepted the bypass warning
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.N0BM8Y
+error: task c1's endpoint primary:fm-c1 reads 'missing', but tmux absence cannot be proven from a task record: the record does not carry the endpoint's socket identity, and a server-wide window inventory only describes the tmux server this process addresses, so a window absent from it may still be alive on another; exit will not claim an agent stopped at an address it cannot trust, nor send lifecycle input to one
+error: relaunch of c1 failed while stopping the old agent and its state is 'missing', so it was not proven stopped; its original instructions were restored and the durable record was retained for recovery
+[exit 1, 1.1s]
+--- real pane fm-c1 ---
+ubuntu@vps-8d4e0216:/tmp/fm-lab.N0BM8Y$
+--- end pane ---
+windows: bash operator 
+record c1.meta: present
+status: failed [at=1798069900]: Claude stopped at its bypass-permissions warning in window primary:fm-c1, so c1 was not started; Pondorb sends that 
+busy: v1 gen=g1798069897.1009005.22062 seq=2 state=idle source=claude-hook event=session-end ts=1798069900
+bypass acceptance stored: /tmp/fm-labx.phI0Df/cfg/settings.json
+== other ways back
+
+$ bin/fm-spawn.sh c1 --relaunch
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.N0BM8Y
+error: task c1's recorded endpoint primary:fm-c1 reads 'missing', but tmux absence cannot be proven from a task record: the record does not carry the endpoint's socket identity, and a server-wide window inventory only describes the tmux server this process addresses, so a window absent from it may still be alive on another. An endpoint that cannot be proven absent may still hold a live agent on this task's worktree; refusing rather than launching a second agent into it
+[exit 1, 0.7s]
+
+$ bin/fm-spawn.sh c1 /tmp/fm-labx.phI0Df/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.N0BM8Y
+spawned c1 harness=claude kind=scout window=primary:fm-c1 worktree=/tmp/fm-labx.phI0Df/home/.treehouse/proj-e64d14/1/proj
+The work is afoot: c1 has its instructions.
+[exit 0, 6.6s]
+windows: bash operator fm-c1 
+record c1.meta: present
+status: failed [at=1798069900]: Claude stopped at its bypass-permissions warning in window primary:fm-c1, so c1 was not started; Pondorb sends that 
+busy: v1 gen=g1798069911.1013661.13867 seq=2 state=busy source=claude-hook event=user-prompt-submit ts=1798069914
+bypass acceptance stored: /tmp/fm-labx.phI0Df/cfg/settings.json

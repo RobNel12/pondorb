@@ -1,0 +1,37 @@
+== external CLAUDE.md imports dialog (bypass already accepted in lab config)
+
+$ bin/fm-spawn.sh a2 /tmp/fm-labx.8xpGD8/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.6E59gu
+error: Claude stopped at its external CLAUDE.md imports dialog in window pondorb:fm-a2, so a2 was not started; Pondorb sends that dialog no key. Open Claude in /tmp/fm-labx.8xpGD8/home/.treehouse/proj-845deb/1/proj by hand with the Claude config directory this launch uses (/tmp/fm-labx.8xpGD8/cfg) and choose 'Yes, allow external imports'; a retry needs that answer, and declining blocks later spawns for that project. Then spawn a2 again
+warning: leaving task a2's slot claim on /tmp/fm-labx.8xpGD8/home/.treehouse/proj-845deb/1/proj in place; the Treehouse project lock is no longer held, so the next spawn's claim replaces it
+[exit 1, 13.5s]
+windows: bash 
+record a2.meta: absent
+status: onfig directory this launch uses (/tmp/fm-labx.8xpGD8/cfg) and choose 'Yes, allow external imports'; a retry needs that answer, and declining blocks later spawns for that project. Then spawn a2 again
+busy: 
+bypass acceptance stored: /tmp/fm-labx.8xpGD8/cfg/settings.json
+import flags recorded: [{"a":null,"s":null},{"a":null,"s":null},{"a":null,"s":null},{"a":null,"s":null}]
+== operator approves by hand in /tmp/fm-labx.8xpGD8/home/.treehouse/proj-845deb/1/proj
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Allow external CLAUDE.md file imports?
+  This project's CLAUDE.md or .claude/rules imports files outside the current working directory. Never allow this for third-party repositories.
+  External imports:
+    /tmp/fm-labx.8xpGD8/outside.md
+  Important: Only use Claude Code with files you trust. Accessing untrusted files may pose security risks https://code.claude.com/docs/en/security
+  ❯ No, disable external imports
+    Yes, allow external imports
+  enter to confirm · esc to disable
+  ❯ Yes, allow external imports
+import flags recorded: [{"a":null,"s":null},{"a":null,"s":null},{"a":null,"s":null},{"a":true,"s":true}]
+== retry
+
+$ bin/fm-spawn.sh a2 /tmp/fm-labx.8xpGD8/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.6E59gu
+spawned a2 harness=claude kind=scout window=pondorb:fm-a2 worktree=/tmp/fm-labx.8xpGD8/home/.treehouse/proj-845deb/1/proj
+The work is afoot: a2 has its instructions.
+[exit 0, 8.2s]
+windows: bash fm-a2 
+record a2.meta: present
+status: onfig directory this launch uses (/tmp/fm-labx.8xpGD8/cfg) and choose 'Yes, allow external imports'; a retry needs that answer, and declining blocks later spawns for that project. Then spawn a2 again
+busy: g1798068737.511015.21420 v1 gen=g1798068737.511015.21420 seq=2 state=busy source=claude-hook event=user-prompt-submit ts=1798068740 
+bypass acceptance stored: /tmp/fm-labx.8xpGD8/cfg/settings.json

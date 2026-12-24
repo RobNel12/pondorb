@@ -1,0 +1,55 @@
+== BASE commit 17db10ce: healthy scout, then fm-control relaunch onto the bypass warning, then the printed remedy
+
+$ bin/fm-spawn.sh c1 /tmp/fm-labx.H88W5W/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.c5hLzP
+spawned c1 harness=claude kind=scout window=primary:fm-c1 worktree=/tmp/fm-labx.H88W5W/home/.treehouse/proj-d57fb6/1/proj
+The work is afoot: c1 has its instructions.
+[exit 0, 6.1s]
+(bypass acceptance removed from the lab config directory)
+
+$ bin/fm-control.sh c1 relaunch --note exited
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.c5hLzP
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.c5hLzP
+relaunched c1 harness=claude from=claude model=default effort=default backend=tmux endpoint=primary:fm-c1 worktree=/tmp/fm-labx.H88W5W/home/.treehouse/proj-d57fb6/1/proj
+[exit 0, 5.8s]
+windows: bash fm-c1 
+record c1.meta: present
+status: 
+busy: v1 gen=g1798069896.1008630.20125 seq=1 state=busy source=fm-spawn event=launch-brief ts=1798069896
+bypass acceptance stored: no
+--- real pane fm-c1 ---
+export FM_TASK_ID=c1
+ubuntu@vps-8d4e0216:~/.treehouse/proj-d57fb6/1/proj$ export FM_TASK_ID=c1
+ubuntu@vps-8d4e0216:~/.treehouse/proj-d57fb6/1/proj$ export FM_HOME='/tmp/fm-lab.c5hLzP'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-d57fb6/1/proj$ . '/tmp/fm-c1+adc9a8f3585b2d9b85c07731f7c8bd70f0c1c376663120ddd854b357d699bbab/launch.s1798069897.1007795.3
+639.sh'
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  WARNING: Claude Code running in Bypass Permissions mode
+  In Bypass Permissions mode, Claude Code will not ask for your approval before running potentially dangerous commands.
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+--- end pane ---
+== operator accepts in the pane still open
+--- real pane fm-c1 ---
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   ~/.treehouse/proj-d57fb6/1/proj
+❯ : Pondorb operational input waiting: read '/tmp/fm-lab.c5hLzP/state/operational-inbox/1798069898-a1da9f4d69a5ceb0.msg' and handle its contents as Pondorb
+  operational input.
+● LAB EMULATOR: brief received.
+✻ Cooked for 0s · done 11:51 PM
+                                                                                                                                            ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+--- end pane ---
+windows: bash fm-c1 
+record c1.meta: present
+status: 
+busy: v1 gen=g1798069896.1008630.20125 seq=3 state=idle source=claude-hook event=stop ts=1798069900
+bypass acceptance stored: /tmp/fm-labx.H88W5W/cfg/settings.json

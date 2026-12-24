@@ -1,0 +1,82 @@
+== relaunch in a pane showing old dialog text above its shell prompt
+
+$ bin/fm-spawn.sh a6 /tmp/fm-labx.J3wMAV/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9B9k43
+spawned a6 harness=claude kind=scout window=primary:fm-a6 worktree=/tmp/fm-labx.J3wMAV/home/.treehouse/proj-835da8/1/proj
+The work is afoot: a6 has its instructions.
+[exit 0, 14.1s]
+--- real pane fm-a6 ---
+────────────────────────────────────────────────────────────────────────────────
+  Allow external CLAUDE.md file imports?
+  This project's CLAUDE.md or .claude/rules imports files outside the current
+  working directory. Never allow this for third-party repositories.
+  External imports:
+    /tmp/lab/outside.md
+  Important: Only use Claude Code with files you trust. Accessing untrusted
+  files may pose security risks https://code.claude.com/docs/en/security
+  ❯ No, disable external imports
+    Yes, allow external imports
+  enter to confirm · esc to disable
+ubuntu@vps-8d4e0216:~/.treehouse/proj-835da8/1/proj$
+--- end pane ---
+
+$ bin/fm-control.sh a6 relaunch --note exited
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9B9k43
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9B9k43
+relaunched a6 harness=claude from=claude model=default effort=default backend=tmux endpoint=primary:fm-a6 worktree=/tmp/fm-labx.J3wMAV/home/.treehouse/proj-835da8/1/proj
+[exit 0, 7.6s]
+--- real pane fm-a6 ---
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   ~/.treehouse/proj-835da8/1/proj
+❯ : Pondorb operational input waiting: read '/tmp/fm-lab.9B9k43/state/operational-inbox/1798069635-b0d349143e8d161c.msg' and handle its contents as Pondorb
+  operational input.
+● LAB EMULATOR: brief received.
+✻ Cogitated for 0s · done 11:47 PM
+                                                                                                                                            ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+--- end pane ---
+windows: bash fm-a6 
+record a6.meta: present
+status: 
+busy: v1 gen=g1798069632.855063.5323 seq=3 state=idle source=claude-hook event=stop ts=1798069636
+bypass acceptance stored: /tmp/fm-labx.J3wMAV/cfg/settings.json
+--- real pane fm-a6 ---
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Trust this repository?
+ /tmp/lab/main
+ Opened from /tmp/lab/wt
+ Files here can run code without asking. Learn more
+ ❯ No, exit
+   Yes, I trust this repository
+ enter to confirm · esc to cancel
+ubuntu@vps-8d4e0216:~/.treehouse/proj-835da8/1/proj$
+--- end pane ---
+
+$ bin/fm-control.sh a6 relaunch --note exited
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9B9k43
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9B9k43
+relaunched a6 harness=claude from=claude model=default effort=default backend=tmux endpoint=primary:fm-a6 worktree=/tmp/fm-labx.J3wMAV/home/.treehouse/proj-835da8/1/proj
+[exit 0, 7.3s]
+--- real pane fm-a6 ---
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   ~/.treehouse/proj-835da8/1/proj
+❯ : Pondorb operational input waiting: read '/tmp/fm-lab.9B9k43/state/operational-inbox/1798069649-7a0215b98bdd5b2f.msg' and handle its contents as Pondorb
+  operational input.
+● LAB EMULATOR: brief received.
+✻ Brewed for 0s · done 11:47 PM
+                                                                                                                                            ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+--- end pane ---
+windows: bash fm-a6 
+record a6.meta: present
+status: 
+busy: v1 gen=g1798069647.860412.22808 seq=3 state=idle source=claude-hook event=stop ts=1798069651
+bypass acceptance stored: /tmp/fm-labx.J3wMAV/cfg/settings.json

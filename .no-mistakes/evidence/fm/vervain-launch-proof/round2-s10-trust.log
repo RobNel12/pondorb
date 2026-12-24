@@ -1,0 +1,47 @@
+== raw command with its own, untrusted config directory: linked-worktree trust dialog
+
+$ bin/fm-spawn.sh b1 /tmp/fm-labx.AxHBNZ/proj CLAUDE_CONFIG_DIR=/tmp/fm-labx.AxHBNZ/cfg2 claude --dangerously-skip-permissions hello --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.AZHU2R
+error: Claude stopped at its workspace-trust dialog for /tmp/fm-labx.AxHBNZ/home/.treehouse/proj-17477f/1/proj in window primary:fm-b1, so b1 was not started; Pondorb sends that dialog no key. The trust registered before launch did not reach the Claude config directory your launch command uses; open Claude in /tmp/fm-labx.AxHBNZ/home/.treehouse/proj-17477f/1/proj by hand with that config directory and trust the folder, then spawn b1 again
+warning: leaving task b1's slot claim on /tmp/fm-labx.AxHBNZ/home/.treehouse/proj-17477f/1/proj in place; the Treehouse project lock is no longer held, so the next spawn's claim replaces it
+[exit 1, 13.9s]
+windows: bash 
+record b1.meta: absent
+status: failed [at=1798069621]: Claude stopped at its workspace-trust dialog for /tmp/fm-labx.AxHBNZ/home/.treehouse/proj-17477f/1/proj in window pr
+busy: 
+bypass acceptance stored: /tmp/fm-labx.AxHBNZ/cfg2/settings.json
+trust recorded in that directory: 0
+== operator trusts by hand in /tmp/fm-labx.AxHBNZ/home/.treehouse/proj-17477f/1/proj
+ubuntu@vps-8d4e0216:~/.treehouse/proj-17477f/1/proj$ CLAUDE_CONFIG_DIR=/tmp/fm-labx.AxHBNZ/cfg2 claude --dangerously-skip-permissions
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Trust this repository?
+ /tmp/fm-labx.AxHBNZ/proj
+ Opened from /tmp/fm-labx.AxHBNZ/home/.treehouse/proj-17477f/1/proj
+ Files here can run code without asking. Learn more
+ ❯ No, exit
+   Yes, I trust this repository
+ enter to confirm · esc to cancel
+
+$ bin/fm-spawn.sh b1 /tmp/fm-labx.AxHBNZ/proj CLAUDE_CONFIG_DIR=/tmp/fm-labx.AxHBNZ/cfg2 claude --dangerously-skip-permissions hello --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.AZHU2R
+spawned b1 harness=claude kind=scout window=primary:fm-b1 worktree=/tmp/fm-labx.AxHBNZ/home/.treehouse/proj-17477f/2/proj
+The work is afoot: b1 has its instructions.
+[exit 0, 8.0s]
+--- real pane fm-b1 ---
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   ~/.treehouse/proj-17477f/2/proj
+❯ hello
+● LAB EMULATOR: brief received.
+✻ Brewed for 0s · done 11:47 PM
+                                                                                                                                            ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+--- end pane ---
+windows: bash operator fm-b1 
+record b1.meta: present
+status: failed [at=1798069621]: Claude stopped at its workspace-trust dialog for /tmp/fm-labx.AxHBNZ/home/.treehouse/proj-17477f/1/proj in window pr
+busy: v1 gen=g1798069633.855886.23911 seq=3 state=idle source=claude-hook event=stop ts=1798069637
+bypass acceptance stored: /tmp/fm-labx.AxHBNZ/cfg2/settings.json

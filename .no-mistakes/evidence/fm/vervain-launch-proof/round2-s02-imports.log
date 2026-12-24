@@ -1,0 +1,50 @@
+== external CLAUDE.md imports dialog
+
+$ bin/fm-spawn.sh a2 /tmp/fm-labx.VPeUNe/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.q0I6EG
+error: Claude stopped at its external CLAUDE.md imports dialog in window primary:fm-a2, so a2 was not started; Pondorb sends that dialog no key. Open Claude in /tmp/fm-labx.VPeUNe/home/.treehouse/proj-ad3d58/1/proj by hand with the Claude config directory this launch uses (/tmp/fm-labx.VPeUNe/cfg) and choose 'Yes, allow external imports'; a retry needs that answer, and declining blocks later spawns for that project. Then spawn a2 again
+warning: leaving task a2's slot claim on /tmp/fm-labx.VPeUNe/home/.treehouse/proj-ad3d58/1/proj in place; the Treehouse project lock is no longer held, so the next spawn's claim replaces it
+[exit 1, 12.7s]
+windows: bash 
+record a2.meta: absent
+status: failed [at=1798069617]: Claude stopped at its external CLAUDE.md imports dialog in window primary:fm-a2, so a2 was not started; Pondorb send
+busy: 
+bypass acceptance stored: /tmp/fm-labx.VPeUNe/cfg/settings.json
+import flags recorded: []
+== operator approves by hand in /tmp/fm-labx.VPeUNe/home/.treehouse/proj-ad3d58/1/proj
+ubuntu@vps-8d4e0216:~/.treehouse/proj-ad3d58/1/proj$ claude --dangerously-skip-permissions
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Allow external CLAUDE.md file imports?
+  This project's CLAUDE.md or .claude/rules imports files outside the current working directory. Never allow this for third-party repositories.
+  External imports:
+    /tmp/fm-labx.VPeUNe/outside.md
+  Important: Only use Claude Code with files you trust. Accessing untrusted files may pose security risks https://code.claude.com/docs/en/security
+  ❯ No, disable external imports
+    Yes, allow external imports
+  enter to confirm · esc to disable
+import flags recorded: [{"a":true,"s":true}]
+
+$ bin/fm-spawn.sh a2 /tmp/fm-labx.VPeUNe/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.q0I6EG
+spawned a2 harness=claude kind=scout window=primary:fm-a2 worktree=/tmp/fm-labx.VPeUNe/home/.treehouse/proj-ad3d58/2/proj
+The work is afoot: a2 has its instructions.
+[exit 0, 8.6s]
+--- real pane fm-a2 ---
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   ~/.treehouse/proj-ad3d58/2/proj
+❯ : Pondorb operational input waiting: read '/tmp/fm-lab.q0I6EG/state/operational-inbox/1798069632-a10448cf5a4095de.msg' and handle its contents as Pondorb
+  operational input.
+● LAB EMULATOR: brief received.
+✻ Brewed for 0s · done 11:47 PM
+                                                                                                                                            ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+--- end pane ---
+windows: bash operator fm-a2 
+record a2.meta: present
+status: failed [at=1798069617]: Claude stopped at its external CLAUDE.md imports dialog in window primary:fm-a2, so a2 was not started; Pondorb send
+busy: v1 gen=g1798069630.852592.24281 seq=3 state=idle source=claude-hook event=stop ts=1798069634
+bypass acceptance stored: /tmp/fm-labx.VPeUNe/cfg/settings.json

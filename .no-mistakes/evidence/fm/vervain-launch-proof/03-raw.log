@@ -1,0 +1,37 @@
+== raw claude launch command
+
+$ bin/fm-spawn.sh a3 /tmp/fm-labx.QPmwbm/proj claude --dangerously-skip-permissions hello --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.JFfI4q
+error: Claude stopped at its bypass-permissions warning in window pondorb:fm-a3, so a3 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory your launch command uses (run claude --dangerously-skip-permissions with that directory and choose 'Yes, I accept'), then spawn a3 again
+warning: leaving task a3's slot claim on /tmp/fm-labx.QPmwbm/home/.treehouse/proj-8388b5/1/proj in place; the Treehouse project lock is no longer held, so the next spawn's claim replaces it
+[exit 1, 13.5s]
+windows: bash 
+record a3.meta: absent
+status: for you. Accept it once by hand in the Claude config directory your launch command uses (run claude --dangerously-skip-permissions with that directory and choose 'Yes, I accept'), then spawn a3 again
+busy: 
+bypass acceptance stored: no
+== same raw command once accepted
+
+$ bin/fm-spawn.sh a3 /tmp/fm-labx.QPmwbm/proj claude --dangerously-skip-permissions hello --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.JFfI4q
+spawned a3 harness=claude kind=scout window=pondorb:fm-a3 worktree=/tmp/fm-labx.QPmwbm/home/.treehouse/proj-8388b5/1/proj
+The work is afoot: a3 has its instructions.
+[exit 0, 9.3s]
+--- real pane fm-a3 ---
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   ~/.treehouse/proj-8388b5/1/proj
+❯ hello
+● LAB EMULATOR: brief received.
+✻ Sautéed for 0s · done 11:32 PM
+                                                            ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+--- end pane ---
+windows: bash fm-a3 
+record a3.meta: present
+status: for you. Accept it once by hand in the Claude config directory your launch command uses (run claude --dangerously-skip-permissions with that directory and choose 'Yes, I accept'), then spawn a3 again
+busy: g1798068728.506108.32657 v1 gen=g1798068728.506108.32657 seq=3 state=idle source=claude-hook event=stop ts=1798068732 
+bypass acceptance stored: /tmp/fm-labx.QPmwbm/cfg/settings.json

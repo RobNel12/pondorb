@@ -1,0 +1,33 @@
+== raw command with its own, untrusted config directory: workspace-trust dialog
+
+$ bin/fm-spawn.sh b1 /tmp/fm-labx.P3LUux/proj CLAUDE_CONFIG_DIR=/tmp/fm-labx.P3LUux/cfg2 claude --dangerously-skip-permissions hello --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.ommZdr
+spawned b1 harness=claude kind=scout window=pondorb:fm-b1 worktree=/tmp/fm-labx.P3LUux/home/.treehouse/proj-5ca313/1/proj
+warning: the start of b1 could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window pondorb:fm-b1 before relaunching it.
+[exit 0, 39.4s]
+--- real pane fm-b1 ---
+ubuntu@vps-8d4e0216:~/.treehouse/proj-5ca313/1/proj$ export GOTMPDIR=/tmp/fm-b1/
+gotmp
+ubuntu@vps-8d4e0216:~/.treehouse/proj-5ca313/1/proj$ export COMPACT_ADVISER_DISA
+BLE=1
+ubuntu@vps-8d4e0216:~/.treehouse/proj-5ca313/1/proj$ export FM_TASK_ID=b1
+ubuntu@vps-8d4e0216:~/.treehouse/proj-5ca313/1/proj$ export FM_HOME='/tmp/fm-lab
+.ommZdr'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-5ca313/1/proj$ . '/tmp/fm-b1+8b146516dc930
+127b4eee0b83311c3800080d102610610f58e17f94da30d9183/launch.s1798068814.527601.30
+774.sh'
+────────────────────────────────────────────────────────────────────────────────
+ Trust this repository?
+ /tmp/fm-labx.P3LUux/proj
+ Opened from /tmp/fm-labx.P3LUux/home/.treehouse/proj-5ca313/1/proj
+ Files here can run code without asking. Learn more
+ ❯ No, exit
+   Yes, I trust this repository
+ enter to confirm · esc to cancel
+--- end pane ---
+windows: bash fm-b1 
+record b1.meta: present
+status: 
+busy: g1798068814.530216.6640 v1 gen=g1798068814.530216.6640 seq=1 state=busy source=fm-spawn event=launch-brief ts=1798068814 
+bypass acceptance stored: no
+trust recorded in that directory: []

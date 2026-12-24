@@ -1,0 +1,34 @@
+== d5 unnamed prompt: unconfirmed, not delivered; TERM during wait keeps record
+
+$ bin/fm-spawn.sh d5 /tmp/fm-labx.ZXAWYq/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.XkG8j7
+spawned d5 harness=claude kind=scout window=primary:fm-d5 worktree=/tmp/fm-labx.ZXAWYq/home/.treehouse/proj-77d0c3/1/proj
+warning: the start of d5 could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window primary:fm-d5 before relaunching it.
+[exit 0, 44.1s]
+447.sh'
+  Detected a custom API key in your environment
+  ANTHROPIC_API_KEY: sk-ant-...lab-key-000000000000
+  Do you want to use this API key?
+    Yes
+  ❯ No (recommended)
+  enter to confirm · esc to cancel
+--- end pane ---
+windows: bash(shell pid 1258741, running bash) fm-d5(shell pid 1260922, running claude) 
+record d5.meta: present
+status: 
+busy: g1798070661.1264296.17003
+bypass acceptance stored: yes
+== TERM during the wait
+[exit 143]
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.XkG8j7
+error: spawn of d5b was interrupted after launch delivery began; verified preserved: its paired task record is present
+  Do you want to use this API key?
+    Yes
+  ❯ No (recommended)
+  enter to confirm · esc to cancel
+--- end pane ---
+windows: bash(shell pid 1258741, running bash) fm-d5(shell pid 1260922, running claude) fm-d5b(shell pid 1282978, running claude) 
+record d5b.meta: present
+status: 
+busy: g1798070703.1283361.20942
+bypass acceptance stored: yes

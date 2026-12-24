@@ -1,0 +1,24 @@
+== BASE commit 17db10ce, bypass never accepted
+
+$ bin/fm-spawn.sh a7 /tmp/fm-labx.pvbz1M/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.RJwLRV
+spawned a7 harness=claude kind=scout window=pondorb:fm-a7 worktree=/tmp/fm-labx.pvbz1M/home/.treehouse/proj-106635/1/proj
+The work is afoot: a7 has its instructions.
+[exit 0, 11.9s]
+--- real pane fm-a7 ---
+  In Bypass Permissions mode, Claude Code will not ask for your approval
+  before running potentially dangerous commands.
+  This mode should only be used in a sandboxed container/VM that has
+  restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running
+  in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+--- end pane ---
+windows: bash fm-a7 
+record a7.meta: present
+status: 
+busy: g1798068717.497355.29292 v1 gen=g1798068717.497355.29292 seq=1 state=busy source=fm-spawn event=launch-brief ts=1798068717 
+bypass acceptance stored: no

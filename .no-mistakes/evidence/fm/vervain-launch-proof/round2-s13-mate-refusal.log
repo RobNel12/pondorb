@@ -1,0 +1,41 @@
+== apprentice refused at the bypass warning, then the printed remedy
+
+$ bin/fm-spawn.sh c2 /tmp/fm-labx.T7ysfO/mate claude --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.jN8Vt2
+warning: apprentice c2 sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for /tmp/fm-labx.T7ysfO/mate/config: destination does not allow inherited item (not gitignored or guard failed)
+error: Claude stopped at its bypass-permissions warning in window primary:fm-c2, so c2 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, /tmp/fm-labx.T7ysfO/cfg (run CLAUDE_CONFIG_DIR='/tmp/fm-labx.T7ysfO/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.jN8Vt2/config/claude-permission-mode so Claude launches without bypass mode, then run bin/fm-spawn.sh c2 --apprentice
+[exit 1, 4.9s]
+windows: bash 
+record c2.meta: absent
+status: failed [at=1798069885]: Claude stopped at its bypass-permissions warning in window primary:fm-c2, so c2 was not started; Pondorb sends that 
+busy: 
+bypass acceptance stored: no
+== operator accepted by hand; runs the printed command
+
+$ bin/fm-spawn.sh c2 --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.jN8Vt2
+warning: apprentice c2 sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for /tmp/fm-labx.T7ysfO/mate/config: destination does not allow inherited item (not gitignored or guard failed)
+spawned c2 harness=claude kind=apprentice mode=apprentice yolo=off window=primary:fm-c2 worktree=/tmp/fm-labx.T7ysfO/mate
+The work is afoot: c2 has its instructions.
+[exit 0, 4.5s]
+--- real pane fm-c2 ---
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   /tmp/fm-labx.T7ysfO/mate
+❯ : Pondorb operational input waiting: read '/tmp/fm-labx.T7ysfO/mate/state/operational-inbox/1798069892-0a01b8b3b8123e88.msg' and handle its contents as
+  Pondorb operational input.
+● LAB EMULATOR: brief received.
+✻ Crunched for 0s · done 11:51 PM
+                                                                                                                                            ◐ medium · /effort
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 🧙 C2 ─
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+--- end pane ---
+windows: bash operator fm-c2 
+record c2.meta: present
+status: failed [at=1798069885]: Claude stopped at its bypass-permissions warning in window primary:fm-c2, so c2 was not started; Pondorb sends that 
+busy: v1 gen=g1798069891.1006443.32280 seq=3 state=idle source=claude-hook event=stop ts=1798069894
+bypass acceptance stored: /tmp/fm-labx.T7ysfO/cfg/settings.json

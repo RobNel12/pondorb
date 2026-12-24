@@ -1,0 +1,79 @@
+== ship relaunch refused at the external-imports dialog; allowed by hand; printed command works
+
+$ bin/fm-spawn.sh e3 /tmp/fm-labx.edD0Nw/proj --mode local-only --yolo off
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.SCIoUv
+warning: /tmp/fm-lab.SCIoUv/data/e3/launch-brief.md records no ship branch; defaulting to legacy branch fm/e3
+warning: /tmp/fm-lab.SCIoUv/data/e3/launch-brief.md records no delivery contract line (scaffolded before ship briefs recorded one); launching on the explicit --mode local-only - confirm its definition of done matches
+notice: e3 ships mode=local-only while the standing posture for proj is no-mistakes - less rigor than the wizard's standing posture; proceed only on a current explicit wizard instruction or an intake judgment you can state
+spawned e3 harness=claude kind=ship mode=local-only yolo=off window=primary:fm-e3 worktree=/tmp/fm-labx.edD0Nw/home/.treehouse/proj-fb1420/1/proj
+The work is afoot: e3 has its instructions.
+[exit 0, 12.32s]
+
+$ bin/fm-control.sh e3 relaunch --note exited
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.SCIoUv
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.SCIoUv
+warning: /tmp/fm-lab.SCIoUv/data/e3/launch-brief.md records no ship branch; defaulting to legacy branch fm/e3
+warning: /tmp/fm-lab.SCIoUv/data/e3/launch-brief.md records no delivery contract line (scaffolded before ship briefs recorded one); launching on the explicit --mode local-only - confirm its definition of done matches
+notice: e3 ships mode=local-only while the standing posture for proj is no-mistakes - less rigor than the wizard's standing posture; proceed only on a current explicit wizard instruction or an intake judgment you can state
+error: Claude stopped at its external CLAUDE.md imports dialog in window primary:fm-e3, so e3 was not started; Pondorb sends that dialog no key. Open Claude in /tmp/fm-labx.edD0Nw/home/.treehouse/proj-fb1420/1/proj by hand with the Claude config directory this launch uses (/tmp/fm-labx.edD0Nw/cfg) and choose 'Yes, allow external imports'; a retry needs that answer, and declining blocks later spawns for that project. Then run bin/fm-control.sh e3 relaunch --note '<what happened>'
+error: the replacement agent for e3 could not be launched on claude
+error: e3 was relaunched on claude but no running agent could be confirmed; its work is preserved at /tmp/fm-labx.edD0Nw/home/.treehouse/proj-fb1420/1/proj
+[exit 1, 15.42s]
+--- real pane fm-e3 ---
+ubuntu@vps-8d4e0216:~/.treehouse/proj-fb1420/1/proj$ export FM_TASK_ID=e3
+ubuntu@vps-8d4e0216:~/.treehouse/proj-fb1420/1/proj$ export FM_HOME='/tmp/fm-lab.SCIoUv'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-fb1420/1/proj$ . '/tmp/fm-e3+060c83b5118ff2f16b1784cd8b2683ef82c5fbfa49b150cdae6f802d3a2cc72a/launch.s1798071806.1697461.1
+8589.sh'
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Allow external CLAUDE.md file imports?
+  This project's CLAUDE.md or .claude/rules imports files outside the current working directory. Never allow this for third-party repositories.
+  External imports:
+    /tmp/fm-labx.edD0Nw/outside.md
+  Important: Only use Claude Code with files you trust. Accessing untrusted files may pose security risks https://code.claude.com/docs/en/security
+  ❯ No, disable external imports
+    Yes, allow external imports
+  enter to confirm · esc to disable
+ubuntu@vps-8d4e0216:~/.treehouse/proj-fb1420/1/proj$
+--- end pane ---
+windows: bash(shell pid 1681272, running bash) fm-e3(shell pid 1683939, running bash) 
+record e3.meta: present
+bypass acceptance stored: yes
+import answers recorded: 0
+--- real pane operator ---
+  External imports:
+    /tmp/fm-labx.edD0Nw/outside.md
+  Important: Only use Claude Code with files you trust. Accessing untrusted files may pose security risks https://code.claude.com/docs/en/security
+  ❯ No, disable external imports
+    Yes, allow external imports
+  enter to confirm · esc to disable
+--- end pane ---
+(operator accepted by hand)
+import answers recorded: 1
+printed command: bin/fm-control.sh e3 relaunch --note '<what happened>'
+
+$ env bash -c bin/fm-control.sh e3 relaunch --note '<what happened>'
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.SCIoUv
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.SCIoUv
+warning: /tmp/fm-lab.SCIoUv/data/e3/launch-brief.md records no ship branch; defaulting to legacy branch fm/e3
+warning: /tmp/fm-lab.SCIoUv/data/e3/launch-brief.md records no delivery contract line (scaffolded before ship briefs recorded one); launching on the explicit --mode local-only - confirm its definition of done matches
+notice: e3 ships mode=local-only while the standing posture for proj is no-mistakes - less rigor than the wizard's standing posture; proceed only on a current explicit wizard instruction or an intake judgment you can state
+relaunched e3 harness=claude from=claude model=default effort=default backend=tmux endpoint=primary:fm-e3 worktree=/tmp/fm-labx.edD0Nw/home/.treehouse/proj-fb1420/1/proj
+[exit 0, 8.742s]
+--- real pane fm-e3 ---
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   ~/.treehouse/proj-fb1420/1/proj
+❯ : Pondorb operational input waiting: read '/tmp/fm-lab.SCIoUv/state/operational-inbox/1798071822-b64f595134fa15fc.msg' and handle its contents as Pondorb
+  operational input.
+● LAB EMULATOR: brief received.
+✻ Crunched for 0s · done 12:23 AM
+                                                                                                                                            ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+--- end pane ---
+windows: bash(shell pid 1681272, running bash) fm-e3(shell pid 1683939, running claude) 
+record e3.meta: present
+bypass acceptance stored: yes
+(lab removed: yes)

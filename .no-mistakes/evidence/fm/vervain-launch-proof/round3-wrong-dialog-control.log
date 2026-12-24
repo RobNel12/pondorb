@@ -1,0 +1,46 @@
+== d10cleared refused relaunch keeps its window; operator accepts; the retry then meets Claude's API-key prompt (old warning cleared)
+
+$ bin/fm-spawn.sh d10cleared /tmp/fm-labx.7Tjg7c/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.2SXnBi
+spawned d10cleared harness=claude kind=scout window=primary:fm-d10cleared worktree=/tmp/fm-labx.7Tjg7c/home/.treehouse/proj-d8c8df/1/proj
+The work is afoot: d10cleared has its instructions.
+[exit 0, 8.8s]
+
+$ bin/fm-control.sh d10cleared relaunch --note exited
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.2SXnBi
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.2SXnBi
+error: Claude stopped at its bypass-permissions warning in window primary:fm-d10cleared, so d10cleared was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, /tmp/fm-labx.7Tjg7c/cfg (run CLAUDE_CONFIG_DIR='/tmp/fm-labx.7Tjg7c/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.2SXnBi/config/claude-permission-mode so Claude launches without bypass mode, then run bin/fm-control.sh d10cleared relaunch --note '<what happened>'
+error: the replacement agent for d10cleared could not be launched on claude
+error: d10cleared was relaunched on claude but no running agent could be confirmed; its work is preserved at /tmp/fm-labx.7Tjg7c/home/.treehouse/proj-d8c8df/1/proj
+[exit 1, 13.3s]
+(operator accepted by hand)
+windows: bash(shell pid 1302358, running bash) fm-d10cleared(shell pid 1303205, running bash) 
+record d10cleared.meta: present
+status: failed [at=1798070818]: Claude stopped at its bypass-permissions warning in window primary:fm-d10cleared, so d10cleared was not started; Pon
+busy: g1798070815.1309596.71
+bypass acceptance stored: yes
+(the API key in the environment is no longer approved, so Claude asks about it)
+(pane cleared)
+
+$ env FM_CLAUDE_START_POLLS=20 bash -c bin/fm-control.sh d10cleared relaunch --note '<what happened>'
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.2SXnBi
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.2SXnBi
+warning: the start of d10cleared could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window primary:fm-d10cleared before relaunching it.
+relaunched d10cleared harness=claude from=claude model=default effort=default backend=tmux endpoint=primary:fm-d10cleared worktree=/tmp/fm-labx.7Tjg7c/home/.treehouse/proj-d8c8df/1/proj
+[exit 0, 17.5s]
+--- real pane fm-d10cleared ---
+ubuntu@vps-8d4e0216:~/.treehouse/proj-d8c8df/1/proj$ cd -- '/tmp/fm-labx.7Tjg7c/home/.treehouse/proj-d8c8df/1/proj'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-d8c8df/1/proj$ . '/tmp/fm-d10cleared+01d5846e74e7fe790c654c758e4021e725202e94d3c2c04008de944c701ccb5f/launch.s1798070830.1
+312855.23348.sh'
+  Detected a custom API key in your environment
+  ANTHROPIC_API_KEY: sk-ant-...lab-key-000000000000
+  Do you want to use this API key?
+    Yes
+  ❯ No (recommended)
+  enter to confirm · esc to cancel
+--- end pane ---
+windows: bash(shell pid 1302358, running bash) fm-d10cleared(shell pid 1303205, running claude) 
+record d10cleared.meta: present
+status: failed [at=1798070818]: Claude stopped at its bypass-permissions warning in window primary:fm-d10cleared, so d10cleared was not started; Pon
+busy: g1798070829.1314368.1753
+bypass acceptance stored: yes

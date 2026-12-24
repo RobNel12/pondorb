@@ -1,0 +1,22 @@
+== Claude parked at a prompt the gate does not name (API-key approval)
+
+$ bin/fm-spawn.sh a4 /tmp/fm-labx.21hC4A/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.shD0hA
+spawned a4 harness=claude kind=scout window=pondorb:fm-a4 worktree=/tmp/fm-labx.21hC4A/home/.treehouse/proj-1d96f5/1/proj
+warning: the start of a4 could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window pondorb:fm-a4 before relaunching it.
+[exit 0, 44.8s]
+--- real pane fm-a4 ---
+897.sh'
+────────────────────────────────────────────────────────────────────────────────
+  Detected a custom API key in your environment
+  ANTHROPIC_API_KEY: sk-ant-...lab-key-000000000000
+  Do you want to use this API key?
+    Yes
+  ❯ No (recommended)
+  enter to confirm · esc to cancel
+--- end pane ---
+windows: bash fm-a4 
+record a4.meta: present
+status: 
+busy: g1798068716.496204.3153 v1 gen=g1798068716.496204.3153 seq=1 state=busy source=fm-spawn event=launch-brief ts=1798068716 
+bypass acceptance stored: /tmp/fm-labx.21hC4A/cfg/settings.json

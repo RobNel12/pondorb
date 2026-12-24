@@ -1,0 +1,21 @@
+ok - the brief's own UserPromptSubmit proves the start, with nothing readable on the screen
+ok - the bypass-permissions warning refuses the spawn, names its remedies, and gets no key
+ok - the narrow bypass warning and the workspace-trust dialog refuse the spawn the same way
+ok - the external CLAUDE.md imports dialog refuses the spawn and gets no key
+ok - the remedy names the config directory the launch actually used
+ok - a start with neither signal exits 0, keeps its record and pane, and says it could not be confirmed
+ok - a refusal that cannot close its pane keeps the record and warns
+ok - relaunch: imports dialog text above a shell prompt does not refuse the launch
+ok - relaunch: its own turn is required, and a launch dialog refuses it with the relaunch remedy
+ok - relaunch: a refusal stops Claude but keeps its tmux window, and the command it prints then works
+ok - a signal during the wait stops polling, keeps the record, and exits with the signal's status
+ok - an apprentice refusal names the apprentice launch command
+ok - a raw ship at a launch dialog is refused with the raw remedy
+ok - a raw ship reports success only when its turn starts
+ok - a raw apprentice says its start was not checked instead of claiming delivery
+ok - the gate reads Orca's rendered screen, not its output stream
+ok - a remote host-local launch reports an unconfirmed start beside its route
+
+real	3m30.505s
+user	1m33.395s
+sys	2m6.981s

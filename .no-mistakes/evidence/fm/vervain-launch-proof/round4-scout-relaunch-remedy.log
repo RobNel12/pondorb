@@ -1,0 +1,97 @@
+== scout relaunch refused at bypass, refused again beside its old text, then the printed command works; uncommitted work kept
+
+$ bin/fm-spawn.sh e2 /tmp/fm-labx.FdXJdP/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.OpUuhE
+spawned e2 harness=claude kind=scout window=primary:fm-e2 worktree=/tmp/fm-labx.FdXJdP/home/.treehouse/proj-d5b57f/1/proj
+The work is afoot: e2 has its instructions.
+[exit 0, 12.24s]
+(acceptance removed)
+
+$ bin/fm-control.sh e2 relaunch --note exited
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.OpUuhE
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.OpUuhE
+error: Claude stopped at its bypass-permissions warning in window primary:fm-e2, so e2 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, /tmp/fm-labx.FdXJdP/cfg (run CLAUDE_CONFIG_DIR='/tmp/fm-labx.FdXJdP/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.OpUuhE/config/claude-permission-mode so Claude launches without bypass mode, then run bin/fm-control.sh e2 relaunch --note '<what happened>'
+error: the replacement agent for e2 could not be launched on claude
+error: e2 was relaunched on claude but no running agent could be confirmed; its work is preserved at /tmp/fm-labx.FdXJdP/home/.treehouse/proj-d5b57f/1/proj
+[exit 1, 15.28s]
+windows: bash(shell pid 1681162, running bash) fm-e2(shell pid 1683529, running bash) 
+record e2.meta: present
+bypass acceptance stored: no
+== retry without accepting: must still be named
+printed command: bin/fm-control.sh e2 relaunch --note '<what happened>'
+
+$ env bash -c bin/fm-control.sh e2 relaunch --note '<what happened>'
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.OpUuhE
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.OpUuhE
+error: Claude stopped at its bypass-permissions warning in window primary:fm-e2, so e2 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, /tmp/fm-labx.FdXJdP/cfg (run CLAUDE_CONFIG_DIR='/tmp/fm-labx.FdXJdP/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.OpUuhE/config/claude-permission-mode so Claude launches without bypass mode, then run bin/fm-control.sh e2 relaunch --note '<what happened>'
+error: the replacement agent for e2 could not be launched on claude
+error: e2 was relaunched on claude but no running agent could be confirmed; its work is preserved at /tmp/fm-labx.FdXJdP/home/.treehouse/proj-d5b57f/1/proj
+[exit 1, 9.635s]
+--- real pane fm-e2 ---
+  WARNING: Claude Code running in Bypass Permissions mode
+  In Bypass Permissions mode, Claude Code will not ask for your approval before running potentially dangerous commands.
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+ubuntu@vps-8d4e0216:~/.treehouse/proj-d5b57f/1/proj$ cd -- '/tmp/fm-labx.FdXJdP/home/.treehouse/proj-d5b57f/1/proj'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-d5b57f/1/proj$ export GOTMPDIR=/tmp/fm-e2/gotmp
+export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:~/.treehouse/proj-d5b57f/1/proj$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:~/.treehouse/proj-d5b57f/1/proj$ export FM_TASK_ID=e2
+ubuntu@vps-8d4e0216:~/.treehouse/proj-d5b57f/1/proj$ export FM_HOME='/tmp/fm-lab.OpUuhE'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-d5b57f/1/proj$ . '/tmp/fm-e2+e1eedebf2f99ec2ca6d017b73ac299632fa966c8ffe93c519fce279059a98816/launch.s1798071815.1705583.1
+0678.sh'
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  WARNING: Claude Code running in Bypass Permissions mode
+  In Bypass Permissions mode, Claude Code will not ask for your approval before running potentially dangerous commands.
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+ubuntu@vps-8d4e0216:~/.treehouse/proj-d5b57f/1/proj$
+--- end pane ---
+windows: bash(shell pid 1681162, running bash) fm-e2(shell pid 1683529, running bash) 
+record e2.meta: present
+bypass acceptance stored: no
+--- real pane operator ---
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+--- end pane ---
+(operator accepted by hand)
+printed command: bin/fm-control.sh e2 relaunch --note '<what happened>'
+
+$ env bash -c bin/fm-control.sh e2 relaunch --note '<what happened>'
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.OpUuhE
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.OpUuhE
+relaunched e2 harness=claude from=claude model=default effort=default backend=tmux endpoint=primary:fm-e2 worktree=/tmp/fm-labx.FdXJdP/home/.treehouse/proj-d5b57f/1/proj
+[exit 0, 7.568s]
+--- real pane fm-e2 ---
+ubuntu@vps-8d4e0216:~/.treehouse/proj-d5b57f/1/proj$ . '/tmp/fm-e2+e1eedebf2f99ec2ca6d017b73ac299632fa966c8ffe93c519fce279059a98816/launch.s1798071806.1697311.1
+0942.sh'
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   ~/.treehouse/proj-d5b57f/1/proj
+❯ : Pondorb operational input waiting: read '/tmp/fm-lab.OpUuhE/state/operational-inbox/1798071831-ad70d6764ab97b6f.msg' and handle its contents as Pondorb
+  operational input.
+● LAB EMULATOR: brief received.
+✻ Sautéed for 0s · done 12:23 AM
+                                                                                                                                            ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+--- end pane ---
+windows: bash(shell pid 1681162, running bash) fm-e2(shell pid 1683529, running claude) 
+record e2.meta: present
+bypass acceptance stored: yes
+uncommitted work: precious; same worktree: yes
+(lab removed: yes)

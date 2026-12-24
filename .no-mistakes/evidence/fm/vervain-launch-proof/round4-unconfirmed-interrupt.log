@@ -1,0 +1,33 @@
+== prompt Pondorb does not recognize: unconfirmed, not delivered; TERM during the wait keeps the record
+
+$ bin/fm-spawn.sh e5 /tmp/fm-labx.s4APeM/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.kW43AW
+spawned e5 harness=claude kind=scout window=primary:fm-e5 worktree=/tmp/fm-labx.s4APeM/home/.treehouse/proj-4829c8/1/proj
+warning: the start of e5 could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window primary:fm-e5 before relaunching it.
+[exit 0, 43.90s]
+--- real pane fm-e5 ---
+  Detected a custom API key in your environment
+  ANTHROPIC_API_KEY: sk-ant-...lab-key-000000000000
+  Do you want to use this API key?
+    Yes
+  ❯ No (recommended)
+  enter to confirm · esc to cancel
+--- end pane ---
+windows: bash(shell pid 1681482, running bash) fm-e5(shell pid 1683995, running claude) 
+record e5.meta: present
+bypass acceptance stored: yes
+== TERM during the wait
+[exit 143]
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.kW43AW
+error: spawn of e5b was interrupted after launch delivery began; verified preserved: its paired task record is present
+--- real pane fm-e5b ---
+  ANTHROPIC_API_KEY: sk-ant-...lab-key-000000000000
+  Do you want to use this API key?
+    Yes
+  ❯ No (recommended)
+  enter to confirm · esc to cancel
+--- end pane ---
+windows: bash(shell pid 1681482, running bash) fm-e5(shell pid 1683995, running claude) fm-e5b(shell pid 1716074, running claude) 
+record e5b.meta: present
+bypass acceptance stored: yes
+(lab removed: yes)

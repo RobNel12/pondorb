@@ -1,0 +1,26 @@
+== TERM during the wait
+Claude is up; kill -TERM fm-spawn
+[exit 143]
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.3xA5Gi
+error: spawn of a5 was interrupted after launch delivery began; verified preserved: its paired task record is present
+--- real pane fm-a5 ---
+ubuntu@vps-8d4e0216:~/.treehouse/proj-8197b0/1/proj$ cd -- '/tmp/fm-labx.g7CIBM/home/.treehouse/proj-8197b0/1/proj'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-8197b0/1/proj$ export GOTMPDIR=/tmp/fm-a5/gotmp
+ubuntu@vps-8d4e0216:~/.treehouse/proj-8197b0/1/proj$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:~/.treehouse/proj-8197b0/1/proj$ export FM_TASK_ID=a5
+ubuntu@vps-8d4e0216:~/.treehouse/proj-8197b0/1/proj$ export FM_HOME='/tmp/fm-lab.3xA5Gi'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-8197b0/1/proj$ . '/tmp/fm-a5+8aa75508417b7bad74d6fffb8d830f3608455413c7fae086cf36bfcd8fd9369c/launch.s1798069615.833348.75
+64.sh'
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Detected a custom API key in your environment
+  ANTHROPIC_API_KEY: sk-ant-...lab-key-000000000000
+  Do you want to use this API key?
+    Yes
+  ❯ No (recommended)
+  enter to confirm · esc to cancel
+--- end pane ---
+windows: bash fm-a5 
+record a5.meta: present
+status: 
+busy: v1 gen=g1798069613.839962.29403 seq=1 state=busy source=fm-spawn event=launch-brief ts=1798069613
+bypass acceptance stored: /tmp/fm-labx.g7CIBM/cfg/settings.json

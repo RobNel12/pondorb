@@ -1,0 +1,75 @@
+== registered apprentice refused then recovered; auto mode; raw apprentice never claims delivery
+
+$ bin/fm-spawn.sh e6 --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.kw6Mrx
+warning: apprentice e6 sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for /tmp/fm-labx.ypregH/e6/config: destination does not allow inherited item (not gitignored or guard failed)
+error: Claude stopped at its bypass-permissions warning in window primary:fm-e6, so e6 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, /tmp/fm-labx.ypregH/cfg (run CLAUDE_CONFIG_DIR='/tmp/fm-labx.ypregH/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.kw6Mrx/config/claude-permission-mode so Claude launches without bypass mode, then run bin/fm-spawn.sh e6 --apprentice
+[exit 1, 6.047s]
+windows: bash(shell pid 1721556, running bash) 
+record e6.meta: absent
+bypass acceptance stored: no
+
+$ bin/fm-spawn.sh e6a /tmp/fm-labx.ypregH/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.kw6Mrx
+spawned e6a harness=claude kind=scout window=primary:fm-e6a worktree=/tmp/fm-labx.ypregH/home/.treehouse/proj-abc30e/1/proj
+The work is afoot: e6a has its instructions.
+[exit 0, 7.505s]
+--- real pane fm-e6a ---
+✢ Generating… (running Stop hook · 0s)
+                                                                                                                                            ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt · ← for agents
+--- end pane ---
+windows: bash(shell pid 1721556, running bash) fm-e6a(shell pid 1724891, running claude) 
+record e6a.meta: present
+bypass acceptance stored: no
+--- real pane operator ---
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+--- end pane ---
+(operator accepted by hand)
+printed command: bin/fm-spawn.sh e6 --apprentice
+
+$ env bash -c bin/fm-spawn.sh e6 --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.kw6Mrx
+warning: apprentice e6 sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for /tmp/fm-labx.ypregH/e6/config: destination does not allow inherited item (not gitignored or guard failed)
+spawned e6 harness=claude kind=apprentice mode=apprentice yolo=off window=primary:fm-e6 worktree=/tmp/fm-labx.ypregH/e6
+The work is afoot: e6 has its instructions.
+[exit 0, 5.533s]
+--- real pane fm-e6 ---
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   /tmp/fm-labx.ypregH/e6
+❯ : Pondorb operational input waiting: read '/tmp/fm-labx.ypregH/e6/state/operational-inbox/1798071871-acdc567ee4e373c7.msg' and handle its contents as Pondorb
+  operational input.
+● LAB EMULATOR: brief received.
+✻ Baked for 0s · done 12:24 AM
+                                                                                                                                            ◐ medium · /effort
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 🧙 E6 ─
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+--- end pane ---
+windows: bash(shell pid 1721556, running bash) fm-e6a(shell pid 1724891, running claude) fm-e6(shell pid 1731474, running claude) 
+record e6.meta: present
+bypass acceptance stored: yes
+
+$ bin/fm-spawn.sh e6r /tmp/fm-labx.ypregH/e6r claude --dangerously-skip-permissions hello --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.kw6Mrx
+warning: apprentice e6r sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for /tmp/fm-labx.ypregH/e6r/config: destination does not allow inherited item (not gitignored or guard failed)
+spawned e6r harness=claude kind=apprentice mode=apprentice yolo=off window=primary:fm-e6r worktree=/tmp/fm-labx.ypregH/e6r
+warning: the start of e6r could not be confirmed: this raw launch has no start signal, so its start was not checked; inspect window primary:fm-e6r before relaunching it.
+[exit 0, 4.695s]
+windows: bash(shell pid 1721556, running bash) fm-e6a(shell pid 1724891, running claude) fm-e6(shell pid 1731474, running claude) fm-e6r(shell pid 1733516, running claude) 
+record e6r.meta: present
+bypass acceptance stored: yes
+(lab removed: yes)

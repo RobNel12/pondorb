@@ -1,0 +1,19 @@
+== TERM during the wait
+Claude is up after 26 half-seconds; kill -TERM fm-spawn
+[exit 143]
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.FeNRgI
+error: spawn of a5 was interrupted after launch delivery began; verified preserved: its paired task record is present
+--- real pane fm-a5 ---
+────────────────────────────────────────────────────────────────────────────────
+  Detected a custom API key in your environment
+  ANTHROPIC_API_KEY: sk-ant-...lab-key-000000000000
+  Do you want to use this API key?
+    Yes
+  ❯ No (recommended)
+  enter to confirm · esc to cancel
+--- end pane ---
+windows: bash fm-a5 
+record a5.meta: present
+status: 
+busy: g1798068717.497165.1052 v1 gen=g1798068717.497165.1052 seq=1 state=busy source=fm-spawn event=launch-brief ts=1798068717 
+bypass acceptance stored: /tmp/fm-labx.CDN34H/cfg/settings.json

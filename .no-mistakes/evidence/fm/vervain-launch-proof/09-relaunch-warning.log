@@ -1,0 +1,28 @@
+== fm-control relaunch onto an unnamed prompt must carry the warning
+
+$ bin/fm-spawn.sh a9 /tmp/fm-labx.fOZAbu/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.LYZxyf
+spawned a9 harness=claude kind=scout window=pondorb:fm-a9 worktree=/tmp/fm-labx.fOZAbu/home/.treehouse/proj-f17032/1/proj
+The work is afoot: a9 has its instructions.
+[exit 0, 8.1s]
+
+$ env FM_CLAUDE_START_POLLS=20 bin/fm-control.sh a9 relaunch --note exited
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.LYZxyf
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.LYZxyf
+warning: the start of a9 could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window pondorb:fm-a9 before relaunching it.
+relaunched a9 harness=claude from=claude model=default effort=default backend=tmux endpoint=pondorb:fm-a9 worktree=/tmp/fm-labx.fOZAbu/home/.treehouse/proj-f17032/1/proj
+[exit 0, 17.3s]
+--- real pane fm-a9 ---
+────────────────────────────────────────────────────────────────────────────────
+  Detected a custom API key in your environment
+  ANTHROPIC_API_KEY: sk-ant-...lab-key-000000000000
+  Do you want to use this API key?
+    Yes
+  ❯ No (recommended)
+  enter to confirm · esc to cancel
+--- end pane ---
+windows: bash fm-a9 
+record a9.meta: present
+status: 
+busy: g1798068783.522789.23221 v1 gen=g1798068783.522789.23221 seq=1 state=busy source=fm-spawn event=launch-brief ts=1798068783 
+bypass acceptance stored: /tmp/fm-labx.fOZAbu/cfg/settings.json

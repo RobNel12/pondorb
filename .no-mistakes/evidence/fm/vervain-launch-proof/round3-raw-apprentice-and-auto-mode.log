@@ -1,0 +1,83 @@
+== d7 apprentice refused at bypass, printed command retried; raw apprentice; auto mode
+
+$ bin/fm-spawn.sh d7 /tmp/fm-labx.JnnovO/d7 claude --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.RYAvUE
+warning: apprentice d7 sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for /tmp/fm-labx.JnnovO/d7/config: destination does not allow inherited item (not gitignored or guard failed)
+error: Claude stopped at its bypass-permissions warning in window primary:fm-d7, so d7 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, /tmp/fm-labx.JnnovO/cfg (run CLAUDE_CONFIG_DIR='/tmp/fm-labx.JnnovO/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.RYAvUE/config/claude-permission-mode so Claude launches without bypass mode, then run bin/fm-spawn.sh d7 --apprentice
+[exit 1, 10.5s]
+windows: bash(shell pid 1258745, running bash) 
+record d7.meta: absent
+status: failed [at=1798070664]: Claude stopped at its bypass-permissions warning in window primary:fm-d7, so d7 was not started; Pondorb sends that 
+busy: 
+bypass acceptance stored: no
+printed command: bin/fm-spawn.sh d7 --apprentice
+
+$ bin/fm-spawn.sh d7a /tmp/fm-labx.JnnovO/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.RYAvUE
+spawned d7a harness=claude kind=scout window=primary:fm-d7a worktree=/tmp/fm-labx.JnnovO/home/.treehouse/proj-bf032b/1/proj
+The work is afoot: d7a has its instructions.
+[exit 0, 9.0s]
+--- real pane fm-d7a ---
+           Claude Code v2.1.357
+ ▐▛███▛█   Opus 5.6 · API Usage Billing
+·▜██████·  ~/.treehouse/proj-bf032b/1/proj
+❯ : Pondorb operational input waiting: read '/tmp/fm-lab.RYAvUE/state/operational-inbox/1798070671-369630fd5355dc41.msg' and handle its contents as Pondorb
+  operational input.
+● LAB EMULATOR: brief received.
+✻ Cooked for 0s · done 12:04 AM
+                                                                                                                                            ◐ medium · /effort
+❯ 
+  ⏵⏵ auto mode on (shift+tab to cycle) · ← for agents
+--- end pane ---
+windows: bash(shell pid 1258745, running bash) fm-d7a(shell pid 1269526, running claude) 
+record d7a.meta: present
+status: 
+busy: g1798070670.1270741.25762
+bypass acceptance stored: no
+--- real pane operator ---
+bash-5.3$ claude --dangerously-skip-permissions
+  WARNING: Claude Code running in Bypass Permissions mode
+  In Bypass Permissions mode, Claude Code will not ask for your approval before running potentially dangerous commands.
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+--- end pane ---
+
+$ bash -c bin/fm-spawn.sh d7 --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.RYAvUE
+error: no pondorb home supplied or registered for d7
+[exit 1, 1.7s]
+--- real pane fm-d7 ---
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   ~/.treehouse/proj-bf032b/1/proj
+❯ : Pondorb operational input waiting: read '/tmp/fm-lab.RYAvUE/state/operational-inbox/1798070671-369630fd5355dc41.msg' and handle its contents as Pondorb
+  operational input.
+● LAB EMULATOR: brief received.
+✻ Cooked for 0s · done 12:04 AM
+                                                                                                                                            ◐ medium · /effort
+❯ 
+  ⏵⏵ auto mode on (shift+tab to cycle) · ← for agents
+--- end pane ---
+windows: bash(shell pid 1258745, running bash) fm-d7a(shell pid 1269526, running claude) 
+record d7.meta: absent
+status: failed [at=1798070664]: Claude stopped at its bypass-permissions warning in window primary:fm-d7, so d7 was not started; Pondorb sends that 
+busy: 
+bypass acceptance stored: yes
+
+$ bin/fm-spawn.sh d7r /tmp/fm-labx.JnnovO/d7r claude --dangerously-skip-permissions hello --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.RYAvUE
+warning: apprentice d7r sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for /tmp/fm-labx.JnnovO/d7r/config: destination does not allow inherited item (not gitignored or guard failed)
+spawned d7r harness=claude kind=apprentice mode=apprentice yolo=off window=primary:fm-d7r worktree=/tmp/fm-labx.JnnovO/d7r
+warning: the start of d7r could not be confirmed: this raw launch has no start signal, so its start was not checked; inspect window primary:fm-d7r before relaunching it.
+[exit 0, 5.3s]
+windows: bash(shell pid 1258745, running bash) fm-d7a(shell pid 1269526, running claude) fm-d7r(shell pid 1276448, running claude) 
+record d7r.meta: present
+status: 
+busy: 
+bypass acceptance stored: yes

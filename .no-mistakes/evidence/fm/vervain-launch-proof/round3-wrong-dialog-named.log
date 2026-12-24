@@ -1,0 +1,62 @@
+== d10kept refused relaunch keeps its window; operator accepts; the retry then meets Claude's API-key prompt (old warning kept)
+
+$ bin/fm-spawn.sh d10kept /tmp/fm-labx.YIL1ma/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9iLO8N
+spawned d10kept harness=claude kind=scout window=primary:fm-d10kept worktree=/tmp/fm-labx.YIL1ma/home/.treehouse/proj-92a07e/1/proj
+The work is afoot: d10kept has its instructions.
+[exit 0, 8.7s]
+
+$ bin/fm-control.sh d10kept relaunch --note exited
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9iLO8N
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9iLO8N
+error: Claude stopped at its bypass-permissions warning in window primary:fm-d10kept, so d10kept was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, /tmp/fm-labx.YIL1ma/cfg (run CLAUDE_CONFIG_DIR='/tmp/fm-labx.YIL1ma/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.9iLO8N/config/claude-permission-mode so Claude launches without bypass mode, then run bin/fm-control.sh d10kept relaunch --note '<what happened>'
+error: the replacement agent for d10kept could not be launched on claude
+error: d10kept was relaunched on claude but no running agent could be confirmed; its work is preserved at /tmp/fm-labx.YIL1ma/home/.treehouse/proj-92a07e/1/proj
+[exit 1, 13.3s]
+(operator accepted by hand)
+windows: bash(shell pid 1302352, running bash) fm-d10kept(shell pid 1303174, running bash) 
+record d10kept.meta: present
+status: failed [at=1798070818]: Claude stopped at its bypass-permissions warning in window primary:fm-d10kept, so d10kept was not started; Pondorb s
+busy: g1798070814.1309563.6966
+bypass acceptance stored: yes
+(the API key in the environment is no longer approved, so Claude asks about it)
+
+$ env FM_CLAUDE_START_POLLS=20 bash -c bin/fm-control.sh d10kept relaunch --note '<what happened>'
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9iLO8N
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.9iLO8N
+error: Claude stopped at its bypass-permissions warning in window primary:fm-d10kept, so d10kept was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, /tmp/fm-labx.YIL1ma/cfg (run CLAUDE_CONFIG_DIR='/tmp/fm-labx.YIL1ma/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.9iLO8N/config/claude-permission-mode so Claude launches without bypass mode, then run bin/fm-control.sh d10kept relaunch --note '<what happened>'
+error: the replacement agent for d10kept could not be launched on claude
+error: d10kept was relaunched on claude but no running agent could be confirmed; its work is preserved at /tmp/fm-labx.YIL1ma/home/.treehouse/proj-92a07e/1/proj
+[exit 1, 8.4s]
+ubuntu@vps-8d4e0216:~/.treehouse/proj-92a07e/1/proj$ . '/tmp/fm-d10kept+124703bb484e2a0acba21337524db1cdb3988a49c0d0ba1576b8bb8e26a1c2f8/launch.s1798070802.1302
+366.6062.sh'
+Resume this session with:
+claude --resume 5b6f2104-cd98-414b-9bf0-151e8ed4e072
+ubuntu@vps-8d4e0216:~/.treehouse/proj-92a07e/1/proj$ cd -- '/tmp/fm-labx.YIL1ma/home/.treehouse/proj-92a07e/1/proj'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-92a07e/1/proj$ . '/tmp/fm-d10kept+124703bb484e2a0acba21337524db1cdb3988a49c0d0ba1576b8bb8e26a1c2f8/launch.s1798070815.1308
+232.11673.sh'
+  WARNING: Claude Code running in Bypass Permissions mode
+  In Bypass Permissions mode, Claude Code will not ask for your approval before running potentially dangerous commands.
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+ubuntu@vps-8d4e0216:~/.treehouse/proj-92a07e/1/proj$ cd -- '/tmp/fm-labx.YIL1ma/home/.treehouse/proj-92a07e/1/proj'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-92a07e/1/proj$ . '/tmp/fm-d10kept+124703bb484e2a0acba21337524db1cdb3988a49c0d0ba1576b8bb8e26a1c2f8/launch.s1798070828.1312
+391.26624.sh'
+  Detected a custom API key in your environment
+  ANTHROPIC_API_KEY: sk-ant-...lab-key-000000000000
+  Do you want to use this API key?
+    Yes
+  ❯ No (recommended)
+  enter to confirm · esc to cancel
+ubuntu@vps-8d4e0216:~/.treehouse/proj-92a07e/1/proj$
+--- end pane ---
+windows: bash(shell pid 1302352, running bash) fm-d10kept(shell pid 1303174, running bash) 
+record d10kept.meta: present
+status: failed [at=1798070818]: Claude stopped at its bypass-permissions warning in window primary:fm-d10kept, so d10kept was not started; Pondorb s
+failed [at=1798070832]: Claude stopped at its bypass-permissions warning in window primary:fm-d10kept, so d10kept was not started; Pondorb s
+busy: g1798070828.1313565.12949
+bypass acceptance stored: yes

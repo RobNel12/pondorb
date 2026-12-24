@@ -1,0 +1,89 @@
+== d8 refused relaunch keeps its window; operator accepts; the retry then meets a DIFFERENT Claude prompt
+
+$ bin/fm-spawn.sh d8 /tmp/fm-labx.U3LBwe/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.EPQViC
+spawned d8 harness=claude kind=scout window=primary:fm-d8 worktree=/tmp/fm-labx.U3LBwe/home/.treehouse/proj-b470c4/1/proj
+The work is afoot: d8 has its instructions.
+[exit 0, 8.6s]
+
+$ bin/fm-control.sh d8 relaunch --note exited
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.EPQViC
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.EPQViC
+error: Claude stopped at its bypass-permissions warning in window primary:fm-d8, so d8 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, /tmp/fm-labx.U3LBwe/cfg (run CLAUDE_CONFIG_DIR='/tmp/fm-labx.U3LBwe/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.EPQViC/config/claude-permission-mode so Claude launches without bypass mode, then run bin/fm-control.sh d8 relaunch --note '<what happened>'
+error: the replacement agent for d8 could not be launched on claude
+error: d8 was relaunched on claude but no running agent could be confirmed; its work is preserved at /tmp/fm-labx.U3LBwe/home/.treehouse/proj-b470c4/1/proj
+[exit 1, 12.5s]
+printed command: bin/fm-control.sh d8 relaunch --note '<what happened>'
+(operator accepted by hand)
+windows: bash(shell pid 1288700, running bash) fm-d8(shell pid 1289507, running bash) 
+record d8.meta: present
+status: failed [at=1798070759]: Claude stopped at its bypass-permissions warning in window primary:fm-d8, so d8 was not started; Pondorb sends that 
+busy: g1798070756.1293837.370
+bypass acceptance stored: yes
+(config directory no longer trusts the granted --add-dir directories)
+
+$ env FM_CLAUDE_START_POLLS=20 bash -c bin/fm-control.sh d8 relaunch --note '<what happened>'
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.EPQViC
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.EPQViC
+warning: the start of d8 could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window primary:fm-d8 before relaunching it.
+relaunched d8 harness=claude from=claude model=default effort=default backend=tmux endpoint=primary:fm-d8 worktree=/tmp/fm-labx.U3LBwe/home/.treehouse/proj-b470c4/1/proj
+[exit 0, 17.5s]
+--- real pane fm-d8 ---
+Resume this session with:
+claude --resume 59ac73fc-9e69-4d19-bf5d-089387c8bd1a
+ubuntu@vps-8d4e0216:~/.treehouse/proj-b470c4/1/proj$ cd -- '/tmp/fm-labx.U3LBwe/home/.treehouse/proj-b470c4/1/proj'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-b470c4/1/proj$ . '/tmp/fm-d8+b2870ba16146b3d2a5fb49325a54e09af202a9a3f7ba6e351c71d030b60d995f/launch.s1798070756.1293220.1
+9836.sh'
+  WARNING: Claude Code running in Bypass Permissions mode
+  In Bypass Permissions mode, Claude Code will not ask for your approval before running potentially dangerous commands.
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+ubuntu@vps-8d4e0216:~/.treehouse/proj-b470c4/1/proj$ cd -- '/tmp/fm-labx.U3LBwe/home/.treehouse/proj-b470c4/1/proj'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-b470c4/1/proj$ . '/tmp/fm-d8+b2870ba16146b3d2a5fb49325a54e09af202a9a3f7ba6e351c71d030b60d995f/launch.s1798070769.1295700.1
+1262.sh'
+ Adding a new directory:
+ /tmp/fm-lab.EPQViC/state/operational-inbox
+ This session hasn't worked here before. Is this a directory you created or one you trust?
+ Claude Code'll be able to read, edit, and execute files here. Its skills, commands, and agents load and can run commands, and so can the git settings of its
+ repository. Your answer holds for this session. Starting Claude Code in this directory and trusting it there lasts, and covers its whole repository or
+ everything below it.
+ Learn more
+ ❯ No, exit
+   Yes, add it
+ enter to confirm · esc to exit
+--- end pane ---
+windows: bash(shell pid 1288700, running bash) fm-d8(shell pid 1289507, running claude) 
+record d8.meta: present
+status: failed [at=1798070759]: Claude stopped at its bypass-permissions warning in window primary:fm-d8, so d8 was not started; Pondorb sends that 
+busy: g1798070769.1296695.11703
+bypass acceptance stored: yes
+== control: same retry with the old warning cleared from the pane
+
+$ env FM_CLAUDE_START_POLLS=20 bash -c bin/fm-control.sh d8 relaunch --note '<what happened>'
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.EPQViC
+error: task d8's composer state is 'unknown', not proven empty; refusing to type the /exit exit command because it could concatenate onto existing text. Clear the composer, then retry 'relaunch'
+error: d8's agent stopped but relaunch did not reach replacement launch; no agent is running, and its work plus progress note are preserved at /tmp/fm-labx.U3LBwe/home/.treehouse/proj-b470c4/1/proj
+[exit 1, 2.1s]
+1262.sh'
+ Adding a new directory:
+ /tmp/fm-lab.EPQViC/state/operational-inbox
+ This session hasn't worked here before. Is this a directory you created or one you trust?
+ Claude Code'll be able to read, edit, and execute files here. Its skills, commands, and agents load and can run commands, and so can the git settings of its
+ repository. Your answer holds for this session. Starting Claude Code in this directory and trusting it there lasts, and covers its whole repository or
+ everything below it.
+ Learn more
+ ❯ No, exit
+   Yes, add it
+ To add it, press ↓ to Yes, then Enter (your text is kept) · esc to exit
+To go on, start again with the same flags but without --add-dir /tmp/fm-lab.EPQViC/state/operational-inbox. Add --resume to pick up an earlier conversation.
+ubuntu@vps-8d4e0216:~/.treehouse/proj-b470c4/1/proj$
+--- end pane ---
+windows: bash(shell pid 1288700, running bash) fm-d8(shell pid 1289507, running bash) 
+record d8.meta: present
+status: failed [at=1798070759]: Claude stopped at its bypass-permissions warning in window primary:fm-d8, so d8 was not started; Pondorb sends that 
+busy: g1798070769.1296695.11703
+bypass acceptance stored: yes

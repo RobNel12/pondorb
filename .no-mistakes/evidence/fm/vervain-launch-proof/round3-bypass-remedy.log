@@ -1,0 +1,46 @@
+== d1 bypass warning refused, remedied by hand, retried
+
+$ bin/fm-spawn.sh d1 /tmp/fm-labx.2kVc7h/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.GcBUkp
+error: Claude stopped at its bypass-permissions warning in window primary:fm-d1, so d1 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, /tmp/fm-labx.2kVc7h/cfg (run CLAUDE_CONFIG_DIR='/tmp/fm-labx.2kVc7h/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.GcBUkp/config/claude-permission-mode so Claude launches without bypass mode, then spawn d1 again
+warning: leaving task d1's slot claim on /tmp/fm-labx.2kVc7h/home/.treehouse/proj-3a11ad/1/proj in place; the Treehouse project lock is no longer held, so the next spawn's claim replaces it
+[exit 1, 9.8s]
+windows: bash(shell pid 1233896, running bash) 
+record d1.meta: absent
+status: failed [at=1798070609]: Claude stopped at its bypass-permissions warning in window primary:fm-d1, so d1 was not started; Pondorb sends that 
+busy: 
+bypass acceptance stored: no
+--- real pane operator ---
+bash-5.3$ claude --dangerously-skip-permissions
+  WARNING: Claude Code running in Bypass Permissions mode
+  In Bypass Permissions mode, Claude Code will not ask for your approval before running potentially dangerous commands.
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+--- end pane ---
+
+$ bin/fm-spawn.sh d1 /tmp/fm-labx.2kVc7h/proj --scout
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.GcBUkp
+spawned d1 harness=claude kind=scout window=primary:fm-d1 worktree=/tmp/fm-labx.2kVc7h/home/.treehouse/proj-3a11ad/1/proj
+The work is afoot: d1 has its instructions.
+[exit 0, 10.2s]
+--- real pane fm-d1 ---
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   ~/.treehouse/proj-3a11ad/1/proj
+❯ : Pondorb operational input waiting: read '/tmp/fm-lab.GcBUkp/state/operational-inbox/1798070623-8a64c3e62d4c6d89.msg' and handle its contents as Pondorb
+  operational input.
+● LAB EMULATOR: brief received.
+✻ Baked for 0s · done 12:03 AM
+                                                                                                                                            ◐ medium · /effort
+❯ 
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+--- end pane ---
+windows: bash(shell pid 1233896, running bash) fm-d1(shell pid 1244201, running claude) 
+record d1.meta: present
+status: failed [at=1798070609]: Claude stopped at its bypass-permissions warning in window primary:fm-d1, so d1 was not started; Pondorb sends that 
+busy: g1798070620.1246210.11616
+bypass acceptance stored: yes
