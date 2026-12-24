@@ -2106,6 +2106,33 @@ test_aborted_t3_apprentice_spawn_removes_home_env() {
   pass "fm-spawn.sh --backend t3code --apprentice: an aborted spawn archives its thread, then removes the T3 environment it wrote into the home"
 }
 
+# A replacement launch of an apprentice whose thread was already proven closed
+# is refused its launch turn. The archived replacement thread holds no agent, so
+# the record the apprentice had is put back for supervision to keep probing.
+test_refused_t3_apprentice_relaunch_restores_record() {
+  local id home out rc thread
+  id=$(t3_uid t3smrestorez)
+  t3_case spawn-apprentice-relaunch-refused
+  home="$CASE_DIR/sm-home"
+  make_t3_apprentice_home "$home" "$id"
+  out=$(spawn_t3_apprentice "$id" "$home" claude claude-sonnet-5)
+  expect_code 0 $? "precondition: the first apprentice launch must succeed"$'\n'"$out"
+  thread=$(bash -c '. "$1"; fm_meta_get "$2" t3_thread_id' _ "$ROOT/bin/fm-backend.sh" "$CASE_DIR/home/state/$id.meta")
+  cp -p "$CASE_DIR/home/state/$id.meta" "$CASE_DIR/meta.before"
+  FM_T3_T="$thread" t3_world_set 'w.threads[process.env.FM_T3_T].archived = true; w.threads[process.env.FM_T3_T].activeRunId = null; w.failTools = { t3_thread_send: { code: "turn_refused", message: "launch turn refused" } }'
+  out=$(spawn_t3_apprentice "$id" "$home" claude claude-sonnet-5); rc=$?
+  expect_code 1 "$rc" "a refused apprentice relaunch turn must abort spawn"$'\n'"$out"
+  assert_contains "$out" "T3 refused the launch turn" "the refusal is reported"
+  [ "$(t3_log_line_of 'r.tool === "t3_thread_organize"')" -gt "$(t3_log_line_of 'r.tool === "t3_thread_send"')" ] \
+    || fail "the refused relaunch's thread must be archived"$'\n'"$out"
+  cmp -s "$CASE_DIR/meta.before" "$CASE_DIR/home/state/$id.meta" \
+    || fail "the apprentice's previous record was not put back as it was"$'\n'"$out"
+  assert_not_contains "$out" "was not put back" "an archived thread holds no agent, so nothing may claim the record was withheld"
+  [ -z "$(find "$CASE_DIR/home/state" -maxdepth 1 -name ".$id.meta.*" -print)" ] \
+    || fail "the restored record left a working copy behind"
+  pass "fm-spawn.sh --backend t3code --apprentice: a refused relaunch turn archives its thread and puts the previous record back"
+}
+
 test_uncertain_launch_message_keeps_task_record() {
   local id out rc thread
   id=$(t3_uid t3uncertainturn)
@@ -2816,6 +2843,7 @@ test_misbound_thread_launch_returns_lease
 test_dirty_leased_slot_is_kept_without_a_thread
 test_clean_slot_refresh_failure_returns_lease
 test_aborted_t3_apprentice_spawn_removes_home_env
+test_refused_t3_apprentice_relaunch_restores_record
 test_nested_t3_apprentice_home_reaped_before_removal
 test_uncertain_launch_message_keeps_task_record
 test_spawn_rejected_lease_is_neither_cleaned_nor_returned

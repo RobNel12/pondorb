@@ -30,7 +30,11 @@ case "$*" in
   *'#{pane_current_command}'*) if [ -f "$d/dead" ]; then printf 'zsh\n'; exit 0; fi ;;
 esac
 case "${1:-}" in
-  send-keys) : > "$d/launched"; rm -f "$d/dead" ;;
+  send-keys)
+    # <pane>/enter-fails models a launch line typed whose own Enter key, sent
+    # alone, never lands.
+    if [ -f "$d/enter-fails" ] && [ "$#" -eq 4 ] && [ "$4" = Enter ]; then exit 1; fi
+    : > "$d/launched"; rm -f "$d/dead" ;;
   capture-pane)
     # Only the spawn's own reads count; a background state refresh also reads.
     from_spawn=0
@@ -336,6 +340,7 @@ if out=$(FM_FAKE_CLAUDE_DIR="$case_dir/cl-mate.pane" FM_CLAUDE_START_POLLS=4 FM_
   fail "an apprentice parked on the bypass warning was accepted: $out"
 fi
 assert_contains "$out" 'then run bin/fm-spawn.sh cl-mate --apprentice' "the apprentice refusal did not name its own command: $out"
+assert_absent "$home/state/cl-mate.meta" 'a refused first apprentice launch kept a record'
 pass "an apprentice refusal names the apprentice launch command"
 
 # A raw command reads the worktree's hooks too, so the same gate covers it, but
@@ -386,6 +391,78 @@ assert_contains "$carried" 'this raw launch has no start signal, so its start wa
   "callers cannot carry the raw apprentice warning: $out"
 assert_present "$home/state/cl-mate.meta" 'an unchecked raw apprentice lost its record'
 pass "a raw apprentice says its start was not checked instead of claiming delivery"
+
+# An apprentice is launched again by the same fresh spawn, over its existing
+# record. A refusal puts that record back as it was, so the liveness drivers keep
+# probing the apprentice; the endpoint it names is the closed one.
+mate_pane="$case_dir/cl-mate.pane"
+mate_relaunch() {  # <screen-file>: the agent is gone and its window closed
+  : > "$mate_pane/dead"
+  rm -f "$fakebin/.spawn-window" "$mate_pane/launched" "$mate_pane/captures" "$mate_pane/killed"
+  cp "$1" "$mate_pane/screen"
+  FM_FAKE_CLAUDE_DIR="$mate_pane" FM_CLAUDE_START_POLLS=4 FM_CLAUDE_START_POLL_INTERVAL=0 \
+    fm_test_run_spawn "$home" "$mate" "$fakebin" cl-mate "$mate" claude --apprentice
+}
+mate_copies() { find "$home/state" -name '.cl-mate.meta.*' | sed -n 1p; }
+mate_refusals() { grep -c '^failed .*: Claude stopped at its bypass-permissions warning' "$home/state/cl-mate.status"; }
+cp -p "$home/state/cl-mate.meta" "$case_dir/cl-mate.meta.before"
+refusals=$(mate_refusals)
+if out=$(mate_relaunch "$CAPTURES/bypass.pane" 2>&1); then
+  fail "an apprentice relaunch parked on the bypass warning was accepted: $out"
+fi
+assert_contains "$out" 'Claude stopped at its bypass-permissions warning' "the relaunch was refused for another reason: $out"
+assert_present "$mate_pane/killed" 'the refused apprentice relaunch left Claude waiting'
+[ ! -s "$fakebin/.spawn-window" ] || fail 'the refused apprentice relaunch left its window open'
+cmp -s "$case_dir/cl-mate.meta.before" "$home/state/cl-mate.meta" \
+  || fail "the refused relaunch did not put the apprentice's record back as it was: $(diff "$case_dir/cl-mate.meta.before" "$home/state/cl-mate.meta" 2>&1)"
+[ -z "$(mate_copies)" ] || fail "the refused relaunch left a copy of the record: $(mate_copies)"
+[ "$(mate_refusals)" -eq $((refusals + 1)) ] || fail 'the refused relaunch reached no status line'
+pass "a refused apprentice relaunch puts its previous record back as it was"
+
+# A refusal that cannot close the window keeps the record naming the Claude
+# still waiting there, as for a first launch, and no copy of the old one.
+: > "$mate_pane/unkillable"
+if out=$(mate_relaunch "$CAPTURES/bypass.pane" 2>&1); then
+  fail "an apprentice relaunch parked on the bypass warning was accepted: $out"
+fi
+assert_contains "$out" 'could not close endpoint' "the unclosed window was not reported: $out"
+[ "$(cat "$fakebin/.spawn-window")" = fm-cl-mate ] || fail 'precondition: the unclosable window is gone'
+before_gen=$(sed -n 's/^spawn_gen=//p' "$case_dir/cl-mate.meta.before")
+kept_gen=$(sed -n 's/^spawn_gen=//p' "$home/state/cl-mate.meta")
+[ -n "$kept_gen" ] && [ "$kept_gen" != "$before_gen" ] \
+  || fail "the record of the Claude left waiting is not the refused launch's own: $before_gen -> $kept_gen"
+grep -qx 'window=pondorb:fm-cl-mate' "$home/state/cl-mate.meta" || fail 'the kept record does not name the waiting window'
+[ -z "$(mate_copies)" ] || fail "the kept record left a copy of the old one: $(mate_copies)"
+rm -f "$mate_pane/unkillable"
+pass "a refused apprentice relaunch that cannot close its window keeps the record of that window"
+
+# A relaunch that starts replaces the record and keeps no copy of the old one.
+cp -p "$home/state/cl-mate.meta" "$case_dir/cl-mate.meta.before"
+if ! out=$(mate_relaunch "$CAPTURES/composer.pane" 2>&1); then fail "an unconfirmed apprentice relaunch failed: $out"; fi
+assert_contains "$out" 'spawned cl-mate harness=claude' "the apprentice relaunch did not start: $out"
+! cmp -s "$case_dir/cl-mate.meta.before" "$home/state/cl-mate.meta" || fail 'the started relaunch kept the old record'
+[ -z "$(mate_copies)" ] || fail "the started relaunch left a copy of the old record: $(mate_copies)"
+pass "a started apprentice relaunch replaces its record and keeps no copy"
+
+# A launch typed into an endpoint left open may have started the agent there,
+# which the old record may not name, so it is not put back: no record is left,
+# as for a first launch, and the refusal says why.
+: > "$mate_pane/enter-fails"
+if out=$(mate_relaunch "$CAPTURES/composer.pane" 2>&1); then
+  fail "an apprentice relaunch whose Enter was not delivered was accepted: $out"
+fi
+rm -f "$mate_pane/enter-fails"
+assert_present "$mate_pane/launched" "precondition: the launch line was not typed: $out"
+assert_absent "$mate_pane/killed" 'precondition: the endpoint was closed'
+assert_contains "$out" "apprentice cl-mate's previous task record was not put back, because endpoint pondorb:fm-cl-mate may hold the agent this launch started" \
+  "the refusal did not say why the record was not put back: $out"
+case "$(printf '%s\n' "$out" | grep -m1 '^error: ')" in
+  "error: apprentice cl-mate's previous task record was not put back, because "*) ;;
+  *) fail "the refusal's first error line does not carry why the record was not put back: $out" ;;
+esac
+assert_absent "$home/state/cl-mate.meta" 'a record was put back beside an endpoint that may hold the launched agent'
+[ -z "$(mate_copies)" ] || fail "the unrestored record left a copy behind: $(mate_copies)"
+pass "a typed apprentice relaunch whose endpoint stays open does not put back the old record"
 
 # Orca's default read is the output stream, which omits the dialog's pinned
 # footer; only its --screen read returns the rendered rows.
