@@ -163,9 +163,11 @@
 # transport exits nonzero while preserving a reply-bearing marked request's
 # expectation, since the record may have landed. Its error prints the exact
 # FM_PENDING_REPLY_EXISTING_CORR=<id> resend command that preserves the body
-# and makes a later remote enqueue deduplicate onto that same record. An
-# unconfirmed fire-and-forget request exits 3 and names the same delivery id to
-# retry. Every remote transport attempt is bounded by FM_SEND_REMOTE_BUDGET
+# and makes a later remote enqueue deduplicate onto that same record. An answer
+# that only settles pending-reply keys has no such correlation, so its printed
+# resend repeats the same command without that variable. An unconfirmed
+# fire-and-forget request exits 3 and names the same delivery id to retry.
+# Every remote transport attempt is bounded by FM_SEND_REMOTE_BUDGET
 # seconds (default 30, and any override must be a positive integer): a bound
 # hit is completion-unknown and exits through this same unconfirmed contract
 # instead of waiting out a busy remote queue.

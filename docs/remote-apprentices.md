@@ -512,8 +512,8 @@ The `fm-send.sh` header owns the setting's default and validation contract.
 
 Either outcome preserves this ordinary reply-bearing request's pending-reply expectation for the record that may have landed.
 
-If delivery remains unconfirmed, only the exact `FM_PENDING_REPLY_EXISTING_CORR=<id>` resend command printed by `fm-send` is safe to run later.
-That command preserves the request body and lets the remote enqueue deduplicate onto the same record.
+If delivery remains unconfirmed, only the exact resend command printed by `fm-send` is safe to run later.
+That command preserves the request body and any correlation, and lets the remote enqueue deduplicate onto the same record.
 A plain rerun mints a different correlation and is not idempotent.
 When deduplication finds that the homunculus already moved the matching record into `handled/`, the resend exits successfully without ringing the doorbell again.
 
