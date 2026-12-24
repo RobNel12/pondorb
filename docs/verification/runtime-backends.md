@@ -1873,7 +1873,7 @@ One Escape on the trust dialog exited Claude with code 0 in two of two runs once
 A second config directory whose `settings.json` holds `{"skipDangerousModePermissionPrompt": true}` went straight to the composer on the same machine and folder, so bypass acceptance is per config directory.
 On hc, Claude published no status at the warning (`"status":null`), so hc's own `blocked` refusal does not apply there.
 
-`fm_composer_blocking_dialog` names both dialogs from their heading, both options, and the footer as the last non-blank row, and the launch-prompt backstop reads them through it.
+`fm_composer_blocking_dialog` names both dialogs from their heading, both options, and the footer directly after them as the last non-blank row, and the launch-prompt backstop reads them through it.
 With the fix, the real `bin/fm-send.sh` doorbell and `bin/fm-control.sh` `exit` and `interrupt` sent nothing and Claude kept running at the dialog on both backends; the doorbell reported `shows a dialog (Claude bypass-permissions warning)` and each verb `blocked on a prompt: Claude bypass-permissions warning`, and the trust dialog read the same on tmux.
 The same runs against the unfixed code at the warning, with the `fm-spawn` busy seed armed:
 

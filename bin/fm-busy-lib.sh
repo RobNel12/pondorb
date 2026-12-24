@@ -1050,7 +1050,7 @@ fm_busy_agy_tail_busy() {
 # plausible self-referential prose a pondorb-repo worker could easily render
 # on its own (fm-claude-trust.sh's header literally quotes both questions),
 # but the option/footer pairing only ever renders inside the real dialog.
-# Claude Code 2.1.357's "Trust this folder?" dialog and its bypass-permissions
+# Claude Code 2.1.357's workspace-trust dialog and its bypass-permissions
 # warning are recognized by bin/fm-composer-lib.sh's blocking-dialog matcher,
 # which owns their rendered shape.
 fm_busy_claude_launch_prompt_tail() {
