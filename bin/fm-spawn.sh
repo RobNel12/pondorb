@@ -2066,7 +2066,9 @@ spawn_abort_cleanup() {
     fi
   elif [ "$T3CODE_ABORT_CLEANUP" = 1 ]; then
     T3CODE_ABORT_CLEANUP=0
-    if ! fm_backend_kill t3code "$T"; then
+    if fm_backend_kill t3code "$T"; then
+      SPAWN_ENDPOINT_CLOSED=1
+    else
       T3CODE_HOME_ENV=0
       if [ "$T3CODE_LEASED" = 1 ]; then
         T3CODE_LEASED=0

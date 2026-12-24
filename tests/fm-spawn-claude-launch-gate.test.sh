@@ -456,6 +456,10 @@ assert_present "$mate_pane/launched" "precondition: the launch line was not type
 assert_absent "$mate_pane/killed" 'precondition: the endpoint was closed'
 assert_contains "$out" "apprentice cl-mate's previous task record was not put back, because endpoint pondorb:fm-cl-mate may hold the agent this launch started" \
   "the refusal did not say why the record was not put back: $out"
+case "$(printf '%s\n' "$out" | grep -m1 '^error: ')" in
+  "error: apprentice cl-mate's previous task record was not put back, because "*) ;;
+  *) fail "the refusal's first error line does not carry why the record was not put back: $out" ;;
+esac
 assert_absent "$home/state/cl-mate.meta" 'a record was put back beside an endpoint that may hold the launched agent'
 [ -z "$(mate_copies)" ] || fail "the unrestored record left a copy behind: $(mate_copies)"
 pass "a typed apprentice relaunch whose endpoint stays open does not put back the old record"
