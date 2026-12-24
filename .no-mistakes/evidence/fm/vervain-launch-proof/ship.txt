@@ -1,0 +1,41 @@
+== ship | code: 01MAJT41BNSWJ9HNPHNH8H75M9 | 2.1.357 (Claude Code)
+
+$ bin/fm-spawn.sh b1 /tmp/fm-labx.H8y7pE/proj --mode local-only --yolo off
+warning: /tmp/fm-lab.xCqwhK/data/b1/launch-brief.md records no ship branch; defaulting to legacy branch fm/b1
+notice: b1 ships mode=local-only while the standing posture for proj is no-mistakes - less rigor than the wizard's standing posture; proceed only on a current explicit wizard instruction or an intake judgment you can state
+error: Claude stopped at its bypass-permissions warning in window primary:fm-b1, so b1 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, /tmp/fm-labx.H8y7pE/cfg (run CLAUDE_CONFIG_DIR='/tmp/fm-labx.H8y7pE/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.xCqwhK/config/claude-permission-mode so Claude launches without bypass mode, then spawn b1 again
+warning: leaving task b1's slot claim on /tmp/fm-labx.H8y7pE/home/.treehouse/proj-e970ec/1/proj in place; the Treehouse project lock is no longer held, so the next spawn's claim replaces it
+[exit 1, 8s]
+windows: bash(bash) | record b1: absent | bypass accepted: no
+--- pane operator ---
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+--- end ---
+(operator chose 'Yes, I accept'; stored: yes)
+
+$ bin/fm-spawn.sh b1 /tmp/fm-labx.H8y7pE/proj --mode local-only --yolo off
+warning: /tmp/fm-lab.xCqwhK/data/b1/launch-brief.md records no ship branch; defaulting to legacy branch fm/b1
+notice: b1 ships mode=local-only while the standing posture for proj is no-mistakes - less rigor than the wizard's standing posture; proceed only on a current explicit wizard instruction or an intake judgment you can state
+spawned b1 harness=claude kind=ship mode=local-only yolo=off window=primary:fm-b1 worktree=/tmp/fm-labx.H8y7pE/home/.treehouse/proj-e970ec/1/proj
+The work is afoot: b1 has its instructions.
+[exit 0, 10s]
+--- pane fm-b1 ---
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   ~/.treehouse/proj-e970ec/1/proj
+❯ : Pondorb operational input waiting: read '/tmp/fm-lab.xCqwhK/state/operational-inbox/1798075494-a31f57091a043cfb.msg' and handle its contents as Pondorb
+  operational input.
+● LAB EMULATOR: brief received.
+✻ Baked for 0s · done 1:24 AM
+                                                                                                                                            ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+--- end ---
+windows: bash(bash) fm-b1(claude) | record b1: present | bypass accepted: yes
+(lab removed)

@@ -1,0 +1,34 @@
+== raw | code: 01MAJT41BNSWJ9HNPHNH8H75M9 | 2.1.357 (Claude Code)
+
+$ bin/fm-spawn.sh d1 /tmp/fm-labx.XXkyVS/proj claude --dangerously-skip-permissions hello --scout
+error: Claude stopped at its bypass-permissions warning in window primary:fm-d1, so d1 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory your launch command uses (run claude --dangerously-skip-permissions with that directory and choose 'Yes, I accept'), then spawn d1 again
+warning: leaving task d1's slot claim on /tmp/fm-labx.XXkyVS/home/.treehouse/proj-a33c2d/1/proj in place; the Treehouse project lock is no longer held, so the next spawn's claim replaces it
+[exit 1, 10s]
+windows: bash(bash) | record d1: absent | bypass accepted: no
+(operator acceptance pre-seeded)
+
+$ bin/fm-spawn.sh d1 /tmp/fm-labx.XXkyVS/proj claude --dangerously-skip-permissions hello --scout
+spawned d1 harness=claude kind=scout window=primary:fm-d1 worktree=/tmp/fm-labx.XXkyVS/home/.treehouse/proj-a33c2d/1/proj
+The work is afoot: d1 has its instructions.
+[exit 0, 8s]
+--- pane fm-d1 ---
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   ~/.treehouse/proj-a33c2d/1/proj
+❯ hello
+● LAB EMULATOR: brief received.
+✻ Brewed for 0s · done 1:25 AM
+                                                                                                                                            ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+--- end ---
+windows: bash(bash) fm-d1(claude) | record d1: present | bypass accepted: yes
+
+$ bin/fm-spawn.sh d2 /tmp/fm-labx.XXkyVS/proj CLAUDE_CONFIG_DIR=/tmp/fm-labx.XXkyVS/cfg2 claude --dangerously-skip-permissions hello --scout
+error: Claude stopped at its workspace-trust dialog for /tmp/fm-labx.XXkyVS/home/.treehouse/proj-a33c2d/2/proj in window primary:fm-d2, so d2 was not started; Pondorb sends that dialog no key. The trust registered before launch did not reach the Claude config directory your launch command uses; open Claude in /tmp/fm-labx.XXkyVS/home/.treehouse/proj-a33c2d/2/proj by hand with that config directory and trust the folder, then spawn d2 again
+warning: leaving task d2's slot claim on /tmp/fm-labx.XXkyVS/home/.treehouse/proj-a33c2d/2/proj in place; the Treehouse project lock is no longer held, so the next spawn's claim replaces it
+[exit 1, 7s]
+windows: bash(bash) fm-d1(claude) | record d2: absent | bypass accepted: yes
+(lab removed)

@@ -1,0 +1,38 @@
+== unconfirmed | code: 01MAJT41BNSWJ9HNPHNH8H75M9 | 2.1.357 (Claude Code)
+(operator acceptance pre-seeded)
+
+$ bin/fm-spawn.sh c1 /tmp/fm-labx.151ckP/proj --scout
+spawned c1 harness=claude kind=scout window=primary:fm-c1 worktree=/tmp/fm-labx.151ckP/home/.treehouse/proj-dc7210/1/proj
+warning: the start of c1 could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window primary:fm-c1 before relaunching it.
+[exit 0, 41s]
+--- pane fm-c1 ---
+ubuntu@vps-8d4e0216:~/.treehouse/proj-dc7210/1/proj$ export COMPACT_ADVISER_DISABLE=1
+export FM_TASK_ID=c1
+ubuntu@vps-8d4e0216:~/.treehouse/proj-dc7210/1/proj$ export FM_TASK_ID=c1
+export FM_HOME='/tmp/fm-lab.Bq4339'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-dc7210/1/proj$ export FM_HOME='/tmp/fm-lab.Bq4339'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-dc7210/1/proj$ . '/tmp/fm-c1+67684a7ae59d77eece09949b8baa9ba476f408c465bfda4003adbc6950ee2a05/launch.s1798075480.2315379.1
+424.sh'
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Detected a custom API key in your environment
+  ANTHROPIC_API_KEY: sk-ant-...00000000000000000000
+  Do you want to use this API key?
+    Yes
+  ❯ No (recommended)
+  enter to confirm · esc to cancel
+--- end ---
+windows: bash(bash) fm-c1(claude) | record c1: present | bypass accepted: yes
+
+== TERM during the wait
+[exit 143]
+error: spawn of c2 was interrupted after launch delivery began; verified preserved: its paired task record is present
+--- pane fm-c2 ---
+  Detected a custom API key in your environment
+  ANTHROPIC_API_KEY: sk-ant-...00000000000000000000
+  Do you want to use this API key?
+    Yes
+  ❯ No (recommended)
+  enter to confirm · esc to cancel
+--- end ---
+windows: bash(bash) fm-c1(claude) fm-c2(claude) | record c2: present | bypass accepted: yes
+(lab removed)

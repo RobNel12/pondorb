@@ -1,0 +1,12 @@
+== imports | code: 01MAJT41BNSWJ9HNPHNH8H75M9 | 2.1.357 (Claude Code)
+(operator acceptance pre-seeded)
+
+$ bin/fm-spawn.sh f1 /tmp/fm-labx.pgWSqV/proj --mode local-only --yolo off
+warning: /tmp/fm-lab.gMpWxi/data/f1/launch-brief.md records no ship branch; defaulting to legacy branch fm/f1
+notice: f1 ships mode=local-only while the standing posture for proj is no-mistakes - less rigor than the wizard's standing posture; proceed only on a current explicit wizard instruction or an intake judgment you can state
+error: Claude stopped at its external CLAUDE.md imports dialog in window primary:fm-f1, so f1 was not started; Pondorb sends that dialog no key. Open Claude in /tmp/fm-labx.pgWSqV/home/.treehouse/proj-96c6a0/1/proj by hand with the Claude config directory this launch uses (/tmp/fm-labx.pgWSqV/cfg) and choose 'Yes, allow external imports'; a retry needs that answer, and declining blocks later spawns for that project. Then spawn f1 again
+warning: leaving task f1's slot claim on /tmp/fm-labx.pgWSqV/home/.treehouse/proj-96c6a0/1/proj in place; the Treehouse project lock is no longer held, so the next spawn's claim replaces it
+[exit 1, 10s]
+windows: bash(bash) | record f1: absent | bypass accepted: yes
+answers recorded: 0
+(lab removed)

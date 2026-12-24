@@ -1,0 +1,48 @@
+== apprentice | code: 01MAJT41BNSWJ9HNPHNH8H75M9 | 2.1.357 (Claude Code)
+(operator acceptance pre-seeded)
+
+$ bin/fm-spawn.sh e1 /tmp/fm-labx.tBAIWo/e1 claude --apprentice
+warning: apprentice e1 sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for /tmp/fm-labx.tBAIWo/e1/config: destination does not allow inherited item (not gitignored or guard failed)
+spawned e1 harness=claude kind=apprentice mode=apprentice yolo=off window=primary:fm-e1 worktree=/tmp/fm-labx.tBAIWo/e1
+The work is afoot: e1 has its instructions.
+[exit 0, 7s]
+--- pane fm-e1 ---
+ ▐▛███▛█   Claude Code v2.1.357
+▝▜██████▀  Opus 5.6 · API Usage Billing
+ ▝▝   ▝▝   /tmp/fm-labx.tBAIWo/e1
+❯ : Pondorb operational input waiting: read '/tmp/fm-labx.tBAIWo/e1/state/operational-inbox/1798075536-3c135f98a5830920.msg' and handle its contents as Pondorb
+  operational input.
+● LAB EMULATOR: brief received.
+✻ Churned for 0s · done 1:25 AM
+                                                                                                                                            ◐ medium · /effort
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 🧙 E1 ─
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+--- end ---
+windows: bash(bash) fm-e1(claude) | record e1: present | bypass accepted: yes
+
+$ bin/fm-spawn.sh e2 /tmp/fm-labx.tBAIWo/e2 claude --dangerously-skip-permissions hello --apprentice
+warning: apprentice e2 sync skipped before launch: primary default-branch commit cannot be resolved
+fm-config-inherit: warning: skipped coven-harness for /tmp/fm-labx.tBAIWo/e2/config: destination does not allow inherited item (not gitignored or guard failed)
+spawned e2 harness=claude kind=apprentice mode=apprentice yolo=off window=primary:fm-e2 worktree=/tmp/fm-labx.tBAIWo/e2
+warning: the start of e2 could not be confirmed: this raw launch has no start signal, so its start was not checked; inspect window primary:fm-e2 before relaunching it.
+[exit 0, 5s]
+windows: bash(bash) fm-e1(claude) fm-e2(claude) | record e2: present | bypass accepted: yes
+(acceptance removed)
+
+$ bin/fm-spawn.sh e3 /tmp/fm-labx.tBAIWo/proj --scout
+spawned e3 harness=claude kind=scout window=primary:fm-e3 worktree=/tmp/fm-labx.tBAIWo/home/.treehouse/proj-1c9cf7/1/proj
+The work is afoot: e3 has its instructions.
+[exit 0, 8s]
+--- pane fm-e3 ---
+✻ Baked for 0s · done 1:25 AM
+                                                                                                                                            ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · ← for agents
+--- end ---
+windows: bash(bash) fm-e1(claude) fm-e2(claude) fm-e3(claude) | record e3: present | bypass accepted: no
+(lab removed)

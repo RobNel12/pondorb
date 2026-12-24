@@ -1,0 +1,27 @@
+== ship | code: fm-basecode | 2.1.357 (Claude Code)
+
+$ bin/fm-spawn.sh b1 /tmp/fm-labx.70YwcU/proj --mode local-only --yolo off
+warning: /tmp/fm-lab.BPbndl/data/b1/launch-brief.md records no ship branch; defaulting to legacy branch fm/b1
+notice: b1 ships mode=local-only while the standing posture for proj is no-mistakes - less rigor than the wizard's standing posture; proceed only on a current explicit wizard instruction or an intake judgment you can state
+spawned b1 harness=claude kind=ship mode=local-only yolo=off window=primary:fm-b1 worktree=/tmp/fm-labx.70YwcU/home/.treehouse/proj-3c23fd/1/proj
+The work is afoot: b1 has its instructions.
+[exit 0, 7s]
+windows: bash(bash) fm-b1(claude) | record b1: present | bypass accepted: no
+--- pane fm-b1 ---
+ubuntu@vps-8d4e0216:~/.treehouse/proj-3c23fd/1/proj$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:~/.treehouse/proj-3c23fd/1/proj$ export FM_TASK_ID=b1
+ubuntu@vps-8d4e0216:~/.treehouse/proj-3c23fd/1/proj$ export FM_HOME='/tmp/fm-lab.BPbndl'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-3c23fd/1/proj$ . '/tmp/fm-b1+8142b35343a8c5f07c9954b387ba05195df69f8bcf40becf1d64f49ebcf2ac97/launch.s1798075585.2376162.1
+1601.sh'
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  WARNING: Claude Code running in Bypass Permissions mode
+  In Bypass Permissions mode, Claude Code will not ask for your approval before running potentially dangerous commands.
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+--- end ---
+windows: bash(bash) fm-b1(claude) | record b1: present | bypass accepted: no
+(lab removed)

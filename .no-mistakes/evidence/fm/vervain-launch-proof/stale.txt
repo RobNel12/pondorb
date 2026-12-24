@@ -1,0 +1,50 @@
+== stale | code: 01MAJT41BNSWJ9HNPHNH8H75M9 | 2.1.357 (Claude Code)
+(operator acceptance pre-seeded)
+
+$ bin/fm-spawn.sh g1 /tmp/fm-labx.ZyATKn/proj --scout
+spawned g1 harness=claude kind=scout window=primary:fm-g1 worktree=/tmp/fm-labx.ZyATKn/home/.treehouse/proj-611c50/1/proj
+The work is afoot: g1 has its instructions.
+[exit 0, 10s]
+(acceptance removed)
+
+$ bin/fm-control.sh g1 relaunch --note x
+error: Claude stopped at its bypass-permissions warning in window primary:fm-g1, so g1 was not started; Pondorb sends that warning no key and never accepts it for you. Accept it once by hand in the Claude config directory this launch uses, /tmp/fm-labx.ZyATKn/cfg (run CLAUDE_CONFIG_DIR='/tmp/fm-labx.ZyATKn/cfg' claude --dangerously-skip-permissions and choose 'Yes, I accept'), or write auto to /tmp/fm-lab.hq0kV2/config/claude-permission-mode so Claude launches without bypass mode, then run bin/fm-control.sh g1 relaunch --note '<what happened>'
+error: the replacement agent for g1 could not be launched on claude
+error: g1 was relaunched on claude but no running agent could be confirmed; its work is preserved at /tmp/fm-labx.ZyATKn/home/.treehouse/proj-611c50/1/proj
+[exit 1, 12s]
+windows: bash(bash) fm-g1(bash) | record g1: present | bypass accepted: no
+(operator acceptance pre-seeded)
+(API key approval withdrawn, so a DIFFERENT prompt shows below the old warning)
+
+$ bin/fm-control.sh g1 relaunch --note y
+warning: the start of g1 could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window primary:fm-g1 before relaunching it.
+relaunched g1 harness=claude from=claude model=default effort=default backend=tmux endpoint=primary:fm-g1 worktree=/tmp/fm-labx.ZyATKn/home/.treehouse/proj-611c50/1/proj
+[exit 0, 19s]
+--- pane fm-g1 ---
+1543.sh'
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  WARNING: Claude Code running in Bypass Permissions mode
+  In Bypass Permissions mode, Claude Code will not ask for your approval before running potentially dangerous commands.
+  This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.
+  By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.
+  https://code.claude.com/docs/en/security
+  ❯ No, exit
+    Yes, I accept
+  enter to confirm · esc to cancel
+ubuntu@vps-8d4e0216:~/.treehouse/proj-611c50/1/proj$ cd -- '/tmp/fm-labx.ZyATKn/home/.treehouse/proj-611c50/1/proj'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-611c50/1/proj$ export GOTMPDIR=/tmp/fm-g1/gotmp
+ubuntu@vps-8d4e0216:~/.treehouse/proj-611c50/1/proj$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:~/.treehouse/proj-611c50/1/proj$ export FM_TASK_ID=g1
+ubuntu@vps-8d4e0216:~/.treehouse/proj-611c50/1/proj$ export FM_HOME='/tmp/fm-lab.hq0kV2'
+ubuntu@vps-8d4e0216:~/.treehouse/proj-611c50/1/proj$ . '/tmp/fm-g1+bd9154b9254eef5abe18138816e5f8933a867a4d2a2783e79666a79214df7c8e/launch.s1798075557.2369571.2
+3929.sh'
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Detected a custom API key in your environment
+  ANTHROPIC_API_KEY: sk-ant-...00000000000000000000
+  Do you want to use this API key?
+    Yes
+  ❯ No (recommended)
+  enter to confirm · esc to cancel
+--- end ---
+windows: bash(bash) fm-g1(claude) | record g1: present | bypass accepted: yes
+(lab removed)
