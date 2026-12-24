@@ -214,7 +214,9 @@
 #                          same guarded fm-spawn.sh --apprentice path the
 #                          session-start sweep uses; one wake per relaunch, and
 #                          state/.apprentice-relaunch-<id> keeps the durable
-#                          per-mate count (bin/fm-apprentice-liveness-lib.sh)
+#                          per-mate count (bin/fm-apprentice-liveness-lib.sh);
+#                          a start fm-spawn could not confirm appends its
+#                          warning line
 #   check: apprentice <id> auto-relaunch failed after <cause>: <detail>
 #                          the same verdict authorized recovery but the
 #                          relaunch itself failed; the attempt is ledgered and
@@ -1288,7 +1290,7 @@ apprentice_liveness_tick() {
   [ "$(age_of "$tick_marker")" -ge "$APPRENTICE_LIVENESS_SECS" ] || return 0
   touch "$tick_marker" || return 1
   local now=$(( $(date +%s) )) meta id kind
-  local bound_marker attempts notify_key reason queued err first_reason='' failed=0
+  local bound_marker attempts notify_key reason queued err unconfirmed first_reason='' failed=0
   for meta in "$STATE"/*.meta; do
     [ -e "$meta" ] || continue
     kind=$(fm_meta_get "$meta" kind 2>/dev/null || true)
@@ -1315,7 +1317,8 @@ apprentice_liveness_tick() {
             err="relaunch park marker could not be written; endpoint left $FM_SM_LIVE_STATE"
           fi
         elif fm_apprentice_liveness_relaunch "$meta" "$id" "$APPRENTICE_LIVENESS_TIMEOUT"; then
-          reason="check: apprentice $id auto-relaunched after $FM_SM_LIVE_CAUSE ($FM_SM_LIVE_WHERE)"
+          unconfirmed=$(fm_spawn_unconfirmed_start "$FM_SM_LIVE_OUT")
+          reason="check: apprentice $id auto-relaunched after $FM_SM_LIVE_CAUSE ($FM_SM_LIVE_WHERE)${unconfirmed:+ - $unconfirmed}"
           notify_key="apprentice-relaunch-$id-$now"
         elif [ "$FM_SM_LIVE_STATUS" = skipped ]; then
           err=$FM_SM_LIVE_REASON

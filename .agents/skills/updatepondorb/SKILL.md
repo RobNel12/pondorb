@@ -74,7 +74,7 @@ This touches only the pondorb repo and its own worktrees, never anything under `
    Its header owns the request, the bound, and the two knobs that change them.
 
    Read its per-mate lines and its closing `summary:` line as the outcome:
-   - `restarted: <id>` - that apprentice is now genuinely running the current instructions and launch-time settings.
+   - `restarted: <id>` - that apprentice is now genuinely running the current instructions and launch-time settings, unless the line ends with a `warning:` that its start could not be confirmed; inspect that apprentice before reporting it as reloaded.
    - `nudged: <id>: <reason>` - the restart was not safe, so the apprentice got the older re-read message instead and is still running the conversation and launch-time settings it started with.
      Never report one of these as a clean reload.
    - `unreached: <id>: <reason>` - no safe running outcome could be confirmed, including an ambiguous relaunch result.

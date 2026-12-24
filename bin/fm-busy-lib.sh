@@ -1040,16 +1040,17 @@ fm_busy_agy_tail_busy() {
 # ("Quick safety check: Is this a project you created or one you trust?",
 # re-verified live on Claude Code 2.1.278, docs/verification/runtime-backends.md
 # "Launch-prompt backstop signatures") and its separate external-CLAUDE.md-
-# imports dialog ("Allow external CLAUDE.md file imports?", verified by
-# disassembly, .agents/skills/harness-adapters/references/harness/claude.md
-# "Hook trust" sibling section). fm-claude-trust.sh pre-registers both before
-# launch; this is the backstop for when that registration did not take effect.
+# imports dialog ("Allow external CLAUDE.md file imports?", captured live on
+# Claude Code 2.1.357, docs/verification/runtime-backends.md "Claude launch
+# gate"). fm-claude-trust.sh pre-registers trust, and import approval only where
+# consent already stands, before launch; this is the backstop for a dialog that
+# still shows.
 # Each dialog's own question text is paired with one of its own rendered
 # option/footer lines, both required together: the question text alone is
 # plausible self-referential prose a pondorb-repo worker could easily render
 # on its own (fm-claude-trust.sh's header literally quotes both questions),
 # but the option/footer pairing only ever renders inside the real dialog.
-# Claude Code 2.1.357's "Trust this folder?" dialog and its bypass-permissions
+# Claude Code 2.1.357's workspace-trust dialog and its bypass-permissions
 # warning are recognized by bin/fm-composer-lib.sh's blocking-dialog matcher,
 # which owns their rendered shape.
 fm_busy_claude_launch_prompt_tail() {
@@ -1065,8 +1066,34 @@ fm_busy_claude_launch_prompt_tail() {
     && printf '%s' "$buf" | grep -qiE 'No, exit|Enter to confirm'; then
     return 0
   fi
-  printf '%s' "$buf" | grep -qiE "${FM_BUSY_CLAUDE_IMPORTS_PROMPT_REGEX:-Allow external CLAUDE\\.md file imports\\?}" \
-    && printf '%s' "$buf" | grep -qiE 'No, disable external imports|Yes, allow external imports'
+  fm_busy_claude_imports_prompt "$buf"
+}
+
+# The imports dialog's two option labels, shared by both checks below.
+FM_BUSY_CLAUDE_IMPORTS_OPTIONS='No, disable external imports|Yes, allow external imports'
+
+# fm_busy_claude_imports_prompt: the external-CLAUDE.md-imports dialog's text
+# anywhere in the capture, quoted text included.
+fm_busy_claude_imports_prompt() {  # <screen>
+  printf '%s' "$1" | grep -qiE "${FM_BUSY_CLAUDE_IMPORTS_PROMPT_REGEX:-Allow external CLAUDE\\.md file imports\\?}" \
+    && printf '%s' "$1" | grep -qiE "$FM_BUSY_CLAUDE_IMPORTS_OPTIONS"
+}
+
+# fm_busy_claude_imports_prompt_live: the same dialog, only while it is the live
+# end of the screen: its question, then both option rows, then its key-hint
+# footer, which says "disable" where Claude's other launch dialogs say "cancel"
+# (tests/captures/claude-2.1.357-launch-dialogs/imports.pane).
+# bin/fm-spawn.sh's Claude launch gate closes the pane on a match, so quoted or
+# scrolled-off text must not count.
+fm_busy_claude_imports_prompt_live() {  # <plain-screen>
+  local rows options
+  fm_busy_claude_imports_prompt "$1" || return 1
+  rows=$(printf '%s\n' "$1" | grep '[^[:space:]]' | tail -n 3)
+  printf '%s\n' "$rows" | tail -n 1 \
+    | grep -qiE '^[[:space:]]*enter to confirm · esc to disable[[:space:]]*$' || return 1
+  options=$(printf '%s\n' "$rows" | head -n 2 \
+    | grep -ciE "^[[:space:]]*((❯|>) )?($FM_BUSY_CLAUDE_IMPORTS_OPTIONS)[[:space:]]*\$") || return 1
+  [ "$options" -eq 2 ]
 }
 
 # fm_busy_pi_launch_prompt_tail: Pi's project-trust dialog. Live-verified on
