@@ -143,8 +143,13 @@
 # never confirmed keeps its attempted-delivery marker: an explicit same-id
 # resend or a known-undelivered reset may reopen it to awaiting_report (the
 # retryable undelivered escalation below), and a later loss escalates again.
-# A withdrawal, a request settled by the mate's reply, and any request with a
-# confirmed delivery are never reopened.
+# That resend is not always the operator's: a pending backlog-handoff receiver
+# wake (bin/fm-backlog-handoff.sh) is resent under its own id whenever the
+# handoff resumes, including at session start, and reopens such a close too, so
+# handed-off work is not left unnoticed. --withdraw-reply is the final stop;
+# use it instead of --resolve-key, because it leaves an already closed request
+# unchanged. A withdrawal, a request settled by the mate's reply, and any
+# request with a confirmed delivery are never reopened.
 #
 # Retryable undelivered escalation: a delivery-unknown escalation reports that
 # the request may never have reached the mate, so the request stays the owner's
