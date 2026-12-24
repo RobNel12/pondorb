@@ -1,0 +1,56 @@
+== two questions sent to the remote apprentice over ssh, both escalated as unanswered
+$ bin/fm-send.sh ios question A: which port?
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/nmt/r/parent
+notice: doorbell did not reach fm-remote:w1:p1; the steer is durably recorded at /tmp/nmt/r/home/state/parent-route/ios.inbox/001.msg
+   (exit 0)
+$ bin/fm-send.sh ios question B: which port?
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/nmt/r/parent
+notice: doorbell did not reach fm-remote:w1:p1; the steer is durably recorded at /tmp/nmt/r/home/state/parent-route/ios.inbox/002.msg
+   (exit 0)
+   714dac855b1994a8 resolved_via= phase=escalated 
+   fa95d005dfeb4c96 resolved_via= phase=escalated 
+$ bin/fm-send.sh ios --resolve-key pending-reply-714dac855b1994a8 withdrawn, continue
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/nmt/r/parent
+notice: doorbell did not reach fm-remote:w1:p1; the steer is durably recorded at /tmp/nmt/r/home/state/parent-route/ios.inbox/003.msg
+   (exit 0)
+$ bin/fm-send.sh ios --resolve-key pending-reply-fa95d005dfeb4c96 withdrawn, continue
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/nmt/r/parent
+notice: doorbell did not reach fm-remote:w1:p1; the steer is durably recorded at /tmp/nmt/r/home/state/parent-route/ios.inbox/004.msg
+   (exit 0)
+   714dac855b1994a8 settled_by=pondorb-main settled_reason=withdrawn, continue resolved_via=operator-resolve-key phase=resolved 
+   fa95d005dfeb4c96 settled_by=pondorb-main settled_reason=withdrawn, continue resolved_via=operator-resolve-key phase=resolved 
+   host inbox:
+   001.msg: [fm-from-pondorb]⁣corr=fa95d005dfeb4c96 question A: which port?
+   002.msg: [fm-from-pondorb]⁣corr=714dac855b1994a8 question B: which port?
+   003.msg: [fm-from-pondorb]⁣delivery=714dac855b1994a8 withdrawn, continue
+   004.msg: [fm-from-pondorb]⁣delivery=fa95d005dfeb4c96 withdrawn, continue
+== unanswered question C, withdrawn
+$ bin/fm-send.sh ios question C
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/nmt/r/parent
+notice: doorbell did not reach fm-remote:w1:p1; the steer is durably recorded at /tmp/nmt/r/home/state/parent-route/ios.inbox/005.msg
+   (exit 0)
+$ bin/fm-send.sh ios --withdraw-reply 4b8d52086a85e3f2 will not be answered
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/nmt/r/parent
+fm-send: withdrew routed request 4b8d52086a85e3f2 to ios (by pondorb-main: will not be answered); nothing was sent
+   (exit 0)
+   4b8d52086a85e3f2 settled_by=pondorb-main settled_reason=will not be answered resolved_via=operator-withdraw phase=resolved 
+   714dac855b1994a8 settled_by=pondorb-main settled_reason=withdrawn, continue resolved_via=operator-resolve-key phase=resolved 
+   fa95d005dfeb4c96 settled_by=pondorb-main settled_reason=withdrawn, continue resolved_via=operator-resolve-key phase=resolved 
+== re-read note
+$ bin/fm-send.sh ios --no-reply 0123456789abcdef re-read
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/nmt/r/parent
+error: --no-reply requires a local apprentice; ios is remote, where nothing re-rings an unread steer. Use --fire-and-forget; nothing was sent
+   (exit 1)
+$ bin/fm-send.sh ios --fire-and-forget 0123456789abcdef please re-read your AGENTS.md
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/nmt/r/parent
+notice: doorbell did not reach fm-remote:w1:p1; the steer is durably recorded at /tmp/nmt/r/home/state/parent-route/ios.inbox/006.msg
+   (exit 0)
+reply expectations before/after: 3/3
+   host inbox:
+   001.msg: [fm-from-pondorb]⁣corr=fa95d005dfeb4c96 question A: which port?
+   002.msg: [fm-from-pondorb]⁣corr=714dac855b1994a8 question B: which port?
+   003.msg: [fm-from-pondorb]⁣delivery=714dac855b1994a8 withdrawn, continue
+   004.msg: [fm-from-pondorb]⁣delivery=fa95d005dfeb4c96 withdrawn, continue
+   005.msg: [fm-from-pondorb]⁣corr=4b8d52086a85e3f2 question C
+   006.msg: --
+[fm-from-pondorb]⁣delivery=0123456789abcdef please re-read your AGENTS.md

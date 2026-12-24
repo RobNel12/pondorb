@@ -1,0 +1,44 @@
+== 8. an apprentice stopped on purpose with a note sent the old way (base commit)
+$ timeout 60 bin/fm-control.sh mate exit --discard-composer
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.XkpQYz
+stopped mate harness=claude backend=tmux endpoint=pondorb:fm-mate worktree=/tmp/fm-lab.XkpQYz-x/home
+   (exit 0)
+   [observed] pane process: bash; stop record: parked_at=1798088510 outcome=stopped ; relaunch attempts: 
+(base) $ bin/fm-send.sh mate 'pondorb was updated to the latest - please re-read your AGENTS.md ...'
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.XkpQYz
+fm-send: doorbell not typed because the agent in pondorb:fm-mate has exited; the steer is durably recorded at /tmp/fm-lab.XkpQYz/state/mate.inbox/001.msg for recovery (stuck-homunculus-recovery), and the watcher will not re-ring a dead pane
+   4b3158807ba123d9 phase=awaiting_report resolved_via= 
+$ timeout 40 bin/fm-teardown.sh mate
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.XkpQYz
+REFUSED: apprentice mate still has an unresolved routed reply (correlation 4b3158807ba123d9, phase awaiting_report); if it will never be answered, withdraw it with bin/fm-send.sh mate --withdraw-reply 4b3158807ba123d9 <reason>
+   (exit 1)
+$ bin/fm-send.sh mate --withdraw-reply 4b3158807ba123d9
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.XkpQYz
+error: --withdraw-reply requires a reason; nothing was withdrawn
+   (exit 1)
+$ bin/fm-send.sh mate --withdraw-reply 0000000000000000 typo
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.XkpQYz
+error: mate has no routed request with correlation 0000000000000000; nothing was withdrawn
+   (exit 1)
+   4b3158807ba123d9 phase=awaiting_report resolved_via= 
+$ bin/fm-send.sh mate --withdraw-reply 4b3158807ba123d9 stopped, will never answer
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.XkpQYz
+fm-send: withdrew routed request 4b3158807ba123d9 to mate (by pondorb-main: stopped, will never answer); nothing was sent
+   (exit 0)
+   4b3158807ba123d9 settled_by=pondorb-main settled_reason=stopped, will never answer resolved_via=operator-withdraw phase=resolved 
+status log: resolved [key=pending-reply-4b3158807ba123d9] [at=1798088527]: pending-reply-resolved: task=mate pending-reply-id=4b3158807ba123d9 via=operator-withdraw by=pondorb-main reason=stopped, will never answer
+   [observed] pane process: bash; stop record: parked_at=1798088510 outcome=stopped ; relaunch attempts: 
+== 9. after the new re-read note, the apprentice is stopped and retired without force
+$ timeout 50 bin/fm-control.sh mate exit --discard-composer
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.XkpQYz
+stopped mate harness=claude backend=tmux endpoint=pondorb:fm-mate worktree=/tmp/fm-lab.XkpQYz-x/home
+   (exit 0)
+   [observed] pane process: bash; stop record: parked_at=1798088573 outcome=stopped ; relaunch attempts: 
+   4b3158807ba123d9 resolved_via=operator-withdraw phase=resolved 
+$ timeout 50 bin/fm-teardown.sh mate
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.XkpQYz
+teardown mate complete (window pondorb:fm-mate, worktree /tmp/fm-lab.XkpQYz-x/home) - the homunculus is released, so it is woven
+   (exit 0)
+ls: cannot access '/tmp/fm-lab.XkpQYz-x/home': No such file or directory
+ls: cannot access '/tmp/fm-lab.XkpQYz/state/mate.meta': No such file or directory
+ls: cannot access '/tmp/fm-lab.XkpQYz/state/mate.control-parked': No such file or directory

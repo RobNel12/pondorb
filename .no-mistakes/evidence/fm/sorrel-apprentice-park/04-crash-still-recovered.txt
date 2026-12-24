@@ -1,0 +1,6 @@
+== 5. a real crash (agent killed, no stop on record) is still recovered
+   [observed] pane process: claude; stop record: ; relaunch attempts: 
+   [observed] pane process: bash; stop record: ; relaunch attempts: 
+$ bin/fm-watch.sh, up to 30s
+Terminated                 timeout 30 bin/fm-watch.sh 2>&1 | grep -v ●
+   [observed] pane process: claude; stop record: ; relaunch attempts: 

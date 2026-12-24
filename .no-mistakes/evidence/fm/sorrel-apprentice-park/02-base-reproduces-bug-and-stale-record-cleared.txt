@@ -1,0 +1,22 @@
+== 3. BEFORE THE CHANGE: base commit acb978c9 watcher against the same deliberate stop
+   [observed] pane process: bash; stop record: parked_at=1798088031 outcome=stopped ; relaunch attempts: 
+$ (base) bin/fm-watch.sh, 35s
+Terminated                 timeout 35 /tmp/nmt/base/bin/fm-watch.sh 2>&1 | grep -v ●
+   [observed] pane process: claude; stop record: parked_at=1798088031 outcome=stopped ; relaunch attempts: 
+== 4. the base relaunch left a stale stop record beside a live agent; the new watcher clears it
+   [observed] pane process: claude; stop record: parked_at=1798088031 outcome=stopped ; relaunch attempts: 
+$ {run-worktree}/bin/fm-watch.sh   (real watcher, 3s liveness cadence, 8s, re-armed after each wake)
+Terminated                 timeout $r $w/bin/fm-watch.sh 2>&1 | grep -v "WATCHER\|●"
+   [observed] pane process: claude; stop record: ; relaunch attempts: 
+ /tmp/fm-lab.XkpQYz/state/mate.inbox
+ This session hasn't worked here before. Is this a directory you created or one
+ you trust?
+ Claude Code'll be able to read, edit, and execute files here. Its skills,
+ commands, and agents load and can run commands, and so can the git settings of
+ its repository. Your answer holds for this session.
+ Learn more
+ ❯ No, exit
+   Yes, add it
+ enter to confirm · esc to exit
+
+

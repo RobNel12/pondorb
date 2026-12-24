@@ -1,0 +1,13 @@
+== primary side, over real ssh. The host's stop record is the one the documented command wrote; its endpoint record is gone
+record: parked_at=1798088139 outcome=stopped
+$ bin/fm-on.sh ios fm-remote-apprentice-control.sh state ios
+parked
+   (exit 0)
+$ {run-worktree}/bin/fm-watch.sh   (real watcher, 3s liveness cadence, 12s, re-armed after each wake)
+Terminated                 timeout $r $w/bin/fm-watch.sh 2>&1 | grep -v "WATCHER\|●"
+relaunch attempts on record: 0
+.apprentice-liveness-tick
+== control: same host without the stop record
+$ bin/fm-on.sh ios fm-remote-apprentice-control.sh state ios
+missing
+   (exit 0)

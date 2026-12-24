@@ -1,0 +1,14 @@
+== 7. session start fast-forwards the running apprentice and sends the re-read note
+   [observed] pane process: claude; stop record: ; relaunch attempts: 
+reply expectations before (one, already withdrawn):
+   4b3158807ba123d9 resolved_via=operator-withdraw phase=resolved 
+$ bin/fm-bootstrap.sh
+BOOTSTRAP_INFO: nudged fm-mate with 'pondorb was updated to the latest - please re-read your AGENTS.md to pick up the new instructions.'
+reply expectations after:
+   4b3158807ba123d9 resolved_via=operator-withdraw phase=resolved 
+apprentice home a47f2b98, primary a47f2b98
+notes in the apprentice's inbox (handled/ = read by the live agent):
+-- mate.inbox/handled/002.msg
+[fm-from-pondorb]⁣delivery=e8929c85d14c4c1b pondorb was updated to the latest - please re-read your AGENTS.md to pick up the new instructions.
+-- mate.inbox/handled/001.msg
+[fm-from-pondorb]⁣corr=4b3158807ba123d9 pondorb was updated to the latest - please re-read your AGENTS.md to pick up the new instructions.

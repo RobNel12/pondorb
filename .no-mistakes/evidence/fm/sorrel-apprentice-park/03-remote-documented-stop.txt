@@ -1,0 +1,15 @@
+host = disposable sshd on 127.0.0.1, real Claude apprentice in the host's own tmux
+   [observed on host] pane: claude; record: 
+$ ssh lab-host 'FM_HOME=<remote-home> bin/fm-control.sh ios exit'   (plain command, documented as not working)
+error: no task 'ios' in /tmp/nmt/r/home/state (fm-control resolves an exact task id only)
+   (exit 1)
+   [observed on host] pane: claude; record: 
+$ ssh lab-host, from the code root: FM_HOME=/tmp/nmt/r/root2 FM_ROOT_OVERRIDE=/tmp/nmt/r/root2 \
+  FM_STATE_OVERRIDE=/tmp/nmt/r/home/state/parent-route \
+  FM_DATA_OVERRIDE=/tmp/nmt/r/home/data/.parent-route \
+  FM_CONFIG_OVERRIDE=/tmp/nmt/r/home/config \
+  FM_BACKEND_REX_NO_AUTOSTART=1 \
+  bin/fm-control.sh ios exit
+stopped ios harness=claude backend=tmux endpoint=pondorb:fm-ios worktree=/tmp/nmt/r/home
+   (exit 0; run with --discard-composer)
+   [observed on host] pane: bash; record: parked_at=1798088139 outcome=stopped

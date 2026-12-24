@@ -1,0 +1,25 @@
+== 6. an already exited agent is stopped on purpose
+$ bin/fm-control.sh mate exit
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.XkpQYz
+already-stopped mate harness=claude backend=tmux endpoint=pondorb:fm-mate worktree=/tmp/fm-lab.XkpQYz-x/home
+   (exit 0)
+   [observed] pane process: bash; stop record: parked_at=1798088243 outcome=already-stopped ; relaunch attempts: 
+== a launch refused because the stopped pane still exists keeps the stop
+$ timeout 40 bin/fm-spawn.sh mate --apprentice
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.XkpQYz
+warning: apprentice mate sync skipped before launch: primary default-branch commit cannot be resolved
+error: window pondorb:fm-mate already exists
+   (exit 1)
+   [observed] pane process: bash; stop record: parked_at=1798088243 outcome=already-stopped ; relaunch attempts: 
+$ {run-worktree}/bin/fm-watch.sh   (real watcher, 3s liveness cadence, 8s, re-armed after each wake)
+Terminated                 timeout $r $w/bin/fm-watch.sh 2>&1 | grep -v "WATCHER\|●"
+   [observed] pane process: bash; stop record: parked_at=1798088243 outcome=already-stopped ; relaunch attempts: 
+== the relaunch command the product names ends the stop
+$ timeout 95 bin/fm-control.sh mate relaunch
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.XkpQYz
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.XkpQYz
+warning: apprentice mate sync skipped before launch: primary default-branch commit cannot be resolved
+warning: the start of mate could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window pondorb:fm-mate before relaunching it.
+relaunched mate harness=claude from=claude model=default effort=default backend=tmux endpoint=pondorb:fm-mate worktree=/tmp/fm-lab.XkpQYz-x/home
+   (exit 0)
+   [observed] pane process: claude; stop record: ; relaunch attempts: 
