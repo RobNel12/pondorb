@@ -1,0 +1,16 @@
+$ bin/fm-control.sh mate exit --discard-composer
+error: exit-delivered mate interrupt=delivered verified=agent-alive cancel=unconfirmed exit-command=delivered agent-state=alive exit=unconfirmed; the agent did not stop within 30s
+   (exit 1)
+(pane left open: the stop was not confirmed, so the script did not close it)
+   [observed] pane process: claude; stop record: none; relaunch attempts: 2
+$ env FM_BOOTSTRAP_VERBOSE_FACTS=1 bin/fm-bootstrap.sh
+BOOTSTRAP_INFO: tasks-axi available
+BOOTSTRAP_INFO: apprentice mate already live (backend=tmux)
+   (exit 0)
+$ bin/fm-watch.sh   (real watcher, 3s liveness cadence, up to 8s)
+   (exit 124; 124 = ran the full time without waking anyone)
+   [observed] pane process: claude; stop record: none; relaunch attempts: 2
+$ bin/fm-spawn.sh mate --apprentice
+error: window pondorb:fm-mate already exists
+   (exit 1)
+   [observed] pane process: claude; stop record: none; relaunch attempts: 2

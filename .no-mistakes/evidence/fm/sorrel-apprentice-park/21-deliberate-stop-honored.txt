@@ -1,0 +1,14 @@
+$ bin/fm-control.sh mate exit --discard-composer
+fm-control: discarding mate's pending composer text: : Pondorb operational input waiting: read '/tmp/fm-lab.m9aUVJ-x~/operational-inbox/1798084802-2b124c9ee0ce20d4.msg' and handle its contents as Pondorb operational input.
+stopped mate harness=claude backend=tmux endpoint=pondorb:fm-mate worktree=/tmp/fm-lab.m9aUVJ-x/home
+   (exit 0)
+   [observed] pane process: bash; stop record: parked_at=1798085099 outcome=stopped ; relaunch attempts: 1
+$ bin/fm-watch.sh   (real watcher, 3s liveness cadence, up to 14s)
+stale: pondorb:fm-mate (unread pondorb instruction: /tmp/fm-lab.m9aUVJ/state/mate.inbox/001.msg is unhandled and the worker's agent has exited or its endpoint is missing, so the doorbell was not typed; recover the homunculus)
+   (exit 0; 124 = ran the full time without waking anyone)
+   [observed] pane process: bash; stop record: parked_at=1798085099 outcome=stopped ; relaunch attempts: 1
+$ env FM_BOOTSTRAP_VERBOSE_FACTS=1 bin/fm-bootstrap.sh
+BOOTSTRAP_INFO: tasks-axi available
+BOOTSTRAP_INFO: apprentice mate stopped on purpose (bin/fm-control.sh exit left /tmp/fm-lab.m9aUVJ/state/mate.control-parked); left stopped until an explicit bin/fm-control.sh mate relaunch
+   (exit 0)
+   [observed] pane process: bash; stop record: parked_at=1798085099 outcome=stopped ; relaunch attempts: 1

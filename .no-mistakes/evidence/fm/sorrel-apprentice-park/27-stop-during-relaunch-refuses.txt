@@ -1,0 +1,10 @@
+Agent exited on its own (no deliberate stop)
+   [observed] pane process: bash; stop record: none; relaunch attempts: 2
+$ bin/fm-watch.sh &   (automatic relaunch starts)
+   [observed] pane process: missing; stop record: none; relaunch attempts: 3
+$ bin/fm-control.sh mate exit
+error: an automatic liveness check or relaunch is in progress for apprentice mate; nothing was changed - retry 'exit'
+   (exit 1)
+   [observed] pane process: claude; stop record: none; relaunch attempts: 3
+watcher finished (0): check: apprentice mate auto-relaunched after confirmed agent absence on existing endpoint (backend=tmux) - warning: the start of mate could 
+   [observed] pane process: claude; stop record: none; relaunch attempts: 3

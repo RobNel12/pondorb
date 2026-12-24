@@ -1,0 +1,6 @@
+Agent process ended on its own; no deliberate stop
+   [observed] pane process: bash; stop record: none; relaunch attempts: 
+$ bin/fm-watch.sh   (real watcher, 3s liveness cadence, up to 75s)
+check: apprentice mate auto-relaunched after confirmed agent absence on existing endpoint (backend=tmux) - warning: the start of mate could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window pondorb:fm-mate before relaunching it.
+   (exit 0; 124 = ran the full time without waking anyone)
+   [observed] pane process: claude; stop record: none; relaunch attempts: 1

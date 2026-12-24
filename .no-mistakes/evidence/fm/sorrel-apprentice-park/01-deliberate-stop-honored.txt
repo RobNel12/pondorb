@@ -1,0 +1,26 @@
+$ fm-control.sh mate exit
+stopped mate harness=claude backend=tmux endpoint=pondorb:fm-mate worktree=/tmp/fm-lab.Y1J2SI-mate
+$ cat state/mate.control-parked
+parked_at=1798083460 outcome=stopped
+agent state: dead
+relaunch ledger before:
+1798083357	attempt
+1798083396	relaunched
+
+$ real fm-watch.sh, 3s liveness cadence, 20s
+check: rearm-resurface
+watcher rc=0
+agent state after: dead
+tick marker age: 2s
+queued wakes:
+1798083397	1	check	apprentice-relaunch-mate-1798083356	check: apprentice mate auto-relaunched after confirmed agent absence on existing endpoint (backend=tmux) - warning: the start of mate could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window pondorb:fm-mate before relaunching it.
+$ FM_BOOTSTRAP_VERBOSE_FACTS=1 fm-bootstrap.sh (session start)
+BOOTSTRAP_INFO: apprentice mate stopped on purpose (bin/fm-control.sh exit left /tmp/fm-lab.Y1J2SI/state/mate.control-parked); left stopped until an explicit bin/fm-spawn.sh mate --apprentice
+APPRENTICE_SYNC: apprentice mate: skipped: cannot determine default branch
+$ fm-bootstrap.sh (quiet default)
+APPRENTICE_SYNC: apprentice mate: skipped: cannot determine default branch
+agent state after: dead
+relaunch ledger after (unchanged = no attempt):
+1798083357	attempt
+1798083396	relaunched
+/tmp/fm-lab.Y1J2SI/state/mate.control-parked

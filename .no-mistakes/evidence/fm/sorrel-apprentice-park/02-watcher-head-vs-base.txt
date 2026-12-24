@@ -1,0 +1,14 @@
+$ HEAD fm-watch.sh for 18s, 3s liveness cadence, queue drained
+check: rearm-resurface
+watcher rc=0
+ran 2s; agent state: dead; ledger attempts: 1
+
+$ BASE (acb978c9) fm-watch.sh against the same stop record
+check: apprentice mate auto-relaunched after confirmed agent absence on existing endpoint (backend=tmux)
+agent state: alive
+1798083357	attempt
+1798083396	relaunched
+1798083487	attempt
+1798083497	relaunched
+stale record still beside live agent:
+/tmp/fm-lab.Y1J2SI/state/mate.control-parked

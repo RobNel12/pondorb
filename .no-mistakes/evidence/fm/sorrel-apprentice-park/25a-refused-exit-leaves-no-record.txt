@@ -1,0 +1,18 @@
+$ bin/fm-control.sh mate exit --discard-composer
+fm-control: discarding mate's pending composer text: No, exit Yes, add it
+error: task mate's composer reads 'unknown' after 1 press(es) of C-u, so the clear cannot be proven; refusing to press again or type the exit command
+   (exit 1)
+(tmux pane closed)
+   [observed] pane process: missing; stop record: none; relaunch attempts: 1
+$ env FM_BOOTSTRAP_VERBOSE_FACTS=1 bin/fm-bootstrap.sh
+BOOTSTRAP_INFO: tasks-axi available
+BOOTSTRAP_INFO: apprentice mate relaunched after recorded endpoint confidently missing (backend=tmux)
+warning: the start of mate could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window pondorb:fm-mate before relaunching it.
+   (exit 0)
+$ bin/fm-watch.sh   (real watcher, 3s liveness cadence, up to 8s)
+   (exit 124; 124 = ran the full time without waking anyone)
+   [observed] pane process: claude; stop record: none; relaunch attempts: 2
+$ bin/fm-spawn.sh mate --apprentice
+error: window pondorb:fm-mate already exists
+   (exit 1)
+   [observed] pane process: claude; stop record: none; relaunch attempts: 2

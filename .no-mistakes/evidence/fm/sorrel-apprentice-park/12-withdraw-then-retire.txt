@@ -1,0 +1,8 @@
+$ fm-send.sh mate --withdraw-reply bc1ed2bdae8fa91f 'retiring the apprentice, it will never answer'
+fm-send: withdrew routed request bc1ed2bdae8fa91f to mate (by pondorb-main: retiring the apprentice, it will never answer); nothing was sent
+$ fm-teardown.sh mate   (no --force)
+rc=0
+teardown mate complete (window pondorb:fm-mate, worktree /tmp/fm-lab.Y1J2SI-mate) - the homunculus is released, so it is woven
+ls: cannot access '/tmp/fm-lab.Y1J2SI-mate': No such file or directory
+ls: cannot access '/tmp/fm-lab.Y1J2SI/state/mate.meta': No such file or directory
+ls: cannot access '/tmp/fm-lab.Y1J2SI/state/mate.control-parked': No such file or directory

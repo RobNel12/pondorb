@@ -1,0 +1,4 @@
+before: agent=alive record=/tmp/fm-lab.Y1J2SI/state/mate.control-parked
+$ HEAD fm-watch.sh 8s
+watcher rc=124
+after: agent=alive record=(no stop record)

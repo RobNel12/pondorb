@@ -1,0 +1,11 @@
+The apprentice is stopped on purpose; its tmux pane still exists
+   [observed] pane process: bash; stop record: parked_at=1798085099 outcome=stopped ; relaunch attempts: 1
+$ bin/fm-spawn.sh mate --apprentice
+WARNING: queued wakes pending - drain them with bin/fm-wake-drain.sh before anything else.
+error: window pondorb:fm-mate already exists
+   (exit 1)
+   [observed] pane process: bash; stop record: parked_at=1798085099 outcome=stopped ; relaunch attempts: 1
+The refused launch must leave the stop in force:
+$ bin/fm-watch.sh   (real watcher, 3s liveness cadence, up to 10s)
+   (exit 124; 124 = ran the full time without waking anyone)
+   [observed] pane process: bash; stop record: parked_at=1798085099 outcome=stopped ; relaunch attempts: 1

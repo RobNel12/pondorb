@@ -1,0 +1,7 @@
+Stopped on purpose, pane kept: use the command the product names
+   [observed] pane process: bash; stop record: parked_at=1798085099 outcome=stopped ; relaunch attempts: 1
+$ bin/fm-control.sh mate relaunch
+warning: the start of mate could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window pondorb:fm-mate before relaunching it.
+relaunched mate harness=claude from=claude model=default effort=default backend=tmux endpoint=pondorb:fm-mate worktree=/tmp/fm-lab.m9aUVJ-x/home
+   (exit 0)
+   [observed] pane process: claude; stop record: none; relaunch attempts: 1

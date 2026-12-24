@@ -1,0 +1,7 @@
+$ fm-control.sh mate exit
+stopped mate harness=claude backend=tmux endpoint=pondorb:fm-mate worktree=/tmp/fm-lab.Y1J2SI-mate
+$ HEAD fm-watch.sh, 3s cadence, 18s
+Terminated                 sleep "$secs"
+watcher rc=124
+ran 18s (rc 124 = ran to the limit without waking anyone); agent=dead attempts=2 record=/tmp/fm-lab.Y1J2SI/state/mate.control-parked
+wake queue bytes: 0

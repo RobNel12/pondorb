@@ -1,0 +1,11 @@
+The apprentice was stopped on purpose and question c9f047d9db8e9073 will never be answered
+   [observed] pane process: bash; stop record: parked_at=1798085139 outcome=stopped ; relaunch attempts: 
+$ bin/fm-send.sh mate --withdraw-reply c9f047d9db8e9073 retiring the apprentice
+fm-send: withdrew routed request c9f047d9db8e9073 to mate (by pondorb-main: retiring the apprentice); nothing was sent
+   (exit 0)
+$ bin/fm-teardown.sh mate
+teardown mate complete (window pondorb:fm-mate, worktree /tmp/fm-lab.Qqoa27-x/home) - the homunculus is released, so it is woven
+   (exit 0)
+home: ls: cannot access '/tmp/fm-lab.Qqoa27-x/home': No such file or directory
+record: ls: cannot access '/tmp/fm-lab.Qqoa27/state/mate.meta': No such file or directory
+stop record: ls: cannot access '/tmp/fm-lab.Qqoa27/state/mate.control-parked': No such file or directory

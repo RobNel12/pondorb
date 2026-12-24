@@ -1,0 +1,12 @@
+$ BASE fm-bootstrap.sh: same re-read note
+BOOTSTRAP_INFO: nudged fm-mate with 'pondorb was updated to the latest - please re-read your AGENTS.md to pick up the new instructions.'
+expected replies after BASE note:
+pending-replies/fef6d38ecac3a3ea:task_id=mate
+pending-replies/fef6d38ecac3a3ea:phase=awaiting_report
+pending-replies/fef6d38ecac3a3ea:delivered_epoch=1798083739
+apprentice killed: agent=dead
+
+$ HEAD fm-teardown.sh mate
+rc=1
+REFUSED: apprentice mate still has an unresolved routed reply (correlation fef6d38ecac3a3ea, phase awaiting_report); if it will never be answered, withdraw it with bin/fm-send.sh mate --withdraw-reply fef6d38ecac3a3ea <reason>
+/tmp/fm-lab.Y1J2SI-mate

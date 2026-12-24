@@ -1,0 +1,3 @@
+$ fm-control.sh mate exit
+error: exit-delivered mate interrupt=delivered verified=agent-alive cancel=unconfirmed exit-command=delivered agent-state=alive exit=unconfirmed; the agent did not stop within 30s
+$ cat state/mate.control-parked

@@ -1,0 +1,32 @@
+open requests: B=59852923073021c1 C=bc1ed2bdae8fa91f
+
+$ fm-send.sh mate --withdraw-reply 59852923073021c1 superseded by corr=bc1ed2bdae8fa91f
+fm-send: withdrew routed request 59852923073021c1 to mate (by pondorb-main: superseded by corr=bc1ed2bdae8fa91f); nothing was sent
+rc=0
+check: rearm-resurface
+watcher rc=0
+after a watcher tick (B resolved, C must still be open):
+59852923073021c1:phase=resolved
+bc1ed2bdae8fa91f:phase=awaiting_report
+fef6d38ecac3a3ea:phase=resolved
+
+$ fm-send.sh mate --withdraw-reply 59852923073021c1 again
+fm-send: routed request 59852923073021c1 to mate is already resolved; nothing was withdrawn
+rc=0
+
+$ fm-teardown.sh mate   (C still open)
+REFUSED: apprentice mate still has an unresolved routed reply (correlation bc1ed2bdae8fa91f, phase awaiting_report); if it will never be answered, wit
+audit lines:
+resolved [key=pending-reply-fef6d38ecac3a3ea] [at=1798083766]: pending-reply-resolved: task=mate pending-reply-id=fef6d38ecac3a3ea via=operator-withdraw by=pondorb-main reason=--no-such x --key Enter
+resolved [key=pending-reply-59852923073021c1] [at=1798083780]: pending-reply-resolved: task=mate pending-reply-id=59852923073021c1 via=operator-withdraw by=pondorb-main reason=superseded by corr=bc1ed2bdae8fa91f
+--- repeat with a full watcher run: C=bc1ed2bdae8fa91f D=a4f6accd05d53a02 open
+fm-send: withdrew routed request a4f6accd05d53a02 to mate (by pondorb-main: superseded by corr=bc1ed2bdae8fa91f); nothing was sent
+Terminated                 sleep "$SIGNAL_GRACE"
+watcher rc=124
+after watcher ticks (rc 124 = full run):
+a4f6accd05d53a02:resolved_via=operator-withdraw
+a4f6accd05d53a02:resolved_epoch=1798083845
+a4f6accd05d53a02:phase=resolved
+bc1ed2bdae8fa91f:phase=awaiting_report
+bc1ed2bdae8fa91f:resolved_epoch=
+bc1ed2bdae8fa91f:resolved_via=

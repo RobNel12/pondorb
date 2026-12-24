@@ -1,0 +1,7 @@
+$ fm-control.sh mate exit   (already stopped; records the stop again)
+already-stopped mate harness=claude backend=tmux endpoint=pondorb:fm-mate worktree=/tmp/fm-lab.Y1J2SI-mate
+record=/tmp/fm-lab.Y1J2SI/state/mate.control-parked
+$ fm-control.sh mate relaunch
+rc=0
+relaunched mate harness=claude from=claude model=default effort=default backend=tmux endpoint=pondorb:fm-mate worktree=/tmp/fm-lab.Y1J2SI-mate
+agent=alive record=(no stop record)

@@ -1,0 +1,17 @@
+$ bin/fm-control.sh mate exit --discard-composer
+stopped mate harness=claude backend=tmux endpoint=pondorb:fm-mate worktree=/tmp/fm-lab.m9aUVJ-x/home
+   (exit 0)
+(operator closes the tmux pane)
+   [observed] pane process: missing; stop record: parked_at=1798085323 outcome=stopped ; relaunch attempts: 2
+$ env FM_BOOTSTRAP_VERBOSE_FACTS=1 bin/fm-bootstrap.sh
+BOOTSTRAP_INFO: tasks-axi available
+BOOTSTRAP_INFO: apprentice mate stopped on purpose (bin/fm-control.sh exit left /tmp/fm-lab.m9aUVJ/state/mate.control-parked); left stopped until an explicit bin/fm-spawn.sh mate --apprentice
+   (exit 0)
+$ bin/fm-watch.sh   (real watcher, 3s liveness cadence, up to 8s)
+   (exit 124; 124 = ran the full time without waking anyone)
+   [observed] pane process: missing; stop record: parked_at=1798085323 outcome=stopped ; relaunch attempts: 2
+$ bin/fm-spawn.sh mate --apprentice
+spawned mate harness=claude kind=apprentice mode=apprentice yolo=off window=pondorb:fm-mate worktree=/tmp/fm-lab.m9aUVJ-x/home
+warning: the start of mate could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window pondorb:fm-mate before relaunching it.
+   (exit 0)
+   [observed] pane process: claude; stop record: none; relaunch attempts: 2

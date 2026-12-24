@@ -1,0 +1,45 @@
+Two unanswered questions, A=7e3f6947c48ebeea B=c9f047d9db8e9073; dcc9bacd1123e676 is the config note, which the apprentice answered.
+$ bin/fm-watch.sh   (real watcher, 3s liveness cadence, up to 6s)
+   (exit 124; 124 = ran the full time without waking anyone)
+7e3f6947c48ebeea:phase=awaiting_report
+c9f047d9db8e9073:phase=awaiting_report
+dcc9bacd1123e676:phase=resolved
+dcc9bacd1123e676:resolved_via=helper
+$ bin/fm-teardown.sh mate
+REFUSED: apprentice mate still has an unresolved routed reply (correlation 7e3f6947c48ebeea, phase awaiting_report); if it will never be answered, withdraw it with bin/fm-send.sh mate --withdraw-reply 7e3f6947c48ebeea <reason>
+   (exit 1)
+--- misuse
+$ bin/fm-send.sh mate --withdraw-reply 7e3f6947c48ebeea
+error: --withdraw-reply requires a reason; nothing was withdrawn
+   (exit 1)
+$ bin/fm-send.sh mate --withdraw-reply 0000000000000000 typo
+error: mate has no routed request with correlation 0000000000000000; nothing was withdrawn
+   (exit 1)
+$ bin/fm-send.sh mate --withdraw-reply nothex typo
+error: --withdraw-reply correlation id must be 16 lowercase hex characters; nothing was withdrawn
+   (exit 1)
+7e3f6947c48ebeea:phase=awaiting_report
+c9f047d9db8e9073:phase=awaiting_report
+dcc9bacd1123e676:phase=resolved
+dcc9bacd1123e676:resolved_via=helper
+--- withdraw A with a reason that names B
+$ bin/fm-send.sh mate --withdraw-reply 7e3f6947c48ebeea superseded by corr=c9f047d9db8e9073
+fm-send: withdrew routed request 7e3f6947c48ebeea to mate (by pondorb-main: superseded by corr=c9f047d9db8e9073); nothing was sent
+   (exit 0)
+$ bin/fm-watch.sh   (real watcher, 3s liveness cadence, up to 6s)
+   (exit 124; 124 = ran the full time without waking anyone)
+A withdrawn, B must still be open:
+7e3f6947c48ebeea:resolved_via=operator-withdraw
+7e3f6947c48ebeea:phase=resolved
+c9f047d9db8e9073:phase=awaiting_report
+dcc9bacd1123e676:phase=resolved
+dcc9bacd1123e676:resolved_via=helper
+$ bin/fm-send.sh mate --withdraw-reply 7e3f6947c48ebeea again
+fm-send: routed request 7e3f6947c48ebeea to mate is already resolved; nothing was withdrawn
+   (exit 0)
+--- B still blocks retirement
+$ bin/fm-teardown.sh mate
+REFUSED: apprentice mate still has an unresolved routed reply (correlation c9f047d9db8e9073, phase awaiting_report); if it will never be answered, withdraw it with bin/fm-send.sh mate --withdraw-reply c9f047d9db8e9073 <reason>
+   (exit 1)
+audit lines:
+resolved [key=pending-reply-7e3f6947c48ebeea] [at=1798085262]: pending-reply-resolved: task=mate pending-reply-id=7e3f6947c48ebeea via=operator-withdraw by=pondorb-main reason=superseded by corr=c9f047d9db8e9073

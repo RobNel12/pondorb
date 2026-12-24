@@ -1,0 +1,10 @@
+$ fm-control.sh mate relaunch
+rc=0 agent=alive record=(no stop record)
+SIGKILL claude
+agent=dead record=(no stop record)
+$ HEAD fm-watch.sh (attempt limit raised for the lab)
+check: apprentice mate auto-relaunched after confirmed agent absence on existing endpoint (backend=tmux)
+watcher rc=0
+agent=alive
+1798083812	attempt
+1798083822	relaunched

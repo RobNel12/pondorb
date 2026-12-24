@@ -1,0 +1,13 @@
+$ fm-control.sh mate exit
+stopped mate harness=claude backend=tmux endpoint=pondorb:fm-mate worktree=/tmp/fm-lab.Y1J2SI-mate
+agent=dead record=/tmp/fm-lab.Y1J2SI/state/mate.control-parked
+0: bash* (1 panes) [80x24] [layout b25e,80x24,0,0,1] @1 (active)
+1: fm-mate (1 panes) [80x24] [layout b262,80x24,0,0,5] @5
+
+$ HEAD: fm-spawn.sh mate --apprentice   (the command the product names)
+error: window pondorb:fm-mate already exists
+rc=1 agent=dead record=(no stop record)
+
+$ BASE acb978c9: same command, same state
+error: window pondorb:fm-mate already exists
+rc=1 agent=dead
