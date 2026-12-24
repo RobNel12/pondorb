@@ -283,9 +283,9 @@
 #   either capacity.
 #   Exit status: 75 is the capacity deferral above, and 69 means the runtime
 #   program the launch would run is not installed: the selected harness's
-#   executable, including claude (checked on PATH and at Claude Code's own
-#   install locations, or at a raw launch's absolute program path), was not
-#   found. Both refuse before any endpoint, worktree, or record exists; a 69
+#   executable, including claude (checked on PATH, at Claude Code's own
+#   install locations, and by the user's interactive $SHELL, or at a raw
+#   launch's absolute program path), was not found. Both refuse before any endpoint, worktree, or record exists; a 69
 #   cannot succeed on retry until the program is installed, so
 #   bin/fm-watch.sh pauses an apprentice's automatic relaunch at once on it.
 #   omp's missing-executable refusal keeps exit 1, the status almost every
@@ -3630,7 +3630,10 @@ SPAWN_RUNTIME_MISSING_EXIT=69
 # login shell can add to PATH even when this process lacks them. A raw launch
 # runs its first non-assignment word: an absolute path must be an executable
 # file, a bare name must resolve on PATH, and a word this process cannot judge
-# (relative, quoted, or expanded only in the pane) is never refused.
+# (relative, quoted, or expanded only in the pane) is never refused. A bare
+# name found nowhere above is refused only when the user's interactive $SHELL
+# positively reports it unknown (spawn_shell_knows_program), since the pane's
+# shell may reach it through an alias, a function, or a startup-file PATH.
 spawn_claude_program_check() {
   local program=claude word candidate
   local -a words=()
@@ -3661,8 +3664,20 @@ spawn_claude_program_check() {
       [ -f "$candidate" ] && [ -x "$candidate" ] && return 0
     done
   fi
-  echo "error: $program executable not found on PATH${HOME:+, $HOME/.local/bin or $HOME/.claude/local}; install Claude Code or select a different verified harness" >&2
+  spawn_shell_knows_program "$program" && return 0
+  echo "error: $program executable not found on PATH${HOME:+, $HOME/.local/bin or $HOME/.claude/local}, nor by $SHELL; install Claude Code or select a different verified harness" >&2
   return 1
+}
+
+# spawn_shell_knows_program <name>: 1 only when the user's interactive $SHELL
+# ran within 5 seconds, stdin closed, and its `type` reported <name> unknown
+# (status 1). A shell that is unset, not executable, timed out, or failed in
+# any other way counts as knowing it, so doubt never refuses a launch.
+spawn_shell_knows_program() {
+  local rc=0
+  case "${SHELL:-}" in /*) [ -x "$SHELL" ] || return 0 ;; *) return 0 ;; esac
+  fm_run_timed 5 "$SHELL" -ic "type -- $(shell_quote "$1")" </dev/null >/dev/null 2>&1 || rc=$?
+  [ "$rc" -ne 1 ]
 }
 
 # Hermes is verified only as a visible tmux worker. Other backends do not

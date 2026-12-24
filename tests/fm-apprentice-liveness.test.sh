@@ -1307,9 +1307,11 @@ test_sweep_pauses_when_runtime_not_installed() {
   printf 'claude\n' > "$w/home/config/apprentice-harness"
   rm -f "$fb/claude"
   mkdir -p "$w/user-home"
+  # The user's shell, asked last, does not know claude either.
+  printf '#!/bin/sh\nexit 1\n' > "$w/user-shell"; chmod +x "$w/user-shell"
   log="$w/calls.log"; : > "$log"
 
-  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" zsh "$log" HOME="$w/user-home")
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" zsh "$log" HOME="$w/user-home" SHELL="$w/user-shell")
 
   assert_contains "$out" "APPRENTICE_LIVENESS: apprentice sm1: respawn failed after confirmed agent absence on existing endpoint: its runtime is not installed (claude executable not found on PATH" \
     "session start must name the missing runtime: $out"
@@ -1319,7 +1321,7 @@ test_sweep_pauses_when_runtime_not_installed() {
   assert_not_contains "$(cat "$log")" "new-window" "a refused launch must not open a terminal"
 
   : > "$log"
-  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" missing "$log" HOME="$w/user-home")
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" missing "$log" HOME="$w/user-home" SHELL="$w/user-shell")
   assert_contains "$out" "APPRENTICE_LIVENESS: apprentice sm1: skipped: automatic relaunch is paused" \
     "the next session start must keep the pause: $out"
   [ ! -s "$log" ] || fail "the next session start relaunched a paused apprentice: $(cat "$log")"
