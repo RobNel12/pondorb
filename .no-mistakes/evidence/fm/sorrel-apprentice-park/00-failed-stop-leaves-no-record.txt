@@ -1,0 +1,7 @@
+== a stop that fails (typed /exit was swallowed by text already in the composer) reports it and leaves no stop record
+== 1. deliberate stop
+   [observed] pane process: claude; stop record: 
+$ timeout 60 bin/fm-control.sh mate exit --discard-composer
+error: exit-delivered mate interrupt=delivered verified=agent-alive cancel=unconfirmed exit-command=delivered agent-state=alive exit=unconfirmed; the agent did not stop within 30s
+   (exit 1)
+   [observed] pane process: claude; stop record: 

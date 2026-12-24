@@ -1,0 +1,17 @@
+disposable sshd host on 127.0.0.1, real Claude apprentice in the host's own private tmux
+   [observed on host] pane: claude; record: 
+$ ssh lab-host: FM_HOME=/tmp/nmt/r/root FM_ROOT_OVERRIDE=/tmp/nmt/r/root FM_STATE_OVERRIDE=/tmp/nmt/r/home/state/parent-route FM_DATA_OVERRIDE=/tmp/nmt/r/home/data/.parent-route FM_CONFIG_OVERRIDE=/tmp/nmt/r/home/config FM_BACKEND_REX_NO_AUTOSTART=1 bin/fm-control.sh ios exit
+stopped ios harness=claude backend=tmux endpoint=pondorb:fm-ios worktree=/tmp/nmt/r/home
+   (exit 0)
+   [observed on host] pane: bash; record: parked_at=1798094336 outcome=stopped 
+== primary over ssh (host endpoint now gone; its stop record is the one just written)
+$ timeout 30 bin/fm-on.sh ios fm-remote-apprentice-control.sh state ios
+parked
+   (exit 0)
+$ {run-worktree}/bin/fm-watch.sh   (real watcher, 3s liveness cadence, 12s, re-armed after each wake)
+Terminated                 timeout $r $w/bin/fm-watch.sh 2>&1 | grep -v "WATCHER\|●"
+relaunch attempts on record: 
+== control: the same host without the stop record
+$ timeout 30 bin/fm-on.sh ios fm-remote-apprentice-control.sh state ios
+missing
+   (exit 0)

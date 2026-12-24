@@ -1,0 +1,10 @@
+== session start fast-forwards the running apprentice and sends the re-read note
+   [observed] pane process: claude; stop record: 
+reply expectations before: 0
+$ bin/fm-bootstrap.sh
+BOOTSTRAP_INFO: nudged fm-mate with 'pondorb was updated to the latest - please re-read your AGENTS.md to pick up the new instructions.'
+reply expectations after: 0
+apprentice home 881967c2, primary 881967c2
+notes in the apprentice's inbox (handled/ = read by the live agent):
+-- mate.inbox/handled/001.msg
+[fm-from-pondorb]⁣delivery=da8065b4c0658d14 pondorb was updated to the latest - please re-read your AGENTS.md to pick up the new instructions.

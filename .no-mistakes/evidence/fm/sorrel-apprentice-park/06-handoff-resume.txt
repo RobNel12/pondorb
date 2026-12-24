@@ -1,0 +1,24 @@
+real ssh to a disposable sshd; the wake's transport is lost by stopping sshd; the pending wake marker is written by hand
+   d4274f389e6e2fab delivered_epoch= resolved_via= phase=escalated 
+   02ee12b4039c02ef delivered_epoch= resolved_via= phase=escalated 
+== one wake closed with --resolve-key: the next handoff resume reopens it
+$ timeout 40 bin/fm-send.sh ios --resolve-key pending-reply-d4274f389e6e2fab close
+notice: doorbell did not reach fm-remote:w1:p1; the steer is durably recorded at /tmp/nmt/r/home/state/parent-route/ios.inbox/004.msg
+   (exit 0)
+   d4274f389e6e2fab delivered_epoch= settled_by=pondorb-main settled_reason=close resolved_via=operator-resolve-key phase=resolved 
+$ timeout 40 bin/fm-backlog-handoff.sh --resume-pending
+notice: doorbell did not reach fm-remote:w1:p1; the steer is durably recorded at /tmp/nmt/r/home/state/parent-route/ios.inbox/005.msg
+   (exit 0)
+   d4274f389e6e2fab phase=awaiting_report resolved_via= settled_by= settled_reason= delivered_epoch=1798094120 
+ls: cannot access '/tmp/nmt/r/parent/state/.backlog-handoff-ios.wake-pending': No such file or directory
+== the other withdrawn: the next resume leaves it settled and drops its marker
+$ timeout 40 bin/fm-send.sh ios --withdraw-reply 02ee12b4039c02ef final
+fm-send: withdrew routed request 02ee12b4039c02ef to ios (by pondorb-main: final); nothing was sent
+   (exit 0)
+   02ee12b4039c02ef delivered_epoch= settled_by=pondorb-main settled_reason=final resolved_via=operator-withdraw phase=resolved 
+$ timeout 40 bin/fm-backlog-handoff.sh --resume-pending
+receiver wake state: DROPPED marker=/tmp/nmt/r/parent/state/.backlog-handoff-ios.wake-pending
+warning: best-effort receiver wake for apprentice ios was dropped; removed stale wake marker /tmp/nmt/r/parent/state/.backlog-handoff-ios.wake-pending because wake-pending state is unsafe or invalid
+   (exit 0)
+   02ee12b4039c02ef delivered_epoch= settled_by=pondorb-main settled_reason=final resolved_via=operator-withdraw phase=resolved 
+ls: cannot access '/tmp/nmt/r/parent/state/.backlog-handoff-ios.wake-pending': No such file or directory

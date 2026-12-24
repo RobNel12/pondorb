@@ -1,0 +1,15 @@
+== explicit launch once the pane is gone starts the apprentice
+   [observed] pane process: bash; stop record: 
+$ timeout 60 bin/fm-spawn.sh mate --apprentice
+WARNING: queued wakes pending - drain them with bin/fm-wake-drain.sh before anything else.
+warning: apprentice mate sync skipped before launch: primary default-branch commit cannot be resolved
+spawned mate harness=claude kind=apprentice mode=apprentice yolo=off window=pondorb:fm-mate worktree=/tmp/fm-lab.kOgM4i-x/home
+The work is afoot: mate has its instructions.
+   (exit 0)
+   [observed] pane process: claude; stop record: 
+== a real crash (agent killed, no stop on record) is still recovered (attempt cap raised: earlier lab relaunches had used the 3-per-hour budget)
+   [observed] pane process: claude; stop record: 
+   [observed] pane process: bash; stop record: 
+$ bin/fm-watch.sh, up to 45s
+check: apprentice mate auto-relaunched after confirmed agent absence on existing endpoint (backend=tmux) - warning: the start of mate could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window pondorb:fm-mate before relaunching it.
+   [observed] pane process: claude; stop record: 

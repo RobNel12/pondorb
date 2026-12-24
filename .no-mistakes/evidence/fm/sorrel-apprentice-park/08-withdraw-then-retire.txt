@@ -1,0 +1,28 @@
+== re-read note sent the old way (base commit) to a stopped apprentice blocks retirement
+$ timeout 45 bin/fm-control.sh mate exit --discard-composer
+stopped mate harness=claude backend=tmux endpoint=pondorb:fm-mate worktree=/tmp/fm-lab.kOgM4i-x/home
+   (exit 0)
+   [observed] pane process: bash; stop record: parked_at=1798094304 outcome=stopped 
+(base) $ bin/fm-send.sh mate 'please re-read your AGENTS.md'
+   400c9b15a6fa0297 phase=awaiting_report resolved_via= delivered_epoch=1798094307 
+$ timeout 40 bin/fm-teardown.sh mate
+WARNING: watcher still down (same stale episode; last beat: 335s ago, grace 300s) - full banner already printed this episode.
+WARNING: queued wakes pending - drain them with bin/fm-wake-drain.sh before anything else.
+REFUSED: apprentice mate still has an unresolved routed reply (correlation 400c9b15a6fa0297, phase awaiting_report); if it will never be answered, withdraw it with bin/fm-send.sh mate --withdraw-reply 400c9b15a6fa0297 <reason>
+   (exit 1)
+== the refusal names the withdrawal; after it the apprentice retires without force
+$ bin/fm-send.sh mate --withdraw-reply 400c9b15a6fa0297 stopped, will never answer
+WARNING: watcher still down (same stale episode; last beat: 336s ago, grace 300s) - full banner already printed this episode.
+WARNING: queued wakes pending - drain them with bin/fm-wake-drain.sh before anything else.
+fm-send: withdrew routed request 400c9b15a6fa0297 to mate (by pondorb-main: stopped, will never answer); nothing was sent
+   (exit 0)
+   400c9b15a6fa0297 delivered_epoch=1798094307 settled_by=pondorb-main settled_reason=stopped, will never answer resolved_via=operator-withdraw phase=resolved 
+resolved [key=pending-reply-400c9b15a6fa0297] [at=1798094310]: pending-reply-resolved: task=mate pending-reply-id=400c9b15a6fa0297 via=operator-withdraw by=pondorb-main reason=stopped, will never answer
+$ timeout 50 bin/fm-teardown.sh mate
+WARNING: watcher still down (same stale episode; last beat: 338s ago, grace 300s) - full banner already printed this episode.
+WARNING: queued wakes pending - drain them with bin/fm-wake-drain.sh before anything else.
+teardown mate complete (window pondorb:fm-mate, worktree /tmp/fm-lab.kOgM4i-x/home) - the homunculus is released, so it is woven
+   (exit 0)
+ls: cannot access '/tmp/fm-lab.kOgM4i-x/home': No such file or directory
+ls: cannot access '/tmp/fm-lab.kOgM4i/state/mate.meta': No such file or directory
+ls: cannot access '/tmp/fm-lab.kOgM4i/state/mate.control-parked': No such file or directory

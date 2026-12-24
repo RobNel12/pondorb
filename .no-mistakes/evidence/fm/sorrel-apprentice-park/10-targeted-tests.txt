@@ -1,132 +1,188 @@
-shard-fm-apprentice-liveness-2.test.sh rc=0 25s
-shard-fm-apprentice-liveness-1.test.sh rc=0 27s
-shard-fm-apprentice-liveness-0.test.sh rc=0 41s
-shard-fm-apprentice-liveness-4.test.sh rc=0 22s
-shard-fm-apprentice-liveness-3.test.sh rc=0 33s
-shard-fm-apprentice-liveness-5.test.sh rc=0 33s
-shard-fm-send-resolve-key-0.test.sh rc=0 57s
-shard-fm-send-resolve-key-1.test.sh rc=0 80s
-shard-fm-send-resolve-key-2.test.sh rc=0 71s
-shard-fm-send-resolve-key-4.test.sh rc=0 58s
-shard-fm-send-resolve-key-5.test.sh rc=0 58s
-shard-fm-send-resolve-key-3.test.sh rc=0 98s
-fm-remote-apprentice-lifecycle-e2e.test.sh rc=124 802s
-finished
-ok - the fake ssh counts the reply source's reads apart from every other call
-ok - overlapping remote home provisioning serializes through publication and rollback
-ok - competing cleanup of the public home cannot reach a live provisioning clone
-ok - a home that appears mid-provision makes the provision die without touching it
-ok - remote seed rollback preserves serialized competing routes
-ok - unknown readiness preserves its route and brief for reconciliation
-ok - remote seeding checks, repairs, and re-checks readiness, then stops on a remaining gap
-ok - remote seeding proceeds once the repair closes every gap
-ok - remote seeding provisions a supplied origin without touching the primary project tree
-ok - remote provisioning re-validates a supplied origin at the receiving host
-ok - seeding carries bitbucket, self-hosted, and scp-like origins through to the remote clone
-ok - remote seed registers the route and provisions the whole home and project clone on that host
-ok - remote inheritance rejects incomplete and superseded payload generations
-ok - mixed local and remote routes validate without migration
-ok - remote spawn launches on the remote-local backend and records a host-qualified route
-ok - legacy and mismatched remote endpoints fail closed before backend access
-ok - non-herdr remote endpoints are refused without changing either route
-ok - remote spawn serializes inheritance through launch publication
-ok - marked send and routed reply complete through the existing parent correlation owner
-ok - partial remote inheritance retains reread intent through bootstrap convergence
-ok - fm_backend_tmux_agent_state: separates live, dead, missing, ambiguous, and unreadable
-ok - sweep: a dead apprentice respawns on its recorded backend, not a changed default
-ok - sweep: a deliberately stopped apprentice stays stopped until an explicit launch
-ok - exit: a liveness check during a stop never drops its record
-ok - sweep: an authoritatively missing Pi apprentice window is relaunched
-ok - sweep: idempotent by construction - a live apprentice is never re-touched on a later run
-ok - poll probe: remote states map to the same contract as local, one call each
-ok - full probe: a live rex route stays alive through the rex readiness gate
-ok - fm_backend_tmux_agent_state: rejects malformed targets before probing tmux
-ok - sweep: a finished hc apprentice terminal is removed and the apprentice respawns in its home on hc
-ok - spawn: a refused apprentice launch leaves the deliberate stop on record
+fm-apprentice-lifecycle-e2e.test.sh rc=0 45s
+fm-apprentice-sync.test.sh rc=0 129s
+fm-apprentice-restart.test.sh rc=1 185s
+shard-fm-apprentice-liveness-1.test.sh rc=0 22s
+shard-fm-apprentice-liveness-0.test.sh rc=0 34s
+shard-fm-apprentice-liveness-2.test.sh rc=0 20s
+shard-fm-apprentice-liveness-3.test.sh rc=0 26s
+shard-fm-apprentice-liveness-4.test.sh rc=0 16s
+shard-fm-apprentice-liveness-5.test.sh rc=0 26s
+shard-fm-send-resolve-key-0.test.sh rc=0 47s
+shard-fm-send-resolve-key-1.test.sh rc=0 65s
+shard-fm-send-resolve-key-2.test.sh rc=0 62s
+shard-fm-send-resolve-key-4.test.sh rc=0 50s
+shard-fm-send-resolve-key-3.test.sh rc=0 84s
+shard-fm-send-resolve-key-5.test.sh rc=0 49s
+(fm-apprentice-restart stops at its T12 case, which fails identically on base acb978c9; its other 26 cases were run in two shards)
+base T12: not ok - the slow first relaunch blocked lifecycle progress for the apprentice
+ok - R1 a remote home ahead of the host's Pondorb copy still advances to the primary's commit
+ok - R10 a host too old for a parent-targeted sync is reported with the command that fixes it
+ok - R11 a remote home is nudged only for an owed reread or a real instruction change, never for a cut-off attempt that changed nothing
+ok - R1b a remote sync names exactly which instruction paths its advance changed
+ok - R2 a missing target is imported from the host's Pondorb copy without moving it
+ok - R3 a target neither side holds is imported from the home's own origin
+ok - R4 an already-present target advances the home with no fetch available
+ok - R5 a target neither the host copy nor the origin holds skips with an actionable reason
+ok - R6 dirty, diverged, and feature-branch remote homes skip and are left untouched
+ok - R7 a sync with no target still follows the host's own refreshed Pondorb copy
+ok - R8 session start converges a remote home on the primary's default-branch commit
+ok - R9 a remote launch leaves the home on the parent's commit while an ordinary spawn follows its own checkout
+ok - T1 persist is a gate, and asks for open records and task status only
+ok - T1 updated: a behind home fast-forwards to the primary's local HEAD
+ok - T10 pending persist answers are polled as one tower
+ok - T10 spawn fast-forwards an apprentice worktree to the primary's local HEAD before launch
+ok - T11 post-stop restart failure is never misreported as a nudge
+ok - T11 spawn warns when pre-launch sync is skipped
+ok - T12 gitignored marker: a freshly seeded home reads clean to tower-sync and the ff sweep
+ok - T13 a dead restart worker cannot hang the parent
+ok - T13 gitignored marker: an existing marker-only-dirty home converges, then reads clean
+ok - T14 a result published during reaping is honored
+ok - T14 marker tolerance does not mask a genuinely dirty home
+ok - T15 an already-current live mate is named by the update pass and genuinely restarted
+ok - T16 an already-current mate with an unprovable runtime keeps the honest nudge path
+ok - T17 a T3 mate is routed to the re-read message by both passes, never restarted
+ok - T18 the consumed persist answer stays quiet, and a later line still wakes
+ok - T18b an unrelated line written before the consumed answer still wakes
+ok - T18c an answer arriving after the pass gave up still wakes
+ok - T2 current: an already-current home is a no-op and reports no instruction change
+ok - T2 the mate persists before anything is stopped
+ok - T2b an arrived persist answer is resolved before timeout
+ok - T2c a reply between the preliminary scan and timeout decision wins
+ok - T3 a runtime that cannot prove a restart falls back to the re-read message
+ok - T3 dirty: an uncommitted home is skipped, its edit preserved
+ok - T4 diverged: a home that is not an ancestor of the primary's HEAD is skipped
+ok - T4 every named mate is accounted for, including one this home does not know
+ok - T5 a refused restart leaves the mate running and reports an unknown outcome
+ok - T5 in-flight: a home on a feature branch is skipped, its work preserved
+ok - T6 a remote mate restarts through the host-local control plane over the fm-on hop
+ok - T6 no fetch: the local-HEAD sync never invokes git fetch
+ok - T6a a remote mate with a per-mate override restarts onto that override, not the default pin
+ok - T6b a remote mate with no override line still restarts onto the default pin
+ok - T6c an unreadable per-mate pin falls back to the re-read path with its agent left running
+ok - T6d a legacy pin file still restarts the mate onto its first line
+ok - T7 an unreachable host is reported honestly instead of claimed as reloaded
+ok - T7 sweep nudges on a real instruction change only, but still fast-forwards
+ok - T8 a local restart re-resolves this home's pin and reports the runtime that came up
+ok - T8 bootstrap sweeps live homes and sends exactly one marked nudge for the instruction change
+ok - T8a bootstrap nudge send respects FM_STATE_OVERRIDE
+ok - T8b a stale herdr endpoint cannot lose a durably enqueued nudge, and fm-<id> resolves through post-respawn metadata
+ok - T8c failed bootstrap nudge is surfaced and recorded for retry
+ok - T8d bootstrap nudge retry is idempotent after success
+ok - T8e bootstrap nudge retry refuses a changed home instead of guessing
+ok - T8f bootstrap nudge retry rejects malformed marker ids
+ok - T9 bootstrap surfaces a skipped dirty live apprentice home
+ok - T9 the persist gate retains its explicitly allocated correlation
 ok - exit: a failed stop removes only the record it created
-ok - sweep: an authoritatively missing pi-signed apprentice window is relaunched
-ok - sweep: skipped entirely under FM_BOOTSTRAP_DETECT_ONLY=1, exactly like the other mutating sweeps
-ok - poll probe: unreachable or inconclusive remote reads preserve the route
-ok - full probe: remote backend drift is reported, never migrated
-ok - fm_backend_herdr_agent_state: preserves missing/no-agent/live/unknown husk behavior
-ok - sweep: apprentice recovery resolves its durable account despite a different ambient login
-ok - sweep: a running apprentice's leftover stop record is dropped and its next crash is recovered
+ok - exit: a liveness check during a stop never drops its record
 ok - exit: a stop during an automatic relaunch refuses with nothing changed
-ok - sweep: an existing ambiguous Pi process prevents duplicate recovery
-ok - sweep: a silent no-op with no kind=apprentice meta present (an apprentice home's own natural scoping)
-ok - poll probe: a stop on the remote host reads parked until an explicit launch
-ok - full probe: rex readiness gaps and unreachable hosts stay explicit
-ok - fm_backend_agent_state: routes tmux/Herdr and keeps Zellij unverified
-ok - sweep: distinct apprentice relaunches serialize across the task-set lock
-ok - sweep: an ambiguous or unreadable endpoint keeps the stop record
 ok - exit: a stop waits out a short liveness check and stops the current endpoint
-ok - sweep: transient target unreadability never licenses recovery
-ok - sweep: a mate mid-episode under the shared liveness lock is skipped entirely
-ok - poll probe: a running remote apprentice's leftover stop record is dropped on its host
-ok - full probe: a non-blocking doctor note never becomes the readiness failure reason
-ok - sweep: a confirmed-dead apprentice endpoint is killed and respawned
-ok - sweep: a tmux apprentice whose close fails keeps the existing best-effort kill and guarded spawn
-ok - sweep: a stop record that cannot be removed keeps the alive verdict and is named in its fact
-ok - relaunch: a stop that lands during the lock wait prevents it
-ok - sweep: failed relaunch diagnostics distinguish a confidently missing endpoint
-ok - relaunch: the spawn timeout bounds the lock wait before touching the endpoint
-ok - poll probe: a stop that lands after the host's read keeps its record
-ok - full probe: a record without remote_backend stays a herdr route
-ok - relaunch reports: session start and the watcher carry an unconfirmed Claude start
-ok - sweep: an already-live apprentice is untouched and distinguishable in verbose diagnostics
 ok - exit: an apprentice's stop is on record before its agent is stopped
-ok - sweep: a stop that lands during the relaunch wait stays silent
-ok - sweep: an unverified harness blocks recovery with a concrete diagnostic
-ok - sweep: an unreadable or unwritable relaunch ledger refuses to kill or spawn
-ok - update: a remote apprentice stopped on purpose is neither restarted nor steered
-ok - fm-send --resolve-key: the answer send itself closes the open decision
-ok - fm-send --resolve-key: an empty status open set stays scoped to that ledger and keeps the keyed resend
-ok - fm-send --resolve-key: the close happens at enqueue, surviving a failed doorbell
-ok - fm-send --resolve-key: a remote reply's leading [corr=...] tag no longer blocks closing its stated key
-ok - fm-send --resolve-key: settling two requests gives one sorted token in either key order
-ok - fm-send --resolve-key: a pending-reply key refuses an explicit resend correlation
-ok - fm-send --resolve-key: a stamped close line stays inside the status-line cap
-ok - fm-send --resolve-key: the close never re-wakes its own home, later lines still do
-ok - fm-send --resolve-key: a refused key's keyed resend keeps every accepted key in order
+ok - fm-send --no-reply: a remote target and wrong combinations refuse with nothing sent
+ok - fm-send --no-reply: re-rung and escalated while unread, idempotent, and no reply is owed
+ok - fm-send --resolve-key: --key, empty message, explicit targets, and malformed keys refuse loudly
+ok - fm-send --resolve-key: a colon-first stated key is open under that key and answerable
+ok - fm-send --resolve-key: a decision answer refuses the attended branch before sending, a blocked: key stays steering, and the away-posture record relocates the answer
 ok - fm-send --resolve-key: a failed enqueue never closes the decision
 ok - fm-send --resolve-key: a failed remote transport never closes the decision
-ok - fm-send --withdraw-reply: one named request is withdrawn explicitly, audited, and nothing is sent
-ok - fm-send --resolve-key: a mixed answer settles the request and keeps the ordinary expectation
-ok - fm-send --resolve-key: failed-close recovery commands safely quote operator text and paths
-ok - fm-send --resolve-key: separate answers do not each re-wake; later lines still do
-ok - fm-send --resolve-key: a colon-first stated key is open under that key and answerable
-ok - fm-send --resolve-key: one answer closes each named key and only those
-ok - fm-send --resolve-key: --key, empty message, explicit targets, and malformed keys refuse loudly
-ok - fm-send --withdraw-reply: closes an open escalation, and works for a remote apprentice
-ok - fm-send --resolve-key: the resend printed for an unconfirmed remote close is usable
-ok - fm-send --resolve-key: a remote apprentice reserved-key close is the same local ledger append
-ok - fm-send --resolve-key: the key an OPEN DECISIONS entry shows closes that entry
-ok - fm-send --resolve-key: an answer that starts a workstream leaves no orphaned decision
-ok - fm-send --resolve-key: one answer's closes after a drain fold never wake this home
-ok - fm-send --resolve-key: a reserved pending-reply key actually closes through the operator path
-ok - fm-send --no-reply: re-rung and escalated while unread, idempotent, and no reply is owed
-ok - fm-send --resolve-key: remote closes with equal text each arrive exactly once
-ok - fm-send --resolve-key: a decision answer refuses the attended branch before sending, a blocked: key stays steering, and the away-posture record relocates the answer
-ok - fm-send --resolve-key: an unresolvable key refuses without swallowing the message
-ok - fm-send preserves decisions through routine work and refuses superseded terminal decisions
-ok - fm-send --resolve-key: a marked local-apprentice answer closes with the plain answer text
-ok - fm-send --resolve-key: an unrelated writer cannot close or hijack a reserved key, and the operator close still can
-ok - fm-send --no-reply: a remote target and wrong combinations refuse with nothing sent
-ok - fm-send --resolve-key: a reserved key this send cannot close refuses loudly before anything is sent
-ok - fm-send --resolve-key: a printed resend carries the home, state override, and script path it needs
 ok - fm-send --resolve-key: a key that is not open refuses loudly before anything is sent
+ok - fm-send --resolve-key: a marked local-apprentice answer closes with the plain answer text
+ok - fm-send --resolve-key: a mixed answer settles the request and keeps the ordinary expectation
+ok - fm-send --resolve-key: a pending-reply key refuses an explicit resend correlation
+ok - fm-send --resolve-key: a printed resend carries the home, state override, and script path it needs
+ok - fm-send --resolve-key: a refused key's keyed resend keeps every accepted key in order
+ok - fm-send --resolve-key: a remote apprentice reserved-key close is the same local ledger append
+ok - fm-send --resolve-key: a remote reply's leading [corr=...] tag no longer blocks closing its stated key
 ok - fm-send --resolve-key: a remote-apprentice answer closes the same local ledger, transport-only difference
-ok - fm-send --resolve-key: closing an escalated routed request settles it and mints no new one
-ok - fm-send: operator close text never answers another request, and a genuine reply still does
+ok - fm-send --resolve-key: a reserved key this send cannot close refuses loudly before anything is sent
+ok - fm-send --resolve-key: a reserved pending-reply key actually closes through the operator path
+ok - fm-send --resolve-key: a stamped close line stays inside the status-line cap
+ok - fm-send --resolve-key: an answer that starts a workstream leaves no orphaned decision
+ok - fm-send --resolve-key: an empty status open set stays scoped to that ledger and keeps the keyed resend
 ok - fm-send --resolve-key: an overlong decision key refuses before sending
-ok - T3 a runtime that cannot prove a restart falls back to the re-read message
-ok - T8 bootstrap sweeps live homes and sends exactly one marked nudge for the instruction change
-ok - T8d bootstrap nudge retry is idempotent after success
-ok - watch liveness: a missing apprentice endpoint is relaunched without a pre-kill
-ok - watch liveness: an unreachable remote apprentice is probed, preserved, and never failed over
-ok - seed: registry scope+projects, charter copied, clones+origins, no-mistakes init in subhome only
-ok - spawn: launches in the subhome with persistent charter, records routing meta
-ok - send: a bare fm-<id> apprentice enqueues a marked request and rings the meta window
+ok - fm-send --resolve-key: an unrelated writer cannot close or hijack a reserved key, and the operator close still can
+ok - fm-send --resolve-key: an unresolvable key refuses without swallowing the message
+ok - fm-send --resolve-key: closing an escalated routed request settles it and mints no new one
+ok - fm-send --resolve-key: failed-close recovery commands safely quote operator text and paths
+ok - fm-send --resolve-key: one answer closes each named key and only those
+ok - fm-send --resolve-key: one answer's closes after a drain fold never wake this home
+ok - fm-send --resolve-key: remote closes with equal text each arrive exactly once
+ok - fm-send --resolve-key: separate answers do not each re-wake; later lines still do
+ok - fm-send --resolve-key: settling two requests gives one sorted token in either key order
+ok - fm-send --resolve-key: the answer send itself closes the open decision
+ok - fm-send --resolve-key: the close happens at enqueue, surviving a failed doorbell
+ok - fm-send --resolve-key: the close never re-wakes its own home, later lines still do
+ok - fm-send --resolve-key: the key an OPEN DECISIONS entry shows closes that entry
+ok - fm-send --resolve-key: the resend printed for an unconfirmed remote close is usable
+ok - fm-send --withdraw-reply: closes an open escalation, and works for a remote apprentice
+ok - fm-send --withdraw-reply: one named request is withdrawn explicitly, audited, and nothing is sent
+ok - fm-send local: an unconfirmed apprentice send keeps its reply expectation armed
+ok - fm-send local: an unconfirmed submit exits 3 with an honest non-error report
+ok - fm-send local: an unconfirmed submit still never closes a --resolve-key decision
+ok - fm-send preserves decisions through routine work and refuses superseded terminal decisions
+ok - fm-send remote: a --resolve-key answer closes its decision at enqueue
+ok - fm-send remote: a closed request reopens on a same-id resend only while its delivery is unconfirmed
+ok - fm-send remote: a failed retry cannot erase an earlier ambiguous delivery
+ok - fm-send remote: a real remote failure still fails loudly with the remote diagnostics
+ok - fm-send remote: a text steer lands as a durable remote inbox record and exits 0 at enqueue
+ok - fm-send remote: enqueue revalidates the parent route under its metadata lock
+ok - fm-send remote: every remote text, harness-native included, rides the inbox
+ok - fm-send remote: exit 3 from the remote leg is a failure, never a delivery claim
+ok - fm-send remote: expected host is enforced by final route validation
+ok - fm-send remote: fire-and-forget delivery is idempotent without reply recovery
+ok - fm-send remote: large text steers use stdin instead of the SSH exec argument
+ok - fm-send remote: ssh 255 fails with resend-safe guidance and preserves the expectation
+ok - fm-send remote: the printed correlation-reusing resend deduplicates onto the same record
+ok - fm-send remote: the remote leg is budget-bounded and stays idempotent across the bound
+ok - fm-send: operator close text never answers another request, and a genuine reply still does
+ok - fm_backend_agent_state: routes tmux/Herdr and keeps Zellij unverified
+ok - fm_backend_herdr_agent_state: preserves missing/no-agent/live/unknown husk behavior
+ok - fm_backend_tmux_agent_state: rejects malformed targets before probing tmux
+ok - fm_backend_tmux_agent_state: separates live, dead, missing, ambiguous, and unreadable
+ok - full probe: a live rex route stays alive through the rex readiness gate
+ok - full probe: a non-blocking doctor note never becomes the readiness failure reason
+ok - full probe: a record without remote_backend stays a herdr route
+ok - full probe: remote backend drift is reported, never migrated
+ok - full probe: rex readiness gaps and unreachable hosts stay explicit
 ok - handoff: in-scope items move verbatim, out-of-scope stays, idempotent
+ok - native Ultra survives local restart and the remote restart transport
+ok - poll probe: a running remote apprentice's leftover stop record is dropped on its host
+ok - poll probe: a stop on the remote host reads parked until an explicit launch
+ok - poll probe: a stop that lands after the host's read keeps its record
+ok - poll probe: remote states map to the same contract as local, one call each
+ok - poll probe: unreachable or inconclusive remote reads preserve the route
 ok - recovery: respawns from the durable registry and persistent home
+ok - relaunch reports: session start and the watcher carry an unconfirmed Claude start
+ok - relaunch: a stop that lands during the lock wait prevents it
+ok - relaunch: the spawn timeout bounds the lock wait before touching the endpoint
+ok - remote control: send revalidates endpoint ownership under the metadata lock
+ok - scratchpad2/ does not mark an apprentice home dirty for the sync guard
+ok - seed: registry scope+projects, charter copied, clones+origins, no-mistakes init in subhome only
+ok - send: a bare fm-<id> apprentice enqueues a marked request and rings the meta window
+ok - spawn: a refused apprentice launch leaves the deliberate stop on record
+ok - spawn: launches in the subhome with persistent charter, records routing meta
+ok - sweep: a confirmed-dead apprentice endpoint is killed and respawned
+ok - sweep: a dead apprentice respawns on its recorded backend, not a changed default
+ok - sweep: a deliberately stopped apprentice stays stopped until an explicit launch
+ok - sweep: a finished hc apprentice terminal is removed and the apprentice respawns in its home on hc
+ok - sweep: a mate mid-episode under the shared liveness lock is skipped entirely
+ok - sweep: a running apprentice's leftover stop record is dropped and its next crash is recovered
+ok - sweep: a silent no-op with no kind=apprentice meta present (an apprentice home's own natural scoping)
+ok - sweep: a stop record that cannot be removed keeps the alive verdict and is named in its fact
+ok - sweep: a stop that lands during the relaunch wait stays silent
+ok - sweep: a tmux apprentice whose close fails keeps the existing best-effort kill and guarded spawn
+ok - sweep: an already-live apprentice is untouched and distinguishable in verbose diagnostics
+ok - sweep: an ambiguous or unreadable endpoint keeps the stop record
+ok - sweep: an authoritatively missing Pi apprentice window is relaunched
+ok - sweep: an authoritatively missing pi-signed apprentice window is relaunched
+ok - sweep: an existing ambiguous Pi process prevents duplicate recovery
+ok - sweep: an unreadable or unwritable relaunch ledger refuses to kill or spawn
+ok - sweep: an unverified harness blocks recovery with a concrete diagnostic
+ok - sweep: apprentice recovery resolves its durable account despite a different ambient login
+ok - sweep: distinct apprentice relaunches serialize across the task-set lock
+ok - sweep: failed relaunch diagnostics distinguish a confidently missing endpoint
+ok - sweep: idempotent by construction - a live apprentice is never re-touched on a later run
+ok - sweep: skipped entirely under FM_BOOTSTRAP_DETECT_ONLY=1, exactly like the other mutating sweeps
+ok - sweep: transient target unreadability never licenses recovery
 ok - teardown: removes the home, then clears meta and the registry route
+ok - update: a remote apprentice stopped on purpose is neither restarted nor steered
+ok - watch liveness: a deliberately stopped apprentice stays stopped and silent until an explicit launch

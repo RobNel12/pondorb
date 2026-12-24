@@ -1,0 +1,60 @@
+real ssh to a disposable sshd on 127.0.0.1; synthetic requests
+== transport down: request A is never confirmed delivered
+$ timeout 40 bin/fm-send.sh ios question A: which port?
+ssh: connect to host 127.0.0.1 port 22877: Connection refused
+ssh: connect to host 127.0.0.1 port 22877: Connection refused
+error: steer to remote apprentice ios is unconfirmed (transport lost twice; remote completion unknown). Only the correlation-reusing resend below is idempotent and lands on the same remote inbox record:
+FM_HOME=/tmp/nmt/r/parent FM_PENDING_REPLY_EXISTING_CORR=84c949de686584a0 {run-worktree}/bin/fm-send.sh ios question\ A:\ which\ port\?
+   (exit 1)
+   84c949de686584a0 delivered_epoch= resolved_via= phase=delivery_unknown 
+(escalation due)
+   84c949de686584a0 delivered_epoch= resolved_via= phase=escalated 
+== transport back: the operator closes A, which settles it
+$ timeout 40 bin/fm-send.sh ios --resolve-key pending-reply-84c949de686584a0 never mind, continue
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+notice: doorbell did not reach fm-remote:w1:p1; the steer is durably recorded at /tmp/nmt/r/home/state/parent-route/ios.inbox/001.msg
+   (exit 0)
+   84c949de686584a0 delivered_epoch= settled_by=pondorb-main settled_reason=never mind, continue resolved_via=operator-resolve-key phase=resolved 
+== the printed same-id resend reopens A (its delivery was never confirmed)
+$ env FM_PENDING_REPLY_EXISTING_CORR=84c949de686584a0 timeout 40 bin/fm-send.sh ios question A: which port?
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+notice: doorbell did not reach fm-remote:w1:p1; the steer is durably recorded at /tmp/nmt/r/home/state/parent-route/ios.inbox/002.msg
+   (exit 0)
+   84c949de686584a0 phase=awaiting_report resolved_via= settled_by= settled_reason= delivered_epoch=1798093917 
+   host inbox:
+   001.msg: [fm-from-pondorb]⁣delivery=84c949de686584a0 never mind, continue
+   002.msg: [fm-from-pondorb]⁣corr=84c949de686584a0 question A: which port?
+== guards
+$ bin/fm-send.sh ios --withdraw-reply 84c949de686584a0
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+error: --withdraw-reply requires a reason; nothing was withdrawn
+   (exit 1)
+$ bin/fm-send.sh ios --withdraw-reply 0000000000000000 typo
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+error: ios has no routed request with correlation 0000000000000000; nothing was withdrawn
+   (exit 1)
+   84c949de686584a0 phase=awaiting_report resolved_via= settled_by= settled_reason= delivered_epoch=1798093917 
+== withdrawal is final: settled, nothing sent, and a same-id resend is refused
+$ timeout 40 bin/fm-send.sh ios --withdraw-reply 84c949de686584a0 will not be answered
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+fm-send: withdrew routed request 84c949de686584a0 to ios (by pondorb-main: will not be answered); nothing was sent
+   (exit 0)
+   84c949de686584a0 delivered_epoch=1798093917 settled_by=pondorb-main settled_reason=will not be answered resolved_via=operator-withdraw phase=resolved 
+$ env FM_PENDING_REPLY_EXISTING_CORR=84c949de686584a0 timeout 40 bin/fm-send.sh ios question A: which port?
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+error: explicitly requested pending-reply correlation '84c949de686584a0' is not reusable for ios; refusing to mint a replacement correlation
+   (exit 1)
+   84c949de686584a0 delivered_epoch=1798093917 settled_by=pondorb-main settled_reason=will not be answered resolved_via=operator-withdraw phase=resolved 
+   host inbox:
+   001.msg: [fm-from-pondorb]⁣delivery=84c949de686584a0 never mind, continue
+   002.msg: [fm-from-pondorb]⁣corr=84c949de686584a0 question A: which port?
+status log:
+blocked [key=pending-reply-84c949de686584a0] [at=1798093814]: pending-reply-delivery-unknown: task=ios pending-reply-id=84c949de686584a0 request=question A: which port?
+resolved [key=pending-reply-84c949de686584a0] [at=1798093901]: pending-reply-resolved: task=ios pending-reply-id=84c949de686584a0 via=operator-resolve-key never mind, continue
+resolved [key=pending-reply-84c949de686584a0] [at=1798093921]: pending-reply-resolved: task=ios pending-reply-id=84c949de686584a0 via=operator-withdraw by=pondorb-main reason=will not be answered
+== re-read note to a remote apprentice records no reply expectation
+$ timeout 40 bin/fm-send.sh ios --fire-and-forget 0123456789abcdef please re-read your AGENTS.md
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+notice: doorbell did not reach fm-remote:w1:p1; the steer is durably recorded at /tmp/nmt/r/home/state/parent-route/ios.inbox/003.msg
+   (exit 0)
+reply expectations before/after: 1/1

@@ -1,0 +1,11 @@
+== BEFORE THE CHANGE: the base commit (acb978c9) watcher undoes the same deliberate stop
+   [observed] pane process: bash; stop record: parked_at=1798093789 outcome=stopped 
+$ /tmp/nmt/base/bin/fm-watch.sh   (real watcher, up to 35s)
+   [observed] pane process: claude; stop record: parked_at=1798093789 outcome=stopped 
+== that left a stale stop record beside a live agent; the new watcher clears it
+$ {run-worktree}/bin/fm-watch.sh   (real watcher, up to 15s)
+   [observed] pane process: claude; stop record: 
+== a real crash (agent killed, no stop on record) is still recovered
+   [observed] pane process: bash; stop record: 
+$ {run-worktree}/bin/fm-watch.sh   (real watcher, up to 35s)
+   [observed] pane process: bash; stop record: 

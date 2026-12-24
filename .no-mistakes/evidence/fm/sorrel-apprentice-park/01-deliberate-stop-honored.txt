@@ -1,16 +1,21 @@
-commit b1bf487bbfabc2038cfa4213970ce2b3ac0f512e
-== 1. deliberate stop of a live Claude apprentice
-   [observed] pane process: claude; stop record: ; relaunch attempts: 
-$ timeout 60 bin/fm-control.sh mate exit --discard-composer
-fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.XkpQYz
-stopped mate harness=claude backend=tmux endpoint=pondorb:fm-mate worktree=/tmp/fm-lab.XkpQYz-x/home
+commit 1f28f3b6f8bcd7e3b0c1ae6e51ad4232ced92c74; real Claude apprentice in a private tmux, disposable lab home
+== 1. deliberate stop
+   [observed] pane process: claude; stop record: 
+$ timeout 50 bin/fm-control.sh mate exit --discard-composer
+stopped mate harness=claude backend=tmux endpoint=pondorb:fm-mate worktree=/tmp/fm-lab.kOgM4i-x/home
    (exit 0)
-   [observed] pane process: bash; stop record: parked_at=1798088031 outcome=stopped ; relaunch attempts: 
-== 2. watcher and session-start sweep leave it stopped
-$ {run-worktree}/bin/fm-watch.sh   (real watcher, 3s liveness cadence, 14s, re-armed after each wake)
+   [observed] pane process: bash; stop record: parked_at=1798093789 outcome=stopped 
+== 2. the watcher and the session-start sweep leave it stopped
+$ {run-worktree}/bin/fm-watch.sh   (real watcher, 3s liveness cadence, 12s, re-armed after each wake)
 Terminated                 timeout $r $w/bin/fm-watch.sh 2>&1 | grep -v "WATCHER\|●"
-   [observed] pane process: bash; stop record: parked_at=1798088031 outcome=stopped ; relaunch attempts: 
-BOOTSTRAP_INFO: apprentice mate stopped on purpose (bin/fm-control.sh exit left /tmp/fm-lab.XkpQYz/state/mate.control-parked); left stopped until an explicit bin/fm-control.sh mate relaunch
+   [observed] pane process: bash; stop record: parked_at=1798093789 outcome=stopped 
+$ FM_BOOTSTRAP_VERBOSE_FACTS=1 bin/fm-bootstrap.sh
+BOOTSTRAP_INFO: apprentice mate stopped on purpose (bin/fm-control.sh exit left /tmp/fm-lab.kOgM4i/state/mate.control-parked); left stopped until an explicit bin/fm-control.sh mate relaunch
 APPRENTICE_SYNC: apprentice mate: skipped: primary default-branch commit cannot be resolved
-   (exit 0)
-   [observed] pane process: bash; stop record: parked_at=1798088031 outcome=stopped ; relaunch attempts: 
+   [observed] pane process: bash; stop record: parked_at=1798093789 outcome=stopped 
+== 3. a launch refused because the stopped pane exists keeps the stop
+$ timeout 30 bin/fm-spawn.sh mate --apprentice
+warning: apprentice mate sync skipped before launch: primary default-branch commit cannot be resolved
+error: window pondorb:fm-mate already exists
+   (exit 1)
+   [observed] pane process: bash; stop record: parked_at=1798093789 outcome=stopped 
