@@ -2026,6 +2026,10 @@ test_quoted_claude_launch_dialog_text_is_not_a_dialog() {
     # Quoted above Claude's own composer, as a diff or this test shows it.
     screen=$(cat "$CLAUDE_LAUNCH_CAPTURES/$name.pane" "$CLAUDE_LAUNCH_CAPTURES/composer.pane")
     ! out=$(fm_composer_blocking_dialog "$screen") || fail "quoted $name text above a composer matched '$out'"
+    # Left above a different live prompt that has the same footer.
+    ! out=$(fm_composer_blocking_dialog "$(cat "$CLAUDE_LAUNCH_CAPTURES/$name.pane"; printf '%s\n' \
+      '  Do you want to use this API key?' '' '    Yes' '  ❯ No (recommended)' '' '  enter to confirm · esc to cancel')") \
+      || fail "an old $name dialog above another prompt matched '$out'"
     # Every row but the heading, and the heading without its options.
     ! fm_composer_blocking_dialog "$(grep -v -e 'WARNING: Claude Code' -e 'Trust this folder' -e 'Trust this repository' "$CLAUDE_LAUNCH_CAPTURES/$name.pane")" >/dev/null \
       || fail "the $name options and footer without the heading must not match"

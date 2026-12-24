@@ -208,6 +208,26 @@ assert_contains "$out" 'bypass-permissions warning' "the relaunch refusal did no
 assert_contains "$out" 'bin/fm-control.sh cl-ok relaunch --note' "a relaunch refusal did not name the relaunch command: $out"
 case "$out" in *'spawn cl-ok again'*) fail "a relaunch refusal told the operator to spawn afresh: $out" ;; esac
 pass "relaunch: its own turn is required, and a launch dialog refuses it with the relaunch remedy"
+# A refused relaunch leaves its warning in the kept window. Once the warning is
+# accepted, the retry can stop at a different prompt with the same footer (rows
+# as Claude Code 2.1.357 shows them), which is not the old warning.
+{ cat "$CAPTURES/bypass.pane"
+  printf '%s\n' 'user@host:~/wt$ . /tmp/launch.sh' '' \
+    '  Detected a custom API key in your environment' '' \
+    '  ANTHROPIC_API_KEY: sk-ant-...lab-key-000000000000' '' \
+    '  Do you want to use this API key?' '' \
+    '    Yes' '  ❯ No (recommended)' '' \
+    '  enter to confirm · esc to cancel'
+} > "$case_dir/bypass-stale.pane"
+rm -f "$case_dir/cl-ok.pane/killed"
+if ! out=$(relaunch cl-ok "$case_dir/bypass-stale.pane" 0 2>&1); then fail "an old bypass warning refused a relaunch: $out"; fi
+assert_contains "$out" 'the start of cl-ok could not be confirmed' "an old bypass warning changed the verdict: $out"
+assert_absent "$case_dir/cl-ok.pane/killed" 'an old bypass warning closed the relaunched Claude'
+# The warning shown again below its old copy is live.
+cat "$CAPTURES/bypass.pane" "$CAPTURES/bypass.pane" > "$case_dir/bypass-twice.pane"
+if out=$(relaunch cl-ok "$case_dir/bypass-twice.pane" 0 2>&1); then fail "a repeated bypass warning was accepted: $out"; fi
+assert_contains "$out" 'bypass-permissions warning' "a repeated warning was not named: $out"
+pass "relaunch: an old bypass warning above a different prompt does not name that prompt"
 
 # The command a refused relaunch prints has to work. Real processes in a private
 # tmux server, because the retry depends on what is left in the real window. The

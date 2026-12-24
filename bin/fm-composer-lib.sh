@@ -2328,7 +2328,9 @@ _fm_composer_plain_blocking_dialog() {  # <plain-screen> -> dialog name
     # "Quick safety check: ..."; a linked worktree is asked about its
     # "repository" instead of its "folder"). Both default to "No, exit",
     # and Enter or Escape there closes Claude. Heading, then both options, then
-    # the footer.
+    # directly the footer: an old dialog can stay above a different live prompt
+    # that ends in the same footer, so any other row after the options resets.
+    launch >= 3 && /[^ \t\r]/ { launch = (launch == 3 && /^[ \t]*[Ee]nter to confirm · [Ee]sc to cancel[ \t\r]*$/) ? 4 : 0 }
     /^[ \t]*WARNING: Claude Code running in Bypass Permissions mode[ \t\r]*$/ { launch = 1; launch_kind = "bypass" }
     /^[ \t]*Trust this (folder|repository)\?[ \t\r]*$/ || /^[ \t]*Quick safety check: Is this a project you created or one you trust\?/ { launch = 1; launch_kind = "trust" }
     launch == 1 && /^[ \t]*(❯ )?No, exit[ \t\r]*$/ { launch = 2 }
@@ -2362,7 +2364,7 @@ _fm_composer_plain_blocking_dialog() {  # <plain-screen> -> dialog name
     END {
       if (claude_selected && last ~ /^[ \t]*Enter to confirm · Esc to cancel[ \t\r]*$/)
         printf "%s", "Claude background-task exit picker"
-      else if (launch == 3 && last ~ /^[ \t]*[Ee]nter to confirm · [Ee]sc to cancel[ \t\r]*$/)
+      else if (launch == 4)
         printf "%s", (launch_kind == "bypass" ? "Claude bypass-permissions warning" : "Claude workspace-trust dialog")
       else if (picker == 5 && last ~ /^[ \t]*(enter confirm · esc skip|Press enter to confirm or esc to go back)[ \t\r]*$/)
         printf "%s", "Codex hook review picker"
