@@ -627,6 +627,56 @@ SH
   pass "the worktree write probe is wall-clock bounded, and hitting the bound reads as no write evidence"
 }
 
+# A stopping watcher waits on the walk's captured output, so its stop must end the
+# walk too: otherwise the walk holds the watcher until it is killed uncleaned.
+test_worktree_write_probe_stops_with_its_caller() {
+  local dir state anchor wt slowbin prune caller walk rc i
+  dir=$(make_case classify-write-probe-stop); state="$dir/state"
+  anchor="$state/anchor"; wt="$dir/wt"; slowbin="$dir/slowbin"
+  mkdir -p "$wt/src" "$slowbin"
+  : > "$anchor"
+  printf 'window=test:fm-stop\nkind=ship\nworktree=%s\n' "$wt" > "$state/stop.meta"
+  cat > "$slowbin/find" <<'SH'
+#!/usr/bin/env bash
+set -u
+printf '%s\n' "$$" > "$FM_TEST_WALK_PID"
+exec sleep 40
+SH
+  chmod +x "$slowbin/find"
+  for prune in .git ''; do
+    rm -f "$dir/walk.pid" "$dir/cleaned"
+    # Its own process group, signaled whole, as the checkpoint stops the watcher.
+    set -m
+    PATH="$slowbin:$PATH" FM_TEST_WALK_PID="$dir/walk.pid" FM_TEST_CLEANED="$dir/cleaned" \
+      FM_WORKTREE_WRITE_TIMEOUT=40 FM_WORKTREE_WRITE_PRUNE="$prune" \
+      bash -c '. "$1"; trap ": > \"\$FM_TEST_CLEANED\"" EXIT; trap "exit 143" TERM
+        coven_worktree_written_since stop "$2" "$3"' _ \
+      "$ROOT/bin/fm-classify-lib.sh" "$state" "$anchor" &
+    caller=$!
+    set +m
+    i=0
+    while [ ! -s "$dir/walk.pid" ] && [ "$i" -lt 300 ]; do sleep 0.1; i=$((i + 1)); done
+    walk=$(cat "$dir/walk.pid" 2>/dev/null)
+    [ -n "$walk" ] || { kill -KILL -- "-$caller" 2>/dev/null; fail "the walk never started (prune '$prune')"; }
+    kill -TERM -- "-$caller"
+    i=0
+    while is_live_non_zombie "$caller" && [ "$i" -lt 100 ]; do sleep 0.1; i=$((i + 1)); done
+    if is_live_non_zombie "$caller"; then
+      kill -KILL "$walk" "$caller" 2>/dev/null
+      fail "a stopped caller was still held by its walk after 10s (prune '$prune')"
+    fi
+    rc=0
+    wait "$caller" || rc=$?
+    [ "$rc" -eq 143 ] && [ -e "$dir/cleaned" ] \
+      || fail "a stopped caller did not end through its own cleanup: rc $rc (prune '$prune')"
+    if is_live_non_zombie "$walk"; then
+      kill -KILL "$walk" 2>/dev/null
+      fail "the walk outlived its stopped caller (prune '$prune')"
+    fi
+  done
+  pass "stopping the worktree write probe's caller ends the walk and lets the caller clean up"
+}
+
 # signal_coven_provably_working: a no-verb "signal:" wake is benign ONLY when EVERY
 # task it references is provably working; if any homunculus has stopped, or no task can be
 # resolved, it surfaces. Files map to ids by stripping .status / .turn-ended.
@@ -4129,6 +4179,7 @@ fm_test_run \
   test_empty_write_prune_widens_the_probe \
   test_empty_write_prune_from_the_environment_widens_the_probe \
   test_worktree_write_probe_is_wall_clock_bounded \
+  test_worktree_write_probe_stops_with_its_caller \
   test_signal_coven_provably_working_classifier \
   test_signal_paths_checkpoint_between_workers \
   test_aborted_run_superseded_by_busy_verdict \

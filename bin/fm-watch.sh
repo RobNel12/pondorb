@@ -2208,7 +2208,8 @@ wedge_guard_evidence() {  # <task> <window> -> one guard record on stdout
       triage_log "skipped wedge guard $guard (not a trusted executable owned by this user)"
       continue
     fi
-    out=$(fm_run_timed "$timeout" env "FM_GUARD_TASK=$task" "FM_GUARD_ENDPOINT=$win" \
+    # Interruptible: an evidence-only read that a stopping watcher waits on.
+    out=$(fm_run_timed_interruptible "$timeout" env "FM_GUARD_TASK=$task" "FM_GUARD_ENDPOINT=$win" \
       "$guard" --json </dev/null 2>/dev/null) || continue
     verdict=$(printf '%s' "$out" | jq -rs '
       if length == 1 and (.[0] | type) == "object"
@@ -3270,7 +3271,8 @@ wizard_hold_due_tick() {  # [now-epoch], for deterministic clock callers
     old=$(cat "$ledger") || return 1
   fi
   printf '%s\n' "$now" > "$checked" || return 1
-  out=$(fm_run_timed "$WIZARD_HOLD_DUE_READ_TIMEOUT_SECS" env FM_HOME="$FM_HOME" \
+  # Interruptible: a read-only backlog list that a stopping watcher waits on.
+  out=$(fm_run_timed_interruptible "$WIZARD_HOLD_DUE_READ_TIMEOUT_SECS" env FM_HOME="$FM_HOME" \
     "$SCRIPT_DIR/fm-tasks-axi.sh" list --fields hold_kind,hold_until,held 2>/dev/null) || return 0
   while IFS=$'\t' read -r id until; do
     [ -n "$id" ] || continue
@@ -4117,7 +4119,8 @@ progress_orphans_enqueue() {
   [ -e "${FM_CONFIG_OVERRIDE:-$FM_HOME/config}/progress-sweep" ] || return 1
   [ -x "$SCRIPT_DIR/fm-progress-sweep.sh" ] || return 1
   queued=$'\n'$(fm_wake_queued_keys check)$'\n'
-  out=$(fm_run_timed "$PROGRESS_SWEEP_TIMEOUT" env FM_STATE_OVERRIDE="$STATE" FM_HOME="$FM_HOME" \
+  # Interruptible: the sweep writes nothing, and a stopping watcher waits on it.
+  out=$(fm_run_timed_interruptible "$PROGRESS_SWEEP_TIMEOUT" env FM_STATE_OVERRIDE="$STATE" FM_HOME="$FM_HOME" \
     "$SCRIPT_DIR/fm-progress-sweep.sh" 2>&1); rc=$?
   if [ "$rc" -ne 0 ]; then
     fm_timed_out "$rc" && out="timed out after ${PROGRESS_SWEEP_TIMEOUT}s"

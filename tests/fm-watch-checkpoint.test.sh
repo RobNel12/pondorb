@@ -41,6 +41,98 @@ test_quiet_checkpoint_exits_124_cleanly() {
   pass "quiet checkpoint exits 124 with a clean checkpoint line and no live lock"
 }
 
+# Print the pid of the first process under <root-pid> whose arguments contain
+# <text>, walking parent links so a child in another process group counts.
+# The text reaches awk through its environment, so awk never matches itself.
+descendant_matching() {  # <root-pid> <text>
+  ps -eo pid=,ppid=,args= 2>/dev/null | FM_TEST_MATCH=$2 awk -v root="$1" '
+    BEGIN { text = ENVIRON["FM_TEST_MATCH"] }
+    { pid[NR] = $1; parent[NR] = $2; line[NR] = $0 }
+    END {
+      tree[root] = 1
+      do {
+        grew = 0
+        for (i = 1; i <= NR; i++)
+          if ((parent[i] in tree) && !(pid[i] in tree)) { tree[pid[i]] = 1; grew = 1 }
+      } while (grew)
+      for (i = 1; i <= NR; i++)
+        if ((pid[i] in tree) && pid[i] != root && index(line[i], text)) { print pid[i]; exit }
+    }'
+}
+
+# The checkpoint's bound can land while the watcher waits on a command it runs
+# through fm_run_timed_interruptible, which timeout puts in a process group of
+# its own. The stop must still reach that command so the watcher's own cleanup
+# runs, well inside the checkpoint's 5s kill-after, rather than the watcher
+# being killed with its lock left behind. A lock this test holds keeps the
+# watcher's first inactive-outcome scan waiting inside its timed child far past
+# the bound.
+#
+# run_checkpoint_over_held_scan <name> <seconds>: run one checkpoint of
+# <seconds> in a fresh home while the scan lock is held, setting CASE_HOME,
+# CASE_STATUS, and CASE_SCAN (the scan's pid if it was seen before the bound).
+run_checkpoint_over_held_scan() {
+  local name=$1 seconds=$2 holder observer i
+  CASE_HOME=$(make_home "$name")
+  CASE_STATUS=0
+  CASE_SCAN=
+  FM_STATE_OVERRIDE="$CASE_HOME/state" bash -c '
+    . "$1"
+    fm_lock_acquire_wait "$2" || exit 10
+    printf "ready\n" > "$3"
+    while [ ! -e "$4" ]; do sleep 0.05; done
+    fm_lock_release "$2"
+  ' _ "$ROOT/bin/fm-wake-lib.sh" "$CASE_HOME/state/.inactive-outcome-reconcile.lock" \
+    "$CASE_HOME/holder.ready" "$CASE_HOME/release" &
+  holder=$!
+  i=0
+  while [ "$i" -lt 100 ] && [ ! -s "$CASE_HOME/holder.ready" ]; do
+    sleep 0.05
+    i=$((i + 1))
+  done
+  [ -s "$CASE_HOME/holder.ready" ] || { kill "$holder" 2>/dev/null; fail "the scan lock fixture never took the lock"; }
+
+  # The checkpoint runs in the foreground, as its callers run it: a background
+  # job would start with INT ignored, which no stop could then reach. The
+  # observer gives up a second before the bound.
+  (
+    i=0
+    while [ "$i" -lt $(( (seconds - 1) * 20 )) ]; do
+      scan=$(descendant_matching "$$" "fm-inactive-reconcile.sh _scan-locked")
+      if [ -n "$scan" ]; then printf '%s\n' "$scan" > "$CASE_HOME/scan.pid"; exit 0; fi
+      sleep 0.05
+      i=$((i + 1))
+    done
+  ) &
+  observer=$!
+  FM_HOME="$CASE_HOME" FM_POLL=1 FM_SIGNAL_GRACE=1 FM_CHECK_INTERVAL=999999 FM_INACTIVE_RECONCILE_BUDGET_SECS=30 \
+    "$CHECKPOINT" --seconds "$seconds" >"$CASE_HOME/out.txt" 2>"$CASE_HOME/err.txt" || CASE_STATUS=$?
+  kill "$observer" 2>/dev/null || true
+  wait "$observer" 2>/dev/null || true
+  : > "$CASE_HOME/release"
+  wait "$holder" 2>/dev/null || true
+  [ ! -s "$CASE_HOME/scan.pid" ] || CASE_SCAN=$(cat "$CASE_HOME/scan.pid")
+}
+
+test_a_bound_during_a_timed_child_still_ends_cleanly() {
+  local seconds=8 out err
+  run_checkpoint_over_held_scan timed-child "$seconds"
+  # A loaded host can start the watcher too slowly to reach the scan in time:
+  # retry once with a longer window before calling the case unproven.
+  if [ -z "$CASE_SCAN" ]; then
+    seconds=20
+    run_checkpoint_over_held_scan timed-child-retry "$seconds"
+  fi
+  out=$(cat "$CASE_HOME/out.txt")
+  err=$(cat "$CASE_HOME/err.txt")
+  [ -n "$CASE_SCAN" ] || fail "the watcher's timed scan was never seen waiting before the bound, even with ${seconds}s (status $CASE_STATUS: $out $err)"
+  expect_code 124 "$CASE_STATUS" "checkpoint bound during a timed child (out: $out err: $err)"
+  assert_contains "$out" "checkpoint: no actionable wake within ${seconds}s" "quiet checkpoint line missing"
+  assert_absent "$CASE_HOME/state/.watch.lock" "the watcher was killed before its cleanup released its lock"
+  ! kill -0 "$CASE_SCAN" 2>/dev/null || fail "the timed scan outlived the checkpoint that stopped its watcher"
+  pass "a checkpoint bound that lands during a timed child stops that child and still ends quietly with the watcher's own cleanup"
+}
+
 # Copy the checkpoint into <home>/root/bin and build <home>/fixture-bin, a
 # PATH holding only the named host tools, so stubs decide which timeout runs.
 make_isolated_checkpoint() {  # <home> <tool...>
@@ -424,6 +516,7 @@ test_real_host_checkpoint_ends_quietly_at_its_bound() {
 }
 
 test_quiet_checkpoint_exits_124_cleanly
+test_a_bound_during_a_timed_child_still_ends_cleanly
 test_gnu_timeout_runs_the_watcher_bound
 test_non_gnu_timeout_uses_gnu_gtimeout
 test_non_gnu_timeout_falls_back_to_perl_before_escalating

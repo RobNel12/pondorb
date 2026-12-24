@@ -63,8 +63,8 @@ _FM_CLASSIFY_UNAME_S=${_FM_UNAME:-$(uname -s 2>/dev/null)}
 # or no-mistakes install; absent, it points at the real sibling script.
 FM_COVEN_STATE_BIN="${FM_COVEN_STATE_BIN:-$_FM_CLASSIFY_LIB_DIR/fm-coven-state.sh}"
 
-# fm_run_timed, the shared hard bound the worktree write probe below puts around
-# its one filesystem walk. bin/fm-timeout-lib.sh owns bounded execution for this
+# The shared hard bounds, including the one the worktree write probe below puts
+# around its one filesystem walk. bin/fm-timeout-lib.sh owns bounded execution for this
 # repo, so nothing here re-derives the coreutils/BSD/perl selection. That library
 # declares `set -u` for its own hygiene, which a sourced sibling must not impose on
 # THIS library's consumers - several of them deliberately run without it - so the
@@ -3017,7 +3017,8 @@ coven_gate_awaits_human_decision() {  # <id> [state-line] -> <run-id> on stdout
 coven_parked_human_gate() {  # <id> <read-budget-seconds> -> "<run>\t<step>\t<checksum>"
   local id=$1 line run step='' checksum='' rest part
   [ -n "$id" ] || return 1
-  line=$(fm_run_timed "$2" "$FM_COVEN_STATE_BIN" "$id" 2>/dev/null) || return 1
+  # Interruptible: a read-only state read that a stopping watcher waits on.
+  line=$(fm_run_timed_interruptible "$2" "$FM_COVEN_STATE_BIN" "$id" 2>/dev/null) || return 1
   [ -n "$line" ] || return 1
   run=$(coven_gate_awaits_human_decision "$id" "$line") || return 1
   rest="$line · "
@@ -3146,11 +3147,12 @@ coven_worktree_written_since() {  # <id> <state> <anchor-file>
   done
   bound=$FM_WORKTREE_WRITE_TIMEOUT
   case "$bound" in ''|*[!0-9]*|0) bound=10 ;; esac
+  # Interruptible: a read-only walk that a stopping watcher waits on.
   if [ "${#prune[@]}" -gt 0 ]; then
-    hit=$(fm_run_timed "$bound" find "$wt" -xdev -maxdepth "$FM_WORKTREE_WRITE_MAXDEPTH" \
+    hit=$(fm_run_timed_interruptible "$bound" find "$wt" -xdev -maxdepth "$FM_WORKTREE_WRITE_MAXDEPTH" \
       \( "${prune[@]}" \) -prune -o -type f -newer "$anchor" -print -quit 2>/dev/null || true)
   else
-    hit=$(fm_run_timed "$bound" find "$wt" -xdev -maxdepth "$FM_WORKTREE_WRITE_MAXDEPTH" \
+    hit=$(fm_run_timed_interruptible "$bound" find "$wt" -xdev -maxdepth "$FM_WORKTREE_WRITE_MAXDEPTH" \
       -type f -newer "$anchor" -print -quit 2>/dev/null || true)
   fi
   [ -n "$hit" ]
