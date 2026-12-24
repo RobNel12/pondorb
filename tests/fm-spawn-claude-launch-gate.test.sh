@@ -275,7 +275,11 @@ SH
       SHELL=/bin/bash PATH="$real_bin:$PATH" "$@" 2>&1
   }
   window_id() { "$real_tmux" -L "$sock" list-windows -a -F '#{window_name} #{window_id}' | grep '^fm-cl-retry '; }
-  agent_state() { (PATH="$real_bin:$PATH"; . "$ROOT/bin/fm-backend.sh"; fm_backend_agent_state tmux "$(fm_meta_get "$home/state/cl-retry.meta" window)"); }
+  # A child shell keeps the shim PATH and the sourced library out of this one.
+  agent_state() {
+    PATH="$real_bin:$PATH" bash -c '. "$1/bin/fm-backend.sh"; fm_backend_agent_state tmux "$(fm_meta_get "$2" window)"' \
+      _ "$ROOT" "$home/state/cl-retry.meta"
+  }
 
   : > "$real/accepted"
   out=$(in_real_tmux "$ROOT/bin/fm-spawn.sh" cl-retry "$real/project" --scout) || fail "the first launch failed: $out"
@@ -377,7 +381,7 @@ if ! out=$(FM_FAKE_CLAUDE_DIR="$case_dir/cl-mate.pane" FM_CLAUDE_START_POLLS=4 F
   fail "a raw apprentice launch failed: $out"
 fi
 case "$out" in *'has its instructions'*) fail "an unchecked raw apprentice claimed delivery: $out" ;; esac
-carried=$(. "$ROOT/bin/fm-backend.sh"; fm_spawn_unconfirmed_start "$out")
+carried=$(bash -c '. "$1/bin/fm-backend.sh"; fm_spawn_unconfirmed_start "$2"' _ "$ROOT" "$out")
 assert_contains "$carried" 'this raw launch has no start signal, so its start was not checked' \
   "callers cannot carry the raw apprentice warning: $out"
 assert_present "$home/state/cl-mate.meta" 'an unchecked raw apprentice lost its record'
