@@ -58,7 +58,8 @@
 #          fm_backend_agent_state: skipped distinguishes an existing ambiguous
 #          process, an unreadable target, and an unverified backend; respawn
 #          failed names whether the endpoint was missing or agent-less.
-#          Already-live and successfully relaunched apprentices are silent
+#          Already-live, deliberately stopped, and successfully relaunched
+#          apprentices are silent
 #          unless FM_BOOTSTRAP_VERBOSE_FACTS=1 requests BOOTSTRAP_INFO facts.
 #          A TANGLE line means the pondorb primary checkout (FM_ROOT) is stranded
 #          on a feature branch instead of its default branch - a homunculus's work

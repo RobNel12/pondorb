@@ -119,7 +119,7 @@
 #   to have survived refuses too. The worktree is reused untouched either way; a
 #   rebind is a recovery, never a teardown. Only a homunculus or scout rebinds: a
 #   apprentice whose endpoint is gone is respawned by its own owner
-#   (`--apprentice`, driven by the session-start liveness sweep).
+#   (`--apprentice`, which bin/fm-apprentice-liveness-lib.sh also runs automatically).
 #   Every fresh ship/scout launch and replacement explicitly enters the recorded
 #   worktree immediately before trust setup and brief delivery, and a pre-launch
 #   cwd check refuses any endpoint that still reports another copy; a Herdr shell
