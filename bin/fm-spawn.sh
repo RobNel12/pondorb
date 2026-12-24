@@ -1882,6 +1882,7 @@ SPAWN_META_LOCK=
 SPAWN_META_LOCK_HELD=0
 SPAWN_META_PUBLISH_STARTED=0
 SPAWN_FRESH_COMMIT_PENDING=0
+SPAWN_PRIOR_META=
 SPAWN_TASK_SET_LOCK=
 SPAWN_TASK_SET_LOCK_HELD=0
 SPAWN_TREEHOUSE_PROJECT_LOCK=
@@ -1906,13 +1907,34 @@ SPAWN_LAUNCH_SENT=0
 SPAWN_ENDPOINT_CLOSED=0
 SPAWN_STAGED_LAUNCH_FILE=
 
+# A failed launch of an apprentice that already had a record puts that record
+# back as it was, once its own is gone, so both liveness drivers keep probing
+# the apprentice and their relaunch bound keeps counting. That is safe only
+# when the launch left no agent that may be running: it was never typed, or its
+# endpoint was closed. Otherwise the old record could name another endpoint
+# than the one holding that agent, and a relaunch from it would start a second
+# copy, so no record is left, as for a first launch.
 spawn_fresh_commit_rollback() {
   if fm_backlog_atomic_transition rollback "$STATE/$ID.meta" \
     "$FM_ROOT/bin/fm-busy-event.sh" "$STATE" "$ID" "${BUSY_GEN:-}"; then
     SPAWN_FRESH_COMMIT_PENDING=0
-    return 0
+    [ -n "$SPAWN_PRIOR_META" ] || return 0
+    if [ "$SPAWN_LAUNCH_SENT" = 1 ] && [ "$SPAWN_ENDPOINT_CLOSED" != 1 ]; then
+      rm -f "$SPAWN_PRIOR_META" 2>/dev/null || true
+      SPAWN_PRIOR_META=
+      echo "error: apprentice $ID's previous task record was not put back, because endpoint ${T:-} may hold the agent this launch started; inspect it, close it once nothing runs there, then launch $ID again with bin/fm-spawn.sh $ID --apprentice" >&2
+      return 0
+    fi
+    if fm_backlog_atomic_transition publish "$SPAWN_PRIOR_META" "$STATE/$ID.meta" "task record" "$STATE"; then
+      SPAWN_PRIOR_META=
+      return 0
+    fi
   fi
   echo "error: $FM_BACKLOG_TRANSITION_ERROR" >&2
+  if [ -n "$SPAWN_PRIOR_META" ]; then
+    echo "error: apprentice $ID's previous task record was not put back; its copy is kept at $SPAWN_PRIOR_META - move it to $STATE/$ID.meta once no record is there" >&2
+    SPAWN_PRIOR_META=
+  fi
   return 1
 }
 
@@ -2053,7 +2075,9 @@ spawn_abort_cleanup() {
     fi
   elif [ "$T3CODE_ABORT_CLEANUP" = 1 ]; then
     T3CODE_ABORT_CLEANUP=0
-    if ! fm_backend_kill t3code "$T"; then
+    if fm_backend_kill t3code "$T"; then
+      SPAWN_ENDPOINT_CLOSED=1
+    else
       T3CODE_HOME_ENV=0
       if [ "$T3CODE_LEASED" = 1 ]; then
         T3CODE_LEASED=0
@@ -2240,6 +2264,9 @@ spawn_abort_cleanup() {
     fm_lock_release "$SPAWN_CONTROL_LOCK" || true
   fi
   [ -z "$SPAWN_META_TMP" ] || rm -f "$SPAWN_META_TMP" 2>/dev/null || true
+  # A copy still named here was not needed: the launch committed, or kept its
+  # own record for an endpoint it could not close.
+  [ -z "$SPAWN_PRIOR_META" ] || rm -f "$SPAWN_PRIOR_META" 2>/dev/null || true
   if [ "$status" -ne 0 ] && [ "${ORCA_LAUNCH_ENV_ENABLED:-0}" = 1 ] && [ -n "$SPAWN_STAGED_LAUNCH_FILE" ]; then
     if [ "$SPAWN_LAUNCH_SENT" = 0 ] || [ "$SPAWN_ENDPOINT_CLOSED" = 1 ]; then
       rm -f -- "$SPAWN_STAGED_LAUNCH_FILE" 2>/dev/null || true
@@ -8036,6 +8063,17 @@ if [ "$RELAUNCH" -eq 1 ]; then
   SPAWN_META_TMP="$STATE/.$ID.meta.relaunch.${BASHPID:-$$}"
 else
   SPAWN_META_TMP="$STATE/.$ID.meta.spawn.${BASHPID:-$$}"
+  # An apprentice is launched again by this same fresh spawn, so a record may
+  # already be here. Its copy is what a failed launch puts back
+  # (spawn_fresh_commit_rollback), so supervision keeps seeing the apprentice.
+  if [ "$KIND" = apprentice ] && { [ -e "$STATE/$ID.meta" ] || [ -L "$STATE/$ID.meta" ]; }; then
+    SPAWN_PRIOR_META="$STATE/.$ID.meta.prior.${BASHPID:-$$}"
+    if ! fm_backlog_record_present "$STATE/$ID.meta" "task record" "$STATE" ||
+      ! cp -p "$STATE/$ID.meta" "$SPAWN_PRIOR_META"; then
+      echo "error: could not keep a copy of apprentice $ID's task record before replacing it; refusing the launch, which could lose that record if it failed" >&2
+      exit 1
+    fi
+  fi
   SPAWN_FRESH_COMMIT_PENDING=1
 fi
 SPAWN_META_PATH=$SPAWN_META_TMP

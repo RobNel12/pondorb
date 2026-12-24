@@ -273,7 +273,8 @@ SH
 
 # make_liveness_tmux <dir>: a controllable tmux stub. FM_TEST_PANE_CMD may be
 # a foreground command, `missing` (readable inventory omits the window), or
-# `unreadable` (both pane and inventory reads fail).
+# `unreadable` (both pane and inventory reads fail). FM_TEST_PANE_SCREEN names
+# a file the pane shows.
 make_liveness_tmux() {
   local dir=$1 fakebin
   fakebin=$(fm_fakebin "$dir")
@@ -283,6 +284,9 @@ set -u
 mode=${FM_TEST_PANE_CMD:-zsh}
 windows="${FM_TMUX_CALL_LOG:?}.windows"
 case "${1:-}" in
+  capture-pane)
+    [ -z "${FM_TEST_PANE_SCREEN:-}" ] || cat "$FM_TEST_PANE_SCREEN"
+    exit 0 ;;
   send-keys)
     if [ -n "${FM_FAKE_LAUNCH_LOG:-}" ]; then
       for arg in "$@"; do
@@ -1194,6 +1198,71 @@ test_sweep_reports_missing_endpoint_relaunch_failure() {
   pass "sweep: failed relaunch diagnostics distinguish a confidently missing endpoint"
 }
 
+# A relaunch that Claude stops at a launch dialog keeps the apprentice's record,
+# so each later check probes the endpoint it names - closed by that refusal -
+# and the watcher's bound counts every failed attempt and then pauses.
+test_refused_relaunch_keeps_the_record_and_its_bound() {
+  local w fb tmuxfb log out leg state screen drain seq gen
+  w=$(new_world refused-relaunch)
+  state="$w/home/state"
+  printf 'claude\n' > "$w/home/config/coven-harness"
+  mkdir -p "$w/user-home" "$w/home/data"
+  add_sm_home "$w" sm1 pondorb:fm-sm1
+  cp -p "$state/sm1.meta" "$w/meta.before"
+  fb=$(make_toolchain "$w"); tmuxfb=$(make_liveness_tmux "$w")
+  fm_fake_exit0 "$tmuxfb" claude
+  log="$w/calls.log"; : > "$log"
+  screen="$ROOT/tests/captures/claude-2.1.357-launch-dialogs/bypass.pane"
+  drain="$ROOT/bin/fm-wake-drain.sh"
+
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" zsh "$log" HOME="$w/user-home" CLAUDE_CONFIG_DIR= \
+    FM_TEST_PANE_SCREEN="$screen" FM_CLAUDE_START_POLLS=2 FM_CLAUDE_START_POLL_INTERVAL=0)
+  assert_contains "$out" "APPRENTICE_LIVENESS: apprentice sm1: respawn failed" \
+    "session start did not report the refused relaunch: $out"
+  assert_grep ': Claude stopped at its bypass-permissions warning' "$state/sm1.status" \
+    "the relaunch failed for another reason: $out"
+  [ "$(grep -c '^kill-window' "$log")" -eq 2 ] \
+    || fail "the old window and the refused launch's window were not both closed: $(cat "$log")"
+  cmp -s "$w/meta.before" "$state/sm1.meta" \
+    || fail "the refused relaunch did not put the record back as it was: $(diff "$w/meta.before" "$state/sm1.meta" 2>&1)"
+
+  for leg in 1 2 3; do
+    # The refusal closed the window this fake still lists.
+    rm -f "$log.windows" "$state/.apprentice-liveness-tick"
+    : > "$log"
+    out=$(PATH="$tmuxfb:$fb:$BASE_PATH" TMUX='' FM_BACKEND=tmux FM_HOME="$w/home" HOME="$w/user-home" \
+      CLAUDE_CONFIG_DIR='' FM_TEST_PANE_CMD=zsh FM_TMUX_CALL_LOG="$log" FM_APPRENTICE_LIVENESS_SECS=1 \
+      FM_TEST_PANE_SCREEN="$screen" FM_CLAUDE_START_POLLS=2 FM_CLAUDE_START_POLL_INTERVAL=0 \
+      FM_POLL=1 FM_SIGNAL_GRACE=0 FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 \
+      timeout 60 "$ROOT/bin/fm-watch.sh" 2>&1) || true
+    if [ "$leg" -lt 3 ]; then
+      assert_contains "$out" "check: apprentice sm1 auto-relaunch failed after recorded endpoint confidently missing" \
+        "watcher leg $leg did not retry the apprentice its record names: $out"
+      [ "$(grep -c '^new-window' "$log")" -eq 1 ] && [ "$(grep -c '^kill-window' "$log")" -eq 1 ] \
+        || fail "watcher leg $leg did not open and close exactly one window: $(cat "$log")"
+    else
+      assert_contains "$out" "check: apprentice sm1 auto-relaunch paused after 3 attempts in 3600s" \
+        "the watcher did not pause at its bound: $out"
+      [ ! -s "$log" ] || fail "the watcher relaunched past its bound: $(cat "$log")"
+      assert_present "$state/.apprentice-relaunch-bound-sm1" "the bound marker was not written"
+    fi
+    cmp -s "$w/meta.before" "$state/sm1.meta" \
+      || fail "watcher leg $leg changed the record: $(diff "$w/meta.before" "$state/sm1.meta" 2>&1)"
+    [ -z "$(find "$state" -name '.sm1.meta.*')" ] || fail "watcher leg $leg left a copy of the record"
+    # Handle the wake as a pondorb would, so the next leg runs its tick.
+    FM_HOME="$w/home" FM_STATE_OVERRIDE="$state" "$drain" > /dev/null 2> "$w/drain.err" || true
+    seq=$(sed -n 's/^WAKE_ACK_REQUIRED:.*--ack-through \([0-9][0-9]*\).*$/\1/p' "$w/drain.err")
+    gen=$(sed -n 's/^WAKE_ACK_REQUIRED:.*--recovery-generation \([A-Za-z0-9._-][A-Za-z0-9._-]*\).*$/\1/p' "$w/drain.err")
+    [ -z "$seq" ] || [ -z "$gen" ] ||
+      FM_HOME="$w/home" FM_STATE_OVERRIDE="$state" "$drain" --ack-through "$seq" --recovery-generation "$gen" > /dev/null 2>&1 || true
+  done
+  [ "$(awk -F '\t' '$2 == "attempt"' "$state/.apprentice-relaunch-sm1" | wc -l | tr -d ' ')" -eq 3 ] \
+    || fail "the ledger did not count each refused attempt once: $(cat "$state/.apprentice-relaunch-sm1")"
+  [ "$(awk -F '\t' '$2 == "failed"' "$state/.apprentice-relaunch-sm1" | wc -l | tr -d ' ')" -eq 3 ] \
+    || fail "the ledger did not record each refusal as failed: $(cat "$state/.apprentice-relaunch-sm1")"
+  pass "relaunch: a launch dialog keeps the record, and the watcher's bound counts each refusal"
+}
+
 test_sweep_never_acts_on_unverified_harness_dead_reading() {
   local w fb tmuxfb log out
   w=$(new_world sweep-unverified-harness)
@@ -1823,6 +1892,7 @@ test_sweep_respawns_authoritatively_missing_pi_signed_apprentice
 test_sweep_never_acts_on_ambiguous_existing_process
 test_sweep_never_acts_on_transient_unreadability
 test_sweep_reports_missing_endpoint_relaunch_failure
+test_refused_relaunch_keeps_the_record_and_its_bound
 test_sweep_never_acts_on_unverified_harness_dead_reading
 test_sweep_honors_relaunch_pause
 test_sweep_pauses_when_runtime_not_installed
