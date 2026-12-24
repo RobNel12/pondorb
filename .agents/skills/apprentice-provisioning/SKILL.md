@@ -248,7 +248,7 @@ The safety check is the apprentice's own home.
 Teardown refuses while its `state/*.meta` contains in-flight work.
 Non-forced retirement also refuses while any parent pending-reply for that id is still unresolved.
 When a refused request will never be answered, such as one sent to an apprentice that cannot run, withdraw that one request with `bin/fm-send.sh <id> --withdraw-reply <corr> <reason>` instead of forcing; its header owns the withdrawal.
-The routine re-read note expects no reply, so it never blocks retirement.
+The `AGENTS.md` re-read note and the remote instructions-or-config re-read note expect no reply, so they never block retirement; the local configuration re-read (`CONFIG_REREAD:`) still expects one.
 Non-forced retirement also checks the home's project clones, once before it stops the agent and again after, before it removes any record, and refuses while any clone under `projects/` holds work that exists nowhere else: uncommitted or untracked files, stashes, or commits on any local branch, detached HEAD, or linked worktree's HEAD that no remote has, plus uncommitted or untracked files in a linked worktree that retirement deletes, which is one inside the home, the home's own Treehouse pool, or the apprentice's temp root.
 A link under `projects/` is checked like a clone when retirement deletes its target; when the target survives, only its linked worktrees that retirement deletes are checked. A clone, a linked worktree that retirement deletes, or a link that it cannot read or resolve refuses too, and the refusal names each clone and what it holds.
 A remote route delegates the in-flight and project-clone guards to its configured host and additionally refuses while the primary has a pending handoff outbox.

@@ -186,7 +186,8 @@
 # the fold actually drops it; a bare answered: note is not a reserved-key
 # transition and is never written for those keys. Closing a pending-reply-<corr>
 # key also settles that routed request as answered by the operator, and an answer
-# that names only such keys is delivered without a new reply expectation; one
+# that names only such keys is delivered without a new reply expectation, under
+# a delivery= token naming the requests it settles; one
 # that also answers an ordinary key keeps its ordinary expectation. Such a key
 # is refused together with FM_PENDING_REPLY_EXISTING_CORR, which resends a
 # request still awaiting its reply. If this send cannot produce
@@ -1146,8 +1147,12 @@ else
     FM_SEND_IDEMPOTENT=1
   elif [ "$MARK_FROM_PONDORB" = 1 ] && [ -n "$RESOLVE_PENDING_REPLY_CORRS" ] && [ -z "$RESOLVE_ORDINARY_KEYS" ]; then
     # This answer only settles routed requests (the header's decision closure),
-    # so it asks for nothing back: marked, with no new reply expectation.
+    # so it asks for nothing back: marked, with no new reply expectation. The
+    # delivery token names every settled request in a fixed order, so the remote
+    # enqueue deduplicates a retry of this close and never another one.
+    settle_delivery=$(printf '%s\n' $RESOLVE_PENDING_REPLY_CORRS | LC_ALL=C sort | paste -sd- -) || exit 1
     fm_message_mark_from_pondorb "$MESSAGE" MESSAGE
+    MESSAGE="${FM_FROMFIRST_MARK}delivery=${settle_delivery} ${MESSAGE#"$FM_FROMFIRST_MARK"}"
   elif [ "$MARK_FROM_PONDORB" = 1 ]; then
     # Reuse an existing correlation id for recovery resends; otherwise create a
     # durable parent expectation before delivery. Transport success never

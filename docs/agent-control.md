@@ -73,6 +73,8 @@ A successful `exit` leaves a park record at `state/<id>.control-parked`.
 In a home that opted in with [`config/control-park-stale-bound`](configuration.md#control-park-stale-alarm-bound-configcontrol-park-stale-bound), while the record stands and the endpoint holds no agent, the watcher treats that stop as deliberate rather than stale: it raises no alarm for the parked endpoint and rechecks it once per long pause cadence.
 For an apprentice the record is honored in every home: automatic relaunch of a dead or missing endpoint, at session start and on the watcher's liveness tick, leaves it stopped and raises no notification for it ([`bin/fm-apprentice-liveness-lib.sh`](../bin/fm-apprentice-liveness-lib.sh)).
 An apprentice's record is written before its agent is stopped, and a stop that fails removes the record it created.
+An apprentice's `exit` also takes the lock its automatic liveness check and relaunch run under: it waits about 10 seconds for one in progress, then refuses with nothing changed and asks for a retry.
+On a remote apprentice's host that lock covers only relaunches driven on that host, not one the primary is driving at the same moment.
 A remote apprentice is stopped on its own host, which keeps the record and reports it to the primary; a host whose Pondorb copy is too old to report it still reads as dead or missing, so [its apprentice is relaunched](remote-apprentices.md#liveness-recovery).
 Any relaunch, whether `relaunch` here or a direct `bin/fm-spawn.sh <id> --relaunch`, drops the record before the replacement agent starts, an explicit `bin/fm-spawn.sh <id> --apprentice` launch drops it too, and so does teardown.
 

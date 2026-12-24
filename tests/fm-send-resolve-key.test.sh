@@ -876,6 +876,71 @@ test_unconfirmed_remote_close_prints_a_usable_resend() {
   pass "fm-send --resolve-key: the resend printed for an unconfirmed remote close is usable"
 }
 
+# Closes sent to a remote apprentice go through the host's real inbox writer,
+# which drops a body it already holds: closing a second request with the same
+# words must still arrive, while a retry of one close must not arrive twice.
+test_remote_closes_with_equal_text_each_arrive_once() {
+  local dir fb log home host route a b c d
+  dir="$TMP_ROOT/remote-equal-text"; mkdir -p "$dir/account"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"; : > "$log"
+  home=$(setup_remote_home remote-equal-text)
+  host="$dir/host"; route="$host/state/parent-route"
+  mkdir -p "$route" "$host/bin"
+  printf 'rsm\n' > "$host/.fm-apprentice-home"
+  printf '# Pondorb\n' > "$host/AGENTS.md"
+  fm_write_meta "$route/rsm.meta" "window=fm-remote:w1:p1" "endpoint_task_id=rsm" \
+    "worktree=$host" "project=$host" "harness=claude" "kind=apprentice" "backend=herdr" \
+    "herdr_session=fm-remote" "herdr_workspace_id=w1" "herdr_tab_id=w1:t1" "herdr_pane_id=w1:p1"
+  printf '#!/usr/bin/env bash\nexit 1\n' > "$fb/herdr"
+  chmod +x "$fb/herdr"
+  cat > "$fb/host-ssh" <<SH
+#!/usr/bin/env bash
+while [ "\$#" -gt 0 ]; do
+  case "\$1" in -o) shift 2 ;; --) shift; break ;; *) exit 90 ;; esac
+done
+shift 2
+rargs=()
+while IFS= read -r -d '' a; do rargs+=("\$a"); done \
+  < <(perl -MMIME::Base64=decode_base64 -e 'print decode_base64(\$ARGV[0])' "\$4")
+env -u FM_STATE_OVERRIDE HOME='$dir/account' FM_HOME='$host' FM_ROOT_OVERRIDE='$ROOT' \
+  "$ROOT/bin/\${rargs[0]}" "\${rargs[@]:1}" || exit \$?
+[ ! -e '$dir/lose-reply' ] || exit 255
+SH
+  chmod +x "$fb/host-ssh"
+  close_remote() {
+    env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+      FM_SSH_BIN="$fb/host-ssh" "$SEND" rsm "$@" "withdrawn, continue" >/dev/null 2>"$dir/err"
+  }
+  arrived() { find "$route/rsm.inbox" -name '*.msg' | wc -l | tr -d ' '; }
+  a=$(seed_routed_request "$home" rsm 1) || fail "could not seed the first request"
+  b=$(seed_routed_request "$home" rsm 1) || fail "could not seed the second request"
+  c=$(seed_routed_request "$home" rsm 1) || fail "could not seed the third request"
+  d=$(seed_routed_request "$home" rsm 1) || fail "could not seed the fourth request"
+
+  close_remote --resolve-key "pending-reply-$a" || fail "the first close failed: $(cat "$dir/err")"
+  [ "$(arrived)" = 1 ] || fail "the first close did not arrive"
+  : > "$dir/lose-reply"
+  ! close_remote --resolve-key "pending-reply-$b" || fail "a close with a lost reply should be unconfirmed"
+  [ "$(arrived)" = 2 ] || fail "a second request closed with the same text never arrived"
+  [ "$(record_field "$home" "$b" phase)" = escalated ] || fail "an unconfirmed close settled its request"
+  rm -f "$dir/lose-reply"
+  close_remote --resolve-key "pending-reply-$b" || fail "the retried close failed: $(cat "$dir/err")"
+  [ "$(arrived)" = 2 ] || fail "a retry of the same close arrived twice"
+  [ "$(record_field "$home" "$b" phase)" = resolved ] || fail "the retried close did not settle its request"
+
+  : > "$dir/lose-reply"
+  ! close_remote --resolve-key "pending-reply-$c" --resolve-key "pending-reply-$d" \
+    || fail "a joint close with a lost reply should be unconfirmed"
+  rm -f "$dir/lose-reply"
+  [ "$(arrived)" = 3 ] || fail "the joint close did not arrive as its own message"
+  close_remote --resolve-key "pending-reply-$d" --resolve-key "pending-reply-$c" \
+    || fail "the reordered joint close failed: $(cat "$dir/err")"
+  [ "$(arrived)" = 3 ] || fail "naming the same requests in another order arrived twice"
+  [ "$(record_count "$home")" = 4 ] || fail "a close minted a reply expectation"
+  ! grep -rqF 'corr=' "$route/rsm.inbox" || fail "a close asked for a correlated reply"
+  pass "fm-send --resolve-key: remote closes with equal text each arrive exactly once"
+}
+
 # --withdraw-reply is the supported, explicit withdrawal of one delivered
 # routed request: settled under its own lock with who and why, one audit line,
 # nothing sent, idempotent, and scoped to the named apprentice's own request.
@@ -1483,6 +1548,7 @@ test_operator_close_text_never_answers_another_request
 test_resolve_key_refuses_an_explicit_resend_correlation
 test_mixed_resolve_keys_keep_the_ordinary_reply_expectation
 test_unconfirmed_remote_close_prints_a_usable_resend
+test_remote_closes_with_equal_text_each_arrive_once
 test_unclosable_reserved_key_refuses_before_send
 test_long_decision_key_refuses_before_send
 test_stamped_close_line_stays_within_the_status_line_cap

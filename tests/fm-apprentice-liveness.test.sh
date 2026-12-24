@@ -780,7 +780,74 @@ SH
 
 run_exit() {  # <fakebin> <home>
   PATH="$1:$PATH" FM_HOME="$2" FM_CONTROL_POLL=0.01 FM_CONTROL_SETTLE_WAIT=0.05 \
-    FM_CONTROL_EXIT_WAIT=0.05 "$ROOT/bin/fm-control.sh" sm1 exit 2>&1
+    FM_CONTROL_EXIT_WAIT=0.05 FM_CONTROL_LIVENESS_WAIT="${EXIT_LIVENESS_WAIT:-10}" \
+    "$ROOT/bin/fm-control.sh" sm1 exit 2>&1
+}
+
+liveness_lock_free() {  # <w>
+  STATE="$1/home/state" bash -c '. "$1/bin/fm-apprentice-liveness-lib.sh"
+    fm_apprentice_liveness_lock sm1 && fm_apprentice_liveness_unlock sm1' _ "$ROOT"
+}
+
+# hold_liveness_lock <w>: hold sm1's liveness lock, as a relaunch in progress
+# does, until <w>/release exists.
+hold_liveness_lock() {
+  local w=$1 i=0
+  STATE="$w/home/state" bash -c '
+    . "$1/bin/fm-apprentice-liveness-lib.sh"
+    fm_apprentice_liveness_lock sm1 || exit 1
+    : > "$2/held"
+    n=0
+    while [ ! -e "$2/release" ] && [ "$n" -lt 600 ]; do sleep 0.05; n=$((n + 1)); done
+    fm_apprentice_liveness_unlock sm1
+  ' _ "$ROOT" "$w" &
+  LIVENESS_LOCK_HOLDER=$!
+  while [ ! -e "$w/held" ] && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i + 1)); done
+  [ -e "$w/held" ] || fail "the fixture never acquired the liveness lock"
+}
+
+test_exit_refuses_while_a_relaunch_is_in_progress() {
+  local w fb out rc=0
+  w=$(new_world exit-relaunch-busy)
+  add_sm_home "$w" sm1 pondorb:fm-sm1
+  fb=$(make_exit_tmux "$w")
+  hold_liveness_lock "$w"
+  out=$(EXIT_LIVENESS_WAIT=1 run_exit "$fb" "$w/home") || rc=$?
+  expect_code 1 "$rc" "a stop during a relaunch should refuse: $out"
+  assert_contains "$out" "automatic liveness check or relaunch is in progress for apprentice sm1; nothing was changed" \
+    "the refusal should name its cause"
+  assert_absent "$w/home/state/sm1.control-parked" "a refused stop left a record"
+  assert_absent "$w/park-at-exit" "a refused stop typed the exit command"
+  [ "$(cat "$w/command")" = claude ] || fail "a refused stop stopped the agent"
+  ! liveness_lock_free "$w" || fail "a refused stop released a lock it did not hold"
+  : > "$w/release"
+  wait "$LIVENESS_LOCK_HOLDER" || fail "the lock holder fixture failed"
+  pass "exit: a stop during an automatic relaunch refuses with nothing changed"
+}
+
+# The relaunch it waits for moves the apprentice to a new endpoint; the stop
+# must reach that one, not the endpoint recorded when the command started.
+test_exit_waits_out_a_short_liveness_check() {
+  local w fb out exit_pid i=0
+  w=$(new_world exit-relaunch-brief)
+  add_sm_home "$w" sm1 old:fm-sm1
+  fb=$(make_exit_tmux "$w")
+  hold_liveness_lock "$w"
+  run_exit "$fb" "$w/home" > "$w/exit.out" &
+  exit_pid=$!
+  while [ ! -d "$w/home/state/.control-sm1.lock" ] && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i + 1)); done
+  sleep 1
+  sed 's/^window=.*/window=new:fm-sm1/' "$w/home/state/sm1.meta" > "$w/meta.new"
+  mv "$w/meta.new" "$w/home/state/sm1.meta"
+  assert_absent "$w/home/state/sm1.control-parked" "the stop did not wait for the liveness lock"
+  : > "$w/release"
+  wait "$LIVENESS_LOCK_HOLDER" || fail "the lock holder fixture failed"
+  wait "$exit_pid" || fail "a stop should succeed once the check ends: $(cat "$w/exit.out")"
+  out=$(cat "$w/exit.out")
+  assert_contains "$out" "endpoint=new:fm-sm1" "the stop used the endpoint from before the relaunch"
+  assert_grep 'outcome=stopped' "$w/home/state/sm1.control-parked" "the stop was not recorded"
+  liveness_lock_free "$w" || fail "the finished stop kept the liveness lock"
+  pass "exit: a stop waits out a short liveness check and stops the current endpoint"
 }
 
 test_exit_records_the_stop_before_the_agent_dies() {
@@ -792,6 +859,7 @@ test_exit_records_the_stop_before_the_agent_dies() {
   out=$(run_exit "$fb" "$w/home") || fail "stopping a live apprentice failed: $out"
   [ -s "$w/park-at-exit" ] || fail "the agent was stopped before its stop was on record"
   assert_grep 'outcome=stopped' "$park" "the finished stop should record its outcome"
+  liveness_lock_free "$w" || fail "a successful stop kept the liveness lock"
   pass "exit: an apprentice's stop is on record before its agent is stopped"
 }
 
@@ -807,6 +875,7 @@ test_failed_exit_leaves_no_new_record() {
   assert_contains "$out" "the agent did not stop within" "the failed stop should keep its own message"
   [ -s "$w/park-at-exit" ] || fail "the failing stop never reached the exit command"
   assert_absent "$park" "a failed stop left a deliberate-stop record behind"
+  liveness_lock_free "$w" || fail "a failed stop kept the liveness lock"
 
   printf 'parked_at=1 outcome=stopped\n' > "$park"
   rc=0
@@ -1445,6 +1514,8 @@ test_sweep_leaves_alive_apprentice_untouched
 test_sweep_leaves_deliberately_stopped_apprentice_stopped
 test_exit_records_the_stop_before_the_agent_dies
 test_failed_exit_leaves_no_new_record
+test_exit_refuses_while_a_relaunch_is_in_progress
+test_exit_waits_out_a_short_liveness_check
 test_stop_during_relaunch_wait_prevents_the_relaunch
 test_sweep_is_quiet_when_a_stop_lands_during_its_wait
 test_sweep_respawns_authoritatively_missing_pi_apprentice

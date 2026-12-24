@@ -44,7 +44,10 @@
 #              every uncommitted change. Interrupts first when the task reads
 #              busy, then submits the harness's exit command. Postcondition:
 #              the backend's recovery-grade classifier reports the agent gone.
-#              Already-stopped is success (idempotent). An endpoint that reads
+#              Already-stopped is success (idempotent). For an apprentice it
+#              waits briefly for an automatic liveness check or relaunch, then
+#              refuses with nothing changed if one is still running. An
+#              endpoint that reads
 #              `missing` (or, on Rex, `unreadable`, which is how a stopped Rex
 #              server reads without starting it) is put through the control
 #              plane's per-backend absence
@@ -166,6 +169,8 @@
 #                                after the press gap (1.5)
 #   FM_CONTROL_EXIT_WAIT         alive->dead wait after the exit command (30)
 #   FM_CONTROL_LAUNCH_WAIT       dead->alive wait after a relaunch (90)
+#   FM_CONTROL_LIVENESS_WAIT     wait for an apprentice's automatic liveness check
+#                                or relaunch before exit refuses (10)
 #   FM_CONTROL_EXIT_RETRIES      Enter retries for the exit command (3)
 set -eu
 
@@ -228,6 +233,7 @@ SETTLE_WAIT=${FM_CONTROL_SETTLE_WAIT:-5}
 ARM_WAIT=${FM_CONTROL_ARM_WAIT:-1.5}
 EXIT_WAIT=${FM_CONTROL_EXIT_WAIT:-30}
 LAUNCH_WAIT=${FM_CONTROL_LAUNCH_WAIT:-90}
+LIVENESS_WAIT=${FM_CONTROL_LIVENESS_WAIT:-10}
 EXIT_RETRIES=${FM_CONTROL_EXIT_RETRIES:-3}
 
 die() {  # <message>
@@ -240,6 +246,7 @@ CONTROL_LOCK_HELD=0
 RELAUNCH_ACTIVE=0
 RELAUNCH_PHASE=start
 CONTROL_PARK_UNPROVEN=0
+CONTROL_LIVENESS_LOCK=
 
 control_cleanup() {
   local status=$?
@@ -254,6 +261,10 @@ control_cleanup() {
   # the next lifecycle command for this task writes the same path.
   if [ -n "${FM_COMPOSER_DIALOG_SINK:-}" ]; then
     rm -f "$FM_COMPOSER_DIALOG_SINK"
+  fi
+  if [ -n "$CONTROL_LIVENESS_LOCK" ]; then
+    fm_lock_release "$CONTROL_LIVENESS_LOCK" || true
+    CONTROL_LIVENESS_LOCK=
   fi
   if [ "$CONTROL_LOCK_HELD" = 1 ]; then
     CONTROL_LOCK_HELD=0
@@ -406,6 +417,17 @@ fi
 # instead, using the same `remote_host` signal bin/fm-send.sh routes on.
 if [ -n "$(fm_meta_get "$META" remote_host)" ]; then
   die "task $ID is a remotely placed apprentice on $(fm_meta_get "$META" remote_host); its agent runs outside this home, so no lifecycle action here could verify that it interrupted, stopped, or came back. Drive its lifecycle on that host, and reconcile it through the apprentice recovery path rather than this plane"
+fi
+
+# An apprentice's exit holds the liveness lock its automatic relaunch runs under
+# (bin/fm-apprentice-liveness-lib.sh), so neither can act inside the other. It
+# is taken before the endpoint is read, because a relaunch it waited out may
+# have republished that endpoint. Lock order is control, then liveness, as in
+# bin/fm-teardown.sh; no liveness holder waits for a control lock.
+if [ "$VERB" = exit ] && [ "$(fm_meta_get "$META" kind)" = apprentice ]; then
+  fm_lock_acquire_wait_bounded "$STATE/.apprentice-liveness-$ID.lock" "$LIVENESS_WAIT" \
+    || die "an automatic liveness check or relaunch is in progress for apprentice $ID; nothing was changed - retry 'exit'"
+  CONTROL_LIVENESS_LOCK="$STATE/.apprentice-liveness-$ID.lock"
 fi
 
 fm_backend_validate_task_endpoint "$META" "$ID" || exit 1
