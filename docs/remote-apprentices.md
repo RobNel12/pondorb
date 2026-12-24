@@ -523,6 +523,7 @@ The remote host runs no doorbell re-ring ladder of its own.
 A swallowed doorbell for an ordinary reply-bearing request surfaces through the parent's pending-reply recovery and escalation.
 Its recovery request rings the doorbell again when it is enqueued.
 A fire-and-forget record, such as a reconcile ask, gets its single retry ring only on the local plane, and only when `config/wait-no-turns` is present: the remote steer leg owes no re-ring, so a swallowed remote doorbell for one waits for the next ring into that inbox, and a remote-side retry is known follow-up scope.
+The note asking a remote apprentice to re-read its instructions or inherited config is such a record, so it is best effort: a ring that does not land is not repeated, and the note is read at the apprentice's next message or session start.
 
 ### Remote reads
 

@@ -2,6 +2,7 @@
 # Steer a task by durable record: write the message into the task's steering
 # inbox and ring a constant doorbell through its backend endpoint, best-effort.
 # Usage: fm-send.sh <target> [--resolve-key <key>]... [--fire-and-forget <delivery-id>] <text...>
+#        fm-send.sh <local-apprentice> --no-reply <delivery-id> <text...>
 #        fm-send.sh <apprentice> --withdraw-reply <corr-id> <reason...>
 #   <target> may be an exact task id, a legacy fm-<id> task label resolved
 #   through this home's state/<id>.meta, or an explicit well-formed backend
@@ -109,7 +110,7 @@
 # marked - their behavior is unchanged.
 #
 # Parent-owned pending-reply expectation: every newly marked apprentice request
-# except an explicit --fire-and-forget delivery receives a privacy-safe
+# except an explicit --fire-and-forget or --no-reply delivery receives a privacy-safe
 # correlation id and a durable parent record under state/pending-replies/ before
 # delivery (bin/fm-pending-reply-lib.sh). Delivery
 # success and reply success are separate facts: delivery never resolves the
@@ -128,6 +129,11 @@
 # sent with --fire-and-forget <16-hex-delivery-id> uses the same inbox transport
 # without creating a reply expectation; its delivery id makes uncertain retries
 # idempotent while allowing a later identical instruction to be distinct.
+# --no-reply <16-hex-delivery-id> drops only the reply expectation: it carries
+# the same delivery id with the same idempotence, but writes an ordinary inbox
+# record, so the watcher re-rings and escalates it like any other unread steer.
+# That ladder is local, so a remote apprentice is refused before anything is
+# sent.
 #
 # Withdrawing a routed request: --withdraw-reply <corr-id> <reason...> sends
 # nothing. It settles that one delivered or undelivered reply expectation of
@@ -542,6 +548,7 @@ fi
 # message exactly as before, so ordinary sends are byte-identical.
 RESOLVE_KEYS=
 FIRE_AND_FORGET_ID=
+NO_REPLY_ID=
 WITHDRAW_CORR=
 WITHDRAW_SET=0
 fm_send_add_resolve_key() { # <key>
@@ -592,6 +599,23 @@ while :; do
       exit 1
     }
     FIRE_AND_FORGET_ID=${1#--fire-and-forget=}
+    shift
+    ;;
+  --no-reply | --no-reply=*)
+    [ -z "$NO_REPLY_ID" ] || {
+      echo "error: duplicate --no-reply" >&2
+      exit 1
+    }
+    if [ "$1" = --no-reply ]; then
+      NO_REPLY_ID=${2:-}
+      shift
+    else
+      NO_REPLY_ID=${1#--no-reply=}
+    fi
+    [ -n "$NO_REPLY_ID" ] || {
+      echo "error: --no-reply requires a delivery id" >&2
+      exit 1
+    }
     shift
     ;;
   --withdraw-reply | --withdraw-reply=*)
@@ -789,6 +813,29 @@ if [ -n "$FIRE_AND_FORGET_ID" ]; then
     }
 fi
 
+if [ -n "$NO_REPLY_ID" ]; then
+  printf '%s' "$NO_REPLY_ID" | grep -Eq '^[a-f0-9]{16}$' ||
+    {
+      echo "error: --no-reply delivery id must be 16 lowercase hex characters" >&2
+      exit 1
+    }
+  [ "$MARK_FROM_PONDORB" = 1 ] ||
+    {
+      echo "error: --no-reply requires a recorded apprentice task selector" >&2
+      exit 1
+    }
+  [ -z "$RESOLVE_KEYS" ] && [ -z "$FIRE_AND_FORGET_ID" ] ||
+    {
+      echo "error: --no-reply cannot accompany --resolve-key or --fire-and-forget" >&2
+      exit 1
+    }
+  [ "$TARGET_BACKEND" != remote ] ||
+    {
+      echo "error: --no-reply requires a local apprentice; $TARGET_REMOTE_ID is remote, where nothing re-rings an unread steer. Use --fire-and-forget; nothing was sent" >&2
+      exit 1
+    }
+fi
+
 # Who an operator settle names: this supervision actor (bin/fm-lease-lib.sh).
 fm_send_operator_identity() {
   local actor
@@ -809,8 +856,8 @@ if [ "$WITHDRAW_SET" = 1 ]; then
     echo "error: --withdraw-reply requires a recorded apprentice task selector; nothing was withdrawn" >&2
     exit 1
   }
-  [ -z "$RESOLVE_KEYS" ] && [ -z "$FIRE_AND_FORGET_ID" ] && [ "${1:-}" != --key ] || {
-    echo "error: --withdraw-reply cannot accompany --resolve-key, --fire-and-forget, or --key; nothing was withdrawn" >&2
+  [ -z "$RESOLVE_KEYS" ] && [ -z "$FIRE_AND_FORGET_ID" ] && [ -z "$NO_REPLY_ID" ] && [ "${1:-}" != --key ] || {
+    echo "error: --withdraw-reply cannot accompany --resolve-key, --fire-and-forget, --no-reply, or --key; nothing was withdrawn" >&2
     exit 1
   }
   printf '%s' "$WITHDRAW_CORR" | grep -Eq '^[a-f0-9]{16}$' || {
@@ -1081,6 +1128,11 @@ if [ "${1:-}" = "--key" ]; then
       echo "error: --fire-and-forget cannot accompany --key" >&2
       exit 1
     }
+  [ -z "$NO_REPLY_ID" ] ||
+    {
+      echo "error: --no-reply cannot accompany --key" >&2
+      exit 1
+    }
   case "$*" in
   *--resolve-key*)
     echo "error: --resolve-key cannot accompany --key; answering a decision requires a text answer" >&2
@@ -1141,9 +1193,9 @@ else
   # The pre-marker answer text, kept for the closing resolved note so the
   # durable ledger records the plain answer without marker or corr bytes.
   RESOLVE_ANSWER_TEXT=$MESSAGE
-  if [ "$MARK_FROM_PONDORB" = 1 ] && [ -n "$FIRE_AND_FORGET_ID" ]; then
+  if [ "$MARK_FROM_PONDORB" = 1 ] && [ -n "$FIRE_AND_FORGET_ID$NO_REPLY_ID" ]; then
     fm_message_mark_from_pondorb "$MESSAGE" MESSAGE
-    MESSAGE="${FM_FROMFIRST_MARK}delivery=${FIRE_AND_FORGET_ID} ${MESSAGE#"$FM_FROMFIRST_MARK"}"
+    MESSAGE="${FM_FROMFIRST_MARK}delivery=${FIRE_AND_FORGET_ID:-$NO_REPLY_ID} ${MESSAGE#"$FM_FROMFIRST_MARK"}"
     FM_SEND_IDEMPOTENT=1
   elif [ "$MARK_FROM_PONDORB" = 1 ] && [ -n "$RESOLVE_PENDING_REPLY_CORRS" ] && [ -z "$RESOLVE_ORDINARY_KEYS" ]; then
     # This answer only settles routed requests (the header's decision closure),
@@ -1220,7 +1272,7 @@ else
   # command: the pre-existing marker-first wire bytes are retained in stage 1.
   INBOX_PLANE=0
   if [ -n "$TARGET_SELECTOR" ]; then
-    if [ -n "$FIRE_AND_FORGET_ID" ] || [ "$TARGET_BACKEND" = remote ]; then
+    if [ -n "$FIRE_AND_FORGET_ID$NO_REPLY_ID" ] || [ "$TARGET_BACKEND" = remote ]; then
       INBOX_PLANE=1
     else
       case "$RESOLVE_ANSWER_TEXT" in

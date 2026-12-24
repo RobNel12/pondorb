@@ -14,19 +14,23 @@
 # written back to owed=0 when it failed or removed when it converged; an owed
 # reread survives unchanged retries until a successful send.
 
-# Both notes ask the mate to re-read, never to answer, so every send of them
-# is fire-and-forget (bin/fm-send.sh --fire-and-forget): no parent reply
-# expectation is recorded, so an unanswered note can never block retirement.
+# Both notes ask the mate to re-read, never to answer, so no send of them
+# records a parent reply expectation and an unanswered note can never block
+# retirement. A local mate's note is sent with bin/fm-send.sh --no-reply, so
+# the watcher re-rings and escalates it while it stays unread. A remote mate's
+# note is sent with --fire-and-forget and is best effort: a ring that does not
+# land is not repeated, and the note is read at the mate's next message or
+# session start.
 FM_APPRENTICE_NUDGE_MESSAGE='pondorb was updated to the latest - please re-read your AGENTS.md to pick up the new instructions.'
 FM_REMOTE_APPRENTICE_NUDGE_MESSAGE='Pondorb instructions or inherited config changed on this host. Re-read AGENTS.md and the inherited config files before further work.'
 
-# A fresh fire-and-forget delivery id for one send of a reread note.
+# A fresh delivery id for one send of a reread note.
 fm_apprentice_nudge_delivery_id() {
   local id
   id=$(LC_ALL=C od -An -v -tx1 -N 8 /dev/urandom 2>/dev/null | tr -d ' \n') || id=
   case "$id" in ''|*[!0-9a-f]*) id= ;; esac
   if [ "${#id}" -ne 16 ]; then
-    echo "error: could not mint a fire-and-forget delivery id for the reread note" >&2
+    echo "error: could not mint a delivery id for the reread note" >&2
     return 1
   fi
   printf '%s\n' "$id"

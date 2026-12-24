@@ -1033,6 +1033,79 @@ test_withdraw_reply_closes_escalation_and_covers_remote() {
   pass "fm-send --withdraw-reply: closes an open escalation, and works for a remote apprentice"
 }
 
+# --no-reply drops only the reply expectation of a message to a local
+# apprentice: the record stays on the watcher's re-ring and escalation ladder.
+test_no_reply_keeps_the_ordinary_delivery_guarantee() {
+  local dir fb log home rc rec action id=0123456789abcdef other=1123456789abcdef
+  dir="$TMP_ROOT/no-reply"; mkdir -p "$dir"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"
+  home=$(setup_home no-reply)
+  fm_write_meta "$home/state/mate.meta" "window=sess:fm-mate" "kind=apprentice" "harness=claude"
+  rec="$home/state/mate.inbox/001.msg"
+  due() {
+    FM_STATE_OVERRIDE="$home/state" FM_TASK_INBOX_GRACE_SECS=60 FM_TASK_INBOX_RING_MAX=1 bash -c '
+      . "$1/bin/fm-task-inbox-lib.sh"
+      [ "$4" != rung ] || fm_task_inbox_record_ring "$2" mate "$3" || exit 1
+      fm_task_inbox_due_action "$2" mate' _ "$ROOT" "$home/state" "$rec" "${1:-}"
+  }
+
+  FM_FAKE_TMUX_SEND_FAIL=1 run_send "$fb" "$home" "$log" mate --no-reply "$id" "re-read your notes"; rc=$?
+  expect_code 0 "$rc" "a --no-reply message whose ring fails is still recorded"
+  assert_grep "delivery=$id re-read your notes" "$rec" "the record should carry its delivery id"
+  assert_no_grep 'corr=' "$rec" "a --no-reply message must not ask for a correlated reply"
+  [ -z "$(find "$home/state/pending-replies" -type f 2>/dev/null)" ] \
+    || fail "a --no-reply message left a reply expectation"
+  FM_HOME="$home" bash -c '. "$0/bin/fm-pending-reply-lib.sh"; ! fm_pending_reply_task_has_open "$1/state" mate' \
+    "$ROOT" "$home" || fail "a --no-reply message would block retirement"
+
+  touch -t 202001010000 "$rec"
+  action=$(due)
+  [ "$action" = "ring $rec" ] || fail "an unread --no-reply message is not due for a re-ring: $action"
+  action=$(due rung)
+  [ "$action" = "escalate $rec 1" ] || fail "an unread --no-reply message never escalates: $action"
+
+  run_send "$fb" "$home" "$log" mate --no-reply "$id" "re-read your notes" || fail "the repeated send failed"
+  [ "$(find "$home/state/mate.inbox" -name '*.msg' | wc -l)" -eq 1 ] \
+    || fail "the same delivery id created a second record"
+  run_send "$fb" "$home" "$log" mate --no-reply "$other" "re-read your notes" || fail "a new delivery id failed"
+  [ "$(find "$home/state/mate.inbox" -name '*.msg' | wc -l)" -eq 2 ] \
+    || fail "a new delivery id did not create its own record"
+  pass "fm-send --no-reply: re-rung and escalated while unread, idempotent, and no reply is owed"
+}
+
+test_no_reply_misuse_refuses_with_nothing_sent() {
+  local dir fb log home ssh_log err rc want id=0123456789abcdef
+  dir="$TMP_ROOT/no-reply-misuse"; mkdir -p "$dir"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"; ssh_log="$dir/ssh.log"; err="$dir/err"
+  : > "$log"; : > "$ssh_log"
+  home=$(setup_remote_home no-reply-misuse)
+  fm_write_meta "$home/state/mate.meta" "window=sess:fm-mate" "kind=apprentice" "harness=claude"
+  fm_write_meta "$home/state/t1.meta" "window=sess:fm-t1" "kind=ship"
+  refuses() {
+    want=$1; shift
+    env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+      FM_SSH_BIN="$fb/fake-ssh" FM_SSH_LOG="$ssh_log" "$SEND" "$@" >/dev/null 2>"$err"; rc=$?
+    [ "$rc" -ne 0 ] || fail "fm-send $* should refuse"
+    assert_contains "$(cat "$err")" "$want" "fm-send $* refused for another reason"
+  }
+  refuses "requires a local apprentice" rsm --no-reply "$id" "note"
+  refuses "requires a recorded apprentice" t1 --no-reply "$id" "note"
+  refuses "requires a delivery id" mate --no-reply "" "note"
+  refuses "requires a delivery id" mate --no-reply
+  refuses "16 lowercase hex" mate --no-reply short "note"
+  refuses "duplicate --no-reply" mate --no-reply "$id" --no-reply "$id" "note"
+  refuses "cannot accompany --resolve-key" mate --no-reply "$id" --resolve-key k "note"
+  refuses "cannot accompany --resolve-key or --fire-and-forget" mate --no-reply "$id" --fire-and-forget "$id" "note"
+  refuses "cannot accompany --key" mate --no-reply "$id" --key Enter
+  refuses "nothing was withdrawn" mate --no-reply "$id" --withdraw-reply "$id" "reason"
+  [ ! -s "$ssh_log" ] || fail "a refused --no-reply used the remote transport: $(cat "$ssh_log")"
+  [ ! -s "$log" ] || fail "a refused --no-reply typed text: $(cat "$log")"
+  [ -z "$(find "$home/state" -name '*.msg')" ] || fail "a refused --no-reply wrote a record"
+  [ -z "$(find "$home/state/pending-replies" -type f 2>/dev/null)" ] \
+    || fail "a refused --no-reply left a reply expectation"
+  pass "fm-send --no-reply: a remote target and wrong combinations refuse with nothing sent"
+}
+
 test_unrelated_writer_cannot_close_or_hijack_reserved_key() {
   local dir fb log home rc out key corr
   dir="$TMP_ROOT/reserved-guard"; mkdir -p "$dir"
@@ -1544,6 +1617,8 @@ test_unrelated_writer_cannot_close_or_hijack_reserved_key
 test_resolve_key_settles_the_escalated_routed_request
 test_withdraw_reply_settles_one_named_request
 test_withdraw_reply_closes_escalation_and_covers_remote
+test_no_reply_keeps_the_ordinary_delivery_guarantee
+test_no_reply_misuse_refuses_with_nothing_sent
 test_operator_close_text_never_answers_another_request
 test_resolve_key_refuses_an_explicit_resend_correlation
 test_mixed_resolve_keys_keep_the_ordinary_reply_expectation

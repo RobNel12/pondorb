@@ -80,10 +80,16 @@ This touches only the pondorb repo and its own worktrees, never anything under `
    - `unreached: <id>: <reason>` - no safe running outcome could be confirmed, including an ambiguous relaunch result.
 
 4. **Send the re-read message to the rest.**
-   For every target on the `nudge-apprentices:` line (do nothing when it says `none`), send the one-line re-read steer, which asks for no reply:
+   For every target on the `nudge-apprentices:` line (do nothing when it says `none`), send the one-line re-read steer, which asks for no reply.
+   For a local apprentice:
+   ```sh
+   FM_HOME=<this-pondorb-home> bin/fm-send.sh <id> --no-reply "$(od -An -tx1 -N8 /dev/urandom | tr -d ' \n')" 'pondorb was updated to the latest - please re-read your AGENTS.md to pick up the new instructions.'
+   ```
+   For a remote apprentice (its `state/<id>.meta` has a `remote_host=` line):
    ```sh
    FM_HOME=<this-pondorb-home> bin/fm-send.sh <id> --fire-and-forget "$(od -An -tx1 -N8 /dev/urandom | tr -d ' \n')" 'pondorb was updated to the latest - please re-read your AGENTS.md to pick up the new instructions.'
    ```
+   The local steer is rung again while it stays unread; the remote one is best effort and is rung only once.
    These are the apprentices that are on the latest bytes but could not be restarted provably, so the steer is the most this pass can honestly do for them.
    It is a gentle steer, not an interruption: the apprentice already got a safe tracked-files fast-forward, and the steer never forces, tears down, or discards its work.
    Never describe one of these as reloaded; its agent is still running the wiring it launched with.

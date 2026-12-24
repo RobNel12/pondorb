@@ -38,9 +38,10 @@
 #          without moving the host's Pondorb copy. If either placement changes
 #          its loaded instruction surface
 #          (AGENTS.md, bin/, or .agents/skills/), bootstrap immediately nudges it
-#          via FM_HOME=<active-home> bin/fm-send.sh fm-<id> --fire-and-forget so
-#          meta resolves the current route, the standard from-pondorb marker is
-#          applied, and no reply is expected from the note. A
+#          via FM_HOME=<active-home> bin/fm-send.sh fm-<id> --no-reply (local) or
+#          --fire-and-forget (remote) so meta resolves the current route, the
+#          standard from-pondorb marker is applied, and no reply is expected from
+#          the note (bin/fm-apprentice-nudge-lib.sh owns the difference). A
 #          successful send prints one BOOTSTRAP_INFO line with the exact target
 #          and message sent; a failed send leaves an idempotent retry marker
 #          under state/.apprentice-nudge-pending/ and prints an actionable
@@ -479,7 +480,7 @@ apprentice_sync() {
       echo "NUDGE_APPRENTICES: apprentice $id: send failed: cannot record retry marker"
       return 0
     fi
-    if out=$({ delivery=$(fm_apprentice_nudge_delivery_id) && FM_HOME="$FM_HOME" FM_ROOT_OVERRIDE="$FM_ROOT" FM_STATE_OVERRIDE="$STATE" "$SCRIPT_DIR/fm-send.sh" "$selector" --fire-and-forget "$delivery" "$APPRENTICE_NUDGE_MESSAGE"; } 2>&1); then
+    if out=$({ delivery=$(fm_apprentice_nudge_delivery_id) && FM_HOME="$FM_HOME" FM_ROOT_OVERRIDE="$FM_ROOT" FM_STATE_OVERRIDE="$STATE" "$SCRIPT_DIR/fm-send.sh" "$selector" --no-reply "$delivery" "$APPRENTICE_NUDGE_MESSAGE"; } 2>&1); then
       rm -f "$marker"
       echo "BOOTSTRAP_INFO: nudged $selector with '$APPRENTICE_NUDGE_MESSAGE'"
     else
@@ -552,7 +553,7 @@ apprentice_sync() {
         echo "NUDGE_APPRENTICES: apprentice $id: send failed: retry target is not at recorded instruction commit"
         continue
       }
-      if out=$({ delivery=$(fm_apprentice_nudge_delivery_id) && FM_HOME="$FM_HOME" FM_ROOT_OVERRIDE="$FM_ROOT" FM_STATE_OVERRIDE="$STATE" "$SCRIPT_DIR/fm-send.sh" "$selector" --fire-and-forget "$delivery" "$APPRENTICE_NUDGE_MESSAGE"; } 2>&1); then
+      if out=$({ delivery=$(fm_apprentice_nudge_delivery_id) && FM_HOME="$FM_HOME" FM_ROOT_OVERRIDE="$FM_ROOT" FM_STATE_OVERRIDE="$STATE" "$SCRIPT_DIR/fm-send.sh" "$selector" --no-reply "$delivery" "$APPRENTICE_NUDGE_MESSAGE"; } 2>&1); then
         rm -f "$marker"
         echo "BOOTSTRAP_INFO: nudged $selector with '$APPRENTICE_NUDGE_MESSAGE'"
       else

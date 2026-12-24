@@ -958,22 +958,31 @@ test_exit_records_the_stop_before_the_agent_dies() {
 }
 
 # The session-start sweep runs while the stop has its record written and the
-# agent still alive, which is when a check would otherwise drop that record.
+# agent still alive, which is when a check would otherwise drop that record. An
+# earlier sweep converges the inherited config, so the nested one has nothing to
+# send: a send would wait on a lock the stop holds.
 test_check_during_an_exit_keeps_its_record() {
-  local w fb toolfb tmuxfb out
+  local w fb toolfb tmuxfb out sent
   w=$(new_world exit-during-check)
   add_sm_home "$w" sm1 pondorb:fm-sm1
   toolfb=$(make_toolchain "$w"); tmuxfb=$(make_liveness_tmux "$w")
   : > "$w/calls.log"
+  run_bootstrap "$tmuxfb:$toolfb" "$w/home" claude "$w/calls.log" > "$w/converge.out"
+  sent=$(find "$w/home/state/sm1.inbox" -name '*.msg' 2>/dev/null | wc -l)
   fb=$(make_exit_tmux "$w")
   cat > "$w/during-exit" <<SH
 #!/usr/bin/env bash
-PATH='$tmuxfb:$toolfb:$BASE_PATH' TMUX='' FM_BACKEND=tmux FM_HOME='$w/home' \\
+. '$ROOT/bin/fm-timeout-lib.sh'
+fm_run_timed 60 env PATH='$tmuxfb:$toolfb:$BASE_PATH' TMUX='' FM_BACKEND=tmux FM_HOME='$w/home' \\
   FM_TEST_PANE_CMD=claude FM_TMUX_CALL_LOG='$w/calls.log' '$ROOT/bin/fm-bootstrap.sh' > '$w/check.out' 2>&1
+printf '%s\n' "\$?" > '$w/check.rc'
 cp '$w/home/state/sm1.control-parked' '$w/park-after-check'
 SH
   chmod +x "$w/during-exit"
   out=$(run_exit "$fb" "$w/home") || fail "the stop failed: $out"
+  [ "$(cat "$w/check.rc")" = 0 ] || fail "the check during the stop did not finish: $(cat "$w/check.out")"
+  [ "$(find "$w/home/state/sm1.inbox" -name '*.msg' 2>/dev/null | wc -l)" = "$sent" ] \
+    || fail "the fixture let the check during the stop send a message"
   assert_grep 'apprentice sm1: skipped: another liveness check is already in progress' "$w/check.out" \
     "the check should have found the stop in progress"
   [ -s "$w/park-after-check" ] || fail "a check dropped the record of a stop in progress"

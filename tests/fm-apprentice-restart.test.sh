@@ -394,8 +394,10 @@ test_unprovable_runtime_falls_back() {
     "a mate that cannot be restarted should not be asked to persist first"
   assert_grep 're-read your AGENTS.md' "$dir/home/state/sm1.inbox/001.msg" \
     "the fallback should hand the mate the ordinary re-read message"
-  assert_grep 'delivery=fire-and-forget' "$dir/home/state/sm1.inbox/001.msg" \
-    "the re-read message asks for no answer, so it should be sent fire-and-forget"
+  grep -Eq 'delivery=[0-9a-f]{16} pondorb was updated' "$dir/home/state/sm1.inbox/001.msg" \
+    || fail "the re-read message should carry a delivery id"
+  assert_no_grep 'delivery=fire-and-forget' "$dir/home/state/sm1.inbox/001.msg" \
+    "a local re-read message should stay an ordinary record the watcher re-rings"
   [ -z "$(find "$dir/home/state/pending-replies" -type f 2>/dev/null)" ] \
     || fail "the re-read message left a reply expectation that would block retirement"
   pass "T3 a runtime that cannot prove a restart falls back to the re-read message"

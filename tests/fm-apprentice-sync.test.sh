@@ -447,8 +447,10 @@ test_bootstrap_sweep_nudges_only_instruction_change() {
     "nudge send should enqueue the exact re-read message"
   # The note asks for a re-read, not an answer, so it expects no reply: an
   # unanswered note must never block retiring the apprentice.
-  assert_grep 'delivery=fire-and-forget' "$w/home/state/sm-instr.inbox/001.msg" \
-    "the re-read note should be sent fire-and-forget"
+  grep -Eq 'delivery=[0-9a-f]{16} pondorb was updated' "$w/home/state/sm-instr.inbox/001.msg" \
+    || fail "the re-read message should carry a delivery id"
+  assert_no_grep 'delivery=fire-and-forget' "$w/home/state/sm-instr.inbox/001.msg" \
+    "a local re-read note should stay an ordinary record the watcher re-rings"
   assert_no_grep 'corr=' "$w/home/state/sm-instr.inbox/001.msg" \
     "the re-read note must not ask for a correlated reply"
   [ -z "$(find "$w/home/state/pending-replies" -type f 2>/dev/null)" ] \
@@ -581,8 +583,10 @@ test_bootstrap_nudge_retry_is_idempotent() {
   assert_contains "$out" "BOOTSTRAP_INFO: nudged fm-sm-instr with" \
     "retry should send the pending nudge once the endpoint works"
   assert_absent "$marker" "successful retry should clear the marker"
-  assert_grep 'delivery=fire-and-forget' "$w/home/state/sm-instr.inbox/001.msg" \
-    "the retried re-read note should be sent fire-and-forget"
+  grep -Eq 'delivery=[0-9a-f]{16} pondorb was updated' "$w/home/state/sm-instr.inbox/001.msg" \
+    || fail "the re-read message should carry a delivery id"
+  assert_no_grep 'delivery=fire-and-forget' "$w/home/state/sm-instr.inbox/001.msg" \
+    "a retried local re-read note should stay an ordinary record the watcher re-rings"
   [ -z "$(find "$w/home/state/pending-replies" -type f 2>/dev/null)" ] \
     || fail "the retried re-read note left a reply expectation"
 
