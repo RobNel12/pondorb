@@ -193,7 +193,9 @@
 # (fm_pending_reply_close_note_for_key / fm_pending_reply_resolved_note), so
 # the fold actually drops it; a bare answered: note is not a reserved-key
 # transition and is never written for those keys. Closing a pending-reply-<corr>
-# key also settles that routed request as answered by the operator, and an answer
+# key also settles that routed request as answered by the operator (one whose
+# delivery was never confirmed can still be resent under its own id, which
+# reopens it; bin/fm-pending-reply-lib.sh's operator settle note), and an answer
 # that names only such keys is delivered without a new reply expectation, under
 # a delivery= token naming the requests it settles; one
 # that also answers an ordinary key keeps its ordinary expectation. Such a key
