@@ -1318,6 +1318,8 @@ apprentice_liveness_tick() {
         elif fm_apprentice_liveness_relaunch "$meta" "$id" "$APPRENTICE_LIVENESS_TIMEOUT"; then
           reason="check: apprentice $id auto-relaunched after $FM_SM_LIVE_CAUSE ($FM_SM_LIVE_WHERE)"
           notify_key="apprentice-relaunch-$id-$now"
+        elif [ "$FM_SM_LIVE_STATUS" = parked ]; then
+          :
         elif [ "$FM_SM_LIVE_STATUS" = skipped ]; then
           err=$FM_SM_LIVE_REASON
         else

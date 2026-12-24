@@ -35,6 +35,13 @@
 # code root from origin. Because this home is a standalone clone, the target
 # commit is imported here first and the fast-forward itself is the shared one in
 # bin/fm-ff-lib.sh, so the clean, ancestry, and branch guards have a single owner.
+#
+# state prints the endpoint's recovery-grade state word. A dead or missing
+# endpoint whose stop is on record on this host as deliberate (bin/fm-control.sh
+# exit, run here, leaves <id>.control-parked in the private state directory
+# below) prints `parked` instead, so the parent leaves it stopped. Every launch
+# drops that record.
+#
 # A private parent-route state directory stores only the remote apprentice
 # agent's endpoint record; the home's own
 # state/*.meta remains reserved for workers the apprentice supervises.
@@ -204,6 +211,18 @@ state_value() { # <id>; prints recovery-grade state
   remote_agent_state "$REMOTE_ENDPOINT_BACKEND" "$REMOTE_ENDPOINT_TARGET" "$REMOTE_ENDPOINT_META"
 }
 
+cmd_state() { # <id>
+  local id=$1 state park
+  validate_id "$id"
+  validate_home "$id"
+  state=$(state_value "$id")
+  park="$CONTROL_STATE/$id.control-parked"
+  case "$state" in
+    dead|missing) if [ -e "$park" ] || [ -L "$park" ]; then state=parked; fi ;;
+  esac
+  printf '%s\n' "$state"
+}
+
 print_route() { # <id>
   local id=$1 harness model effort traceparent rex_session_id rex_server
   remote_endpoint_require "$id"
@@ -282,6 +301,8 @@ cmd_launch() {
     current=$(remote_agent_state "$REMOTE_ENDPOINT_BACKEND" "$REMOTE_ENDPOINT_TARGET" "$REMOTE_ENDPOINT_META")
     case "$current" in
       alive)
+        rm -f "${CONTROL_STATE:?}/${id:?}.control-parked" \
+          || die "could not drop the deliberate-stop record $CONTROL_STATE/$id.control-parked"
         print_route "$id"
         return 0
         ;;
@@ -567,7 +588,7 @@ cmd_retire() {
 case "${1:-}" in
   launch) shift; [ "$#" -ge 5 ] && [ "$#" -le 6 ] || usage; cmd_launch "$@" ;;
   relaunch) shift; [ "$#" -eq 4 ] || usage; cmd_relaunch "$@" ;;
-  state) shift; [ "$#" -eq 1 ] || usage; validate_id "$1"; validate_home "$1"; state_value "$1" ;;
+  state) shift; [ "$#" -eq 1 ] || usage; cmd_state "$1" ;;
   route) shift; [ "$#" -eq 1 ] || usage; cmd_route "$1" ;;
   send) shift; [ "$#" -ge 2 ] && [ "$#" -le 3 ] || usage; cmd_send "$@" ;;
   send-stdin) shift; [ "$#" -ge 1 ] && [ "$#" -le 2 ] || usage; cmd_send_stdin "$@" ;;

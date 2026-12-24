@@ -747,6 +747,146 @@ test_sweep_leaves_deliberately_stopped_apprentice_stopped() {
   pass "sweep: a deliberately stopped apprentice stays stopped until an explicit launch"
 }
 
+# make_exit_tmux <dir>: a tmux whose agent stops when the exit command is typed,
+# unless <dir>/stubborn exists. It copies the park record as it stands at that
+# moment to <dir>/park-at-exit.
+make_exit_tmux() {
+  local dir=$1 fakebin
+  fakebin=$(fm_fakebin "$dir/exit")
+  printf 'claude\n' > "$dir/command"
+  cat > "$fakebin/tmux" <<SH
+#!/usr/bin/env bash
+case "\${1:-}" in
+  send-keys)
+    if [ "\${*: -1}" = /exit ]; then
+      cp '$dir/home/state/sm1.control-parked' '$dir/park-at-exit' 2>/dev/null
+      [ -e '$dir/stubborn' ] || printf 'zsh\n' > '$dir/command'
+    fi ;;
+  display-message)
+    case "\$*" in
+      *cursor_y*) printf '1\n' ;;
+      *pane_current_command*) cat '$dir/command' ;;
+      *) printf 'fakepane\n' ;;
+    esac ;;
+  capture-pane) printf '╭────╮\n│    │\n╰────╯\n' ;;
+  list-windows) printf 'fm-sm1\n' ;;
+esac
+exit 0
+SH
+  chmod +x "$fakebin/tmux"
+  printf 'worktree=%s\nproject=%s\n' "$dir/sm1" "$dir/sm1" >> "$dir/home/state/sm1.meta"
+  printf '%s\n' "$fakebin"
+}
+
+run_exit() {  # <fakebin> <home>
+  PATH="$1:$PATH" FM_HOME="$2" FM_CONTROL_POLL=0.01 FM_CONTROL_SETTLE_WAIT=0.05 \
+    FM_CONTROL_EXIT_WAIT=0.05 "$ROOT/bin/fm-control.sh" sm1 exit 2>&1
+}
+
+test_exit_records_the_stop_before_the_agent_dies() {
+  local w fb out park
+  w=$(new_world exit-order)
+  add_sm_home "$w" sm1 pondorb:fm-sm1
+  fb=$(make_exit_tmux "$w")
+  park="$w/home/state/sm1.control-parked"
+  out=$(run_exit "$fb" "$w/home") || fail "stopping a live apprentice failed: $out"
+  [ -s "$w/park-at-exit" ] || fail "the agent was stopped before its stop was on record"
+  assert_grep 'outcome=stopped' "$park" "the finished stop should record its outcome"
+  pass "exit: an apprentice's stop is on record before its agent is stopped"
+}
+
+test_failed_exit_leaves_no_new_record() {
+  local w fb out rc=0 park
+  w=$(new_world exit-failed)
+  add_sm_home "$w" sm1 pondorb:fm-sm1
+  fb=$(make_exit_tmux "$w")
+  park="$w/home/state/sm1.control-parked"
+  : > "$w/stubborn"
+  out=$(run_exit "$fb" "$w/home") || rc=$?
+  expect_code 1 "$rc" "a stop the agent survives should fail"
+  assert_contains "$out" "the agent did not stop within" "the failed stop should keep its own message"
+  [ -s "$w/park-at-exit" ] || fail "the failing stop never reached the exit command"
+  assert_absent "$park" "a failed stop left a deliberate-stop record behind"
+
+  printf 'parked_at=1 outcome=stopped\n' > "$park"
+  rc=0
+  out=$(run_exit "$fb" "$w/home") || rc=$?
+  expect_code 1 "$rc" "a repeated failing stop should fail"
+  assert_grep 'parked_at=1 outcome=stopped' "$park" "a failed stop removed a record it did not create"
+  pass "exit: a failed stop removes only the record it created"
+}
+
+# hold_relaunch_lock_then_stop <w>: hold the per-home relaunch lock until
+# <w>/probed exists, then record a deliberate stop and release it.
+hold_relaunch_lock_then_stop() {
+  local w=$1 i=0
+  STATE="$w/home/state" bash -c '
+    . "$1/bin/fm-wake-lib.sh"
+    fm_lock_try_acquire "$2/home/state/.apprentice-relaunch.lock" || exit 1
+    : > "$2/held"
+    n=0
+    while [ ! -e "$2/probed" ] && [ "$n" -lt 600 ]; do sleep 0.05; n=$((n + 1)); done
+    sleep 1
+    printf "parked_at=1 outcome=stopped\n" > "$2/home/state/sm1.control-parked"
+    fm_lock_release "$2/home/state/.apprentice-relaunch.lock"
+  ' _ "$ROOT" "$w" &
+  RELAUNCH_LOCK_HOLDER=$!
+  while [ ! -e "$w/held" ] && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i + 1)); done
+  [ -e "$w/held" ] || fail "the fixture never acquired the per-home relaunch lock"
+}
+
+test_stop_during_relaunch_wait_prevents_the_relaunch() {
+  local w fb tmuxfb log out
+  w=$(new_world stop-while-waiting)
+  add_sm_home "$w" sm1 pondorb:fm-sm1
+  fb=$(make_toolchain "$w"); tmuxfb=$(make_liveness_tmux "$w")
+  log="$w/calls.log"; : > "$log"
+  hold_relaunch_lock_then_stop "$w"
+  out=$(PATH="$tmuxfb:$fb:$BASE_PATH" FM_HOME="$w/home" FM_BACKEND=tmux \
+    FM_ROOT="$ROOT" FM_TEST_PANE_CMD=zsh FM_TMUX_CALL_LOG="$log" \
+    STATE="$w/home/state" bash -c '
+      . "$1/bin/fm-apprentice-liveness-lib.sh"
+      fm_apprentice_liveness_probe "$2/home/state/sm1.meta" sm1 poll
+      printf "probe=%s\n" "$FM_SM_LIVE_STATUS"
+      : > "$2/probed"
+      rc=0
+      fm_apprentice_liveness_relaunch "$2/home/state/sm1.meta" sm1 30 || rc=$?
+      printf "rc=%s status=%s\n" "$rc" "$FM_SM_LIVE_STATUS"
+      fm_lock_try_acquire "$STATE/.apprentice-relaunch.lock" && printf "lock=free\n"
+    ' _ "$ROOT" "$w")
+  wait "$RELAUNCH_LOCK_HOLDER" || fail "the lock holder fixture failed"
+  assert_contains "$out" "probe=relaunchable" "precondition: the probe should precede the stop: $out"
+  assert_contains "$out" "rc=1 status=parked" "a stop during the lock wait must cancel the relaunch: $out"
+  assert_contains "$out" "lock=free" "the cancelled relaunch kept the per-home relaunch lock"
+  [ ! -s "$log" ] || fail "the cancelled relaunch touched the endpoint: $(cat "$log")"
+  assert_absent "$w/home/state/.apprentice-relaunch-sm1" "the cancelled relaunch was counted as an attempt"
+  [ -e "$w/home/state/sm1.control-parked" ] || fail "the cancelled relaunch dropped the stop record"
+  pass "relaunch: a stop that lands during the lock wait prevents it"
+}
+
+test_sweep_is_quiet_when_a_stop_lands_during_its_wait() {
+  local w fb tmuxfb log out
+  w=$(new_world sweep-stop-while-waiting)
+  add_sm_home "$w" sm1 pondorb:fm-sm1
+  fb=$(make_toolchain "$w"); tmuxfb=$(make_liveness_tmux "$w")
+  log="$w/calls.log"; : > "$log"
+  mv "$tmuxfb/tmux" "$tmuxfb/tmux-real"
+  cat > "$tmuxfb/tmux" <<SH
+#!/usr/bin/env bash
+case "\$*" in *pane_current_command*) : > '$w/probed' ;; esac
+exec '$tmuxfb/tmux-real' "\$@"
+SH
+  chmod +x "$tmuxfb/tmux"
+  hold_relaunch_lock_then_stop "$w"
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" zsh "$log")
+  wait "$RELAUNCH_LOCK_HOLDER" || fail "the lock holder fixture failed"
+  assert_not_contains "$out" "APPRENTICE_LIVENESS: apprentice sm1" \
+    "a relaunch cancelled by a deliberate stop must not be reported: $out"
+  [ ! -s "$log" ] || fail "the sweep relaunched an apprentice stopped during its wait: $(cat "$log")"
+  assert_absent "$w/home/state/.apprentice-relaunch-sm1" "the cancelled relaunch was counted as an attempt"
+  pass "sweep: a stop that lands during the relaunch wait stays silent"
+}
+
 test_sweep_respawns_authoritatively_missing_pi_apprentice() {
   local w fb tmuxfb log out
   w=$(new_world sweep-missing-pi)
@@ -983,22 +1123,146 @@ test_remote_poll_probe_maps_states() {
   pass "poll probe: remote states map to the same contract as local, one call each"
 }
 
-# The deliberate-stop record is honored for a remote route too: the probe is
-# shared, so a dead or missing remote endpoint under it reads parked.
-test_remote_poll_probe_honors_deliberate_stop() {
-  local w out state
-  w=$(make_remote_probe_world probe-parked)
-  printf 'parked_at=1 outcome=stopped\n' > "$w/home/state/rsm1.control-parked"
-  for state in dead missing; do
-    out=$(probe_remote "$w" poll FM_FAKE_REMOTE_REPLY=$state)
-    case "$out" in
-      "parked|$state|0|remote endpoint $state on its configured host|host=lab-host|stopped on purpose "*) ;;
-      *) fail "a $state remote endpoint under a deliberate stop should read parked, got: $out" ;;
-    esac
+# make_remote_host_world <name>: the remote probe world with a real host behind
+# the transport. The fake ssh runs this checkout's own remote command against a
+# host home whose endpoint is a fake herdr pane; <w>/agent holds its condition
+# (live, dead = pane without an agent, gone = no pane).
+make_remote_host_world() {
+  local name=$1 w route
+  w=$(make_remote_probe_world "$name")
+  route="$w/host/state/parent-route"
+  mkdir -p "$route" "$w/host/bin" "$w/host/data" "$w/host/config" "$w/hostbin" "$w/account"
+  printf 'rsm1\n' > "$w/host/.fm-apprentice-home"
+  printf '# Pondorb\n' > "$w/host/AGENTS.md"
+  cat > "$route/rsm1.meta" <<EOF
+window=fm-remote:w1:p1
+endpoint_task_id=rsm1
+worktree=$w/host
+project=$w/host
+harness=claude
+kind=apprentice
+home=$w/host
+backend=herdr
+herdr_session=fm-remote
+herdr_workspace_id=w1
+herdr_tab_id=w1:t1
+herdr_pane_id=w1:p1
+EOF
+  printf 'dead\n' > "$w/agent"
+  cat > "$w/hostbin/herdr" <<SH
+#!/usr/bin/env bash
+condition=\$(cat '$w/agent')
+case "\${1:-} \${2:-}" in
+  "status --json") printf '{"server":{"running":true}}\n' ;;
+  "pane get")
+    if [ "\$condition" = gone ]; then
+      printf '{"error":{"code":"pane_not_found"}}\n'
+    else
+      printf '{"result":{"pane":{"pane_id":"w1:p1"}}}\n'
+    fi ;;
+  "agent get")
+    if [ "\$condition" = live ]; then
+      printf '{"result":{"agent":{"agent_status":"idle"}}}\n'
+    else
+      printf '{"error":{"code":"agent_not_found"}}\n'
+    fi ;;
+  "pane process-info")
+    printf '{"result":{"type":"pane_process_info","process_info":{"pane_id":"w1:p1","shell_pid":%s,"foreground_processes":[{"pid":%s,"name":"claude","argv0":"claude","argv":["claude"],"cmdline":"claude"}]}}}\n' "\$\$" "\$\$" ;;
+esac
+exit 0
+SH
+  chmod +x "$w/hostbin/herdr"
+  cat > "$w/fakebin/ssh" <<SH
+#!/usr/bin/env bash
+while [ "\$#" -gt 0 ]; do
+  case "\$1" in -o) shift 2 ;; --) shift; break ;; *) exit 90 ;; esac
+done
+shift 2
+rargs=()
+while IFS= read -r -d '' a; do rargs+=("\$a"); done \
+  < <(perl -MMIME::Base64=decode_base64 -e 'print decode_base64(\$ARGV[0])' "\$4")
+if [ "\${rargs[1]:-}" = update ]; then
+  printf 'current: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n'
+  exit 0
+fi
+exec env -u FM_STATE_OVERRIDE -u FM_DATA_OVERRIDE -u FM_CONFIG_OVERRIDE -u STATE \
+  HOME='$w/account' PATH='$w/hostbin':"\$PATH" FM_HOME='$w/host' FM_ROOT_OVERRIDE='$ROOT' \
+  "$ROOT/bin/\${rargs[0]}" "\${rargs[@]:1}"
+SH
+  printf '%s\n' "$w"
+}
+
+stop_on_host() {  # <w>: the operator's deliberate stop, run on the apprentice's host
+  env HOME="$1/account" PATH="$1/hostbin:$PATH" FM_HOME="$1/host" FM_ROOT_OVERRIDE="$ROOT" \
+    FM_STATE_OVERRIDE="$1/host/state/parent-route" FM_DATA_OVERRIDE="$1/host/data" \
+    FM_CONFIG_OVERRIDE="$1/host/config" "$ROOT/bin/fm-control.sh" rsm1 exit 2>&1
+}
+
+# A remote apprentice is stopped on its own host, which holds the record. The
+# primary learns of it only through the host's state verb, and an explicit
+# launch there ends it even when the agent turns out to be running already.
+test_remote_deliberate_stop_is_reported_by_its_host() {
+  local w out condition parked
+  w=$(make_remote_host_world remote-parked)
+  parked='parked|parked|0|||stopped on purpose on its host lab-host; left stopped until an explicit bin/fm-spawn.sh rsm1 --apprentice'
+  out=$(probe_remote "$w" poll)
+  [ "$out" = 'relaunchable|dead|0|remote endpoint dead on its configured host|host=lab-host|' ] \
+    || fail "a crashed remote agent with no stop on record should be relaunchable, got: $out"
+
+  out=$(stop_on_host "$w") || fail "the host-side stop failed: $out"
+  for condition in dead gone; do
+    printf '%s\n' "$condition" > "$w/agent"
+    out=$(probe_remote "$w" poll)
+    [ "$out" = "$parked" ] || fail "a $condition remote endpoint stopped on its host should read parked, got: $out"
   done
-  out=$(probe_remote "$w" poll FM_FAKE_REMOTE_REPLY=alive)
+  out=$(FM_HOME="$w/home" FM_SSH_BIN="$w/fakebin/ssh" "$ROOT/bin/fm-coven-state.sh" rsm1 2>&1)
+  assert_contains "$out" "stopped on purpose on lab-host" "the state reader should name the deliberate stop"
+  assert_not_contains "$out" "unknown-remote" "a deliberate stop is not an unknown remote state"
+
+  printf 'live\n' > "$w/agent"
+  out=$(probe_remote "$w" poll)
   [ "$out" = 'alive|alive|0|||' ] || fail "a live remote endpoint ignores the record, got: $out"
-  pass "poll probe: a remote endpoint stopped on purpose reads parked"
+  out=$(FM_HOME="$w/home" FM_SSH_BIN="$w/fakebin/ssh" "$ROOT/bin/fm-on.sh" rsm1 \
+    fm-remote-apprentice-control.sh launch rsm1 claude - - herdr < /dev/null 2>&1) \
+    || fail "the explicit launch on the host failed: $out"
+  printf 'dead\n' > "$w/agent"
+  out=$(probe_remote "$w" poll)
+  case "$out" in
+    'relaunchable|dead|'*) ;;
+    *) fail "a crash after an explicit launch must be recovered, got: $out" ;;
+  esac
+  pass "poll probe: a stop on the remote host reads parked until an explicit launch"
+}
+
+test_update_leaves_remote_deliberate_stop_alone() {
+  local w out
+  w=$(make_remote_host_world remote-parked-update)
+  git init -q --bare "$w/origin.git"
+  git -C "$w/origin.git" symbolic-ref HEAD refs/heads/main
+  git init -q -b main "$w/main"
+  mkdir -p "$w/main/bin"
+  printf 'v1\n' > "$w/main/AGENTS.md"
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$w/main/bin/fm-remote-apprentice-control.sh"
+  chmod +x "$w/main/bin/fm-remote-apprentice-control.sh"
+  git -C "$w/main" add -A
+  git -C "$w/main" commit -qm c1
+  git -C "$w/main" remote add origin "$w/origin.git"
+  git -C "$w/main" push -q -u origin main
+  git -C "$w/main" remote set-head origin main
+
+  printf 'live\n' > "$w/agent"
+  out=$(FM_ROOT_OVERRIDE="$w/main" FM_HOME="$w/home" FM_SSH_BIN="$w/fakebin/ssh" \
+    "$ROOT/bin/fm-update.sh" 2>&1)
+  assert_contains "$out" "restart-apprentices: fm-rsm1" "a live remote apprentice should restart on update"
+
+  printf 'dead\n' > "$w/agent"
+  stop_on_host "$w" >/dev/null || fail "the host-side stop failed"
+  out=$(FM_ROOT_OVERRIDE="$w/main" FM_HOME="$w/home" FM_SSH_BIN="$w/fakebin/ssh" \
+    "$ROOT/bin/fm-update.sh" 2>&1)
+  assert_contains "$out" "remote apprentice rsm1: already current" "the update should still reach the host"
+  assert_contains "$out" "restart-apprentices: none" "an update restarted an apprentice stopped on purpose"
+  assert_contains "$out" "nudge-apprentices: none" "an update steered an apprentice stopped on purpose"
+  pass "update: a remote apprentice stopped on purpose is neither restarted nor steered"
 }
 
 test_remote_poll_probe_unreachable_preserves_route() {
@@ -1179,6 +1443,10 @@ test_sweep_serializes_distinct_apprentice_relaunches
 test_sweep_keeps_tmux_best_effort_kill_when_close_fails
 test_sweep_leaves_alive_apprentice_untouched
 test_sweep_leaves_deliberately_stopped_apprentice_stopped
+test_exit_records_the_stop_before_the_agent_dies
+test_failed_exit_leaves_no_new_record
+test_stop_during_relaunch_wait_prevents_the_relaunch
+test_sweep_is_quiet_when_a_stop_lands_during_its_wait
 test_sweep_respawns_authoritatively_missing_pi_apprentice
 test_sweep_respawns_authoritatively_missing_pi_signed_apprentice
 test_sweep_never_acts_on_ambiguous_existing_process
@@ -1193,7 +1461,8 @@ test_relaunch_waits_for_other_mates_relaunch_lock
 test_sweep_refuses_relaunch_on_ledger_errors
 test_remote_poll_probe_maps_states
 test_remote_poll_probe_unreachable_preserves_route
-test_remote_poll_probe_honors_deliberate_stop
+test_remote_deliberate_stop_is_reported_by_its_host
+test_update_leaves_remote_deliberate_stop_alone
 test_remote_full_probe_rex_route
 test_remote_full_probe_rex_backend_drift
 test_remote_full_probe_rex_readiness_verdicts

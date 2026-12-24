@@ -470,6 +470,8 @@ The watcher's liveness tick applies the identical rule during ordinary supervisi
 
 - The remote endpoint is probed read-only once per cadence.
 - Only a positive `dead` or `missing` reply relaunches through that command.
+- A `parked` reply means the apprentice was stopped on purpose on its host (`bin/fm-control.sh <id> exit` run there), so it stays stopped until an explicit launch, which clears that host's record.
+  A host whose Pondorb copy predates this reply still answers `dead` or `missing`, and its apprentice is relaunched; update that host first.
 - An unreachable transport or inconclusive state is left untouched rather than replaced locally.
 
 ### Inventory reconcile for markerless routes

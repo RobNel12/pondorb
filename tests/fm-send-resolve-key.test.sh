@@ -754,6 +754,128 @@ test_resolve_key_settles_the_escalated_routed_request() {
   pass "fm-send --resolve-key: closing an escalated routed request settles it and mints no new one"
 }
 
+# still_open <home> <corr>: run the library's own resolve pass, then succeed
+# only when the request still awaits its reply.
+still_open() {
+  FM_HOME="$1" bash -c '. "$0/bin/fm-pending-reply-lib.sh"; fm_pending_reply_try_resolve "$1/state" "$2"' \
+    "$ROOT" "$1" "$2" || true
+  [ "$(record_field "$1" "$2" phase)" != resolved ]
+}
+
+# Operator text on this home's own close lines is not a reply: naming another
+# open request there leaves that request open, while a mate's own correlated
+# line resolves it even when it quotes the close vocabulary.
+test_operator_close_text_never_answers_another_request() {
+  local dir fb log home rc a b c escalated
+  dir="$TMP_ROOT/close-text"; mkdir -p "$dir"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"
+  home=$(setup_home close-text)
+  fm_write_meta "$home/state/mate.meta" "window=sess:fm-mate" "kind=apprentice" "harness=claude"
+  a=$(seed_routed_request "$home" mate 0) || fail "could not seed the withdrawn request"
+  b=$(seed_routed_request "$home" mate 0) || fail "could not seed the named request"
+  c=$(seed_routed_request "$home" mate 0) || fail "could not seed the replied request"
+  escalated=$(seed_routed_request "$home" mate 1) || fail "could not seed the escalated request"
+
+  run_send "$fb" "$home" "$log" mate --withdraw-reply "$a" "superseded by corr=$b"; rc=$?
+  expect_code 0 "$rc" "the withdrawal should succeed"
+  assert_grep "superseded by corr=$b" "$home/state/mate.status" "the audit line should keep the operator's reason"
+  still_open "$home" "$b" || fail "a withdrawal reason answered another open request"
+
+  run_send "$fb" "$home" "$log" mate --resolve-key "pending-reply-$escalated" "covered by corr=$b"; rc=$?
+  expect_code 0 "$rc" "closing the escalated request should succeed"
+  still_open "$home" "$b" || fail "an escalation close answered another open request"
+
+  printf 'needs-decision [key=api]: REST or RPC\n' >> "$home/state/mate.status"
+  run_send "$fb" "$home" "$log" mate --resolve-key api "REST, as in corr=$b"; rc=$?
+  expect_code 0 "$rc" "answering an ordinary decision should succeed"
+  still_open "$home" "$b" || fail "an ordinary decision answer answered another open request"
+
+  printf 'resolved [corr=%s]: saw your pending-reply-resolved: note, all clear\n' "$c" >> "$home/state/mate.status"
+  ! still_open "$home" "$c" || fail "a genuine reply that mentions the close phrase was ignored"
+  printf 'done: pending-reply-resolved: is documented now corr=%s\n' "$b" >> "$home/state/mate.status"
+  ! still_open "$home" "$b" || fail "a genuine reply that opens with the close phrase was ignored"
+  pass "fm-send: operator close text never answers another request, and a genuine reply still does"
+}
+
+test_resolve_key_refuses_an_explicit_resend_correlation() {
+  local dir fb log home rc corr err before
+  dir="$TMP_ROOT/resolve-resend"; mkdir -p "$dir"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"; err="$dir/err"; : > "$log"
+  home=$(setup_home resolve-resend)
+  fm_write_meta "$home/state/mate.meta" "window=sess:fm-mate" "kind=apprentice" "harness=claude"
+  corr=$(seed_routed_request "$home" mate 1) || fail "could not seed an escalated routed request"
+  before=$(cat "$home/state/mate.status")
+  env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$home" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+    FM_PENDING_REPLY_EXISTING_CORR="$corr" \
+    "$SEND" mate --resolve-key "pending-reply-$corr" "again" >/dev/null 2>"$err"; rc=$?
+  [ "$rc" -ne 0 ] || fail "closing a request while resending it should refuse"
+  assert_contains "$(cat "$err")" "cannot accompany FM_PENDING_REPLY_EXISTING_CORR" \
+    "the refusal should say why"
+  [ ! -e "$home/state/mate.inbox" ] && [ ! -s "$log" ] || fail "the refused send delivered something"
+  [ "$(record_field "$home" "$corr" phase)" = escalated ] || fail "the refused send changed the request"
+  [ "$(cat "$home/state/mate.status")" = "$before" ] || fail "the refused send wrote to the status log"
+  pass "fm-send --resolve-key: a pending-reply key refuses an explicit resend correlation"
+}
+
+# A message that also answers an ordinary key asks for a reply as it always
+# did, whether or not its text names the request it settles.
+test_mixed_resolve_keys_keep_the_ordinary_reply_expectation() {
+  local dir fb log home rc corr new text
+  for text in "use REST" "corr=CORR use REST"; do
+    dir="$TMP_ROOT/resolve-mixed-$RANDOM"; mkdir -p "$dir"
+    fb=$(make_stubs "$dir"); log="$dir/send.log"
+    home=$(setup_home resolve-mixed)
+    fm_write_meta "$home/state/mate.meta" "window=sess:fm-mate" "kind=apprentice" "harness=claude"
+    corr=$(seed_routed_request "$home" mate 1) || fail "could not seed an escalated routed request"
+    # An escalation of an undelivered request is the one a resend may reuse.
+    sed -i.bak '/^delivered_epoch=/d' "$home/state/pending-replies/$corr"
+    rm -f "$home/state/pending-replies/$corr.bak"
+    printf 'needs-decision [key=api]: REST or RPC\n' >> "$home/state/mate.status"
+    run_send "$fb" "$home" "$log" mate --resolve-key "pending-reply-$corr" --resolve-key api "${text/CORR/$corr}"; rc=$?
+    expect_code 0 "$rc" "answering both keys should succeed"
+    [ "$(record_field "$home" "$corr" resolved_via)" = operator-resolve-key ] \
+      || fail "the named routed request was not settled"
+    [ "$(record_count "$home")" = 2 ] || fail "the ordinary answer lost its reply expectation ($text)"
+    new=$(find "$home/state/pending-replies" -maxdepth 1 -type f ! -name '.*' ! -name "$corr" -exec basename {} \;)
+    [ "$(record_field "$home" "$new" phase)" = awaiting_report ] || fail "the new expectation is not open"
+    assert_grep "corr=$new" "$home/state/mate.inbox/001.msg" "the answer should ask for a correlated reply"
+  done
+  pass "fm-send --resolve-key: a mixed answer settles the request and keeps the ordinary expectation"
+}
+
+# The resend printed for an unconfirmed remote answer must itself be accepted.
+test_unconfirmed_remote_close_prints_a_usable_resend() {
+  local dir fb log home ssh_log rc corr err keys cmd phase
+  for keys in pending mixed; do
+    dir="$TMP_ROOT/resolve-unconfirmed-$keys"; mkdir -p "$dir"
+    fb=$(make_stubs "$dir"); log="$dir/send.log"; ssh_log="$dir/ssh.log"; err="$dir/err"
+    : > "$ssh_log"; : > "$log"
+    home=$(setup_remote_home "resolve-unconfirmed-$keys")
+    corr=$(seed_routed_request "$home" rsm 1) || fail "could not seed a remote escalated request"
+    printf 'needs-decision [key=api]: REST or RPC\n' >> "$home/state/rsm.status"
+    set -- --resolve-key "pending-reply-$corr"
+    [ "$keys" = pending ] || set -- "$@" --resolve-key api
+    env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+      FM_SSH_BIN="$fb/fake-ssh" FM_SSH_LOG="$ssh_log" FM_FAKE_SSH_RC=255 \
+      "$SEND" rsm "$@" "use REST" >/dev/null 2>"$err"; rc=$?
+    [ "$rc" -ne 0 ] || fail "an unconfirmed remote answer should fail ($keys)"
+    cmd=$(grep '^FM_HOME=' "$err")
+    [ -n "$cmd" ] || fail "no resend command was printed ($keys): $(cat "$err")"
+    env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+      FM_SSH_BIN="$fb/fake-ssh" FM_SSH_LOG="$ssh_log" FM_FAKE_SSH_RC=0 \
+      bash -c "$cmd" >/dev/null 2>"$err.resend"; rc=$?
+    expect_code 0 "$rc" "the printed resend should be accepted ($keys): $(cat "$err.resend")"
+    phase=$(record_field "$home" "$corr" phase)
+    if [ "$keys" = pending ]; then
+      [ "$phase" = resolved ] || fail "the resend did not settle the routed request"
+    else
+      assert_contains "$(cat "$err")" "--withdraw-reply $corr" "the separate close should be printed"
+      [ "$(record_count "$home")" = 2 ] || fail "the mixed resend minted another expectation"
+    fi
+  done
+  pass "fm-send --resolve-key: the resend printed for an unconfirmed remote close is usable"
+}
+
 # --withdraw-reply is the supported, explicit withdrawal of one delivered
 # routed request: settled under its own lock with who and why, one audit line,
 # nothing sent, idempotent, and scoped to the named apprentice's own request.
@@ -1357,6 +1479,10 @@ test_unrelated_writer_cannot_close_or_hijack_reserved_key
 test_resolve_key_settles_the_escalated_routed_request
 test_withdraw_reply_settles_one_named_request
 test_withdraw_reply_closes_escalation_and_covers_remote
+test_operator_close_text_never_answers_another_request
+test_resolve_key_refuses_an_explicit_resend_correlation
+test_mixed_resolve_keys_keep_the_ordinary_reply_expectation
+test_unconfirmed_remote_close_prints_a_usable_resend
 test_unclosable_reserved_key_refuses_before_send
 test_long_decision_key_refuses_before_send
 test_stamped_close_line_stays_within_the_status_line_cap

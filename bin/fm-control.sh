@@ -239,12 +239,16 @@ CONTROL_LOCK=
 CONTROL_LOCK_HELD=0
 RELAUNCH_ACTIVE=0
 RELAUNCH_PHASE=start
+CONTROL_PARK_UNPROVEN=0
 
 control_cleanup() {
   local status=$?
   if [ "$RELAUNCH_ACTIVE" = 1 ] \
      && declare -F relaunch_rollback >/dev/null 2>&1; then
     relaunch_rollback || true
+  fi
+  if [ "$CONTROL_PARK_UNPROVEN" = 1 ]; then
+    rm -f "${STATE:?}/${ID:?}.control-parked" || true
   fi
   # Remove the dialog file while the lock is still held: once it is released,
   # the next lifecycle command for this task writes the same path.
@@ -836,7 +840,11 @@ retire_busy_incarnation() {
 # tells apprentice liveness (bin/fm-apprentice-liveness-lib.sh) not to relaunch
 # it. Only the exit verb writes it; fm-spawn --relaunch drops it before any
 # replacement starts, an fm-spawn --apprentice launch drops it too, and
-# teardown removes it with the task's other records.
+# teardown removes it with the task's other records. For an apprentice the exit
+# verb writes it before the stop, so no liveness check can see the dead agent
+# without it, then rewrites it with the outcome; a stop that fails removes the
+# record that call created (control_cleanup). Readers ignore it while the agent
+# is alive.
 record_control_park() {  # <outcome>
   local park="$STATE/$ID.control-parked" tmp
   tmp=$(mktemp "$STATE/.$ID.control-parked.XXXXXX") || return 1
@@ -1509,9 +1517,15 @@ case "$VERB" in
     echo "interrupt-delivered $ID harness=$HARNESS backend=$BACKEND verified=$proof"
     ;;
   exit)
+    if [ "$KIND" = apprentice ] \
+      && [ ! -e "$STATE/$ID.control-parked" ] && [ ! -L "$STATE/$ID.control-parked" ]; then
+      CONTROL_PARK_UNPROVEN=1
+      record_control_park stopping || true
+    fi
     result=$(do_exit)
+    CONTROL_PARK_UNPROVEN=0
     record_control_park "$result" \
-      || echo "fm-control: warning: $ID stopped, but its park record could not be written; the watcher may still alarm on its idle endpoint" >&2
+      || echo "fm-control: warning: $ID stopped, but its park record could not be written; the watcher may still alarm on its idle endpoint, and an apprentice may be relaunched automatically" >&2
     echo "$result $ID harness=$HARNESS backend=$BACKEND endpoint=$T worktree=$WT"
     ;;
   relaunch)

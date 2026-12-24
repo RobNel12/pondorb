@@ -665,13 +665,21 @@ fm_pending_reply_discard_undelivered() {  # <state-dir> <corr_id>
 # Unrelated verbs without the token never match. Stale/wrong corr never match.
 # The parent's own pending-reply-missed escalation line must not self-resolve:
 # it names the request with pending-reply-id= rather than corr=.
+# Nor does this library's own close note (fm_pending_reply_resolved_note), whose
+# operator text may name another open request; a mate's reply that only mentions
+# that phrase inside its note still counts.
 fm_pending_reply_line_resolves() {  # <line> <corr_id>
-  local line=$1 corr=$2
+  local line=$1 corr=$2 verb note
   [ -n "$line" ] && [ -n "$corr" ] || return 1
   case "$line" in
     *pending-reply-missed*) return 1 ;;
   esac
-  fm_pending_reply_text_has_corr "$line" "$corr"
+  fm_pending_reply_text_has_corr "$line" "$corr" || return 1
+  status_line_verb "$line" verb
+  [ "$verb" = resolved ] || return 0
+  status_line_note "$line" note
+  case "$note" in pending-reply-resolved:*) return 1 ;; esac
+  return 0
 }
 
 # Scan a status file for a correlated resolve. Prints the matching line or empty.
