@@ -1282,9 +1282,10 @@ EOF
 # inside APPRENTICE_LIVENESS_WINDOW_SECS: the bound marker wakes once, further
 # probes stay silent, and a later live probe ledgers a `rearmed` row and clears
 # the marker so a manually recovered mate rejoins the guarantee with a full
-# budget. The per-mate liveness lock serializes this tick against a concurrent
-# session-start sweep, so neither side can kill or re-probe an endpoint the
-# other is mid-relaunch on.
+# budget. A mate stopped on purpose (the library's `parked` verdict) is left
+# stopped and silent. The per-mate liveness lock serializes this tick against
+# a concurrent session-start sweep, so neither side can kill or re-probe an
+# endpoint the other is mid-relaunch on.
 apprentice_liveness_tick() {
   local tick_marker="$STATE/.apprentice-liveness-tick"
   [ "$(age_of "$tick_marker")" -ge "$APPRENTICE_LIVENESS_SECS" ] || return 0
@@ -1320,6 +1321,8 @@ apprentice_liveness_tick() {
           unconfirmed=$(fm_spawn_unconfirmed_start "$FM_SM_LIVE_OUT")
           reason="check: apprentice $id auto-relaunched after $FM_SM_LIVE_CAUSE ($FM_SM_LIVE_WHERE)${unconfirmed:+ - $unconfirmed}"
           notify_key="apprentice-relaunch-$id-$now"
+        elif [ "$FM_SM_LIVE_STATUS" = parked ]; then
+          :
         elif [ "$FM_SM_LIVE_STATUS" = skipped ]; then
           err=$FM_SM_LIVE_REASON
         else
@@ -1337,6 +1340,10 @@ apprentice_liveness_tick() {
             triage_log "apprentice $id live again; auto-relaunch pause cleared"
           fi
         fi
+        ;;
+      parked)
+        # A deliberate stop on record (the library header): left stopped, and
+        # nothing is queued or logged, so it raises no notification each tick.
         ;;
       skipped)
         triage_log "apprentice $id liveness: $FM_SM_LIVE_REASON"
@@ -3597,7 +3604,8 @@ unknown_alive_progressing() {  # <task>
 # supervisor itself made. While the record stands and the endpoint reads dead or
 # missing, the alarm is absorbed for PAUSE_RESURFACE_SECS after the park and then
 # re-surfaces once per that cadence, so a forgotten park still cannot rot. A live
-# agent at the endpoint ignores the record. Sets STALE_WAIT_DECLARATION to the
+# agent at the endpoint makes this bound ignore the record (for an apprentice,
+# the liveness tick then removes it). Sets STALE_WAIT_DECLARATION to the
 # park's scope and STALE_PARK_REASON to its recheck wording whenever the record
 # applies; returns 0 to absorb, 1 otherwise (the caller alarms when the
 # declaration is set, and records the throttle through stale_wait_record).

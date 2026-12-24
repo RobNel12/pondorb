@@ -38,8 +38,10 @@
 #          without moving the host's Pondorb copy. If either placement changes
 #          its loaded instruction surface
 #          (AGENTS.md, bin/, or .agents/skills/), bootstrap immediately nudges it
-#          via FM_HOME=<active-home> bin/fm-send.sh fm-<id> so meta resolves the
-#          current route and the standard from-pondorb marker is applied. A
+#          via FM_HOME=<active-home> bin/fm-send.sh fm-<id> --no-reply (local) or
+#          --fire-and-forget (remote) so meta resolves the current route, the
+#          standard from-pondorb marker is applied, and no reply is expected from
+#          the note (bin/fm-apprentice-nudge-lib.sh owns the difference). A
 #          successful send prints one BOOTSTRAP_INFO line with the exact target
 #          and message sent; a failed send leaves an idempotent retry marker
 #          under state/.apprentice-nudge-pending/ and prints an actionable
@@ -56,7 +58,8 @@
 #          fm_backend_agent_state: skipped distinguishes an existing ambiguous
 #          process, an unreadable target, and an unverified backend; respawn
 #          failed names whether the endpoint was missing or agent-less.
-#          Already-live and successfully relaunched apprentices are silent
+#          Already-live, deliberately stopped, and successfully relaunched
+#          apprentices are silent
 #          unless FM_BOOTSTRAP_VERBOSE_FACTS=1 requests BOOTSTRAP_INFO facts.
 #          A TANGLE line means the pondorb primary checkout (FM_ROOT) is stranded
 #          on a feature branch instead of its default branch - a homunculus's work
@@ -478,7 +481,7 @@ apprentice_sync() {
       echo "NUDGE_APPRENTICES: apprentice $id: send failed: cannot record retry marker"
       return 0
     fi
-    if out=$(FM_HOME="$FM_HOME" FM_ROOT_OVERRIDE="$FM_ROOT" FM_STATE_OVERRIDE="$STATE" "$SCRIPT_DIR/fm-send.sh" "$selector" "$APPRENTICE_NUDGE_MESSAGE" 2>&1); then
+    if out=$({ delivery=$(fm_apprentice_nudge_delivery_id) && FM_HOME="$FM_HOME" FM_ROOT_OVERRIDE="$FM_ROOT" FM_STATE_OVERRIDE="$STATE" "$SCRIPT_DIR/fm-send.sh" "$selector" --no-reply "$delivery" "$APPRENTICE_NUDGE_MESSAGE"; } 2>&1); then
       rm -f "$marker"
       echo "BOOTSTRAP_INFO: nudged $selector with '$APPRENTICE_NUDGE_MESSAGE'"
     else
@@ -551,7 +554,7 @@ apprentice_sync() {
         echo "NUDGE_APPRENTICES: apprentice $id: send failed: retry target is not at recorded instruction commit"
         continue
       }
-      if out=$(FM_HOME="$FM_HOME" FM_ROOT_OVERRIDE="$FM_ROOT" FM_STATE_OVERRIDE="$STATE" "$SCRIPT_DIR/fm-send.sh" "$selector" "$APPRENTICE_NUDGE_MESSAGE" 2>&1); then
+      if out=$({ delivery=$(fm_apprentice_nudge_delivery_id) && FM_HOME="$FM_HOME" FM_ROOT_OVERRIDE="$FM_ROOT" FM_STATE_OVERRIDE="$STATE" "$SCRIPT_DIR/fm-send.sh" "$selector" --no-reply "$delivery" "$APPRENTICE_NUDGE_MESSAGE"; } 2>&1); then
         rm -f "$marker"
         echo "BOOTSTRAP_INFO: nudged $selector with '$APPRENTICE_NUDGE_MESSAGE'"
       else
@@ -740,8 +743,8 @@ apprentice_sync() {
       converged=0
     fi
     if [ "$converged" -eq 1 ] && [ "$nudge_needed" -eq 1 ]; then
-      if out=$(FM_HOME="$FM_HOME" FM_ROOT_OVERRIDE="$FM_ROOT" FM_STATE_OVERRIDE="$STATE" \
-        "$SCRIPT_DIR/fm-send.sh" "fm-$id" "$REMOTE_APPRENTICE_NUDGE_MESSAGE" 2>&1); then
+      if out=$({ delivery=$(fm_apprentice_nudge_delivery_id) && FM_HOME="$FM_HOME" FM_ROOT_OVERRIDE="$FM_ROOT" FM_STATE_OVERRIDE="$STATE" \
+        "$SCRIPT_DIR/fm-send.sh" "fm-$id" --fire-and-forget "$delivery" "$REMOTE_APPRENTICE_NUDGE_MESSAGE"; } 2>&1); then
         rm -f "$remote_marker"
         [ "${FM_BOOTSTRAP_VERBOSE_FACTS:-0}" != 1 ] || echo "BOOTSTRAP_INFO: nudged remote fm-$id after convergence"
       else
@@ -806,7 +809,8 @@ apprentice_liveness_sweep() {
   # existing ambiguous processes and every transiently unreadable target while
   # adding the missing-session path the original bare-shell and Herdr-husk sweep
   # lacked.
-  # A meta with no window remains owned by apprentice-provisioning recovery.
+  # A meta with no window remains owned by apprentice-provisioning recovery,
+  # and an endpoint stopped on purpose (the library's `parked`) stays stopped.
   # Apprentice homes never contain kind=apprentice meta, so this is naturally a
   # primary-only no-op there. The probe/relaunch mechanics live in
   # bin/fm-apprentice-liveness-lib.sh; this sweep keeps the reporting.
@@ -866,11 +870,16 @@ apprentice_liveness_one() {  # <meta> <id>
         [ "$FM_SM_LIVE_RESUME" = 1 ] || apprentice_note_respawned "$id"
         report_relaunch "$id" "$FM_SM_LIVE_CAUSE" "$FM_SM_LIVE_WHERE" \
           "$(fm_spawn_unconfirmed_start "$FM_SM_LIVE_OUT")"
+      elif [ "$FM_SM_LIVE_STATUS" = parked ]; then
+        [ "${FM_BOOTSTRAP_VERBOSE_FACTS:-0}" != 1 ] || echo "BOOTSTRAP_INFO: apprentice $id $FM_SM_LIVE_REASON"
       elif [ "$FM_SM_LIVE_STATUS" = skipped ]; then
         echo "APPRENTICE_LIVENESS: apprentice $id: skipped: $FM_SM_LIVE_REASON"
       else
         echo "APPRENTICE_LIVENESS: apprentice $id: respawn failed after $FM_SM_LIVE_CAUSE: $(first_line "$FM_SM_LIVE_OUT")"
       fi
+      ;;
+    parked)
+      [ "${FM_BOOTSTRAP_VERBOSE_FACTS:-0}" != 1 ] || echo "BOOTSTRAP_INFO: apprentice $id $FM_SM_LIVE_REASON"
       ;;
     skipped)
       echo "APPRENTICE_LIVENESS: apprentice $id: skipped: $FM_SM_LIVE_REASON"

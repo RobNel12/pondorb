@@ -62,7 +62,11 @@
 #                           escalation was closed again (see the escalation
 #                           lifecycle note below); empty until then
 #   resolved_epoch=
-#   resolved_via=           status | document | helper | empty
+#   resolved_via=           status | document | helper | operator-withdraw |
+#                           operator-resolve-key | empty
+#   settled_by=             present only on an operator settle (see the
+#                           operator settle note below): who withdrew or closed
+#   settled_reason=         that operator's stated reason
 #   reply_child_id=         opt-in resolving child's task id, or "-"
 #   reply_child_state=      that child's fm-coven-state verdict as the reply
 #                           recorded it, or "unknown" (see the child result
@@ -124,6 +128,28 @@
 # fm-send --resolve-key (bin/fm-send.sh header): it must speak the close note
 # owned below (fm_pending_reply_resolved_note), because a bare answered: note is
 # not a reserved-key transition and would leave the decision open.
+#
+# Operator settle: the only way a request is resolved without the mate's
+# correlated report, and never implicit. fm_pending_reply_operator_settle
+# resolves one named record under its per-correlation lock, recording who
+# settled it, why, and resolved_via=operator-withdraw (bin/fm-send.sh
+# --withdraw-reply) or operator-resolve-key (fm-send --resolve-key
+# pending-reply-<corr> closing that request's escalation). A withdrawal also
+# appends one audit line to the asked task's parent status log in the reserved
+# close vocabulary (fm_pending_reply_withdraw_note), which closes the
+# request's escalation decision when one is open; a --resolve-key close is
+# already that line. Records still never expire on their own. A settle is
+# final, except that a --resolve-key close of a request whose delivery was
+# never confirmed keeps its attempted-delivery marker: an explicit same-id
+# resend or a known-undelivered reset may reopen it to awaiting_report (the
+# retryable undelivered escalation below), and a later loss escalates again.
+# That resend is not always the operator's: a pending backlog-handoff receiver
+# wake (bin/fm-backlog-handoff.sh) is resent under its own id whenever the
+# handoff resumes, including at session start, and reopens such a close too, so
+# handed-off work is not left unnoticed. --withdraw-reply is the final stop;
+# use it instead of --resolve-key, because it leaves an already closed request
+# unchanged. A withdrawal, a request settled by the mate's reply, and any
+# request with a confirmed delivery are never reopened.
 #
 # Retryable undelivered escalation: a delivery-unknown escalation reports that
 # the request may never have reached the mate, so the request stays the owner's
@@ -309,6 +335,23 @@ fm_pending_reply_sighting_display() {  # <encoded-sighting>
   printf '%s:%s' "$escaped" "$line_no"
 }
 
+# 0 when <rec> was settled by a --resolve-key close before any delivery was
+# confirmed, and still carries its attempted-delivery marker, so a same-id
+# resend or known-undelivered reset may reopen it (operator settle note).
+fm_pending_reply_operator_close_reopenable() {  # <state-dir> <corr_id>
+  local state=$1 corr=$2 rec marker entry
+  rec=$(fm_pending_reply_path "$state" "$corr")
+  [ -f "$rec" ] && [ ! -L "$rec" ] || return 1
+  [ "$(fm_pending_reply_get "$rec" phase)" = resolved ] || return 1
+  [ "$(fm_pending_reply_get "$rec" resolved_via)" = operator-resolve-key ] || return 1
+  [ -z "$(fm_pending_reply_get "$rec" delivered_epoch)" ] || return 1
+  marker=$(fm_pending_reply_delivery_confirmation_path "$state" "$corr")
+  [ -f "$marker" ] && [ ! -L "$marker" ] || return 1
+  entry=$(cat "$marker" 2>/dev/null || true)
+  case "$entry" in attempted=*) return 0 ;; esac
+  return 1
+}
+
 fm_pending_reply_corr_reusable() {  # <state-dir> <corr_id> <task_id>
   local state=$1 corr=$2 task_id=$3 rec phase delivered
   printf '%s' "$corr" | grep -Eq '^[A-Fa-f0-9]{16}$' || return 1
@@ -318,6 +361,10 @@ fm_pending_reply_corr_reusable() {  # <state-dir> <corr_id> <task_id>
   phase=$(fm_pending_reply_get "$rec" phase)
   case "$phase" in
     awaiting_report|recovery_sending|recovery_sent) return 0 ;;
+    resolved)
+      fm_pending_reply_operator_close_reopenable "$state" "$corr"
+      return $?
+      ;;
     delivery_unknown|escalated)
       # Undelivered only: a delivery-unknown escalation stays the owner's to
       # resend, while an escalation after delivery guards a missed report.
@@ -618,8 +665,23 @@ _fm_pending_reply_reset_known_undelivered_locked() {  # <state-dir> <corr_id>
   delivered=$(fm_pending_reply_get "$rec" delivered_epoch)
   [ -z "$delivered" ] || return 1
   phase=$(fm_pending_reply_get "$rec" phase)
-  case "$phase" in awaiting_report|delivery_unknown|escalated) ;; *) return 1 ;; esac
   marker=$(fm_pending_reply_delivery_confirmation_path "$state" "$corr")
+  if [ "$phase" = resolved ]; then
+    # Reopen a --resolve-key close of an unconfirmed delivery (operator settle
+    # note). escalation_closed_epoch is cleared first, while the record still
+    # reads settled and reopenable, so an interruption leaves it either that or
+    # reopened with no stale close.
+    fm_pending_reply_operator_close_reopenable "$state" "$corr" || return 1
+    fm_pending_reply_set "$rec" escalation_closed_epoch '' || return 1
+    fm_pending_reply_set "$rec" phase awaiting_report || return 1
+    fm_pending_reply_set "$rec" resolved_via '' || return 1
+    fm_pending_reply_set "$rec" resolved_epoch '' || return 1
+    fm_pending_reply_set "$rec" settled_by '' || return 1
+    fm_pending_reply_set "$rec" settled_reason '' || return 1
+    rm -f -- "$marker"
+    return
+  fi
+  case "$phase" in awaiting_report|delivery_unknown|escalated) ;; *) return 1 ;; esac
   [ -e "$marker" ] || [ -L "$marker" ] || {
     [ "$phase" = awaiting_report ]
     return $?
@@ -650,13 +712,21 @@ fm_pending_reply_discard_undelivered() {  # <state-dir> <corr_id>
 # Unrelated verbs without the token never match. Stale/wrong corr never match.
 # The parent's own pending-reply-missed escalation line must not self-resolve:
 # it names the request with pending-reply-id= rather than corr=.
+# Nor does this library's own close note (fm_pending_reply_resolved_note), whose
+# operator text may name another open request; a mate's reply that only mentions
+# that phrase inside its note still counts.
 fm_pending_reply_line_resolves() {  # <line> <corr_id>
-  local line=$1 corr=$2
+  local line=$1 corr=$2 verb note
   [ -n "$line" ] && [ -n "$corr" ] || return 1
   case "$line" in
     *pending-reply-missed*) return 1 ;;
   esac
-  fm_pending_reply_text_has_corr "$line" "$corr"
+  fm_pending_reply_text_has_corr "$line" "$corr" || return 1
+  status_line_verb "$line" verb
+  [ "$verb" = resolved ] || return 0
+  status_line_note "$line" note
+  case "$note" in pending-reply-resolved:*) return 1 ;; esac
+  return 0
 }
 
 # Scan a status file for a correlated resolve. Prints the matching line or empty.
@@ -1341,6 +1411,77 @@ fm_pending_reply_close_note_for_key() {  # <key> <task-id> <via> [extra]
       ;;
     *) return 1 ;;
   esac
+}
+
+# Close-note body of an operator withdrawal's audit line (operator settle note).
+fm_pending_reply_withdraw_note() {  # <task-id> <corr_id> <by> <reason>
+  fm_pending_reply_resolved_note "$1" "$2" operator-withdraw "by=$3 reason=$4"
+}
+
+# Settle one unresolved request by an explicit operator act (operator settle
+# note above). <via> is operator-withdraw or operator-resolve-key; <by> and
+# <reason> must be single-line and nonempty. When <audit-line> is given it is
+# appended to the request's parent status log before the record changes, so a
+# settled record always has its audit line. Returns 0 settled, 3 already
+# resolved (nothing changed), 2 no such request for <task_id>, 1 failure.
+fm_pending_reply_operator_settle() {  # <state-dir> <corr_id> <task_id> <via> <by> <reason> [audit-line]
+  local state=$1 corr=$2 lock rc=0
+  local STATE FM_WAKE_QUEUE FM_WAKE_QUEUE_LOCK
+  printf '%s' "$corr" | grep -Eq '^[a-f0-9]{16}$' || return 2
+  STATE=$state
+  lock="$state/.pending-reply-$corr.lock"
+  # Deliberately undirected, as at fm_pending_reply_close_escalation.
+  . "$_FM_PENDING_REPLY_LIB_DIR/fm-wake-lib.sh"
+  fm_lock_acquire_wait "$lock" || return 1
+  _fm_pending_reply_operator_settle_locked "$@" || rc=$?
+  fm_lock_release "$lock"
+  return "$rc"
+}
+
+_fm_pending_reply_operator_settle_locked() {  # <state-dir> <corr_id> <task_id> <via> <by> <reason> [audit-line]
+  local state=$1 corr=$2 task_id=$3 via=$4 by=$5 reason=$6 audit=${7-}
+  local rec parent_status append_rc now marker entry
+  case "$via" in operator-withdraw|operator-resolve-key) ;; *) return 1 ;; esac
+  [ -n "$by" ] && [ -n "$reason" ] || return 1
+  case "$by$reason$audit" in *$'\n'*|*$'\r'*) return 1 ;; esac
+  rec=$(fm_pending_reply_path "$state" "$corr")
+  [ -f "$rec" ] && [ ! -L "$rec" ] || return 2
+  [ "$(fm_pending_reply_get "$rec" task_id)" = "$task_id" ] || return 2
+  [ "$(fm_pending_reply_get "$rec" phase)" != resolved ] || return 3
+  if [ -n "$audit" ]; then
+    parent_status=$(fm_pending_reply_get "$rec" parent_status)
+    [ -n "$parent_status" ] || return 1
+    append_rc=0
+    fm_wake_status_append_self_announced "${parent_status%/*}" "$parent_status" "$audit" \
+      2>/dev/null || append_rc=$?
+    [ "$append_rc" -ne 2 ] || return 1
+  fi
+  # A marker that already says confirmed is reconciled first, so a delivered
+  # request is recorded as delivered and can never be reopened.
+  marker=$(fm_pending_reply_delivery_confirmation_path "$state" "$corr")
+  if [ -f "$marker" ] && [ ! -L "$marker" ] && [ -z "$(fm_pending_reply_get "$rec" delivered_epoch)" ]; then
+    entry=$(cat "$marker" 2>/dev/null || true)
+    case "$entry" in
+      confirmed=*)
+        case "${entry#confirmed=}" in ''|*[!0-9]*) return 1 ;; esac
+        fm_pending_reply_mark_delivered "$state" "$corr" "${entry#confirmed=}" || return 1
+        ;;
+    esac
+  fi
+  now=$(fm_pending_reply_now)
+  fm_pending_reply_set "$rec" settled_by "$by" || return 1
+  fm_pending_reply_set "$rec" settled_reason "$reason" || return 1
+  fm_pending_reply_set "$rec" resolved_via "$via" || return 1
+  fm_pending_reply_set "$rec" resolved_epoch "$now" || return 1
+  fm_pending_reply_set "$rec" phase resolved || return 1
+  # Only a --resolve-key close of an unconfirmed delivery keeps its attempted
+  # marker, so a same-id resend can still reopen it (operator settle note).
+  fm_pending_reply_operator_close_reopenable "$state" "$corr" \
+    || rm -f "$marker" 2>/dev/null || true
+  # The operator's line already closed any open escalation decision; this only
+  # records that, or appends the close if that decision is somehow still open.
+  _fm_pending_reply_close_escalation_locked "$state" "$corr" || true
+  return 0
 }
 
 fm_pending_reply_escalation_payload() {  # <record-path> <kind>

@@ -684,6 +684,456 @@ test_reserved_pending_reply_key_closes_through_resolve_key() {
   pass "fm-send --resolve-key: a reserved pending-reply key actually closes through the operator path"
 }
 
+# seed_routed_request <home> <task> <escalate:0|1>: one delivered, reply-bearing
+# routed request to <task> in the real pending-reply library, optionally driven
+# to its keyed escalation through the library's own recovery-failure path.
+# Echoes the correlation id.
+seed_routed_request() {
+  FM_HOME="$1" FM_PENDING_REPLY_NOW=1000 bash -c '
+    set -e
+    . "$0/bin/fm-pending-reply-lib.sh"
+    state="$1/state"
+    corr=$(fm_pending_reply_create "$1" "$state" "$2" "please re-read your AGENTS.md")
+    fm_pending_reply_mark_delivered "$state" "$corr" 900
+    if [ "$3" = 1 ]; then
+      rec=$(fm_pending_reply_path "$state" "$corr")
+      fm_pending_reply_set "$rec" recovery_delivery_outcome failed
+      fm_pending_reply_set "$rec" phase recovery_failed
+      fm_pending_reply_maybe_escalate "$state" "$corr"
+    fi
+    printf "%s\n" "$corr"
+  ' "$ROOT" "$1" "$2" "$3"
+}
+
+record_field() {  # <home> <corr> <key>
+  sed -n "s/^$3=//p" "$1/state/pending-replies/$2" | tail -1
+}
+
+record_count() {  # <home>
+  find "$1/state/pending-replies" -maxdepth 1 -type f ! -name '.*' | wc -l | tr -d ' '
+}
+
+# The documented operator close of an escalated routed request settles that
+# request instead of leaving it unresolved, and delivers the answer without
+# minting a new reply expectation (so retirement is no longer blocked by it).
+test_resolve_key_settles_the_escalated_routed_request() {
+  local dir fb log home rc out corr key
+  dir="$TMP_ROOT/settle-escalated"; mkdir -p "$dir"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"
+  home=$(setup_home settle-escalated)
+  fm_write_meta "$home/state/mate.meta" "window=sess:fm-mate" "kind=apprentice" "harness=claude"
+  corr=$(seed_routed_request "$home" mate 1) || fail "could not seed an escalated routed request"
+  key="pending-reply-$corr"
+  [ "$(record_field "$home" "$corr" phase)" = escalated ] \
+    || fail "precondition: the seeded request should be escalated"
+  out=$(drain_out "$home")
+  printf '%s' "$out" | grep -F "[key=$key]" >/dev/null \
+    || fail "precondition: the escalation should list as an open decision: $out"
+
+  run_send "$fb" "$home" "$log" mate --resolve-key "$key" "withdrawn: the apprentice cannot run"; rc=$?
+  expect_code 0 "$rc" "closing an escalated routed request should succeed"
+  [ "$(record_field "$home" "$corr" phase)" = resolved ] \
+    || fail "the operator close left the routed request unresolved: $(cat "$home/state/pending-replies/$corr")"
+  [ "$(record_field "$home" "$corr" resolved_via)" = operator-resolve-key ] \
+    || fail "the settled request does not record the operator close"
+  [ "$(record_field "$home" "$corr" settled_by)" = pondorb-main ] \
+    || fail "the settled request does not say who closed it"
+  [ "$(record_count "$home")" = 1 ] \
+    || fail "the close minted a new reply expectation: $(ls "$home/state/pending-replies")"
+  assert_grep 'withdrawn: the apprentice cannot run' "$home/state/mate.inbox/001.msg" \
+    "the answer should still reach the apprentice"
+  assert_no_grep 'corr=' "$home/state/mate.inbox/001.msg" \
+    "the answer must not ask the apprentice for a correlated reply"
+  if FM_HOME="$home" bash -c '. "$0/bin/fm-pending-reply-lib.sh"; fm_pending_reply_task_has_open "$1/state" mate' "$ROOT" "$home"; then
+    fail "an unresolved routed request remains for the apprentice after the close"
+  fi
+  out=$(drain_out "$home")
+  if printf '%s' "$out" | grep -F 'OPEN DECISIONS' >/dev/null; then
+    fail "the escalation still lists as open after the close: $out"
+  fi
+  pass "fm-send --resolve-key: closing an escalated routed request settles it and mints no new one"
+}
+
+# One send that settles two routed requests carries one delivery token naming
+# both in sorted order, whichever order the keys were given in.
+test_settling_two_requests_gives_one_token_in_either_order() {
+  local dir fb log home other a b want got_ab got_ba rc
+  dir="$TMP_ROOT/settle-two"; mkdir -p "$dir"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"
+  home=$(setup_home settle-two)
+  fm_write_meta "$home/state/mate.meta" "window=sess:fm-mate" "kind=apprentice" "harness=claude"
+  a=$(seed_routed_request "$home" mate 1) || fail "could not seed the first request"
+  b=$(seed_routed_request "$home" mate 1) || fail "could not seed the second request"
+  other=$(setup_home settle-two-other); rmdir "$other/state"
+  cp -R "$home/state" "$other/state"
+  sed -i.bak -e "s#^parent_home=.*#parent_home=$other#" \
+    -e "s#^parent_status=.*#parent_status=$other/state/mate.status#" "$other/state/pending-replies/"*
+  rm -f "$other/state/pending-replies/"*.bak
+  want=$(printf '%s\n%s\n' "$a" "$b" | LC_ALL=C sort | paste -sd- -)
+
+  run_send "$fb" "$home" "$log" mate --resolve-key "pending-reply-$a" --resolve-key "pending-reply-$b" "both withdrawn"; rc=$?
+  expect_code 0 "$rc" "settling two requests in one send should succeed"
+  run_send "$fb" "$other" "$log" mate --resolve-key "pending-reply-$b" --resolve-key "pending-reply-$a" "both withdrawn"; rc=$?
+  expect_code 0 "$rc" "settling the same two requests in the other order should succeed"
+  got_ab=$(grep -Eo 'delivery=[^ ]+' "$home/state/mate.inbox/001.msg") || fail "the first settle carries no delivery token"
+  got_ba=$(grep -Eo 'delivery=[^ ]+' "$other/state/mate.inbox/001.msg") || fail "the second settle carries no delivery token"
+  [ "$got_ab" = "delivery=$want" ] || fail "the settle token should name both requests in sorted order: $got_ab, want delivery=$want"
+  [ "$got_ab" = "$got_ba" ] || fail "the key order changed the settle token: $got_ab vs $got_ba"
+  pass "fm-send --resolve-key: settling two requests gives one sorted token in either key order"
+}
+
+# still_open <home> <corr>: run the library's own resolve pass, then succeed
+# only when the request still awaits its reply.
+still_open() {
+  FM_HOME="$1" bash -c '. "$0/bin/fm-pending-reply-lib.sh"; fm_pending_reply_try_resolve "$1/state" "$2"' \
+    "$ROOT" "$1" "$2" || true
+  [ "$(record_field "$1" "$2" phase)" != resolved ]
+}
+
+# Operator text on this home's own close lines is not a reply: naming another
+# open request there leaves that request open, while a mate's own correlated
+# line resolves it even when it quotes the close vocabulary.
+test_operator_close_text_never_answers_another_request() {
+  local dir fb log home rc a b c escalated
+  dir="$TMP_ROOT/close-text"; mkdir -p "$dir"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"
+  home=$(setup_home close-text)
+  fm_write_meta "$home/state/mate.meta" "window=sess:fm-mate" "kind=apprentice" "harness=claude"
+  a=$(seed_routed_request "$home" mate 0) || fail "could not seed the withdrawn request"
+  b=$(seed_routed_request "$home" mate 0) || fail "could not seed the named request"
+  c=$(seed_routed_request "$home" mate 0) || fail "could not seed the replied request"
+  escalated=$(seed_routed_request "$home" mate 1) || fail "could not seed the escalated request"
+
+  run_send "$fb" "$home" "$log" mate --withdraw-reply "$a" "superseded by corr=$b"; rc=$?
+  expect_code 0 "$rc" "the withdrawal should succeed"
+  assert_grep "superseded by corr=$b" "$home/state/mate.status" "the audit line should keep the operator's reason"
+  still_open "$home" "$b" || fail "a withdrawal reason answered another open request"
+
+  run_send "$fb" "$home" "$log" mate --resolve-key "pending-reply-$escalated" "covered by corr=$b"; rc=$?
+  expect_code 0 "$rc" "closing the escalated request should succeed"
+  still_open "$home" "$b" || fail "an escalation close answered another open request"
+
+  printf 'needs-decision [key=api]: REST or RPC\n' >> "$home/state/mate.status"
+  run_send "$fb" "$home" "$log" mate --resolve-key api "REST, as in corr=$b"; rc=$?
+  expect_code 0 "$rc" "answering an ordinary decision should succeed"
+  still_open "$home" "$b" || fail "an ordinary decision answer answered another open request"
+
+  printf 'resolved [corr=%s]: saw your pending-reply-resolved: note, all clear\n' "$c" >> "$home/state/mate.status"
+  ! still_open "$home" "$c" || fail "a genuine reply that mentions the close phrase was ignored"
+  printf 'done: pending-reply-resolved: is documented now corr=%s\n' "$b" >> "$home/state/mate.status"
+  ! still_open "$home" "$b" || fail "a genuine reply that opens with the close phrase was ignored"
+  pass "fm-send: operator close text never answers another request, and a genuine reply still does"
+}
+
+test_resolve_key_refuses_an_explicit_resend_correlation() {
+  local dir fb log home rc corr err before
+  dir="$TMP_ROOT/resolve-resend"; mkdir -p "$dir"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"; err="$dir/err"; : > "$log"
+  home=$(setup_home resolve-resend)
+  fm_write_meta "$home/state/mate.meta" "window=sess:fm-mate" "kind=apprentice" "harness=claude"
+  corr=$(seed_routed_request "$home" mate 1) || fail "could not seed an escalated routed request"
+  before=$(cat "$home/state/mate.status")
+  env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$home" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+    FM_PENDING_REPLY_EXISTING_CORR="$corr" \
+    "$SEND" mate --resolve-key "pending-reply-$corr" "again" >/dev/null 2>"$err"; rc=$?
+  [ "$rc" -ne 0 ] || fail "closing a request while resending it should refuse"
+  assert_contains "$(cat "$err")" "cannot accompany FM_PENDING_REPLY_EXISTING_CORR" \
+    "the refusal should say why"
+  [ ! -e "$home/state/mate.inbox" ] && [ ! -s "$log" ] || fail "the refused send delivered something"
+  [ "$(record_field "$home" "$corr" phase)" = escalated ] || fail "the refused send changed the request"
+  [ "$(cat "$home/state/mate.status")" = "$before" ] || fail "the refused send wrote to the status log"
+  pass "fm-send --resolve-key: a pending-reply key refuses an explicit resend correlation"
+}
+
+# A message that also answers an ordinary key asks for a reply as it always
+# did, whether or not its text names the request it settles.
+test_mixed_resolve_keys_keep_the_ordinary_reply_expectation() {
+  local dir fb log home rc corr new text
+  for text in "use REST" "corr=CORR use REST"; do
+    dir="$TMP_ROOT/resolve-mixed-$RANDOM"; mkdir -p "$dir"
+    fb=$(make_stubs "$dir"); log="$dir/send.log"
+    home=$(setup_home resolve-mixed)
+    fm_write_meta "$home/state/mate.meta" "window=sess:fm-mate" "kind=apprentice" "harness=claude"
+    corr=$(seed_routed_request "$home" mate 1) || fail "could not seed an escalated routed request"
+    # An escalation of an undelivered request is the one a resend may reuse.
+    sed -i.bak '/^delivered_epoch=/d' "$home/state/pending-replies/$corr"
+    rm -f "$home/state/pending-replies/$corr.bak"
+    printf 'needs-decision [key=api]: REST or RPC\n' >> "$home/state/mate.status"
+    run_send "$fb" "$home" "$log" mate --resolve-key "pending-reply-$corr" --resolve-key api "${text/CORR/$corr}"; rc=$?
+    expect_code 0 "$rc" "answering both keys should succeed"
+    [ "$(record_field "$home" "$corr" resolved_via)" = operator-resolve-key ] \
+      || fail "the named routed request was not settled"
+    [ "$(record_count "$home")" = 2 ] || fail "the ordinary answer lost its reply expectation ($text)"
+    new=$(find "$home/state/pending-replies" -maxdepth 1 -type f ! -name '.*' ! -name "$corr" -exec basename {} \;)
+    [ "$(record_field "$home" "$new" phase)" = awaiting_report ] || fail "the new expectation is not open"
+    assert_grep "corr=$new" "$home/state/mate.inbox/001.msg" "the answer should ask for a correlated reply"
+  done
+  pass "fm-send --resolve-key: a mixed answer settles the request and keeps the ordinary expectation"
+}
+
+# The resend printed for an unconfirmed remote answer must itself be accepted.
+test_unconfirmed_remote_close_prints_a_usable_resend() {
+  local dir fb log home ssh_log rc corr err keys cmd phase
+  for keys in pending mixed; do
+    dir="$TMP_ROOT/resolve-unconfirmed-$keys"; mkdir -p "$dir"
+    fb=$(make_stubs "$dir"); log="$dir/send.log"; ssh_log="$dir/ssh.log"; err="$dir/err"
+    : > "$ssh_log"; : > "$log"
+    home=$(setup_remote_home "resolve-unconfirmed-$keys")
+    corr=$(seed_routed_request "$home" rsm 1) || fail "could not seed a remote escalated request"
+    printf 'needs-decision [key=api]: REST or RPC\n' >> "$home/state/rsm.status"
+    set -- --resolve-key "pending-reply-$corr"
+    [ "$keys" = pending ] || set -- "$@" --resolve-key api
+    env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+      FM_SSH_BIN="$fb/fake-ssh" FM_SSH_LOG="$ssh_log" FM_FAKE_SSH_RC=255 \
+      "$SEND" rsm "$@" "use REST" >/dev/null 2>"$err"; rc=$?
+    [ "$rc" -ne 0 ] || fail "an unconfirmed remote answer should fail ($keys)"
+    cmd=$(grep '^FM_HOME=' "$err")
+    [ -n "$cmd" ] || fail "no resend command was printed ($keys): $(cat "$err")"
+    env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+      FM_SSH_BIN="$fb/fake-ssh" FM_SSH_LOG="$ssh_log" FM_FAKE_SSH_RC=0 \
+      bash -c "$cmd" >/dev/null 2>"$err.resend"; rc=$?
+    expect_code 0 "$rc" "the printed resend should be accepted ($keys): $(cat "$err.resend")"
+    phase=$(record_field "$home" "$corr" phase)
+    if [ "$keys" = pending ]; then
+      [ "$phase" = resolved ] || fail "the resend did not settle the routed request"
+    else
+      assert_contains "$(cat "$err")" "--withdraw-reply $corr" "the separate close should be printed"
+      [ "$(record_count "$home")" = 2 ] || fail "the mixed resend minted another expectation"
+    fi
+  done
+  pass "fm-send --resolve-key: the resend printed for an unconfirmed remote close is usable"
+}
+
+# Closes sent to a remote apprentice go through the host's real inbox writer,
+# which drops a body it already holds: closing a second request with the same
+# words must still arrive, while a retry of one close must not arrive twice.
+test_remote_closes_with_equal_text_each_arrive_once() {
+  local dir fb log home host route a b c d
+  dir="$TMP_ROOT/remote-equal-text"; mkdir -p "$dir/account"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"; : > "$log"
+  home=$(setup_remote_home remote-equal-text)
+  host="$dir/host"; route="$host/state/parent-route"
+  mkdir -p "$route" "$host/bin"
+  printf 'rsm\n' > "$host/.fm-apprentice-home"
+  printf '# Pondorb\n' > "$host/AGENTS.md"
+  fm_write_meta "$route/rsm.meta" "window=fm-remote:w1:p1" "endpoint_task_id=rsm" \
+    "worktree=$host" "project=$host" "harness=claude" "kind=apprentice" "backend=herdr" \
+    "herdr_session=fm-remote" "herdr_workspace_id=w1" "herdr_tab_id=w1:t1" "herdr_pane_id=w1:p1"
+  printf '#!/usr/bin/env bash\nexit 1\n' > "$fb/herdr"
+  chmod +x "$fb/herdr"
+  cat > "$fb/host-ssh" <<SH
+#!/usr/bin/env bash
+while [ "\$#" -gt 0 ]; do
+  case "\$1" in -o) shift 2 ;; --) shift; break ;; *) exit 90 ;; esac
+done
+shift 2
+rargs=()
+while IFS= read -r -d '' a; do rargs+=("\$a"); done \
+  < <(perl -MMIME::Base64=decode_base64 -e 'print decode_base64(\$ARGV[0])' "\$4")
+env -u FM_STATE_OVERRIDE HOME='$dir/account' FM_HOME='$host' FM_ROOT_OVERRIDE='$ROOT' \
+  "$ROOT/bin/\${rargs[0]}" "\${rargs[@]:1}" || exit \$?
+[ ! -e '$dir/lose-reply' ] || exit 255
+SH
+  chmod +x "$fb/host-ssh"
+  close_remote() {
+    env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+      FM_SSH_BIN="$fb/host-ssh" "$SEND" rsm "$@" "withdrawn, continue" >/dev/null 2>"$dir/err"
+  }
+  arrived() { find "$route/rsm.inbox" -name '*.msg' | wc -l | tr -d ' '; }
+  a=$(seed_routed_request "$home" rsm 1) || fail "could not seed the first request"
+  b=$(seed_routed_request "$home" rsm 1) || fail "could not seed the second request"
+  c=$(seed_routed_request "$home" rsm 1) || fail "could not seed the third request"
+  d=$(seed_routed_request "$home" rsm 1) || fail "could not seed the fourth request"
+
+  close_remote --resolve-key "pending-reply-$a" || fail "the first close failed: $(cat "$dir/err")"
+  [ "$(arrived)" = 1 ] || fail "the first close did not arrive"
+  : > "$dir/lose-reply"
+  ! close_remote --resolve-key "pending-reply-$b" || fail "a close with a lost reply should be unconfirmed"
+  [ "$(arrived)" = 2 ] || fail "a second request closed with the same text never arrived"
+  [ "$(record_field "$home" "$b" phase)" = escalated ] || fail "an unconfirmed close settled its request"
+  rm -f "$dir/lose-reply"
+  close_remote --resolve-key "pending-reply-$b" || fail "the retried close failed: $(cat "$dir/err")"
+  [ "$(arrived)" = 2 ] || fail "a retry of the same close arrived twice"
+  [ "$(record_field "$home" "$b" phase)" = resolved ] || fail "the retried close did not settle its request"
+
+  : > "$dir/lose-reply"
+  ! close_remote --resolve-key "pending-reply-$c" --resolve-key "pending-reply-$d" \
+    || fail "a joint close with a lost reply should be unconfirmed"
+  rm -f "$dir/lose-reply"
+  [ "$(arrived)" = 3 ] || fail "the joint close did not arrive as its own message"
+  close_remote --resolve-key "pending-reply-$d" --resolve-key "pending-reply-$c" \
+    || fail "the reordered joint close failed: $(cat "$dir/err")"
+  [ "$(arrived)" = 3 ] || fail "naming the same requests in another order arrived twice"
+  [ "$(record_count "$home")" = 4 ] || fail "a close minted a reply expectation"
+  ! grep -rqF 'corr=' "$route/rsm.inbox" || fail "a close asked for a correlated reply"
+  pass "fm-send --resolve-key: remote closes with equal text each arrive exactly once"
+}
+
+# --withdraw-reply is the supported, explicit withdrawal of one delivered
+# routed request: settled under its own lock with who and why, one audit line,
+# nothing sent, idempotent, and scoped to the named apprentice's own request.
+test_withdraw_reply_settles_one_named_request() {
+  local dir fb log home rc err corr other line
+  dir="$TMP_ROOT/withdraw"; mkdir -p "$dir"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"; err="$dir/err"
+  home=$(setup_home withdraw)
+  fm_write_meta "$home/state/mate.meta" "window=sess:fm-mate" "kind=apprentice" "harness=claude"
+  fm_write_meta "$home/state/t1.meta" "window=sess:fm-t1" "kind=apprentice" "harness=claude"
+  fm_write_meta "$home/state/t2.meta" "window=sess:fm-t2" "kind=ship"
+  corr=$(seed_routed_request "$home" mate 0) || fail "could not seed a routed request"
+  other=$(seed_routed_request "$home" t1 0) || fail "could not seed a second routed request"
+
+  env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$home" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+    "$SEND" mate --withdraw-reply "$corr" >/dev/null 2>"$err"; rc=$?
+  [ "$rc" -ne 0 ] || fail "a withdrawal without a reason should refuse"
+  assert_contains "$(cat "$err")" "requires a reason" "the missing-reason refusal should be explicit"
+  env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$home" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+    "$SEND" mate --withdraw-reply "$other" "not yours" >/dev/null 2>"$err"; rc=$?
+  [ "$rc" -ne 0 ] || fail "withdrawing another apprentice's request should refuse"
+  assert_contains "$(cat "$err")" "has no routed request with correlation $other" \
+    "the wrong-owner refusal should name the correlation"
+  env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$home" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+    "$SEND" t2 --withdraw-reply "$corr" "not an apprentice" >/dev/null 2>"$err"; rc=$?
+  [ "$rc" -ne 0 ] || fail "a withdrawal aimed at a non-apprentice should refuse"
+  env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$home" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+    "$SEND" mate --withdraw-reply "$corr" --resolve-key "pending-reply-$corr" "both" >/dev/null 2>"$err"; rc=$?
+  [ "$rc" -ne 0 ] || fail "a withdrawal combined with --resolve-key should refuse"
+  [ "$(record_field "$home" "$corr" phase)" = awaiting_report ] \
+    || fail "a refused withdrawal changed the request"
+  [ "$(record_field "$home" "$other" phase)" = awaiting_report ] \
+    || fail "a refused withdrawal changed another apprentice's request"
+  [ ! -e "$home/state/mate.status" ] || fail "a refused withdrawal wrote an audit line"
+
+  env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$home" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+    "$SEND" mate --withdraw-reply "$corr" "retiring the apprentice; it cannot run" >/dev/null 2>"$err"; rc=$?
+  expect_code 0 "$rc" "withdrawing a delivered request should succeed: $(cat "$err")"
+  [ "$(record_field "$home" "$corr" phase)" = resolved ] || fail "the withdrawal left the request unresolved"
+  [ "$(record_field "$home" "$corr" resolved_via)" = operator-withdraw ] \
+    || fail "the withdrawn request does not record how it was settled"
+  [ "$(record_field "$home" "$corr" settled_by)" = pondorb-main ] \
+    || fail "the withdrawn request does not record who withdrew it"
+  [ "$(record_field "$home" "$corr" settled_reason)" = "retiring the apprentice; it cannot run" ] \
+    || fail "the withdrawn request does not record why"
+  [ "$(record_field "$home" "$other" phase)" = awaiting_report ] \
+    || fail "the withdrawal settled a request it did not name"
+  line=$(grep -F "pending-reply-id=$corr via=operator-withdraw by=pondorb-main reason=retiring the apprentice" \
+    "$home/state/mate.status" || true)
+  [ -n "$line" ] || fail "the withdrawal left no audit line: $(cat "$home/state/mate.status" 2>/dev/null)"
+  [ ! -e "$home/state/mate.inbox" ] || fail "a withdrawal must send nothing to the apprentice"
+  [ ! -s "$log" ] || fail "a withdrawal typed text: $(cat "$log")"
+
+  env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$home" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+    "$SEND" mate --withdraw-reply "$corr" "again" >/dev/null 2>"$err"; rc=$?
+  expect_code 0 "$rc" "withdrawing an already resolved request is reported, not an error"
+  assert_contains "$(cat "$err")" "already resolved" "the repeat should say nothing was withdrawn"
+  [ "$(grep -c 'via=operator-withdraw' "$home/state/mate.status")" = 1 ] \
+    || fail "a repeat withdrawal wrote a second audit line"
+  pass "fm-send --withdraw-reply: one named request is withdrawn explicitly, audited, and nothing is sent"
+}
+
+# Withdrawing an escalated request also closes its open escalation decision,
+# and a remote apprentice's request is withdrawn in this home with no transport.
+test_withdraw_reply_closes_escalation_and_covers_remote() {
+  local dir fb log home rhome ssh_log rc out corr rcorr
+  dir="$TMP_ROOT/withdraw-escalated"; mkdir -p "$dir"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"; ssh_log="$dir/ssh.log"; : > "$ssh_log"
+  home=$(setup_home withdraw-escalated)
+  fm_write_meta "$home/state/mate.meta" "window=sess:fm-mate" "kind=apprentice" "harness=claude"
+  corr=$(seed_routed_request "$home" mate 1) || fail "could not seed an escalated routed request"
+  run_send "$fb" "$home" "$log" mate --withdraw-reply "$corr" "the apprentice cannot run"; rc=$?
+  expect_code 0 "$rc" "withdrawing an escalated request should succeed"
+  [ "$(record_field "$home" "$corr" phase)" = resolved ] || fail "the escalated request was not withdrawn"
+  [ -n "$(record_field "$home" "$corr" escalation_closed_epoch)" ] \
+    || fail "the withdrawn request does not record its escalation closed"
+  out=$(drain_out "$home")
+  if printf '%s' "$out" | grep -F 'OPEN DECISIONS' >/dev/null; then
+    fail "the escalation still lists as open after the withdrawal: $out"
+  fi
+
+  rhome=$(setup_remote_home withdraw-remote)
+  rcorr=$(seed_routed_request "$rhome" rsm 0) || fail "could not seed a remote routed request"
+  env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$rhome" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+    FM_SSH_BIN="$fb/fake-ssh" FM_SSH_LOG="$ssh_log" \
+    "$SEND" rsm --withdraw-reply "$rcorr" "remote mate retired" >/dev/null 2>&1; rc=$?
+  expect_code 0 "$rc" "withdrawing a remote apprentice's request should succeed"
+  [ "$(record_field "$rhome" "$rcorr" phase)" = resolved ] || fail "the remote request was not withdrawn"
+  [ ! -s "$ssh_log" ] || fail "a remote withdrawal used the transport: $(cat "$ssh_log")"
+  pass "fm-send --withdraw-reply: closes an open escalation, and works for a remote apprentice"
+}
+
+# --no-reply drops only the reply expectation of a message to a local
+# apprentice: the record stays on the watcher's re-ring and escalation ladder.
+test_no_reply_keeps_the_ordinary_delivery_guarantee() {
+  local dir fb log home rc rec action id=0123456789abcdef other=1123456789abcdef
+  dir="$TMP_ROOT/no-reply"; mkdir -p "$dir"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"
+  home=$(setup_home no-reply)
+  fm_write_meta "$home/state/mate.meta" "window=sess:fm-mate" "kind=apprentice" "harness=claude"
+  rec="$home/state/mate.inbox/001.msg"
+  due() {
+    FM_STATE_OVERRIDE="$home/state" FM_TASK_INBOX_GRACE_SECS=60 FM_TASK_INBOX_RING_MAX=1 bash -c '
+      . "$1/bin/fm-task-inbox-lib.sh"
+      [ "$4" != rung ] || fm_task_inbox_record_ring "$2" mate "$3" || exit 1
+      fm_task_inbox_due_action "$2" mate' _ "$ROOT" "$home/state" "$rec" "${1:-}"
+  }
+
+  FM_FAKE_TMUX_SEND_FAIL=1 run_send "$fb" "$home" "$log" mate --no-reply "$id" "re-read your notes"; rc=$?
+  expect_code 0 "$rc" "a --no-reply message whose ring fails is still recorded"
+  assert_grep "delivery=$id re-read your notes" "$rec" "the record should carry its delivery id"
+  assert_no_grep 'corr=' "$rec" "a --no-reply message must not ask for a correlated reply"
+  [ -z "$(find "$home/state/pending-replies" -type f 2>/dev/null)" ] \
+    || fail "a --no-reply message left a reply expectation"
+  FM_HOME="$home" bash -c '. "$0/bin/fm-pending-reply-lib.sh"; ! fm_pending_reply_task_has_open "$1/state" mate' \
+    "$ROOT" "$home" || fail "a --no-reply message would block retirement"
+
+  touch -t 202001010000 "$rec"
+  action=$(due)
+  [ "$action" = "ring $rec" ] || fail "an unread --no-reply message is not due for a re-ring: $action"
+  action=$(due rung)
+  [ "$action" = "escalate $rec 1" ] || fail "an unread --no-reply message never escalates: $action"
+
+  run_send "$fb" "$home" "$log" mate --no-reply "$id" "re-read your notes" || fail "the repeated send failed"
+  [ "$(find "$home/state/mate.inbox" -name '*.msg' | wc -l)" -eq 1 ] \
+    || fail "the same delivery id created a second record"
+  run_send "$fb" "$home" "$log" mate --no-reply "$other" "re-read your notes" || fail "a new delivery id failed"
+  [ "$(find "$home/state/mate.inbox" -name '*.msg' | wc -l)" -eq 2 ] \
+    || fail "a new delivery id did not create its own record"
+  pass "fm-send --no-reply: re-rung and escalated while unread, idempotent, and no reply is owed"
+}
+
+test_no_reply_misuse_refuses_with_nothing_sent() {
+  local dir fb log home ssh_log err rc want id=0123456789abcdef
+  dir="$TMP_ROOT/no-reply-misuse"; mkdir -p "$dir"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"; ssh_log="$dir/ssh.log"; err="$dir/err"
+  : > "$log"; : > "$ssh_log"
+  home=$(setup_remote_home no-reply-misuse)
+  fm_write_meta "$home/state/mate.meta" "window=sess:fm-mate" "kind=apprentice" "harness=claude"
+  fm_write_meta "$home/state/t1.meta" "window=sess:fm-t1" "kind=ship"
+  refuses() {
+    want=$1; shift
+    env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$home" FM_SEND_LOG="$log" FM_SEND_SETTLE=0 \
+      FM_SSH_BIN="$fb/fake-ssh" FM_SSH_LOG="$ssh_log" "$SEND" "$@" >/dev/null 2>"$err"; rc=$?
+    [ "$rc" -ne 0 ] || fail "fm-send $* should refuse"
+    assert_contains "$(cat "$err")" "$want" "fm-send $* refused for another reason"
+  }
+  refuses "requires a local apprentice" rsm --no-reply "$id" "note"
+  refuses "requires a recorded apprentice" t1 --no-reply "$id" "note"
+  refuses "requires a delivery id" mate --no-reply "" "note"
+  refuses "requires a delivery id" mate --no-reply
+  refuses "16 lowercase hex" mate --no-reply short "note"
+  refuses "duplicate --no-reply" mate --no-reply "$id" --no-reply "$id" "note"
+  refuses "cannot accompany --resolve-key" mate --no-reply "$id" --resolve-key k "note"
+  refuses "cannot accompany --resolve-key or --fire-and-forget" mate --no-reply "$id" --fire-and-forget "$id" "note"
+  refuses "cannot accompany --key" mate --no-reply "$id" --key Enter
+  refuses "nothing was withdrawn" mate --no-reply "$id" --withdraw-reply "$id" "reason"
+  [ ! -s "$ssh_log" ] || fail "a refused --no-reply used the remote transport: $(cat "$ssh_log")"
+  [ ! -s "$log" ] || fail "a refused --no-reply typed text: $(cat "$log")"
+  [ -z "$(find "$home/state" -name '*.msg')" ] || fail "a refused --no-reply wrote a record"
+  [ -z "$(find "$home/state/pending-replies" -type f 2>/dev/null)" ] \
+    || fail "a refused --no-reply left a reply expectation"
+  pass "fm-send --no-reply: a remote target and wrong combinations refuse with nothing sent"
+}
+
 test_unrelated_writer_cannot_close_or_hijack_reserved_key() {
   local dir fb log home rc out key corr
   dir="$TMP_ROOT/reserved-guard"; mkdir -p "$dir"
@@ -1192,6 +1642,17 @@ test_remote_transport_failure_does_not_close
 test_flag_misuse_refuses
 test_reserved_pending_reply_key_closes_through_resolve_key
 test_unrelated_writer_cannot_close_or_hijack_reserved_key
+test_resolve_key_settles_the_escalated_routed_request
+test_settling_two_requests_gives_one_token_in_either_order
+test_withdraw_reply_settles_one_named_request
+test_withdraw_reply_closes_escalation_and_covers_remote
+test_no_reply_keeps_the_ordinary_delivery_guarantee
+test_no_reply_misuse_refuses_with_nothing_sent
+test_operator_close_text_never_answers_another_request
+test_resolve_key_refuses_an_explicit_resend_correlation
+test_mixed_resolve_keys_keep_the_ordinary_reply_expectation
+test_unconfirmed_remote_close_prints_a_usable_resend
+test_remote_closes_with_equal_text_each_arrive_once
 test_unclosable_reserved_key_refuses_before_send
 test_long_decision_key_refuses_before_send
 test_stamped_close_line_stays_within_the_status_line_cap

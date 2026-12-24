@@ -2942,7 +2942,7 @@ Local routes use direct guarded filesystem operations, while remote routes deleg
 - It emits `APPRENTICE_SYNC:` only when a home was skipped for an actionable sync reason, inheritance failed, or a divergent shared wizard-preference copy was quarantined.
 - When a running home advances and its loaded instruction surface (`AGENTS.md`, `bin/`, or `.agents/skills/`) changed, bootstrap sends the re-read nudge itself through the stable `fm-<id>` selector and reports the exact completed send as `BOOTSTRAP_INFO:`.
 - If that send fails, bootstrap keeps an idempotent retry marker and emits `NUDGE_APPRENTICES:` with the failure reason.
-- The same bootstrap run emits `APPRENTICE_LIVENESS:` only when a registered apprentice is skipped or its relaunch fails; already-live and successfully relaunched apprentices are handled silently, except that a relaunched Claude whose start could not be confirmed prints its relaunch fact and a `warning:` line.
+- The same bootstrap run emits `APPRENTICE_LIVENESS:` only when a registered apprentice is skipped or its relaunch fails; already-live, deliberately stopped, and successfully relaunched apprentices are handled silently, except that a relaunched Claude whose start could not be confirmed prints its relaunch fact and a `warning:` line.
 
 **Push inherited configuration during a session**
 
@@ -4019,11 +4019,11 @@ The flag is a home-local preference and is not inherited by apprentice homes.
 ## Control park stale alarm bound (config/control-park-stale-bound)
 
 The optional local, gitignored `config/control-park-stale-bound` presence flag opts this home into a bound on the stuck-homunculus alarm for a homunculus stopped on purpose with `bin/fm-control.sh exit`.
-`exit` always leaves a park record at `state/<id>.control-parked`; the flag only decides whether `bin/fm-watch.sh` honors it.
+`exit` always leaves a park record at `state/<id>.control-parked`; the flag only decides whether `bin/fm-watch.sh`'s stale alarm honors it, while apprentice auto-relaunch honors it in every home ([`docs/agent-control.md`](agent-control.md)).
 It is off by default: with the file absent, the stopped homunculus's shell prompt produces a new pane hash on each redraw and re-alarms, exactly as before.
 With it present, while the park record stands and the endpoint reads `dead` or `missing`, the watcher absorbs that endpoint's stale sightings and its dead-agent report, including while an away posture is active, and logs each one to the triage log as parked.
 Once `FM_PAUSE_RESURFACE_SECS` has passed since the park, it surfaces once per that cadence with park wording, even when the pane never redraws, so a forgotten park still comes back.
-A live agent at the endpoint ignores the record, any relaunch drops it, and teardown removes it ([`agent-control.md`](agent-control.md)).
+The stale alarm ignores the record while a live agent is at the endpoint, a liveness check that reads an apprentice running again removes that apprentice's record, any relaunch drops it, and teardown removes it ([`agent-control.md`](agent-control.md)).
 The flag is a home-local preference and is not inherited by apprentice homes.
 
 ## Heartbeat progress sweep (config/progress-sweep)

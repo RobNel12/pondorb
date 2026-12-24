@@ -539,6 +539,78 @@ test_remote_expected_host_revalidates_final_route() {
   pass "fm-send remote: expected host is enforced by final route validation"
 }
 
+# A remote request whose delivery is unknown escalates. <name> -> echoes
+# "<fakebin> <ssh-log> <home> <corr>" for the escalated, undelivered request.
+escalated_unknown_delivery() {  # <name>
+  local dir fb ssh_log rhome home pend corr
+  dir="$TMP_ROOT/$1"; mkdir -p "$dir"
+  fb=$(make_stubs "$dir"); ssh_log="$dir/ssh.log"; : > "$ssh_log"
+  rhome=$(setup_remote_apprentice_home "$1")
+  home=$(setup_remote_parent_home "$1" "$rhome")
+  send_env "$fb" "$home" "$ssh_log" FM_FAKE_SSH_AMBIGUOUS=1 \
+    "$SEND" rsm "please rename the metric" >/dev/null 2>&1 || true
+  pend=$(pending_record "$home")
+  [ -n "$pend" ] || return 1
+  corr=$(fm_pending_reply_get "$pend" corr_id)
+  [ "$(fm_pending_reply_get "$pend" phase)" = delivery_unknown ] || return 1
+  fm_pending_reply_maybe_escalate "$home/state" "$corr" >/dev/null 2>&1 || return 1
+  [ "$(fm_pending_reply_get "$pend" phase)" = escalated ] || return 1
+  printf '%s %s %s %s\n' "$fb" "$ssh_log" "$home" "$corr"
+}
+
+# Closing an escalation settles its request, so it no longer blocks retiring
+# the apprentice; a request never confirmed as delivered can still be resent
+# under its own id, which reopens it. A withdrawal and a confirmed delivery
+# stay final.
+test_remote_closed_unconfirmed_request_reopens_on_same_id_resend() {
+  local fb ssh_log home corr rec rc before err
+  read -r fb ssh_log home corr < <(escalated_unknown_delivery remote-reopen) \
+    || fail "could not escalate an unknown remote delivery"
+  rec=$(fm_pending_reply_path "$home/state" "$corr")
+  send_env "$fb" "$home" "$ssh_log" \
+    "$SEND" rsm --resolve-key "pending-reply-$corr" "dismiss the unknown-delivery hold" >/dev/null 2>&1 \
+    || fail "closing the escalation failed"
+  [ "$(fm_pending_reply_get "$rec" phase)" = resolved ] || fail "the close did not settle the request: $(cat "$rec")"
+  ! fm_pending_reply_task_has_open "$home/state" rsm || fail "a closed request still blocks retirement"
+  rc=0
+  send_env "$fb" "$home" "$ssh_log" FM_PENDING_REPLY_EXISTING_CORR="$corr" \
+    "$SEND" rsm "please rename the metric" >/dev/null 2>"$TMP_ROOT/remote-reopen/resend.err" || rc=$?
+  expect_code 0 "$rc" "a same-id resend of an unconfirmed closed request should be accepted: $(cat "$TMP_ROOT/remote-reopen/resend.err")"
+  [ "$(find "$home/state/pending-replies" -maxdepth 1 -type f ! -name '.*' | wc -l | tr -d ' ')" = 1 ] \
+    || fail "the resend minted a new request instead of reusing $corr"
+  [ "$(fm_pending_reply_get "$rec" phase)" = awaiting_report ] || fail "the resend did not reopen the request: $(cat "$rec")"
+  fm_pending_reply_task_has_open "$home/state" rsm || fail "the reopened request does not block retirement"
+  printf 'done [corr=%s]: renamed\n' "$corr" >> "$home/state/rsm.status"
+  fm_pending_reply_try_resolve "$home/state" "$corr" >/dev/null 2>&1 || true
+  ! fm_pending_reply_task_has_open "$home/state" rsm || fail "the answered request still blocks retirement"
+
+  read -r fb ssh_log home corr < <(escalated_unknown_delivery remote-withdrawn) \
+    || fail "could not escalate the second unknown remote delivery"
+  send_env "$fb" "$home" "$ssh_log" "$SEND" rsm --withdraw-reply "$corr" "superseded" >/dev/null 2>&1 \
+    || fail "the withdrawal failed"
+  before=$(cat "$ssh_log.count")
+  err=$(send_env "$fb" "$home" "$ssh_log" FM_PENDING_REPLY_EXISTING_CORR="$corr" \
+    "$SEND" rsm "please rename the metric" 2>&1 >/dev/null) && fail "a resend after a withdrawal was accepted"
+  assert_contains "$err" "is not reusable" "a resend after a withdrawal should be refused as not reusable"
+  [ "$(cat "$ssh_log.count")" = "$before" ] || fail "a refused resend after a withdrawal used the transport"
+
+  read -r fb ssh_log home corr < <(escalated_unknown_delivery remote-confirmed) \
+    || fail "could not escalate the third unknown remote delivery"
+  fm_pending_reply_write_delivery_confirmation "$home/state" "$corr" confirmed 5000 \
+    || fail "could not record the late delivery confirmation"
+  send_env "$fb" "$home" "$ssh_log" \
+    "$SEND" rsm --resolve-key "pending-reply-$corr" "dismiss the hold" >/dev/null 2>&1 \
+    || fail "closing the confirmed request's escalation failed"
+  [ "$(fm_pending_reply_get "$(fm_pending_reply_path "$home/state" "$corr")" delivered_epoch)" = 5000 ] \
+    || fail "the close did not record the confirmed delivery"
+  before=$(cat "$ssh_log.count")
+  err=$(send_env "$fb" "$home" "$ssh_log" FM_PENDING_REPLY_EXISTING_CORR="$corr" \
+    "$SEND" rsm "please rename the metric" 2>&1 >/dev/null) && fail "a resend of a closed confirmed request was accepted"
+  assert_contains "$err" "is not reusable" "a resend of a closed confirmed request should be refused as not reusable"
+  [ "$(cat "$ssh_log.count")" = "$before" ] || fail "a refused resend of a confirmed request used the transport"
+  pass "fm-send remote: a closed request reopens on a same-id resend only while its delivery is unconfirmed"
+}
+
 test_remote_resolve_key_closes_at_enqueue() {
   local dir fb ssh_log home rhome rc out
   dir="$TMP_ROOT/remote-key"; mkdir -p "$dir"
@@ -829,6 +901,7 @@ test_remote_send_revalidates_after_retirement_lock
 test_remote_send_revalidates_parent_route_after_retirement_lock
 test_remote_expected_host_revalidates_final_route
 test_remote_resolve_key_closes_at_enqueue
+test_remote_closed_unconfirmed_request_reopens_on_same_id_resend
 test_remote_slash_rides_inbox
 test_remote_real_failure_still_fails
 test_remote_exit3_no_longer_delivered

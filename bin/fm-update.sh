@@ -80,7 +80,7 @@
 #     (bin/fm-apprentice-restart-lib.sh owns that test), so it falls to the
 #     honest re-read steer and is reported as a nudge, never as a reload.
 # A positively dead or missing endpoint has no agent to replace and is left to
-# the ordinary startup recovery.
+# the ordinary startup recovery; one stopped on purpose is left stopped.
 #
 # A fast-forward that lands changes bytes under bin/ in place, which desyncs
 # the trust binding of any locally armed fm-procevent-when watch whose action
@@ -222,7 +222,7 @@ apprentice_agent_may_be_alive() {  # <id>
       "$FM_BACKEND_VALIDATED_TARGET" 2>/dev/null) || state=unreadable
   fi
   case "$state" in
-    dead|missing) return 1 ;;
+    dead|missing|parked) return 1 ;;
     *) return 0 ;;
   esac
 }

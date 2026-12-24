@@ -43,7 +43,8 @@
 #      live on that host, so the local worktree and pane reads are skipped and
 #      the remote host is asked for the endpoint's recovery-grade state
 #      (fm-on.sh + fm-remote-apprentice-control.sh state). alive falls through
-#      to the routed status log; dead/missing report the remote verdict; an
+#      to the routed status log; dead/missing report the remote verdict;
+#      parked reports an endpoint stopped on purpose on that host; an
 #      unreachable or unreadable remote reports unknown-remote, never a false
 #      gone/dead.
 #   2. Matching no-mistakes run for this homunculus's branch AND current code identity,
@@ -409,6 +410,9 @@ if [ -n "$REMOTE_HOST" ]; then
       ;;
     dead|missing)
       emit unknown remote-endpoint "remote endpoint $REMOTE_STATE on $REMOTE_HOST"
+      ;;
+    parked)
+      emit unknown remote-endpoint "remote endpoint stopped on purpose on $REMOTE_HOST"
       ;;
     '')
       emit unknown remote-endpoint "unknown-remote: $REMOTE_HOST unreachable or endpoint unreadable (not proof of death)"

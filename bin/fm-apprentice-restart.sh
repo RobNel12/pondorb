@@ -154,9 +154,10 @@ first_reported_line() {  # <text>
 # Send the ordinary re-read steer to a mate this pass will not restart, and say
 # plainly which it was. A nudge is a partial reload and is never reported as more.
 fall_back_to_nudge() {  # <id> <reason>
-  local id=$1 reason=$2 out
-  if out=$(FM_HOME="$FM_HOME" FM_STATE_OVERRIDE="$STATE" \
-    "$SCRIPT_DIR/fm-send.sh" "$id" "$FM_APPRENTICE_NUDGE_MESSAGE" 2>&1); then
+  local id=$1 reason=$2 out no_reply_flag=--no-reply
+  [ -z "$(fm_meta_get "$STATE/$id.meta" remote_host)" ] || no_reply_flag=--fire-and-forget
+  if out=$({ delivery=$(fm_apprentice_nudge_delivery_id) && FM_HOME="$FM_HOME" FM_STATE_OVERRIDE="$STATE" \
+    "$SCRIPT_DIR/fm-send.sh" "$id" "$no_reply_flag" "$delivery" "$FM_APPRENTICE_NUDGE_MESSAGE"; } 2>&1); then
     nudged_count=$((nudged_count + 1))
     printf 'nudged: %s: %s\n' "$id" "$reason"
   else

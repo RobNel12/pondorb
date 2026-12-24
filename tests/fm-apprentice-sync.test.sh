@@ -445,6 +445,16 @@ test_bootstrap_sweep_nudges_only_instruction_change() {
     "nudge send should use the marked fm-send apprentice path"
   assert_contains "$(cat "$w/home/state/sm-instr.inbox/001.msg")" "pondorb was updated to the latest - please re-read your AGENTS.md" \
     "nudge send should enqueue the exact re-read message"
+  # The note asks for a re-read, not an answer, so it expects no reply: an
+  # unanswered note must never block retiring the apprentice.
+  grep -Eq 'delivery=[0-9a-f]{16} pondorb was updated' "$w/home/state/sm-instr.inbox/001.msg" \
+    || fail "the re-read message should carry a delivery id"
+  assert_no_grep 'delivery=fire-and-forget' "$w/home/state/sm-instr.inbox/001.msg" \
+    "a local re-read note should stay an ordinary record the watcher re-rings"
+  assert_no_grep 'corr=' "$w/home/state/sm-instr.inbox/001.msg" \
+    "the re-read note must not ask for a correlated reply"
+  [ -z "$(find "$w/home/state/pending-replies" -type f 2>/dev/null)" ] \
+    || fail "the re-read note left a reply expectation: $(ls "$w/home/state/pending-replies")"
   assert_contains "$(cat "$log")" "Pondorb instruction waiting" \
     "nudge send should ring the doorbell at the apprentice pane"
   marker_dir="$w/home/state/.apprentice-nudge-pending"
@@ -573,6 +583,12 @@ test_bootstrap_nudge_retry_is_idempotent() {
   assert_contains "$out" "BOOTSTRAP_INFO: nudged fm-sm-instr with" \
     "retry should send the pending nudge once the endpoint works"
   assert_absent "$marker" "successful retry should clear the marker"
+  grep -Eq 'delivery=[0-9a-f]{16} pondorb was updated' "$w/home/state/sm-instr.inbox/001.msg" \
+    || fail "the re-read message should carry a delivery id"
+  assert_no_grep 'delivery=fire-and-forget' "$w/home/state/sm-instr.inbox/001.msg" \
+    "a retried local re-read note should stay an ordinary record the watcher re-rings"
+  [ -z "$(find "$w/home/state/pending-replies" -type f 2>/dev/null)" ] \
+    || fail "the retried re-read note left a reply expectation"
 
   out2=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$w/home" FM_ROOT_OVERRIDE="$w/main" \
     FM_SEND_SETTLE=0 "$ROOT/bin/fm-bootstrap.sh" 2>/dev/null)

@@ -71,7 +71,16 @@ T3 Code has no composer and its `/mcp` tools offer no session stop, so `exit` re
 
 A successful `exit` leaves a park record at `state/<id>.control-parked`.
 In a home that opted in with [`config/control-park-stale-bound`](configuration.md#control-park-stale-alarm-bound-configcontrol-park-stale-bound), while the record stands and the endpoint holds no agent, the watcher treats that stop as deliberate rather than stale: it raises no alarm for the parked endpoint and rechecks it once per long pause cadence.
-Any relaunch, whether `relaunch` here or a direct `bin/fm-spawn.sh <id> --relaunch`, drops the record before the replacement agent starts, and teardown drops it too.
+For an apprentice the record is honored in every home: automatic relaunch of a dead or missing endpoint, at session start and on the watcher's liveness tick, leaves it stopped and raises no notification for it ([`bin/fm-apprentice-liveness-lib.sh`](../bin/fm-apprentice-liveness-lib.sh)).
+An apprentice's record is written before its agent is stopped, and a stop that fails removes the record it created.
+An apprentice's `exit` also takes the lock its automatic liveness check and relaunch run under: it waits about 10 seconds for one in progress, then refuses with nothing changed and asks for a retry.
+On a remote apprentice's host that lock covers only relaunches driven on that host, not one the primary is driving at the same moment.
+A remote apprentice is [stopped on its own host](remote-apprentices.md#stop-on-purpose), which keeps the record and reports it to the primary; a host whose Pondorb copy is too old to report it still reads as dead or missing, so [its apprentice is relaunched](remote-apprentices.md#liveness-recovery).
+Any relaunch, whether `relaunch` here or a direct `bin/fm-spawn.sh <id> --relaunch`, drops the record before the replacement agent starts, an explicit `bin/fm-spawn.sh <id> --apprentice` launch drops it too, and so does teardown.
+A launch refused before its endpoint is ready keeps the record.
+`exit` keeps the endpoint, so bring a local apprentice back with `bin/fm-control.sh <id> relaunch`; `bin/fm-spawn.sh <id> --apprentice` is for one whose endpoint is gone, and can refuse while the old one still exists.
+An apprentice's record also ends when a liveness check positively reads its agent running again, however it was restarted, so a later crash is recovered; any other reading leaves the record in place.
+On a remote apprentice's host the state check the primary runs does the same, unless a stop, liveness check, or relaunch is in progress on that host.
 
 **Teardown and discard are not verbs and will not become verbs.**
 `exit` stops an agent and preserves everything else.
@@ -161,7 +170,7 @@ What a reclaim is not:
   Its instructions are the one exception, and only in the way an ordinary relaunch already changes them: a ship or scout reclaim appends the required `--note` under a `## Progress note (<timestamp>)` heading in `data/<id>/brief.md`, so re-read that brief rather than assuming it is byte-identical - a reclaim that failed and was retried leaves one block per attempt.
   An apprentice's standing charter is never rewritten.
 - It is **not** a peer seat's operation. `fm-control` resolves an exact task id against **this** home's `state/`, so only the home that owns the task can reclaim it.
-- It does **not** cover an apprentice. An apprentice whose endpoint is gone already has one recovery path - `bin/fm-spawn.sh <id> --apprentice`, driven by the session-start sweep or the watcher's liveness tick - so control-plane reclaim refuses and names it rather than becoming a second path to the same outcome.
+- It does **not** cover an apprentice. An apprentice whose endpoint is gone already has one recovery path - `bin/fm-spawn.sh <id> --apprentice`, driven by the session-start sweep or the watcher's liveness tick unless it was stopped on purpose - so control-plane reclaim refuses and names it rather than becoming a second path to the same outcome.
 
 A Rex reclaim opens the new tab in the exact Rex session the record names, focus-safe, and falls back to the ordinary placement only when that session is itself gone.
 A bare-shell tab left behind by an earlier reclaim that refused before the record was republished carries the same block label, and the next Rex reclaim closes it before opening the new tab, whether that tab lands in the recorded session or the fallback placement; a non-shell program in such a tab refuses the reclaim instead.

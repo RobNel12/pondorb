@@ -468,9 +468,28 @@ So recovery passes the same readiness gate rather than a weaker one.
 
 The watcher's liveness tick applies the identical rule during ordinary supervision through the shared `bin/fm-apprentice-liveness-lib.sh`:
 
-- The remote endpoint is probed read-only once per cadence.
+- The remote endpoint is probed once per cadence, without touching the endpoint.
 - Only a positive `dead` or `missing` reply relaunches through that command.
+- A `parked` reply means the apprentice was [stopped on purpose on its host](#stop-on-purpose), so it stays stopped until an explicit launch, which clears that host's record.
+  An `alive` reply also clears a leftover record there, unless a stop, liveness check, or relaunch is in progress on that host.
+  A host whose Pondorb copy predates this reply still answers `dead` or `missing`, and its apprentice is relaunched; update that host first.
 - An unreachable transport or inconclusive state is left untouched rather than replaced locally.
+
+### Stop on purpose
+
+Run the stop on the apprentice's host, from the code root:
+
+```sh
+FM_HOME=<remote-root> FM_ROOT_OVERRIDE=<remote-root> \
+  FM_STATE_OVERRIDE=<remote-home>/state/parent-route \
+  FM_DATA_OVERRIDE=<remote-home>/data/.parent-route \
+  FM_CONFIG_OVERRIDE=<remote-home>/config \
+  FM_BACKEND_REX_NO_AUTOSTART=1 \
+  bin/fm-control.sh <id> exit
+```
+
+For a Herdr endpoint only, also put `HERDR_SESSION=<session>` in front, with the `herdr_session=` value recorded in `<remote-home>/state/parent-route/<id>.meta`.
+The plain `bin/fm-control.sh <id> exit` finds no task there and stops nothing, because the host keeps this endpoint's record in that `parent-route` directory.
 
 ### Inventory reconcile for markerless routes
 
@@ -509,8 +528,8 @@ The `fm-send.sh` header owns the setting's default and validation contract.
 
 Either outcome preserves this ordinary reply-bearing request's pending-reply expectation for the record that may have landed.
 
-If delivery remains unconfirmed, only the exact `FM_PENDING_REPLY_EXISTING_CORR=<id>` resend command printed by `fm-send` is safe to run later.
-That command preserves the request body and lets the remote enqueue deduplicate onto the same record.
+If delivery remains unconfirmed, only the exact resend command printed by `fm-send` is safe to run later.
+That command preserves the request body and any correlation, and lets the remote enqueue deduplicate onto the same record.
 A plain rerun mints a different correlation and is not idempotent.
 When deduplication finds that the homunculus already moved the matching record into `handled/`, the resend exits successfully without ringing the doorbell again.
 
@@ -520,6 +539,7 @@ The remote host runs no doorbell re-ring ladder of its own.
 A swallowed doorbell for an ordinary reply-bearing request surfaces through the parent's pending-reply recovery and escalation.
 Its recovery request rings the doorbell again when it is enqueued.
 A fire-and-forget record, such as a reconcile ask, gets its single retry ring only on the local plane, and only when `config/wait-no-turns` is present: the remote steer leg owes no re-ring, so a swallowed remote doorbell for one waits for the next ring into that inbox, and a remote-side retry is known follow-up scope.
+The note asking a remote apprentice to re-read its instructions or inherited config is such a record, so it is best effort: a ring that does not land is not repeated, and the note is read at the apprentice's next message or session start.
 
 ### Remote reads
 
@@ -702,7 +722,7 @@ It refuses while any of these holds:
 - The remote home has child work.
 - A project clone in the remote home holds work that no remote has, or cannot be read.
 - The primary has an unfinished backlog outbox.
-- A routed reply remains unresolved.
+- A routed reply remains unresolved; one that will never be answered is withdrawn in this primary with `bin/fm-send.sh <id> --withdraw-reply`, as for a local apprentice.
 
 Herdr retirement closes only the retiring apprentice's panes or `2ndmate-<id>` workspace in its code root's remote session, never the shared session or a sibling's workspace or panes.
 Rex retirement follows the [recorded-block and empty-session cleanup contract](rex-backend.md#cleanup-and-the-absence-proof), never stopping the shared server.

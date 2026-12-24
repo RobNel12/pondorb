@@ -58,8 +58,10 @@
 # wake. The wake remains separately tracked by one pending-reply correlation and
 # is retried by later resumes and handoffs without blocking new backlog work.
 # An undelivered wake stays retryable under that same correlation even after the
-# watcher escalates its unknown delivery; only confirmed delivery prevents a
-# resend. A prepared local wake is bound to the exact sorted
+# watcher escalates its unknown delivery; confirmed delivery or a settled
+# request prevents a resend, except a --resolve-key close that
+# bin/fm-pending-reply-lib.sh's operator settle note lets a resend reopen.
+# A prepared local wake is bound to the exact sorted
 # requested-key batch; an unrelated handoff to that mate refuses until the
 # original batch is retried, so it cannot discard wake intent for work that
 # already moved. No two-phase journal exists.

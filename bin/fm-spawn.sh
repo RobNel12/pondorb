@@ -119,7 +119,7 @@
 #   to have survived refuses too. The worktree is reused untouched either way; a
 #   rebind is a recovery, never a teardown. Only a homunculus or scout rebinds: a
 #   apprentice whose endpoint is gone is respawned by its own owner
-#   (`--apprentice`, driven by the session-start liveness sweep).
+#   (`--apprentice`, which bin/fm-apprentice-liveness-lib.sh also runs automatically).
 #   Every fresh ship/scout launch and replacement explicitly enters the recorded
 #   worktree immediately before trust setup and brief delivery, and a pre-launch
 #   cwd check refuses any endpoint that still reports another copy; a Herdr shell
@@ -2754,13 +2754,14 @@ if [ "$RELAUNCH" -eq 1 ]; then
   KIND=$(fm_meta_get "$RELAUNCH_META" kind)
   [ -n "$KIND" ] || KIND=ship
   # An apprentice whose endpoint is gone already has ONE owner for that
-  # recovery: the session-start liveness sweep respawns it with
-  # `fm-spawn.sh <id> --apprentice`, which stands its home's own workspace back
-  # up (bin/fm-bootstrap.sh; the apprentice-provisioning skill). Rebinding one
-  # here as well would be a second path to the same outcome, so this refuses
-  # and names the one that owns it.
+  # recovery: `fm-spawn.sh <id> --apprentice`, which stands its home's own
+  # workspace back up (the apprentice-provisioning skill). The automatic
+  # liveness checks run it too, except for an apprentice stopped on purpose,
+  # which only an explicit launch brings back
+  # (bin/fm-apprentice-liveness-lib.sh). Rebinding one here as well would be a
+  # second path to the same outcome, so this refuses and names the owner.
   if [ "$RELAUNCH_REBIND" -eq 1 ] && [ "$KIND" = apprentice ]; then
-    echo "error: apprentice $ID's recorded endpoint is gone; its recovery is owned by the apprentice respawn path, not by relaunch (run bin/fm-spawn.sh $ID --apprentice, or let the session-start liveness sweep do it)" >&2
+    echo "error: apprentice $ID's recorded endpoint is gone; its recovery is owned by the apprentice respawn path, not by relaunch (run bin/fm-spawn.sh $ID --apprentice; the automatic liveness check does that too, but never for an apprentice stopped on purpose with bin/fm-control.sh $ID exit)" >&2
     exit 1
   fi
   MODE=$(fm_meta_get "$RELAUNCH_META" mode)
@@ -7016,9 +7017,16 @@ if [ "$RELAUNCH" -eq 1 ]; then
     echo "error: could not retire $RELAUNCH_PRIOR_HARNESS wiring for task $ID; refusing to arm the replacement" >&2
     exit 1
   }
+fi
+if [ "$RELAUNCH" -eq 1 ] || [ "$KIND" = apprentice ]; then
   # A replacement agent ends any fm-control exit park, so its own later death
-  # is reported rather than absorbed as that earlier deliberate stop.
-  rm -f "$STATE/$ID.control-parked"
+  # is reported or recovered rather than read as that earlier deliberate stop
+  # (bin/fm-apprentice-liveness-lib.sh). Dropped only here, once the endpoint is
+  # ready, so a launch refused earlier leaves the stop on record.
+  rm -f "$STATE/$ID.control-parked" || {
+    echo "error: could not drop the deliberate-stop record $STATE/$ID.control-parked for task $ID; refusing the launch, because a stale record would hide this agent's next crash" >&2
+    exit 1
+  }
 fi
 if [ "$HARNESS" = polytoken ] && [ "$RAW_LAUNCH" -eq 0 ]; then
   fm_polytoken_require_hooks_free "$WT" || exit 1

@@ -1169,7 +1169,7 @@ apprentice_unresolved_pending_replies_refuse() {
     [ "$task_id" = "$ID" ] || continue
     phase=$(fm_meta_get "$rec" phase)
     [ "$phase" = resolved ] || {
-      echo "REFUSED: apprentice $ID still has an unresolved routed reply" >&2
+      echo "REFUSED: apprentice $ID still has an unresolved routed reply (correlation ${rec##*/}, phase $phase); if it will never be answered, withdraw it with bin/fm-send.sh $ID --withdraw-reply ${rec##*/} <reason>" >&2
       return 1
     }
   done

@@ -395,6 +395,22 @@ newest_remote_inbox_corr() {
     | tail -1 | cut -d= -f2-
 }
 
+# assert_remote_reread_note_expects_no_reply <what>: the newest remote steer is
+# the re-read note, sent fire-and-forget, and no ios reply is left owed.
+assert_remote_reread_note_expects_no_reply() {
+  local what=$1 newest rec
+  newest=$(find "$PARENT_ROUTE_INBOX" -maxdepth 1 -name '*.msg' -print | sort -V | tail -1)
+  [ -n "$newest" ] || fail "$what left no remote steer"
+  assert_grep 'Re-read AGENTS.md' "$newest" "$what: newest remote steer is not the re-read note"
+  assert_grep 'delivery=fire-and-forget' "$newest" "$what: the re-read note was not sent fire-and-forget"
+  for rec in "$PARENT/state/pending-replies"/*; do
+    [ -f "$rec" ] || continue
+    [ "$(grep '^task_id=' "$rec" | cut -d= -f2-)" = ios ] || continue
+    [ "$(grep '^phase=' "$rec" | cut -d= -f2-)" = resolved ] \
+      || fail "$what: the re-read note left a reply expectation ${rec##*/}"
+  done
+}
+
 seed_env() {
   FM_HOME="$TMP_ROOT/seed-parent" \
   FM_ROOT_OVERRIDE="$REMOTE_ROOT" \
@@ -1132,14 +1148,7 @@ remote_env "$ROOT/bin/fm-bootstrap.sh" > "$TMP_ROOT/config-partial-retry.out" \
 [ "$(cat "$REMOTE_HOME/config/coven-harness")" = grok ] \
   || fail "bootstrap did not apply the remaining inherited file"
 assert_absent "$NUDGE_MARKER" "bootstrap cleared no remote reread marker after convergence"
-PARTIAL_CONFIG_CORR=$(newest_remote_inbox_corr)
-[ -n "$PARTIAL_CONFIG_CORR" ] || fail "bootstrap config reread did not carry a correlation token"
-printf 'done [corr=%s]: converged inherited config re-read\n' "$PARTIAL_CONFIG_CORR" >> "$REMOTE_HOME/state/parent-replies.status"
-await_reply_result "$PARENT/state/procevent-inbox/$SID.2.result" \
-  || fail "remote reply source did not capture the converged config acknowledgment"
-PARTIAL_CONFIG_RESULT="$PARENT/state/procevent-inbox/$SID.2.result"
-remote_env "$ROOT/bin/fm-procevent-remote-reply.sh" handle ios 2 "$PARTIAL_CONFIG_RESULT" >/dev/null \
-  || fail "converged remote config acknowledgment was not ingested"
+assert_remote_reread_note_expects_no_reply "bootstrap config reread"
 pass "partial remote inheritance retains reread intent through bootstrap convergence"
 
 rm -f "$TMP_ROOT/inherit.entered" "$TMP_ROOT/inherit.release" "$TMP_ROOT/inherit.payload"
@@ -1201,14 +1210,7 @@ remote_env "$ROOT/bin/fm-config-push.sh" > "$TMP_ROOT/config-push-retry.out" \
   || fail "unchanged remote config push did not retry its pending reread"
 assert_absent "$NUDGE_MARKER" "successful remote config reread left its retry marker"
 assert_grep 'config-reread: sent' "$TMP_ROOT/config-push-retry.out" "remote config reread retry was not reported"
-CONFIG_CORR=$(newest_remote_inbox_corr)
-[ -n "$CONFIG_CORR" ] || fail "remote config reread did not carry a correlation token"
-printf 'done [corr=%s]: inherited config re-read\n' "$CONFIG_CORR" >> "$REMOTE_HOME/state/parent-replies.status"
-await_reply_result "$PARENT/state/procevent-inbox/$SID.3.result" \
-  || fail "remote reply source did not capture the config reread acknowledgement"
-CONFIG_RESULT="$PARENT/state/procevent-inbox/$SID.3.result"
-remote_env "$ROOT/bin/fm-procevent-remote-reply.sh" handle ios 3 "$CONFIG_RESULT" >/dev/null \
-  || fail "remote config reread acknowledgement was not ingested"
+assert_remote_reread_note_expects_no_reply "remote config-push reread"
 pass "remote inherited config retains and retries a failed live reread nudge"
 
 resolve_ios_pending() {

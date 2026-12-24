@@ -219,6 +219,7 @@ bin/fm-spawn.sh <id> --apprentice
 Use the recorded `home=` in meta.
 If meta is missing but `data/apprentices.md` still registers the apprentice, respawn from the registry entry and its persistent home.
 For a remote route, the same command probes and relaunches only on the configured host.
+Automatic relaunch of a dead or missing endpoint leaves an apprentice stopped on purpose with `bin/fm-control.sh <id> exit` stopped, until an explicit launch: `bin/fm-control.sh <id> relaunch` while its local endpoint still exists, or this command once that endpoint is gone; a remote apprentice is [stopped on its own host with a longer command](../../../docs/remote-apprentices.md#stop-on-purpose), and [an older host copy does not report that stop](../../../docs/remote-apprentices.md#liveness-recovery) ([`fm-apprentice-liveness-lib.sh`'s header](../../../bin/fm-apprentice-liveness-lib.sh)).
 An SSH transport failure or unreadable remote endpoint remains unknown and must be reconciled on that host; never launch a local replacement.
 `stuck-homunculus-recovery`'s remote-apprentice note owns why the endpoint-dead and send-failed verdicts that seem to justify this are themselves unreliable.
 Respawn re-resolves the apprentice harness from current config, uses the same guarded pre-launch sync, and re-propagates inherited local material, so recovered apprentices converge inherited config items and shared wizard preferences whenever their home validates; tracked-file sync remains guarded separately.
@@ -246,6 +247,8 @@ Run `bin/fm-teardown.sh <id>` for `kind=apprentice` only when the wizard or main
 The safety check is the apprentice's own home.
 Teardown refuses while its `state/*.meta` contains in-flight work.
 Non-forced retirement also refuses while any parent pending-reply for that id is still unresolved.
+When a refused request will never be answered, such as one sent to an apprentice that cannot run, withdraw that one request with `bin/fm-send.sh <id> --withdraw-reply <corr> <reason>` instead of forcing; its header owns the withdrawal.
+The `AGENTS.md` re-read note and the remote instructions-or-config re-read note expect no reply, so they never block retirement; the local configuration re-read (`CONFIG_REREAD:`) still expects one.
 Non-forced retirement also checks the home's project clones, once before it stops the agent and again after, before it removes any record, and refuses while any clone under `projects/` holds work that exists nowhere else: uncommitted or untracked files, stashes, or commits on any local branch, detached HEAD, or linked worktree's HEAD that no remote has, plus uncommitted or untracked files in a linked worktree that retirement deletes, which is one inside the home, the home's own Treehouse pool, or the apprentice's temp root.
 A link under `projects/` is checked like a clone when retirement deletes its target; when the target survives, only its linked worktrees that retirement deletes are checked. A clone, a linked worktree that retirement deletes, or a link that it cannot read or resolve refuses too, and the refusal names each clone and what it holds.
 A remote route delegates the in-flight and project-clone guards to its configured host and additionally refuses while the primary has a pending handoff outbox.
