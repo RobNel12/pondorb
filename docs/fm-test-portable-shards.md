@@ -77,7 +77,7 @@ The timing-aggregate job then runs `bin/fm-ci-budget-warn.sh`, which emits a Git
 
 ## Lint partitions and end-to-end latency
 
-`bin/fm-lint.sh` owns four canonical CI partitions.
+`.github/workflows/ci.yml` runs lint as six canonical partitions, and `bin/fm-lint.sh` owns how files are split between them.
 Each partition attempts full source-aware ShellCheck analysis and runs workflow validation and backend-purity checks.
 Pull requests pass `--changed` so only the canonical-set files changed since the merge-base are analyzed, still with `--external-sources` and full dataflow.
 A change to lint definition files (`bin/fm-lint.sh`, `bin/fm-lint-workflows.sh`, the pinned installers, or `bin/fm-timeout-lib.sh`), including a delete or rename of any of those paths, upgrades that PR to the full canonical set.
@@ -94,8 +94,9 @@ The workflow uploads each partition's quiet telemetry plus its per-root lifecycl
 The packing target is a complete green run in about seventeen minutes including start delay.
 The largest indivisible serial suite (`tests/fm-watch-triage.test.sh`, about 15 minutes) sets the floor for any shard and occupies one alone; `tests/fm-remote-apprentice-lifecycle-e2e.test.sh` is close behind. The lifecycle suite is one sequential fixture lifecycle, not independently invocable cases, so splitting it would re-run provision/seed/launch per file and change how the lifecycle is asserted.
 Job timeouts remain hang tripwires under the policy in [Timeouts](#timeouts) below; they are not the desired healthy duration.
-The layout uses seventeen serial jobs, two parallel jobs with `--jobs 2`, four lint partitions, Herdr, herdr-core, plus short checks and macOS.
-The shard count is sized to the runner cap rather than to the work alone: a free-plan GitHub account runs at most 20 jobs at once, so 17 serial shards, the two parallel shards, and Herdr are the twenty long lanes that start together, and the short lint, guard, and herdr-core jobs only borrow slots for under a minute.
+The layout uses seventeen serial jobs, two parallel jobs with `--jobs 2`, six lint partitions, Herdr, herdr-core, plus short checks and macOS.
+The shard count is sized to the runner cap rather than to the work alone: a free-plan GitHub account runs at most 20 jobs at once, so 17 serial shards, the two parallel shards, and Herdr are twenty long lanes.
+When lint covers the full canonical set, the six lint partitions are long lanes too and share those slots, so some long lanes queue, while the short guard and herdr-core jobs only borrow slots briefly.
 More serial shards would not finish sooner; the extra shards would queue until a 15-minute lane frees its slot, roughly doubling the wall time.
 The workflow retains per-PR supersession and keeps only the newest of close main pushes' runs, without changing the compliance workflow's event semantics.
 
