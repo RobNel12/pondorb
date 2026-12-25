@@ -1795,8 +1795,8 @@ inject_msg() {  # <message> [state] [exact] [request-id]
   # only Enter; T3 Code starts one native turn. An unconfirmed endpoint does
   # not count as delivered, so the buffer is preserved.
   # Dispatches through fm_backend_send_text_submit (bin/fm-backend.sh): for
-  # backend=tmux this calls fm_backend_tmux_send_text_submit, a verbatim
-  # re-export of fm_tmux_submit_core - byte-identical to calling it directly.
+  # backend=tmux this calls fm_backend_tmux_send_text_submit, which first
+  # checks exact target membership, then calls fm_tmux_submit_core.
   # The transport's stderr is kept so a failure names its cause. send-failed
   # means the text was never confirmed typed, or (herdr) it was typed but no
   # Enter could be sent, so no confirmation retry ran; every other non-empty
