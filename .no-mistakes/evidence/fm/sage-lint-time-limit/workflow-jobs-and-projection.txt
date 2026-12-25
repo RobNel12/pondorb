@@ -1,0 +1,10 @@
+workflow timeout-minutes: 30 matrix: [1, 2, 3, 4, 5, 6]
+measured root time per old partition (min): {'1': 12.3, '2': 23.6, '3': 18.2, '4': 27.6}
+slowest roots: [('tests/fm-pending-reply.test.sh', 1.9), ('tests/fm-daemon.test.sh', 1.6), ('bin/fm-teardown.sh', 1.6), ('tests/fm-progress-sweep.test.sh', 1.4), ('bin/fm-backlog-handoff.sh', 1.4), ('tests/fm-launch-prompt-signals-live-e2e.test.sh', 1.4)]
+job Lint 1 -> 1of6 roots 109 projected min 12.7 roots without timing 0
+job Lint 2 -> 2of6 roots 109 projected min 18.1 roots without timing 0
+job Lint 3 -> 3of6 roots 108 projected min 11.8 roots without timing 0
+job Lint 4 -> 4of6 roots 110 projected min 13.5 roots without timing 0
+job Lint 5 -> 5of6 roots 108 projected min 11.7 roots without timing 0
+job Lint 6 -> 6of6 roots 108 projected min 13.9 roots without timing 0
+workflow-selected union == full set, no duplicates: True

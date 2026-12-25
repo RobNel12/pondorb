@@ -1,0 +1,14 @@
+$ CI=true bin/fm-lint.sh --partition <k>of6 --list-files
+full rc=0 roots=652
+partition 1of6 rc=0 roots=109 bytes=4020703
+partition 2of6 rc=0 roots=109 bytes=4020674
+partition 3of6 rc=0 roots=108 bytes=4020715
+partition 4of6 rc=0 roots=110 bytes=4020898
+partition 5of6 rc=0 roots=108 bytes=4020660
+partition 6of6 rc=0 roots=108 bytes=4020717
+duplicates: 0
+union equals full set
+fm-lint.sh: --partition must be <k>of<n> with 1 <= k <= n, got 0of6.
+0of6 rc=2
+fm-lint.sh: --partition must be <k>of<n> with 1 <= k <= n, got 7of6.
+7of6 rc=2
