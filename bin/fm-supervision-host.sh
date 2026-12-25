@@ -459,8 +459,15 @@ cleanup() {
   # A signal can land inside the handled-turn settle, which holds the queue and
   # marker locks; the grant release below needs the queue lock, so drop any of
   # them this process still owns first (fm_lock_release ignores foreign owners).
+  # A signal inside an acquisition leaves its ln child still running: join it,
+  # or its late link hands the queue lock to this host after the release. A
+  # signal while reclaiming the queue lock from a dead holder leaves its steal
+  # mutex held, which refuses every other claim. Either way the grant release
+  # below would wait on this host forever.
+  fm_lock_wait_pending_mutation
   fm_lock_release "$STATE/.watcher-down.lock" 2>/dev/null || true
   fm_lock_release "$FM_WAKE_QUEUE_LOCK" 2>/dev/null || true
+  fm_lock_release "$FM_WAKE_QUEUE_LOCK.steal" 2>/dev/null || true
   if [ "$ENGINE_RUNNING" -eq 1 ]; then
     stop_engine_turn
   fi
