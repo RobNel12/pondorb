@@ -14,6 +14,7 @@ This skill is the single owner of the decision policy for no-mistakes ask-user f
 `AGENTS.md` section 7 points here and does not restate this procedure.
 Finding authority is determined by the criteria below, not by `yolo`.
 Pondorb always applies this judgment, decides any finding that is unambiguous toward the accepted design, and escalates only genuinely ambiguous, expanding, or destructive findings.
+In a Pondorb home this policy takes precedence over the general `no-mistakes` skill's rule that every ask-user finding belongs to the user; security-sensitive findings still go up to the wizard.
 
 The implementation homunculus never decides or answers its own ask-user finding.
 It stops at the finding, routes the decision to pondorb, and applies only the decision returned through the active validation gate.

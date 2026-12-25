@@ -25,8 +25,6 @@ That is why **every live apprentice is restarted after a successful update, incl
 Launch-time wiring is not derivable from a file diff, so an unchanged tracked surface is not evidence the running agent is already on the current behavior.
 The only live apprentices that do not restart are the ones whose home the update pass had to skip, and the ones whose runtime cannot prove a restart; the updater keeps both cases honest and neither is reported as a reload.
 
-**One-time rollout note:** the update that carries this change is still executed by the previous release, which restarts only the apprentices whose `AGENTS.md` or `.agents/skills/` moved on that pass. After it completes, run `bin/fm-apprentice-restart.sh <fm-id>...` once with every live apprentice ID, not only the ones that release named; later updates follow the normal flow below.
-
 The source is `origin` unless this home has `config/self-update-source`, which names one remote branch for the primary to follow instead, with local apprentices following the primary's resulting commit; [`docs/configuration.md`](../../../docs/configuration.md#self-update-source-configself-update-source) owns that contract, including its remote-apprentice limit.
 The primary update is fast-forward only, while each apprentice uses the same guarded convergence path plus one narrow recovery for squash-merged local history.
 For a remote route, it updates the configured Pondorb code root on that host from its own origin, then guardedly fast-forwards the persistent home to that code-root commit.
