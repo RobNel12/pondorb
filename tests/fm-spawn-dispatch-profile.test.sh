@@ -1630,130 +1630,32 @@ test_pi_signed_missing_binary_refuses_before_endpoint_or_metadata() {
   pass "pi-signed refuses safely and actionably when the selected executable is unavailable"
 }
 
-# A claude spawn refuses with the not-installed status (69) when the program
-# its launch runs is absent, before any endpoint or task record exists.
-# CLAUDE_CHECK_PATH carries no claude here or on CI.
+# Only an existing apprentice's relaunch checks that claude is installed
+# (tests/fm-apprentice-liveness.test.sh covers that refusal); every other
+# Claude launch goes ahead as it always has. CLAUDE_CHECK_PATH carries no
+# claude here or on CI.
 CLAUDE_CHECK_PATH=/usr/bin:/bin:/usr/sbin:/sbin
 
-# make_user_shell <path> <knows|unknown|hang>: a stand-in for the user's
-# interactive $SHELL, asked last whether it resolves a bare program name, so
-# these cases depend on neither this machine's shell nor CI's. `knows` answers
-# for claude only; `hang` never answers.
-make_user_shell() {
-  # shellcheck disable=SC2016  # The stub's own $2 is expanded when it runs.
-  case "$2" in
-  knows) printf '#!/bin/sh\ncase "$2" in *claude*) exit 0 ;; esac\nexit 1\n' > "$1" ;;
-  unknown) printf '#!/bin/sh\nexit 1\n' > "$1" ;;
-  hang) printf '#!/bin/sh\nexec sleep 60\n' > "$1" ;;
-  esac
-  chmod +x "$1"
-}
-
-test_claude_missing_program_refuses_before_endpoint_or_metadata() {
+test_claude_missing_program_does_not_refuse_an_ordinary_launch() {
   local rec id out status
   id=claude-missing-z40
-  rec=$(make_spawn_case claude-missing claude "$id" "$id-raw" "$id-bare")
+  rec=$(make_spawn_case claude-missing claude "$id" "$id-raw")
   read_case_record "$rec"
-  rm -f "$FAKEBIN_DIR/claude"
-  make_user_shell "$CASE_DIR/user-shell" unknown
+  [ ! -e "$FAKEBIN_DIR/claude" ] || fail "the case must start with no claude to find"
 
-  out=$(PATH="$CLAUDE_CHECK_PATH" SHELL="$CASE_DIR/user-shell" run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$PROJ_DIR")
+  out=$(PATH="$CLAUDE_CHECK_PATH" run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$PROJ_DIR")
   status=$?
-  expect_code 69 "$status" "a missing claude program should refuse with the not-installed status: $out"
-  assert_contains "$out" "claude executable not found on PATH" "the refusal did not name the missing program"
-  assert_contains "$out" "nor by $CASE_DIR/user-shell" "the refusal did not say the user's shell was asked"
-  assert_absent "$HOME_DIR/state/$id.meta" "a not-installed refusal wrote task metadata"
-  [ ! -s "$LAUNCH_LOG" ] || fail "a not-installed refusal typed a launch command"
+  expect_code 0 "$status" "an ordinary claude homunculus launch must not be refused when claude is not findable: $out"
+  assert_not_contains "$out" "executable not found" "an ordinary claude launch was checked for its program"
+  assert_present "$HOME_DIR/state/$id.meta" "the ordinary claude launch did not record its task"
+  [ -s "$LAUNCH_LOG" ] || fail "the ordinary claude launch typed no launch command"
 
   out=$(PATH="$CLAUDE_CHECK_PATH" run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" \
     "$id-raw" "$PROJ_DIR" "$CASE_DIR/absent/claude --model opus")
   status=$?
-  expect_code 69 "$status" "a raw launch whose claude path is absent should refuse with the not-installed status: $out"
-  assert_contains "$out" "launch program $CASE_DIR/absent/claude is not an installed executable file" \
-    "the raw-launch refusal did not name the program it would run"
-  assert_absent "$HOME_DIR/state/$id-raw.meta" "a raw-launch not-installed refusal wrote task metadata"
-  [ ! -s "$LAUNCH_LOG" ] || fail "a raw-launch not-installed refusal typed a launch command"
-
-  out=$(PATH="$CLAUDE_CHECK_PATH" SHELL="$CASE_DIR/user-shell" run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" \
-    "$id-bare" "$PROJ_DIR" "claude --model opus")
-  status=$?
-  expect_code 69 "$status" "a raw launch whose bare claude nobody resolves should refuse with the not-installed status: $out"
-  assert_absent "$HOME_DIR/state/$id-bare.meta" "a bare raw-launch not-installed refusal wrote task metadata"
-  pass "a claude spawn whose program is not installed refuses with status 69 before any endpoint or record"
-}
-
-# The pane's shell may reach claude only through an alias, a function, or a
-# PATH entry set in a startup file; when the user's $SHELL resolves the name,
-# the launch goes ahead, for the template and for a raw launch's bare name.
-test_claude_known_only_to_the_user_shell_is_not_refused() {
-  local rec id out status
-  id=claude-shell-only-z43
-  rec=$(make_spawn_case claude-shell-only claude "$id" "$id-raw")
-  read_case_record "$rec"
-  rm -f "$FAKEBIN_DIR/claude"
-  make_user_shell "$CASE_DIR/user-shell" knows
-  out=$(PATH="$CLAUDE_CHECK_PATH" SHELL="$CASE_DIR/user-shell" run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$PROJ_DIR")
-  status=$?
-  expect_code 0 "$status" "claude known only to the user's shell must not be refused: $out"
-  assert_present "$HOME_DIR/state/$id.meta" "the shell-resolved launch did not record its task"
-  out=$(PATH="$CLAUDE_CHECK_PATH" SHELL="$CASE_DIR/user-shell" run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" \
-    "$id-raw" "$PROJ_DIR" "claude --model opus")
-  status=$?
-  expect_code 0 "$status" "a raw launch whose bare claude only the user's shell resolves must not be refused: $out"
-  assert_present "$HOME_DIR/state/$id-raw.meta" "the shell-resolved raw launch did not record its task"
-  pass "a claude known only to the user's shell is never refused"
-}
-
-# Doubt never refuses: when the user's shell cannot be asked (absent) or does
-# not answer in time, the launch goes ahead as before the check existed.
-test_claude_check_lets_launch_through_when_user_shell_cannot_answer() {
-  local rec id out status started
-  id=claude-shell-doubt-z44
-  rec=$(make_spawn_case claude-shell-doubt claude "$id" "$id-slow")
-  read_case_record "$rec"
-  rm -f "$FAKEBIN_DIR/claude"
-  out=$(PATH="$CLAUDE_CHECK_PATH" SHELL="$CASE_DIR/no-such-shell" run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$PROJ_DIR")
-  status=$?
-  expect_code 0 "$status" "a user shell that cannot run must not refuse the launch: $out"
-  assert_present "$HOME_DIR/state/$id.meta" "the launch with an unrunnable user shell did not record its task"
-  make_user_shell "$CASE_DIR/user-shell" hang
-  # This file's stand-in timeout runs commands unbounded; the bound under test
-  # is the real one.
-  rm -f "$FAKEBIN_DIR/timeout"
-  started=$SECONDS
-  out=$(PATH="$CLAUDE_CHECK_PATH" SHELL="$CASE_DIR/user-shell" run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id-slow" "$PROJ_DIR")
-  status=$?
-  expect_code 0 "$status" "a user shell that does not answer in time must not refuse the launch: $out"
-  assert_present "$HOME_DIR/state/$id-slow.meta" "the launch with a hung user shell did not record its task"
-  [ $((SECONDS - started)) -lt 50 ] || fail "a hung user shell held the launch past its bound"
-  pass "a user shell that cannot answer lets the claude launch through"
-}
-
-test_claude_program_found_where_the_launch_runs_it_is_not_refused() {
-  local rec id out status
-  id=claude-installed-z41
-  rec=$(make_spawn_case claude-installed claude "$id" "$id-raw")
-  read_case_record "$rec"
-  rm -f "$FAKEBIN_DIR/claude"
-  # Claude Code's own install location, absent from this process's PATH: a
-  # pane's login shell adds it, so the launch would work.
-  mkdir -p "$HOME_DIR/user-home/.local/bin"
-  fm_fake_exit0 "$HOME_DIR/user-home/.local/bin" claude
-  out=$(PATH="$CLAUDE_CHECK_PATH" run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$PROJ_DIR")
-  status=$?
-  expect_code 0 "$status" "claude installed at ~/.local/bin must not be refused: $out"
-  assert_present "$HOME_DIR/state/$id.meta" "the launch at ~/.local/bin did not record its task"
-
-  # A raw launch that names its own absolute claude needs nothing on PATH.
-  rm -f "$HOME_DIR/user-home/.local/bin/claude"
-  mkdir -p "$CASE_DIR/opt"
-  fm_fake_exit0 "$CASE_DIR/opt" claude
-  out=$(PATH="$CLAUDE_CHECK_PATH" run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" \
-    "$id-raw" "$PROJ_DIR" "$CASE_DIR/opt/claude --model opus")
-  status=$?
-  expect_code 0 "$status" "a raw launch naming an installed claude path must not be refused: $out"
-  assert_present "$HOME_DIR/state/$id-raw.meta" "the raw launch did not record its task"
-  pass "a claude program installed where the launch runs it is never refused"
+  expect_code 0 "$status" "an ordinary raw claude launch must not be refused when its program is absent: $out"
+  assert_present "$HOME_DIR/state/$id-raw.meta" "the ordinary raw claude launch did not record its task"
+  pass "an ordinary claude homunculus launch is never refused for a claude it cannot find"
 }
 
 test_omp_missing_binary_keeps_exit_1() {
@@ -3220,10 +3122,7 @@ test_pi_threads_model_and_max_effort
 test_pi_tui_mode_probe_is_safe_for_old_and_new_pi
 test_pi_signed_threads_shared_pi_profile_and_preserves_identity
 test_pi_signed_missing_binary_refuses_before_endpoint_or_metadata
-test_claude_missing_program_refuses_before_endpoint_or_metadata
-test_claude_known_only_to_the_user_shell_is_not_refused
-test_claude_check_lets_launch_through_when_user_shell_cannot_answer
-test_claude_program_found_where_the_launch_runs_it_is_not_refused
+test_claude_missing_program_does_not_refuse_an_ordinary_launch
 test_omp_missing_binary_keeps_exit_1
 test_pi_signed_persistent_apprentice_uses_pi_extensions_and_identity
 test_pi_seeded_apprentice_preapproves_project_trust

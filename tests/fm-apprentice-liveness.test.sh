@@ -1307,11 +1307,9 @@ test_sweep_pauses_when_runtime_not_installed() {
   printf 'claude\n' > "$w/home/config/apprentice-harness"
   rm -f "$fb/claude"
   mkdir -p "$w/user-home"
-  # The user's shell, asked last, does not know claude either.
-  printf '#!/bin/sh\nexit 1\n' > "$w/user-shell"; chmod +x "$w/user-shell"
   log="$w/calls.log"; : > "$log"
 
-  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" zsh "$log" HOME="$w/user-home" SHELL="$w/user-shell")
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" zsh "$log" HOME="$w/user-home" CLAUDE_CONFIG_DIR=)
 
   assert_contains "$out" "APPRENTICE_LIVENESS: apprentice sm1: respawn failed after confirmed agent absence on existing endpoint: its runtime is not installed (claude executable not found on PATH" \
     "session start must name the missing runtime: $out"
@@ -1321,7 +1319,7 @@ test_sweep_pauses_when_runtime_not_installed() {
   assert_not_contains "$(cat "$log")" "new-window" "a refused launch must not open a terminal"
 
   : > "$log"
-  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" missing "$log" HOME="$w/user-home" SHELL="$w/user-shell")
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" missing "$log" HOME="$w/user-home" CLAUDE_CONFIG_DIR=)
   assert_contains "$out" "APPRENTICE_LIVENESS: apprentice sm1: skipped: automatic relaunch is paused" \
     "the next session start must keep the pause: $out"
   [ ! -s "$log" ] || fail "the next session start relaunched a paused apprentice: $(cat "$log")"
@@ -1338,11 +1336,13 @@ test_sweep_paused_mate_recovers_after_install() {
   log="$w/calls.log"; : > "$log"
   printf 'claude\n' > "$w/home/config/apprentice-harness"
   printf '%s\tmissing\n' "$(date +%s)" > "$w/home/state/.apprentice-relaunch-bound-sm1"
+  mkdir -p "$w/user-home"
 
   # The runtime is installed again (the toolchain carries claude): the
   # documented way out is an explicit launch, then any live probe lifts the
   # pause and restores the full attempt budget.
   out=$(PATH="$tmuxfb:$fb:$BASE_PATH" TMUX='' FM_BACKEND=tmux FM_HOME="$w/home" \
+    HOME="$w/user-home" CLAUDE_CONFIG_DIR='' \
     FM_TEST_PANE_CMD=missing FM_TMUX_CALL_LOG="$log" FM_SPAWN_NO_GUARD=1 \
     "$ROOT/bin/fm-spawn.sh" sm1 --apprentice 2>&1) \
     || fail "an explicit launch of a paused apprentice failed: $out"
@@ -1353,6 +1353,55 @@ test_sweep_paused_mate_recovers_after_install() {
   [ ! -e "$w/home/state/.apprentice-relaunch-bound-sm1" ] || fail "a live probe at session start did not lift the pause"
   assert_grep 'rearmed' "$w/home/state/.apprentice-relaunch-sm1" "lifting the pause must restore the attempt budget"
   pass "sweep: a paused apprentice recovers by an explicit launch once its runtime is installed"
+}
+
+# The claude check runs only when an existing apprentice is relaunched: that
+# relaunch refuses with the not-installed status (69) and the remedy, leaving
+# the record as it was, and goes ahead once claude is in ~/.local/bin. A first
+# apprentice launch is not checked.
+test_explicit_relaunch_checks_claude_only_for_an_existing_apprentice() {
+  local w fb tmuxfb log out rc
+  w=$(new_world relaunch-claude-check)
+  add_sm_home "$w" sm1 pondorb:fm-sm1
+  fb=$(make_toolchain "$w"); tmuxfb=$(make_liveness_tmux "$w")
+  printf 'claude\n' > "$w/home/config/apprentice-harness"
+  rm -f "$fb/claude"
+  mkdir -p "$w/user-home"
+  cp "$w/home/state/sm1.meta" "$w/sm1.meta.before"
+  log="$w/calls.log"; : > "$log"
+  spawn_sm() {
+    PATH="$tmuxfb:$fb:$BASE_PATH" TMUX='' FM_BACKEND=tmux FM_HOME="$w/home" \
+      HOME="$w/user-home" CLAUDE_CONFIG_DIR='' FM_TEST_PANE_CMD=missing \
+      FM_TMUX_CALL_LOG="$log" FM_SPAWN_NO_GUARD=1 "$ROOT/bin/fm-spawn.sh" "$@" 2>&1
+  }
+
+  rc=0; out=$(spawn_sm sm1 --apprentice) || rc=$?
+  [ "$rc" -eq 69 ] || fail "relaunching an existing apprentice without claude must exit 69, got $rc: $out"
+  assert_contains "$out" "claude executable not found on PATH" "the refusal did not name the missing program: $out"
+  assert_contains "$out" "put claude on the search path or in ~/.local/bin" "the refusal did not name the remedy: $out"
+  cmp -s "$w/sm1.meta.before" "$w/home/state/sm1.meta" || fail "the refusal changed the apprentice's record"
+  assert_not_contains "$(cat "$log")" "new-window" "a refused relaunch must not open a terminal"
+
+  rc=0; out=$(spawn_sm sm1 "$w/absent/claude --model opus" --apprentice) || rc=$?
+  [ "$rc" -eq 69 ] || fail "a raw relaunch whose claude path is absent must exit 69, got $rc: $out"
+  assert_contains "$out" "launch program $w/absent/claude is not an installed executable file" \
+    "the raw refusal did not name the program it would run: $out"
+
+  mkdir -p "$w/user-home/.local/bin"
+  fm_fake_exit0 "$w/user-home/.local/bin" claude
+  out=$(spawn_sm sm1 --apprentice) || fail "a relaunch with claude in ~/.local/bin was refused: $out"
+  assert_contains "$out" "spawned sm1 harness=claude" "the relaunch did not run on claude: $out"
+  assert_contains "$(cat "$log")" "new-window" "the relaunch with claude in ~/.local/bin did not open the apprentice"
+  rm -f "$w/user-home/.local/bin/claude"
+
+  add_sm_home "$w" sm2 pondorb:fm-sm2
+  rm -f "$w/home/state/sm2.meta"
+  : > "$log"
+  out=$(spawn_sm sm2 "$w/sm2" --apprentice) || fail "a first apprentice launch was refused for a claude it cannot find: $out"
+  assert_not_contains "$out" "executable not found" "a first apprentice launch was checked for its program"
+  assert_contains "$out" "spawned sm2 harness=claude" "the first apprentice launch did not run on claude: $out"
+  assert_contains "$(cat "$log")" "new-window" "the first apprentice launch did not open the apprentice"
+  pass "relaunching an existing apprentice checks claude; a first apprentice launch does not"
 }
 
 test_sweep_converges_no_retouch_once_alive() {
@@ -1899,6 +1948,7 @@ test_sweep_never_acts_on_unverified_harness_dead_reading
 test_sweep_honors_relaunch_pause
 test_sweep_pauses_when_runtime_not_installed
 test_sweep_paused_mate_recovers_after_install
+test_explicit_relaunch_checks_claude_only_for_an_existing_apprentice
 test_sweep_converges_no_retouch_once_alive
 test_sweep_skipped_under_detect_only
 test_sweep_noop_with_no_apprentice_meta

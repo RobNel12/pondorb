@@ -3890,14 +3890,12 @@ test_apprentice_liveness_tick_pauses_at_once_when_runtime_not_installed() {
   ledger="$state/.apprentice-relaunch-sm1"
   printf 'claude\n' > "$dir/config/apprentice-harness"
   mkdir -p "$dir/user-home"
-  # The user's shell, asked last, does not know claude either.
-  printf '#!/bin/sh\nexit 1\n' > "$dir/user-shell"; chmod +x "$dir/user-shell"
   no_claude_path="$dir/fakebin:$(fm_test_base_path_sans "$PATH" claude)"
 
   # One dead probe relaunches into a refusal no retry can fix: the mate is
   # paused at once with one wake naming the missing program and the way back.
   run_liveness_leg "$dir" no-runtime FM_FAKE_TMUX_CURRENT_COMMAND=zsh \
-    PATH="$no_claude_path" HOME="$dir/user-home" SHELL="$dir/user-shell"; pid=$LIVENESS_PID
+    PATH="$no_claude_path" HOME="$dir/user-home" CLAUDE_CONFIG_DIR=; pid=$LIVENESS_PID
   wait_for_exit "$pid" 300 || fail "the watcher did not exit on its not-installed wake"
   out="$dir/watch-no-runtime.out"
   grep -F 'check: apprentice sm1 auto-relaunch paused: its runtime is not installed (claude executable not found on PATH' "$out" >/dev/null \
@@ -3916,7 +3914,7 @@ test_apprentice_liveness_tick_pauses_at_once_when_runtime_not_installed() {
   drain_liveness_wakes "$dir"
   rm -f "$state/.apprentice-liveness-tick"
   run_liveness_leg "$dir" no-runtime-paused FM_FAKE_TMUX_CURRENT_COMMAND=zsh FM_FAKE_WINDOW_GONE=1 \
-    PATH="$no_claude_path" HOME="$dir/user-home" SHELL="$dir/user-shell"; pid=$LIVENESS_PID
+    PATH="$no_claude_path" HOME="$dir/user-home" CLAUDE_CONFIG_DIR=; pid=$LIVENESS_PID
   sleep 4
   is_live_non_zombie "$pid" \
     || fail "the watcher re-escalated a paused mate: $(cat "$dir/watch-no-runtime-paused.out" "$dir/watch-no-runtime-paused.err")"

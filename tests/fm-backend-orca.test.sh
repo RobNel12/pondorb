@@ -55,8 +55,6 @@ fi
 exit 0
 SH
   chmod +x "$fb/orca"
-  # claude stands in for the installed runtime a claude spawn requires.
-  fm_fake_exit0 "$fb" claude
   printf '%s\n' "$fb"
 }
 

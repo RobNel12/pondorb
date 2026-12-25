@@ -114,8 +114,7 @@ esac
 exit 0
 SH
   chmod +x "$fakebin/tmux"
-  # claude stands in for the installed runtime a claude spawn requires.
-  fm_fake_exit0 "$fakebin" treehouse claude
+  fm_fake_exit0 "$fakebin" treehouse
   printf '%s\n' "$fakebin"
 }
 
