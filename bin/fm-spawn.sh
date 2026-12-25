@@ -287,11 +287,11 @@
 #   apprentice is relaunched, on PATH and at Claude Code's own install
 #   locations, or at a raw launch's absolute program path; a claude reachable
 #   only through a shell alias or function reads as not installed there.
-#   Both refuse before any endpoint, worktree, or record exists; a 69
-#   cannot succeed on retry until the program is installed, so
-#   bin/fm-watch.sh pauses an apprentice's automatic relaunch at once on it.
-#   omp's missing-executable refusal keeps exit 1, the status almost every
-#   other refusal uses.
+#   Both refuse before the spawn creates any endpoint, worktree, or record; a
+#   69 cannot succeed on retry until the program is installed, so it pauses an
+#   apprentice's automatic relaunch at once (bin/fm-apprentice-liveness-lib.sh
+#   owns the pause). The missing-executable refusals of omp and cursor keep
+#   exit 1, the status almost every other refusal uses.
 #   With no harness arg, a homunculus/scout spawn resolves the COVEN harness only when
 #   config/coven-dispatch.json is absent. When that file exists, homunculus/scout
 #   spawns require an explicit harness so pondorb cannot silently skip dispatch
