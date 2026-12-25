@@ -1,0 +1,39 @@
+WITH THE CHANGE: apprentice on pi, which is not installed; pane is a bare shell
+
+$ bin/fm-bootstrap.sh   # session start 1
+APPRENTICE_LIVENESS: apprentice circe: respawn failed after confirmed agent absence on existing endpoint: its runtime is not installed (pi executable not found on PATH; install it or select a different verified harness); automatic relaunch is paused - install it, then relaunch with bin/fm-spawn.sh circe --apprentice
+--- pause marker:
+1798178111	dead
+--- relaunch ledger:
+1798178110	attempt
+1798178111	failed
+--- tmux windows:
+pondorb:main running=bash
+
+$ bin/fm-bootstrap.sh   # session start 2
+APPRENTICE_LIVENESS: apprentice circe: skipped: automatic relaunch is paused; endpoint left missing - fix the cause, then relaunch with bin/fm-spawn.sh circe --apprentice
+--- pause marker:
+1798178111	dead
+--- relaunch ledger:
+1798178110	attempt
+1798178111	failed
+--- tmux windows:
+pondorb:main running=bash
+--- pause marker:
+1798178111	dead
+--- relaunch ledger:
+1798178110	attempt
+1798178111	failed
+--- tmux windows:
+pondorb:main running=bash
+WITH THE CHANGE: apprentice on pi, paused by session start; watcher follows
+
+$ bin/fm-watch.sh    # watcher run 1
+(watcher stayed silent for 6s; stopped by the test)
+--- pause marker:
+1798178111	dead
+--- relaunch ledger:
+1798178110	attempt
+1798178111	failed
+--- tmux windows:
+pondorb:main running=bash

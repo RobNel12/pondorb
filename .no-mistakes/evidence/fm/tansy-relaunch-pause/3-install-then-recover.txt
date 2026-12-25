@@ -1,0 +1,48 @@
+$ bin/fm-spawn.sh circe --apprentice   # explicit relaunch, still not installed
+error: claude executable not found on PATH, /tmp/fmt69.82u9Cn/user/.local/bin or /tmp/fmt69.82u9Cn/user/.claude/local; put claude on the search path or in ~/.local/bin, or select a different verified harness
+exit=69
+
+# claude is now installed at ~/.local/bin/claude; relaunch is still paused:
+1798177973	dead
+
+$ bin/fm-spawn.sh circe --apprentice
+warning: apprentice circe sync skipped before launch: primary default-branch commit cannot be resolved
+spawned circe harness=claude kind=apprentice mode=apprentice yolo=off window=pondorb:fm-circe worktree=/tmp/fmt69.82u9Cn/circe
+warning: the start of circe could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window pondorb:fm-circe before relaunching it.
+exit=0
+--- pause marker:
+1798177973	dead
+--- relaunch ledger:
+1798177972	attempt
+1798177973	failed
+--- tmux windows:
+pondorb:main running=bash
+pondorb:fm-circe running=claude
+--- circe's pane:
+ To change this later, run /theme
+ ❯ ✔ Auto (match terminal)
+     Dark mode
+     Light mode
+     Dark mode (colorblind-friendly)
+     Light mode (colorblind-friendly)
+     Dark mode (ANSI colors only)
+     Light mode (ANSI colors only)
+ ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+  1  function greet() {
+  2 -  console.log("Hello, World!");
+  2 +  console.log("Hello, Claude!");
+  3  }
+ ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ ↑/↓ to navigate · enter to continue · ctrl+t to disable highlighting
+
+$ bin/fm-bootstrap.sh   # session start with circe live
+(no APPRENTICE_LIVENESS line)
+--- pause marker:
+(none)
+--- relaunch ledger:
+1798177972	attempt
+1798177973	failed
+1798178167	rearmed
+--- tmux windows:
+pondorb:main running=bash
+pondorb:fm-circe running=claude

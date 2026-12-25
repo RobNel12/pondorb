@@ -1,0 +1,31 @@
+WITH THE CHANGE (4797d3d8): claude not installed, apprentice circe's pane is a bare shell
+
+$ bin/fm-watch.sh    # watcher run 1
+check: apprentice circe auto-relaunch paused: its runtime is not installed (claude executable not found on PATH, /tmp/fmt69.82u9Cn/user/.local/bin or /tmp/fmt69.82u9Cn/user/.claude/local; put claude on the search path or in ~/.local/bin, or select a different verified harness) - install it, then relaunch with bin/fm-spawn.sh circe --apprentice
+watcher exit=0
+
+$ bin/fm-watch.sh    # watcher run 2
+Terminated                 sleep "$secs"
+(watcher stayed silent for 12s; stopped by the test)
+--- pause marker:
+1798177973	dead
+--- relaunch ledger:
+1798177972	attempt
+1798177973	failed
+--- tmux windows:
+pondorb:main running=bash
+
+$ bin/fm-bootstrap.sh   # session start 1
+APPRENTICE_LIVENESS: apprentice circe: skipped: automatic relaunch is paused; endpoint left missing - fix the cause, then relaunch with bin/fm-spawn.sh circe --apprentice
+APPRENTICE_SYNC: apprentice circe: skipped: primary default-branch commit cannot be resolved
+
+$ bin/fm-bootstrap.sh   # session start 2
+APPRENTICE_LIVENESS: apprentice circe: skipped: automatic relaunch is paused; endpoint left missing - fix the cause, then relaunch with bin/fm-spawn.sh circe --apprentice
+APPRENTICE_SYNC: apprentice circe: skipped: primary default-branch commit cannot be resolved
+--- pause marker:
+1798177973	dead
+--- relaunch ledger:
+1798177972	attempt
+1798177973	failed
+--- tmux windows:
+pondorb:main running=bash

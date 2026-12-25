@@ -1,0 +1,47 @@
+BEFORE THE CHANGE (52d4cc14): claude not installed; ledger already holds two attempts from earlier session starts
+--- pause marker:
+(none)
+--- relaunch ledger:
+1798178012	attempt
+1798178048	relaunched
+1798178071	attempt
+1798178108	relaunched
+--- tmux windows:
+pondorb:main running=bash
+pondorb:fm-circe running=bash
+
+$ bin/fm-watch.sh    # watcher run 1
+check: apprentice circe auto-relaunched after confirmed agent absence on existing endpoint (backend=tmux) - warning: the start of circe could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window pondorb:fm-circe before relaunching it.
+watcher exit=0
+
+$ bin/fm-watch.sh    # watcher run 2
+check: apprentice circe auto-relaunch paused after 3 attempts in 3600s; endpoint still dead - relaunch it manually or retire the route
+watcher exit=0
+--- pause marker:
+1798178167	dead
+--- relaunch ledger:
+1798178012	attempt
+1798178048	relaunched
+1798178071	attempt
+1798178108	relaunched
+1798178127	attempt
+1798178164	relaunched
+--- tmux windows:
+pondorb:main running=bash
+pondorb:fm-circe running=bash
+
+$ bin/fm-bootstrap.sh   # session start while paused
+--- pause marker:
+1798178167	dead
+--- relaunch ledger:
+1798178012	attempt
+1798178048	relaunched
+1798178071	attempt
+1798178108	relaunched
+1798178127	attempt
+1798178164	relaunched
+1798178173	attempt
+1798178209	relaunched
+--- tmux windows:
+pondorb:main running=bash
+pondorb:fm-circe running=bash

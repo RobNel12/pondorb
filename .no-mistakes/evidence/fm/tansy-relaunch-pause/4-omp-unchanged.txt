@@ -1,0 +1,29 @@
+WITH THE CHANGE: apprentice on omp, which is not installed; pane is a bare shell
+
+$ bin/fm-watch.sh    # watcher run 1
+watcher exit=0
+
+$ bin/fm-watch.sh    # watcher run 2
+watcher exit=0
+
+$ bin/fm-watch.sh    # watcher run 3
+watcher exit=0
+
+$ bin/fm-watch.sh    # watcher run 4
+check: apprentice circe auto-relaunch paused after 3 attempts in 3600s; endpoint still missing - relaunch it manually or retire the route
+watcher exit=0
+
+$ bin/fm-watch.sh    # watcher run 5
+Terminated                 sleep "$secs"
+(watcher stayed silent for 8s; stopped by the test)
+--- pause marker:
+1798178140	missing
+--- relaunch ledger:
+1798178127	attempt
+1798178128	failed
+1798178132	attempt
+1798178132	failed
+1798178136	attempt
+1798178137	failed
+--- tmux windows:
+pondorb:main running=bash
