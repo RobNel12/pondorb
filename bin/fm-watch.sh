@@ -518,11 +518,9 @@ APPRENTICE_LIVENESS_WINDOW_SECS=${FM_APPRENTICE_LIVENESS_WINDOW_SECS:-}
 case "$APPRENTICE_LIVENESS_WINDOW_SECS" in ''|*[!0-9]*|0) APPRENTICE_LIVENESS_WINDOW_SECS=3600 ;; esac
 # A homunculus that declared a pause is idling on a known external wait, so its stale
 # pane is absorbed rather than wedge-escalated.
-# A wizard-held or paused coven whose agent has confidently exited uses the same
-# bounded cadence, while a live or ambiguously read agent surfaces on first sight
-# and is then held to that same cadence; an apprentice earns the cadence on its
-# declaration alone, because its endpoint liveness is deliberately never read
-# (pause_state_class owns that split).
+# By default an ordinary homunculus must pass the liveness gate in pause_state_class.
+# config/pause-cadence opts into honoring declarations regardless of liveness,
+# with one first-sight wake before an ordinary homunculus takes the bounded cadence.
 # These cases re-surface once for a recheck every PAUSE_RESURFACE_SECS - far
 # longer than the wedge threshold, but finite so a forgotten wait cannot rot
 # invisibly - except an item held for the wizard while the away-posture record
@@ -2746,7 +2744,7 @@ paused_recheck_silent() {  # <window> <statusf> <key> <declaration> <status-age>
 }
 
 # Absorb a stale pane under a declared external-wait pause (paused:) or a
-# dead-agent wizard-held transfer. Non-overdue waits re-surface every
+# wizard-held transfer. Non-overdue waits re-surface every
 # PAUSE_RESURFACE_SECS; an overdue pause opens a keyed blocked decision and stays
 # quiet until the worker writes another status event. Called on any
 # stale poll once pause_state_class permits the bounded cadence, so it must be
@@ -3045,9 +3043,9 @@ reconcile_overdue_pauses() {
 }
 
 # Reconcile a declared pause or wizard-held status with authoritative coven state.
-# After fm-coven-state has fallen back to stopped or unknown, paused classification is
-# recovered only for a confidently dead ordinary coven, or for an apprentice, whose
-# endpoint liveness this function deliberately never reads.
+# Without config/pause-cadence an ordinary homunculus must be confidently dead before
+# its declaration can recover paused classification. Apprentices never consult
+# endpoint liveness here; their dedicated liveness tick owns dead-agent recovery.
 pause_state_class() {  # <window> <task>
   local win=$1 task=$2 key last recheck_file class agent_alive kind statusf rc
   key=$(window_key "$win")
@@ -3068,12 +3066,9 @@ pause_state_class() {  # <window> <task>
     coven_absorb_class "$task"
     return
   fi
-  # Read once past the declared-wait gate and reused by both liveness gates below,
-  # so a mate's stale poll costs one metadata scan rather than one per gate, and the
-  # far more common no-declaration path above still costs none.
   kind=$(window_kind "$win")
   if [ -e "$STATE/.paused-$key" ] && [ "$(age_of "$recheck_file")" -lt "$STALE_ESCALATE_SECS" ]; then
-    if [ "$kind" != apprentice ]; then
+    if [ ! -e "$CONFIG/pause-cadence" ] && [ "$kind" != apprentice ]; then
       agent_alive=$(fm_backend_agent_alive "$(window_backend "$win")" "$win" 2>/dev/null) || agent_alive=unknown
       if [ "$agent_alive" != dead ]; then
         rm -f "$recheck_file"
@@ -3090,7 +3085,7 @@ pause_state_class() {  # <window> <task>
     printf 'working'
     return
   fi
-  if [ "$kind" != apprentice ]; then
+  if [ ! -e "$CONFIG/pause-cadence" ] && [ "$kind" != apprentice ]; then
     agent_alive=$(fm_backend_agent_alive "$(window_backend "$win")" "$win" 2>/dev/null) || agent_alive=unknown
     if [ "$agent_alive" != dead ]; then
       rm -f "$recheck_file"
@@ -3098,14 +3093,8 @@ pause_state_class() {  # <window> <task>
       return
     fi
   fi
-  # Recover paused classification for a declared wait that authoritative coven state
-  # could not name. Reaching here already proves the only two admissible cases: an
-  # ordinary coven whose agent the gate above confirmed dead, so no live decision gate
-  # is being silenced, or an apprentice, whose endpoint liveness is deliberately never
-  # read and so cannot supply that confirmation. Without the mate case a mate's
-  # status-declared `wizard-held` transfer - which has no current-state mapping
-  # and so arrives as `none` - would be silenced by every caller rather than taking
-  # the bounded re-surface cadence, and a forgotten declaration would rot invisibly.
+  # Recover the declaration only after the default liveness gate admits it,
+  # or when the home explicitly opts out of that gate.
   [ "$class" = none ] && class=paused
   case "$class" in
     paused) date +%s > "$recheck_file" ;;
@@ -3473,10 +3462,8 @@ finished_parked_rearm() {  # <window-key>
 
 # Surface a stale pane no classifier could resolve, so pondorb inspects it: it
 # may have finished through an interactive menu that wrote no status, be waiting on
-# a decision, or be wedged. pause_state_class deliberately answers `none` for a
-# still-LIVE agent even under a declared wait, so a worker genuinely waiting on a
-# decision is never silenced - which routes every parked-but-live worker here, on
-# first sight of each distinct stale hash.
+# a decision, or be wedged. The default liveness gate sends live or unknown
+# declared waits here; config/pause-cadence also sends dead agents' first sights.
 #
 # So a legitimate wait bounds this path to the same once-per-PAUSE_RESURFACE_SECS
 # cadence resurface_absorbed owns for the absorbed paths, throttled by this
@@ -3553,8 +3540,8 @@ surface_nonterminal_stale() {  # <window> <hash> [dialog-name]
     # A backlog hold is NOT a declared pause, and must not be dressed up as one:
     # the loop-top reconciliation and pause_state_class both read the status LINE,
     # so a .paused-* flag this line does not support would be cleared on the next
-    # poll - taking the throttle with it - and would hand the mate and dead-agent
-    # cadences a declaration they were never given. Only the shared re-surface
+    # poll - taking the throttle with it - and would hand the declared-wait
+    # cadence a declaration it was never given. Only the shared re-surface
     # marker is kept, which is the whole of what this bound needs.
     rm -f "$STATE/.paused-$key" "$STATE/.paused-rechecked-$key"
   else
@@ -5635,9 +5622,9 @@ EOF
           #   - working: an actively-running pipeline legitimately sits on a static
           #     pane (e.g. waiting on CI), so absorb and start the wedge timer so a
           #     genuinely frozen run still escalates past STALE_ESCALATE_SECS;
-          #   - paused: a declared wait pause_state_class admits (its header owns which
-          #     liveness evidence each kind of coven must supply), so absorb on the long
-          #     PAUSE_RESURFACE_SECS cadence instead of wedge-escalating;
+          #   - paused: a declared wait admitted by pause_state_class. With
+          #     config/pause-cadence, an ordinary homunculus's new hash surfaces once
+          #     before the long cadence, instead of wedge-escalating;
           #   - none: no running pipeline, no exact busy verdict, no admitted declared wait.
           #     Surface immediately so pondorb inspects the inconclusive state
           #     (it may be done via an interactive menu that wrote no done: status,
@@ -5656,7 +5643,20 @@ EOF
                 triage_log "absorbed non-terminal stale (provably working): $w"
                 ;;
               paused)
-                handle_paused_stale "$w" "$task" "$h"
+                if [ ! -e "$CONFIG/pause-cadence" ] || [ -f "$STATE/$task.review-park" ]; then
+                  handle_paused_stale "$w" "$task" "$h"
+                else
+                  last=$(status_declared_wait_line "$STATE/$task.status")
+                  now=$(date +%s)
+                  pause_age=$(status_pause_age "$last" "$(age_of "$STATE/$task.status")" "$now")
+                  if status_is_paused "$last" && status_pause_is_overdue "$last" "$pause_age" "$now"; then
+                    handle_paused_stale "$w" "$task" "$h"
+                  else
+                    # First stable sight of an ordinary idle declaration. Later
+                    # sights of this same hash use the cadence arm below.
+                    surface_nonterminal_stale "$w" "$h" "$dialog"
+                  fi
+                fi
                 ;;
               *)
                 surface_nonterminal_stale "$w" "$h" "$dialog"
@@ -5704,6 +5704,9 @@ EOF
         fi
       fi
     else
+      # 0 iff the previous poll also saw a new hash: the pane is churning rather
+      # than changing once on its way to a stable first sight.
+      if [ "$(cat "$cf" 2>/dev/null || true)" = 0 ]; then churning=0; else churning=1; fi
       printf '%s' "$h" > "$hf"
       echo 0 > "$cf"
       paused_bound=1
@@ -5719,7 +5722,38 @@ EOF
       task=$(window_to_task "$w" "$STATE")
       if ! afk_present && status_is_paused_or_wizard_held "$(status_declared_wait_line "$STATE/$task.status")" && [ "$busy_now" -ne 0 ]; then
         case "$(pause_state_class "$w" "$task")" in
-          paused) handle_paused_stale "$w" "$task" "$h" ;;
+          paused)
+            # An apprentice is admitted here only for its declared-wait cadence.
+            # An ordinary homunculus's first stable sight owns the one stale wake, so a
+            # hash that has not settled keeps no stale suppressor: one left here
+            # would hide the new hash from the stable-hash surface. A pane that
+            # never settles (a displayed clock) never reaches that surface, so a
+            # declaration that has stood a whole cadence takes its recheck here.
+            # Inside the cadence the recheck stays out, because a replacement
+            # declaration would otherwise wake here ahead of its plain first sight.
+            # An opted-in overdue pause must open its decision even during churn.
+            # A declared `until` time that has passed is also owed its
+            # recheck now, not a cadence later, and handle_paused_stale
+            # fires it once per declaration. It still waits for a second churned
+            # poll, because a pane that changed once and settles takes its plain
+            # first sight at the stable-hash surface two polls later.
+            if [ ! -e "$CONFIG/pause-cadence" ] || [ "$kind" = apprentice ] || [ -f "$STATE/$task.review-park" ]; then
+              handle_paused_stale "$w" "$task" "$h"
+            else
+              last=$(status_declared_wait_line "$STATE/$task.status")
+              now=$(date +%s)
+              status_age=$(age_of "$STATE/$task.status")
+              pause_age=$(status_pause_age "$last" "$status_age" "$now")
+              if { status_is_paused "$last" && status_pause_is_overdue "$last" "$pause_age" "$now"; } \
+                || [ "$status_age" -ge "$PAUSE_RESURFACE_SECS" ] \
+                || { [ "$churning" -eq 0 ] \
+                  && until=$(status_paused_until "$last") \
+                  && [ "$now" -ge "$until" ]; }; then
+                handle_paused_stale "$w" "$task" "$h"
+              fi
+              clear_stale_hash_tracking "$key"
+            fi
+            ;;
           # Inconclusive, but the declared wait itself still stands, so only the
           # per-hash bookkeeping resets. The re-surface throttle bounds the
           # DECLARATION, not the pane hash: an idle parked pane whose display

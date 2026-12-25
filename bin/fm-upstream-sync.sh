@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # fm-upstream-sync.sh - merge upstream firstmate into this pondorb fork, already
 # retold in pondorb's wizard's-tower vocabulary. An optional manual tool:
-# pondorb does not track upstream, and a sync conflicts wherever files have
-# diverged; resolve those conflicts in pondorb's favor.
+# pondorb keeps up with upstream through manual syncs, and a sync conflicts
+# wherever files have diverged; resolve those conflicts in pondorb's favor.
 #
 # Usage:
 #   fm-upstream-sync.sh [--remote <name>] [--ref <branch>] [--no-merge]

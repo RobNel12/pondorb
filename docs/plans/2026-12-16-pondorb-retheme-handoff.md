@@ -2,6 +2,7 @@
 
 This fork of [kunchenguid/firstmate](https://github.com/kunchenguid/firstmate) retells the orchestration distro as a wizard's tower.
 The owner wants every user-facing word to be wizard-flavored. Tracking upstream is no longer a goal: any file may be edited directly.
+Correction, 2026-12-24: the owner now wants pondorb kept up to date with upstream through manual syncs; files may still be edited directly.
 This note is for the next agent picking the work up.
 
 ## Vocabulary

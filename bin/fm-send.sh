@@ -57,13 +57,13 @@
 # ordinary record by the worker's acknowledgement move into handled/.
 # bin/fm-task-inbox-lib.sh owns the record format, doorbell line, and retry and
 # escalation policy for ordinary and fire-and-forget records.
-# On pane backends, the composer pre-check before the ring is ADVISORY only: when
-# the composer visibly holds pending text the ring is skipped with a notice and
-# the watcher re-rings an ordinary record later; no composer verdict is
-# delivery proof on this plane, and a failed ring never fails the send. Every
-# ring outcome other than a rung doorbell is named on stderr, including a
-# terminal that refuses the ring because it reports it is blocked waiting on
-# input (fm_task_inbox_ring owns the outcomes).
+# fm_task_inbox_ring owns the pane's composer pre-check and doorbell recovery,
+# and the pre-check is ADVISORY only: a skipped ring prints a notice and the
+# watcher re-rings an ordinary record later; no composer verdict is delivery
+# proof on this plane, and a failed ring never fails the send. Every ring
+# outcome other than a rung doorbell is named on stderr, including a terminal
+# that refuses the ring because it reports it is blocked waiting on input
+# (fm_task_inbox_ring owns the outcomes).
 #
 # TYPED - the LOCAL text submitted directly instead of through the inbox. On a
 # pane backend, a harness-native invocation (a leading "/", or a leading "$" to

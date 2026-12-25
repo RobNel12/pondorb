@@ -38,7 +38,7 @@ Launching a supported harness inside it for your primary session summons your fa
 
 The name is *ponder* + *orb*: the scrying orb a wizard ponders in their tower to see the whole coven's work at once.
 
-pondorb is a fantasy-themed fork of [kunchenguid/firstmate](https://github.com/kunchenguid/firstmate): the same orchestration engine, retold as a wizard's tower ([pulling upstream changes](#pulling-upstream-changes) is optional and manual).
+pondorb is a fantasy-themed fork of [kunchenguid/firstmate](https://github.com/kunchenguid/firstmate): the same orchestration engine, retold as a wizard's tower (it keeps up with upstream through [manual syncs](#pulling-upstream-changes)).
 
 ### Lexicon of the tower
 
@@ -267,8 +267,8 @@ Pondorb's skills live in two separate places with different audiences:
 
 ## Pulling upstream changes
 
-pondorb is forked from [kunchenguid/firstmate](https://github.com/kunchenguid/firstmate) and makes no promise to track it; any file may diverge.
-When an upstream change is worth having, it can be pulled by hand, already retold in pondorb vocabulary:
+pondorb is forked from [kunchenguid/firstmate](https://github.com/kunchenguid/firstmate) and keeps up with it through manual syncs; any file may still diverge.
+Upstream changes are pulled by hand, already retold in pondorb vocabulary:
 
 ```sh
 bin/fm-upstream-sync.sh            # fetch upstream, flavor it, merge it
