@@ -1,0 +1,53 @@
+== base-64597af4 stalled TERM
+host 284649 live; sending SIGTERM; queue lock pid before: none
+RESULT HANG host 284649 alive 20s after SIGTERM; queue lock names pid 284649
+    PID    PPID ELAPSED COMMAND
+ 290667  284649      20 bash <tree>/bin/fm-wake-grant.sh release h
+driver exit=0
+== change-86be268b stalled TERM
+host 294874 live; sending SIGTERM; queue lock pid before: none
+host exited rc=143 after 19.5s
+RESULT PASS queue usable; leftover lock links: 0
+driver exit=0
+== change-86be268b stalled HUP
+host 307131 live; sending SIGHUP; queue lock pid before: none
+host exited rc=129 after 19.7s
+RESULT PASS queue usable; leftover lock links: 0
+driver exit=0
+== change-86be268b pending TERM
+host 319423 live; sending SIGTERM; queue lock pid before: none
+host exited rc=143 after 3.4s
+RESULT PASS queue usable; leftover lock links: 0
+driver exit=0
+== change-86be268b foreign TERM
+host 338659 live; sending SIGTERM; queue lock pid before: 342921
+4s later: foreign holder=342921 queue lock pid=342921
+host exited rc=143 after 4.6s
+RESULT PASS queue usable; leftover lock links: 0
+driver exit=0
+== change-86be268b random TERM
+host 344961 live; sending SIGTERM; queue lock pid before: none
+host exited rc=143 after 1.1s
+RESULT PASS queue usable; leftover lock links: 0
+driver exit=0
+== change-86be268b random TERM
+host 352298 live; sending SIGTERM; queue lock pid before: none
+host exited rc=143 after 1.4s
+RESULT PASS queue usable; leftover lock links: 0
+driver exit=0
+== change-86be268b random TERM
+host 359251 live; sending SIGTERM; queue lock pid before: none
+host exited rc=143 after 1.4s
+RESULT PASS queue usable; leftover lock links: 0
+driver exit=0
+== change-86be268b random TERM
+host 366263 live; sending SIGTERM; queue lock pid before: none
+host exited rc=143 after 1.1s
+RESULT PASS queue usable; leftover lock links: 0
+driver exit=0
+== change-86be268b pending INT (drive-host-stop-int.sh)
+[A first INT attempt with drive-host-stop.sh was invalid: its '&' launch left SIGINT ignored in the host
+ (SigIgn bit set on base and change alike), so the host never received it and stayed parked. Rerun with job control on:]
+host 380730 live; sending SIGINT; queue lock pid before: none
+host exited rc=130 after 3.9s
+RESULT PASS queue usable; leftover lock links: 0

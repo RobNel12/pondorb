@@ -1,0 +1,19 @@
+== base-64597af4 bin + new regression test
+1..1
+not ok - reclaim then TERM: the host did not exit after TERM while reclaiming the queue lock
+== change-0a8ff030 run 1
+1..1
+ok - host: a host stopped while reclaiming the queue lock exits and leaves the wake queue usable
+FM_TEST_COMPLETE
+== change-0a8ff030 run 2
+1..1
+ok - host: a host stopped while reclaiming the queue lock exits and leaves the wake queue usable
+FM_TEST_COMPLETE
+== change-0a8ff030 run 3
+1..1
+ok - host: a host stopped while reclaiming the queue lock exits and leaves the wake queue usable
+FM_TEST_COMPLETE
+== change-0a8ff030 run 4
+1..1
+ok - host: a host stopped while reclaiming the queue lock exits and leaves the wake queue usable
+FM_TEST_COMPLETE

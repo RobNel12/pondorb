@@ -1,0 +1,57 @@
+== base-64597af4 pending TERM
+host 3412832 live; sending SIGTERM; queue lock pid before: none
+RESULT HANG host 3412832 alive 20s after SIGTERM; queue lock names pid 3412832
+    PID    PPID ELAPSED COMMAND
+3419114 3412832      20 bash <tree>/bin/fm-wake-grant.sh release host-3412832-1798222913
+== base-64597af4 stalled TERM
+host 3423568 live; sending SIGTERM; queue lock pid before: none
+RESULT HANG host 3423568 alive 20s after SIGTERM; queue lock names pid 3423568
+    PID    PPID ELAPSED COMMAND
+3429933 3423568      20 bash <tree>/bin/fm-wake-grant.sh release host-3423568-1798222949
+== base-64597af4 foreign TERM
+host 3434764 live; sending SIGTERM; queue lock pid before: 3438657
+4s later: foreign holder=3438657 queue lock pid=3438657
+host exited rc=143 after 4.6s
+RESULT PASS queue usable; leftover lock links: 0
+== change-0a8ff030 pending TERM
+host 3440429 live; sending SIGTERM; queue lock pid before: none
+host exited rc=143 after 3.4s
+RESULT PASS queue usable; leftover lock links: 0
+== change-0a8ff030 stalled TERM
+host 3448793 live; sending SIGTERM; queue lock pid before: none
+RESULT HANG host 3448793 alive 20s after SIGTERM; queue lock names pid 3448793
+    PID    PPID ELAPSED COMMAND
+3455617 3448793      16 bash <tree>/bin/fm-wake-grant.sh release host-3448793-179
+== change-0a8ff030 foreign TERM
+host 3458871 live; sending SIGTERM; queue lock pid before: 3462751
+4s later: foreign holder=3462751 queue lock pid=3462751
+host exited rc=143 after 4.6s
+RESULT PASS queue usable; leftover lock links: 0
+== change-0a8ff030 pending HUP
+host 4043469 live; sending SIGHUP; queue lock pid before: none
+host exited rc=129 after 3.9s
+RESULT PASS queue usable; leftover lock links: 0
+== change-0a8ff030 random-moment TERM #1
+host 3606343 live; sending SIGTERM; queue lock pid before: none
+host exited rc=143 after 1.4s
+RESULT PASS queue usable; leftover lock links: 0
+== change-0a8ff030 random-moment TERM #2
+host 3621088 live; sending SIGTERM; queue lock pid before: none
+host exited rc=143 after 2.5s
+RESULT PASS queue usable; leftover lock links: 0
+== change-0a8ff030 random-moment TERM #3
+host 3629519 live; sending SIGTERM; queue lock pid before: 3629519
+host exited rc=143 after 2.4s
+RESULT PASS queue usable; leftover lock links: 0
+== change-0a8ff030 random-moment TERM #4
+host 3635369 live; sending SIGTERM; queue lock pid before: 3647292
+host exited rc=143 after 2.6s
+RESULT PASS queue usable; leftover lock links: 0
+== change-0a8ff030 random-moment TERM #5
+host 3653554 live; sending SIGTERM; queue lock pid before: 3653554
+host exited rc=143 after 1.5s
+RESULT PASS queue usable; leftover lock links: 0
+== change-0a8ff030 random-moment TERM #6
+host 3661744 live; sending SIGTERM; queue lock pid before: none
+host exited rc=143 after 2.2s
+RESULT PASS queue usable; leftover lock links: 0
