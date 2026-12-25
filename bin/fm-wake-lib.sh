@@ -818,8 +818,10 @@ fm_lock_claim() {
 # already reaped until some other child exits, which is forever when the
 # caller keeps a long-lived child (the supervision host's arm). Each poll's
 # sleep lets bash reap the finished child. The poll gives up after about 5s,
-# so a stalled filesystem call cannot hold the stop; such a child can still
-# publish its link afterwards, as a lock whose holder has exited.
+# so a stalled filesystem call cannot hold the join; a child that outlives the
+# bound can still publish its link afterwards. If the caller is still cleaning
+# up by then, that link names a live holder, and the supervision host's later
+# grant release can wait on it.
 fm_lock_wait_pending_mutation() {
   [ "${FM_LOCK_PENDING_PREVIOUS_PID+x}" = x ] || return 0
   local pending=${FM_LOCK_PENDING_PID:-} deadline
