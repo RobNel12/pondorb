@@ -66,6 +66,20 @@
 # The attempt ledger (.apprentice-relaunch-<id>, one line per attempt plus one
 # per outcome) is both the durable relaunch record and the input to the
 # watcher's relaunch bound; teardown removes it.
+#
+# Relaunch pause: state/.apprentice-relaunch-bound-<id> pauses automatic
+# relaunch of that mate in both drivers. The watcher writes it once the bound
+# above is spent, and either driver writes it at once when a relaunch ends in
+# fm-spawn.sh's not-installed status (FM_SM_LIVE_RUNTIME_MISSING_RC), because
+# retrying cannot succeed until the runtime is installed. While it exists,
+# neither driver relaunches the mate. A probe that reads the mate live lifts
+# it (a `rearmed` ledger row restores the full attempt budget), so the way out
+# is an explicit `bin/fm-spawn.sh <id> --apprentice` once the cause is fixed;
+# teardown removes it.
+
+# fm-spawn.sh's exit status for a runtime program that is not installed; its
+# header "Exit status" owns the meaning.
+FM_SM_LIVE_RUNTIME_MISSING_RC=69
 
 set -u
 
@@ -124,6 +138,28 @@ fm_sm_live_end_park() {  # <id>
 
 fm_sm_live_first_line() {
   printf '%s\n' "$1" | sed -n '1s/[[:space:]]\{1,\}/ /g;1p'
+}
+
+# The last `error:` line of spawn output, without its prefix: fm-spawn.sh's
+# refusal, which for a not-installed runtime names the missing program.
+fm_sm_live_last_error() {
+  printf '%s\n' "$1" | sed -n 's/^error: *//p' | tail -n 1
+}
+
+fm_apprentice_liveness_paused() {  # <id>
+  [ -e "$STATE/.apprentice-relaunch-bound-$1" ] || [ -L "$STATE/.apprentice-relaunch-bound-$1" ]
+}
+
+# Record the relaunch pause; fails when the marker cannot be written.
+fm_apprentice_liveness_pause() {  # <id> <state-word>
+  printf '%s\t%s\n' "$(date +%s)" "$2" > "$STATE/.apprentice-relaunch-bound-$1" 2>/dev/null
+}
+
+# Lift the relaunch pause after a live probe: ledger `rearmed`, then remove the
+# marker. Fails, leaving the pause in place, when either step fails.
+fm_apprentice_liveness_rearm() {  # <id>
+  fm_apprentice_liveness_ledger_add "$1" rearmed || return 1
+  rm -f "$STATE/.apprentice-relaunch-bound-$1" 2>/dev/null
 }
 
 # One line per relaunch attempt and one per outcome, keyed by epoch, plus a

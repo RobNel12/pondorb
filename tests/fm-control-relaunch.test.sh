@@ -210,6 +210,8 @@ SH
 exit 0
 SH
   chmod +x "$fb/sleep"
+  # claude stands in for the installed runtime a claude spawn requires.
+  fm_fake_exit0 "$fb" claude
 }
 
 # new_case <name> [id] -> echoes a case dir with a live claude ship task.
