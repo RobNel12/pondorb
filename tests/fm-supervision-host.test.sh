@@ -104,9 +104,10 @@ test_host_stopped_right_after_a_handled_wake_exits_and_frees_the_queue() {
 # with the ln that publishes its claim still running. After its handled wake,
 # the fake ln plants that dead holder ahead of each host queue-lock link (a
 # contender that linked first and was killed) until the host holds the steal
-# mutex, then holds the host's reclaim link until the watcher is retired or 2s
-# pass. An exit cleanup that neither joins that ln nor drops the steal mutex
-# leaves the grant release waiting on the stopping host itself.
+# mutex, then holds the host's reclaim link until the watcher is retired or
+# over 6s pass. An exit cleanup that stops joining that ln before it finishes,
+# or that keeps the steal mutex, leaves the grant release waiting on the
+# stopping host itself.
 
 test_host_stopped_while_reclaiming_the_queue_lock_exits_and_frees_the_queue() {
   local home pid dead
@@ -124,7 +125,7 @@ if [ "\${!#}" = "\$queue" ] && [ "\$PPID" = "\$host" ] && [ ! -e "\$FM_HOME/ln-p
   if [ "\$(cat "\$queue.steal/pid" 2>/dev/null)" = "\$host" ]; then
     : > "\$FM_HOME/ln-paused"
     i=0
-    while [ -L "\$FM_HOME/state/.watch.lock" ] && [ "\$i" -lt 100 ]; do sleep 0.02; i=\$((i + 1)); done
+    while [ -L "\$FM_HOME/state/.watch.lock" ] && [ "\$i" -lt 300 ]; do sleep 0.02; i=\$((i + 1)); done
   elif [ ! -L "\$queue" ]; then
     owner=\$(mktemp -d "\$queue.owner.XXXXXX")
     printf '%s\n' "$dead" > "\$owner/pid"
