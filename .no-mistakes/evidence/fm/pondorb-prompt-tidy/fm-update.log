@@ -1,0 +1,22 @@
+ok - T1 main + apprentice fast-forward (single-parent), reread + restart signalled
+ok - T3 a non-instruction advance still restarts the live apprentice
+ok - T3b a bin/-only advance restarts the apprentice
+ok - T3c an unverifiable apprentice receives the fallback nudge
+ok - T3d an already-stopped apprentice is left to startup recovery
+ok - T3e a legacy remote advance still restarts the live remote mate
+ok - T4 dirty apprentice skipped, local edit preserved
+ok - T5 diverged apprentice is preserved and durably actionable
+ok - T5b squash-merged divergence heals and rejoins live convergence
+ok - T6 an already-current live apprentice is still restarted
+ok - T6b an already-current mate with an unprovable runtime is steered, not claimed as reloaded
+ok - T7 registry backstop resolves, dedups meta+registry, excludes the pondorb repo
+ok - T9 pondorb off its default branch is skipped, not forced
+ok - T10 pondorb detached HEAD is skipped
+ok - T11 unsafe apprentice home is not fast-forwarded
+ok - T12 a self-update rebinds a locally armed watch on the primary
+ok - T13 config/self-update-source moves the primary and its local apprentices to that branch
+ok - T14 an unusable config/self-update-source refuses without falling back to origin
+ok - T15 a non-fast-forward self-update source is skipped, never forced
+ok - T16 an unreachable SSH origin is reported once with the HTTPS and credential-helper remedy
+# all fm-update tests passed
+fm-update exit=0
