@@ -145,6 +145,8 @@ esac
 exit 0
 SH
   chmod +x "$fb/sleep"
+  # claude stands in for the installed runtime an apprentice relaunch requires.
+  fm_fake_exit0 "$fb" claude
 }
 
 # new_case <name> -> a parent home with a stub session provider.

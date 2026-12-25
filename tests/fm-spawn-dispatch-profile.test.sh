@@ -1642,6 +1642,8 @@ test_claude_missing_program_does_not_refuse_an_ordinary_launch() {
   rec=$(make_spawn_case claude-missing claude "$id" "$id-raw")
   read_case_record "$rec"
   [ ! -e "$FAKEBIN_DIR/claude" ] || fail "the case must start with no claude to find"
+  # Workspace trust needs node, which CLAUDE_CHECK_PATH may not carry.
+  ln -sf "$(command -v node)" "$FAKEBIN_DIR/node"
 
   out=$(PATH="$CLAUDE_CHECK_PATH" run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$PROJ_DIR")
   status=$?
