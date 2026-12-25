@@ -381,8 +381,8 @@ status_is_wizard_held() {  # <status-line>
 # Both declarations can intentionally leave a homunculus's endpoint idle, so both
 # supervisors give them one cadence: the away-mode daemon defers the wedge and
 # ages a pause marker instead, and the watcher applies its bounded pause cadence
-# once pause_state_class has admitted the wait (fm-watch.sh owns which liveness
-# evidence each kind of coven must supply for that).
+# once pause_state_class has admitted the wait (fm-watch.sh owns what outranks a
+# standing declaration).
 status_is_paused_or_wizard_held() {  # <status-line>
   local line=$1
   status_is_paused "$line" || status_is_wizard_held "$line"
