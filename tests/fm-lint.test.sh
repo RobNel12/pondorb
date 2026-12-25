@@ -238,13 +238,13 @@ test_canonical_partitions_preserve_full_lint() {
       || fail "partition $part did not stream an end record per root"
   done
   [ "$(LC_ALL=C sort "$tmp/union")" = "$all" ] || fail "lint partitions lose or duplicate canonical roots"
-  : > "$tmp/union4"
-  for part in 1of4 2of4 3of4 4of4; do
+  : > "$tmp/union6"
+  for part in 1of6 2of6 3of6 4of6 5of6 6of6; do
     selected=$(CI=false GITHUB_ACTIONS=false "$LINT" --partition "$part" --list-files) \
       || fail "partition $part must list canonical roots"
-    printf '%s\n' "$selected" >> "$tmp/union4"
+    printf '%s\n' "$selected" >> "$tmp/union6"
   done
-  [ "$(LC_ALL=C sort "$tmp/union4")" = "$all" ] || fail "four lint partitions lose or duplicate canonical roots"
+  [ "$(LC_ALL=C sort "$tmp/union6")" = "$all" ] || fail "six lint partitions lose or duplicate canonical roots"
   CI=false GITHUB_ACTIONS=false "$LINT" --partition 1of3 --list-files >/dev/null \
     || fail "generic <k>of<n> must accept 1of3"
   for option in 0of2 3of2 1of0; do
