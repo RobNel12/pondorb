@@ -1,0 +1,84 @@
+
+### [BASE 4505f642, clipped doorbell] typed into the real Claude composer, not submitted: <: Pondorb instruction waiting: list>
+--- composer before
+──────────────────────────────────────────────────────────────────────────────────────────────
+❯ : Pondorb instruction waiting: list
+──────────────────────────────────────────────────────────────────────────────────────────────
+fm-send: fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fmv.qAIw/hh
+fm-send: fm-send: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at /tmp/fmv.qAIw/hh/state/t1.inbox/001.msg and the watcher will re-ring
+fm-send exit=0
+--- screen after
+ ▐▛███▛█   Claude Code v2.1.358
+▝▜██████▀  Haiku 5.5 with medium effort · Claude Ultra
+ ▝▝   ▝▝   /tmp/fmv.qAIw/ws
+──────────────────────────────────────────────────────────────────────────────────────────────
+❯ : Pondorb instruction waiting: list
+──────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)
+
+### [TARGET, clipped doorbell] typed into the real Claude composer, not submitted: <: Pondorb instruction waiting: list>
+--- composer before
+──────────────────────────────────────────────────────────────────────────────────────────────
+❯ : Pondorb instruction waiting: list
+──────────────────────────────────────────────────────────────────────────────────────────────
+fm-send: fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fmv.qAIw/hh
+fm-send: WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+fm-send exit=0
+--- screen after
+ ▐▛███▛█   Claude Code v2.1.358
+▝▜██████▀  Haiku 5.5 with medium effort · Claude Ultra
+ ▝▝   ▝▝   /tmp/fmv.qAIw/ws
+❯ : Pondorb instruction waiting: list
+✽ Flibbertigibbeting… (1s · ↓ 174 tokens · thinking)
+──────────────────────────────────────────────────────────────────────────────────────────────
+❯
+──────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt
+
+### [TARGET, own draft that continues past the doorbell head] typed into the real Claude composer, not submitted: <: Pondorb instruction waiting: list do not send: half-written note>
+--- composer before
+──────────────────────────────────────────────────────────────────────────────────────────────
+❯ : Pondorb instruction waiting: list do not send: half-written note
+──────────────────────────────────────────────────────────────────────────────────────────────
+fm-send: fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fmv.qAIw/hh
+fm-send: WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+fm-send: fm-send: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at /tmp/fmv.qAIw/hh/state/t1.inbox/003.msg and the watcher will re-ring
+fm-send exit=0
+--- screen after
+❯ : Pondorb instruction waiting: list
+──────────────────────────────────────────────────────────────────────────────────────────────
+❯ : Pondorb instruction waiting: list do not send: half-written note
+──────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)
+
+### [TARGET, unrelated draft] typed into the real Claude composer, not submitted: <please do not send this draft>
+--- composer before
+──────────────────────────────────────────────────────────────────────────────────────────────
+❯ please do not send this draft
+──────────────────────────────────────────────────────────────────────────────────────────────
+fm-send: fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fmv.qAIw/hh
+fm-send: WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+fm-send: fm-send: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at /tmp/fmv.qAIw/hh/state/t1.inbox/004.msg and the watcher will re-ring
+fm-send exit=0
+--- screen after
+❯ : Pondorb instruction waiting: list
+──────────────────────────────────────────────────────────────────────────────────────────────
+❯ please do not send this draft
+──────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)
+
+### [TARGET, head only shorter than the minimum prefix] typed into the real Claude composer, not submitted: <: Pondorb instruction>
+--- composer before
+──────────────────────────────────────────────────────────────────────────────────────────────
+❯ : Pondorb instruction
+──────────────────────────────────────────────────────────────────────────────────────────────
+fm-send: fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fmv.qAIw/hh
+fm-send: WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+fm-send: fm-send: doorbell skipped (composer visibly holds pending text); the steer is durably recorded at /tmp/fmv.qAIw/hh/state/t1.inbox/005.msg and the watcher will re-ring
+fm-send exit=0
+--- screen after
+❯ : Pondorb instruction waiting: list
+──────────────────────────────────────────────────────────────────────────────────────────────
+❯ : Pondorb instruction
+──────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)

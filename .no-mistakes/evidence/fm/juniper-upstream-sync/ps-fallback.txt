@@ -1,0 +1,11 @@
+real ps fallback (/proc hidden), Linux procps:
+tree=BASE
+Fri Dec 25 10:54:18 2026 sleep 60
+rc=0
+Fri Dec 25 10:54:18 2026
+gone pid rc=1
+tree=TARGET
+Fri Dec 25 10:54:18 2026 sleep 60
+rc=0
+Fri Dec 25 10:54:18 2026
+gone pid rc=1

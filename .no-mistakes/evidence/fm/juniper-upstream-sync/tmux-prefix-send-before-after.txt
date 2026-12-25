@@ -1,0 +1,12 @@
+### BASE 4505f642: windows=[fm-api-v2]  $ fm-send.sh api /clear   (task api's own window fm-api is gone)
+●  This is a supervision warning only; the requested message WILL still be sent.
+error: text not submitted to lab:fm-api (delivery unconfirmed; verdict=unknown; tried meta=/tmp/fmp.pO9x/h/state/api.meta; backend=from-meta)
+exit=1
+--- live sibling fm-api-v2 pane now shows:
+/clear
+RECEIVED:/clear
+### TARGET: windows=[fm-api-v2]  $ fm-send.sh api /clear   (task api's own window fm-api is gone)
+error: text not sent to lab:fm-api (tmux send failed; tried meta=/tmp/fmp.pO9x/h/state/api.meta; backend=from-meta)
+exit=1
+--- live sibling fm-api-v2 pane now shows:
+(empty)

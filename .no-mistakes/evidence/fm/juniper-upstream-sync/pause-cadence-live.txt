@@ -1,0 +1,66 @@
+Real bin/fm-watch.sh on a private real tmux server, throwaway home. FM_PAUSE_RESURFACE_SECS=20, one watcher run per line.
+### BASE 4505f642 | flag=1 agent=live state=alive
+t=9s watcher run 1 rc=0 (124=quiet for 9s): signal: /tmp/fmp.Znnc/h/state/held.status
+    queued: signal	held.status	signal: /tmp/fmp.Znnc/h/state/held.status
+t=24s watcher run 2 rc=124 (124=quiet for 9s): <no wake>
+t=32s watcher run 3 rc=0 (124=quiet for 9s): stale: lab:fm-held
+    queued: stale	lab:fm-held	stale: lab:fm-held
+t=46s watcher run 4 rc=124 (124=quiet for 9s): <no wake>
+.paused-resurfaced-KEY .paused-KEY 
+
+### TARGET | flag=0 agent=live state=alive
+t=9s watcher run 1 rc=0 (124=quiet for 9s): signal: /tmp/fmp.5KTR/h/state/held.status
+    queued: signal	held.status	signal: /tmp/fmp.5KTR/h/state/held.status
+t=24s watcher run 2 rc=124 (124=quiet for 9s): <no wake>
+t=32s watcher run 3 rc=0 (124=quiet for 9s): stale: lab:fm-held
+    queued: stale	lab:fm-held	stale: lab:fm-held
+t=46s watcher run 4 rc=124 (124=quiet for 9s): <no wake>
+.paused-resurfaced-KEY .paused-KEY 
+
+### TARGET | flag=1 agent=live state=alive
+t=9s watcher run 1 rc=0 (124=quiet for 9s): signal: /tmp/fmp.xTlh/h/state/held.status
+    queued: signal	held.status	signal: /tmp/fmp.xTlh/h/state/held.status
+t=24s watcher run 2 rc=124 (124=quiet for 9s): <no wake>
+t=32s watcher run 3 rc=0 (124=quiet for 9s): stale: lab:fm-held
+    queued: stale	lab:fm-held	stale: lab:fm-held
+t=47s watcher run 4 rc=124 (124=quiet for 9s): <no wake>
+.paused-rechecked-KEY .paused-resurfaced-KEY .paused-KEY 
+
+### TARGET | flag=1 agent=churn state=alive
+t=9s watcher run 1 rc=0 (124=quiet for 9s): signal: /tmp/fmp.WPtF/h/state/held.status
+    queued: signal	held.status	signal: /tmp/fmp.WPtF/h/state/held.status
+t=18s watcher run 2 rc=0 (124=quiet for 9s): stale: lab:fm-held (paused 78s, awaiting external - declared pause, rechecked on a long cadence not a wedge; confirm the wait still holds)
+    queued: stale	lab:fm-held	stale: lab:fm-held (paused 78s, awaiting external - declared pause, rechecked on a long cadence not a wedge; confirm the wait still holds)
+t=32s watcher run 3 rc=124 (124=quiet for 9s): <no wake>
+t=41s watcher run 4 rc=0 (124=quiet for 9s): stale: lab:fm-held (paused 100s, awaiting external - declared pause, rechecked on a long cadence not a wedge; confirm the wait still holds)
+    queued: stale	lab:fm-held	stale: lab:fm-held (paused 100s, awaiting external - declared pause, rechecked on a long cadence not a wedge; confirm the wait still holds)
+.paused-rechecked-KEY .paused-resurfaced-KEY .paused-KEY 
+
+### BASE 4505f642 | flag=1 agent=churn state=alive
+t=6s watcher run 1 rc=0 (124=quiet for 9s): signal: /tmp/fmp.KLFl/h/state/held.status
+    queued: signal	held.status	signal: /tmp/fmp.KLFl/h/state/held.status
+t=19s watcher run 2 rc=124 (124=quiet for 9s): <no wake>
+t=31s watcher run 3 rc=124 (124=quiet for 9s): <no wake>
+t=44s watcher run 4 rc=124 (124=quiet for 9s): <no wake>
+
+
+### TARGET | flag=0 agent=churn state=alive
+t=6s watcher run 1 rc=0 (124=quiet for 9s): signal: /tmp/fmp.t7lp/h/state/held.status
+    queued: signal	held.status	signal: /tmp/fmp.t7lp/h/state/held.status
+t=19s watcher run 2 rc=124 (124=quiet for 9s): <no wake>
+t=32s watcher run 3 rc=124 (124=quiet for 9s): <no wake>
+t=44s watcher run 4 rc=124 (124=quiet for 9s): <no wake>
+
+
+### TARGET | flag=0 agent=dead state=dead
+t=9s watcher run 1 rc=0 (124=quiet for 9s): signal: /tmp/fmp.4VUO/h/state/held.status
+    queued: signal	held.status	signal: /tmp/fmp.4VUO/h/state/held.status
+t=22s watcher run 2 rc=0 (124=quiet for 9s): stale: lab:fm-held (paused 22s, awaiting external - declared pause, rechecked on a long cadence not a wedge; confirm the wait still holds)
+    queued: stale	lab:fm-held	stale: lab:fm-held (paused 22s, awaiting external - declared pause, rechecked on a long cadence not a wedge; confirm the wait still holds)
+t=35s watcher run 3 rc=124 (124=quiet for 9s): <no wake>
+t=42s watcher run 4 rc=0 (124=quiet for 9s): stale: lab:fm-held (paused 42s, awaiting external - declared pause, rechecked on a long cadence not a wedge; confirm the wait still holds)
+    queued: stale	lab:fm-held	stale: lab:fm-held (paused 42s, awaiting external - declared pause, rechecked on a long cadence not a wedge; confirm the wait still holds)
+.paused-rechecked-KEY .paused-resurfaced-KEY .paused-KEY 
+
+TARGET | flag=1 agent=dead (first run, same script):
+ run 2: stale: lab:fm-held (plain first sight) ; run 3 quiet ; run 4: stale ... (paused 35s, awaiting external ...)

@@ -1,0 +1,105 @@
+# upstream delta a479b110..ed7ea46a flavored by bin/fm-pondorb-flavor.py, vs what this change applies
+upstream main now: ed7ea46a36af068badcd1c2adbcd268f3e75cd55
+SAME  .agents/skills/process-event-sources/SKILL.md
+DIFF  README.md
+1c1,6
+< 
+---
+> -pondorb is a fantasy-themed fork of [kunchenguid/firstmate](https://github.com/kunchenguid/firstmate): the same orchestration engine, retold as a wizard's tower ([pulling upstream changes](#pulling-upstream-changes) is optional and manual).
+> +pondorb is a fantasy-themed fork of [kunchenguid/firstmate](https://github.com/kunchenguid/firstmate): the same orchestration engine, retold as a wizard's tower (it keeps up with upstream through [manual syncs](#pulling-upstream-changes)).
+> -pondorb is forked from [kunchenguid/firstmate](https://github.com/kunchenguid/firstmate) and makes no promise to track it; any file may diverge.
+> -When an upstream change is worth having, it can be pulled by hand, already retold in pondorb vocabulary:
+> +pondorb is forked from [kunchenguid/firstmate](https://github.com/kunchenguid/firstmate) and keeps up with it through manual syncs; any file may still diverge.
+> +Upstream changes are pulled by hand, already retold in pondorb vocabulary:
+SAME  bin/backends/orca.sh
+SAME  bin/backends/tmux.sh
+SAME  bin/fm-classify-lib.sh
+SAME  bin/fm-composer-lib.sh
+SAME  bin/fm-extension.mjs
+SAME  bin/fm-procevent.sh
+DIFF  bin/fm-send.sh
+4,8c4,14
+< -# delivery proof on this plane, and a failed ring never fails the send.
+< +# fm_task_inbox_ring owns the pane's composer pre-check and doorbell recovery.
+< +# A skipped ring prints a notice, and the watcher re-rings an ordinary record
+< +# later. No composer verdict is delivery proof on this plane, and a failed
+< +# ring never fails the send.
+---
+> -# delivery proof on this plane, and a failed ring never fails the send. Every
+> -# ring outcome other than a rung doorbell is named on stderr, including a
+> -# terminal that refuses the ring because it reports it is blocked waiting on
+> -# input (fm_task_inbox_ring owns the outcomes).
+> +# fm_task_inbox_ring owns the pane's composer pre-check and doorbell recovery,
+> +# and the pre-check is ADVISORY only: a skipped ring prints a notice and the
+> +# watcher re-rings an ordinary record later; no composer verdict is delivery
+> +# proof on this plane, and a failed ring never fails the send. Every ring
+> +# outcome other than a rung doorbell is named on stderr, including a terminal
+> +# that refuses the ring because it reports it is blocked waiting on input
+> +# (fm_task_inbox_ring owns the outcomes).
+DIFF  bin/fm-supervise-daemon.sh
+1c1,4
+< 
+---
+> -  # backend=tmux this calls fm_backend_tmux_send_text_submit, a verbatim
+> -  # re-export of fm_tmux_submit_core - byte-identical to calling it directly.
+> +  # backend=tmux this calls fm_backend_tmux_send_text_submit, which first
+> +  # checks exact target membership, then calls fm_tmux_submit_core.
+DIFF  bin/fm-task-inbox-lib.sh
+8,9c8,15
+< -# typed; recovery owns the record). No return value is delivery proof; the
+< -# acknowledgement move is the only delivery signal.
+---
+> -# typed; recovery owns the record), 4 refused because the terminal itself
+> -# reports it is blocked waiting on input (fm_backend_input_blocked; nothing
+> -# typed and never forced - the watcher counts it on the re-ring ladder), or
+> -# because the screen shows a dialog fm_composer_blocking_dialog recognizes,
+> -# whose name is left in FM_TASK_INBOX_RING_DIALOG. Claude's launch dialogs
+> -# close Claude on Enter, so that read comes before any key. No
+> -# return value is delivery proof; the acknowledgement move is the only
+> -# delivery signal.
+12,13c18,25
+< +# (nothing typed; recovery owns the record). No return value is delivery
+< +# proof; the acknowledgement move is the only delivery signal.
+---
+> +# (nothing typed; recovery owns the record), 4 refused because the terminal
+> +# itself reports it is blocked waiting on input (fm_backend_input_blocked;
+> +# nothing typed and never forced - the watcher counts it on the re-ring
+> +# ladder), or because the screen shows a dialog fm_composer_blocking_dialog
+> +# recognizes, whose name is left in FM_TASK_INBOX_RING_DIALOG. Claude's launch
+> +# dialogs close Claude on Enter, so that read comes before any key. No return
+> +# value is delivery proof; the acknowledgement move is the only delivery
+> +# signal.
+DIFF  bin/fm-upstream-sync.sh
+1c1,4
+< 
+---
+> -# pondorb does not track upstream, and a sync conflicts wherever files have
+> -# diverged; resolve those conflicts in pondorb's favor.
+> +# pondorb keeps up with upstream through manual syncs, and a sync conflicts
+> +# wherever files have diverged; resolve those conflicts in pondorb's favor.
+SAME  bin/fm-wake-lib.sh
+SAME  bin/fm-watch.sh
+SAME  docs/architecture.md
+SAME  docs/configuration.md
+SAME  docs/extension-bindings.md
+SAME  docs/herdr-backend.md
+DIFF  docs/plans/2026-12-16-pondorb-retheme-handoff.md
+1c1
+< 
+---
+> +Correction, 2026-12-24: the owner now wants pondorb kept up to date with upstream through manual syncs; files may still be edited directly.
+SAME  docs/tmux-backend.md
+SAME  docs/verification/kiro.md
+SAME  docs/verification/runtime-backends.md
+SAME  tests/fm-backend-orca.test.sh
+SAME  tests/fm-backend-tmux-smoke.test.sh
+SAME  tests/fm-extension-binding.test.sh
+SAME  tests/fm-public-followup.test.sh
+SAME  tests/fm-spawn-orca-worktree.test.sh
+SAME  tests/fm-supervision-host-hook.test.sh
+SAME  tests/fm-task-inbox.test.sh
+SAME  tests/fm-watch-triage-pause.test.sh
+SAME  tests/fm-watcher-lock.test.sh
+# files upstream changed but this change does not:
+# omp / workflow paths touched by this change:
+none

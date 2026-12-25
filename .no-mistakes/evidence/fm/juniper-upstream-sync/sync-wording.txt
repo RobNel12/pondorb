@@ -1,0 +1,13 @@
+fm-upstream-sync.sh - merge upstream firstmate into this pondorb fork, already
+retold in pondorb's wizard's-tower vocabulary. An optional manual tool:
+pondorb keeps up with upstream through manual syncs, and a sync conflicts
+wherever files have diverged; resolve those conflicts in pondorb's favor.
+
+
++++ b/README.md
++pondorb is a fantasy-themed fork of [kunchenguid/firstmate](https://github.com/kunchenguid/firstmate): the same orchestration engine, retold as a wizard's tower (it keeps up with upstream through [manual syncs](#pulling-upstream-changes)).
++pondorb is forked from [kunchenguid/firstmate](https://github.com/kunchenguid/firstmate) and keeps up with it through manual syncs; any file may still diverge.
++Upstream changes are pulled by hand, already retold in pondorb vocabulary:
+
+workflow triggers:
+{'workflow_dispatch': None}

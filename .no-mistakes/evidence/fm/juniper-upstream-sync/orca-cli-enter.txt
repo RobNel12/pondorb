@@ -1,0 +1,29 @@
+real Orca 1.4.322 CLI, isolated HOME, no Orca app running
+$ orca terminal send --terminal t --text "" --enter --json
+{
+  "id": "local",
+  "ok": false,
+  "error": {
+    "code": "invalid_argument",
+    "message": "Missing value for --text"
+  },
+  "_meta": {
+    "runtimeId": null
+  }
+}
+$ orca terminal send --terminal t --enter --json
+{
+  "id": "local",
+  "ok": false,
+  "error": {
+    "code": "runtime_unavailable",
+    "message": "Could not read Orca runtime metadata at /tmp/fmv.qAIw/orca/home/.config/orca/orca-runtime.json."
+  },
+  "_meta": {
+    "runtimeId": null
+  }
+}
+### adapter fm_backend_orca_send_key t Enter: BASE
+rc=1
+### adapter fm_backend_orca_send_key t Enter: TARGET
+rc=1
