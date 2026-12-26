@@ -813,6 +813,14 @@ fm_lock_claim() {
 # scoped locals so cleanup can join it before releasing/sweeping ownership.
 # $! covers the small window between launch and recording the child's pid;
 # the previous value distinguishes a signal that arrived before launch.
+# The join polls liveness and never uses the wait builtin: after a trap
+# interrupted the frame's own wait, bash can block in wait on a child it has
+# already reaped until some other child exits, which is forever when the
+# caller keeps a long-lived child (the supervision host's arm). Each poll's
+# sleep lets bash reap the finished child. The join has no deadline: a child
+# left running can still publish its link, naming a caller that is still
+# cleaning up as a live holder, and the supervision host's later grant release
+# would wait on that link forever.
 fm_lock_wait_pending_mutation() {
   [ "${FM_LOCK_PENDING_PREVIOUS_PID+x}" = x ] || return 0
   local pending=${FM_LOCK_PENDING_PID:-}
@@ -821,12 +829,7 @@ fm_lock_wait_pending_mutation() {
   fi
   [ -n "$pending" ] || return 0
   [ "$pending" != "$FM_LOCK_PENDING_PREVIOUS_PID" ] || return 0
-  # During an interrupted read, bash has not yet registered its process
-  # substitution as waitable. It still exposes $!, and reaps it on SIGCHLD.
-  # Join that child by liveness if wait cannot join it yet.
-  if ! wait "$pending" 2>/dev/null; then
-    while kill -0 "$pending" 2>/dev/null; do sleep 0.01; done
-  fi
+  while kill -0 "$pending" 2>/dev/null; do sleep 0.01; done
 }
 
 fm_lock_try_create() {

@@ -99,6 +99,62 @@ test_host_stopped_right_after_a_handled_wake_exits_and_frees_the_queue() {
   pass "host: a host stopped right after a handled wake exits and leaves the wake queue usable"
 }
 
+# The same TERM can land while the host is reclaiming the queue lock from a
+# holder that died, inside the section that holds the queue lock's steal mutex,
+# with the ln that publishes its claim still running. After its handled wake,
+# the fake ln plants that dead holder ahead of each host queue-lock link (a
+# contender that linked first and was killed) until the host holds the steal
+# mutex, then holds the host's reclaim link until the watcher is retired or
+# over 6s pass. An exit cleanup that stops joining that ln before it finishes,
+# or that keeps the steal mutex, leaves the grant release waiting on the
+# stopping host itself.
+
+test_host_stopped_while_reclaiming_the_queue_lock_exits_and_frees_the_queue() {
+  local home pid dead
+  home=$(make_home reclaim-then-term attended)
+  sh -c 'exit 0' &
+  dead=$!
+  wait "$dead"
+  ! kill -0 "$dead" 2>/dev/null || fail "fixture: the dead holder's pid is live"
+  cat > "$home/fakebin/ln" <<SH
+#!/usr/bin/env bash
+host=\$(awk -F '\t' '\$1 == "host" { print \$2; exit }' "\$FM_HOME/state/.supervision-host" 2>/dev/null)
+queue="\$FM_HOME/state/.wake-queue.lock"
+if [ "\${!#}" = "\$queue" ] && [ "\$PPID" = "\$host" ] && [ ! -e "\$FM_HOME/ln-paused" ] \\
+  && grep -q '	handled	' "\$FM_HOME/state/.supervision-host.log" 2>/dev/null; then
+  if [ "\$(cat "\$queue.steal/pid" 2>/dev/null)" = "\$host" ]; then
+    : > "\$FM_HOME/ln-paused"
+    i=0
+    while [ -L "\$FM_HOME/state/.watch.lock" ] && [ "\$i" -lt 300 ]; do sleep 0.02; i=\$((i + 1)); done
+  elif [ ! -L "\$queue" ]; then
+    owner=\$(mktemp -d "\$queue.owner.XXXXXX")
+    printf '%s\n' "$dead" > "\$owner/pid"
+    "$(command -v ln)" -s "\$owner" "\$queue"
+  fi
+fi
+exec "$(command -v ln)" "\$@"
+SH
+  chmod +x "$home/fakebin/ln"
+  start_host "$home"
+  wait_until 150 watcher_live "$home" || fail "reclaim then TERM: the host never started a watcher cycle"
+  append_status "$home" 'step one'
+  wait_until 250 test -e "$home/ln-paused" \
+    || fail "reclaim then TERM: the host never reclaimed the queue lock after its handled wake: $(cat "$home/state/.supervision-host.log")"
+  pid=$(awk -F '\t' '$1 == "host" { print $2; exit }' "$home/state/.supervision-host")
+  [ -n "$pid" ] || fail "fixture: no host record after the handled wake"
+  [ "$(cat "$home/state/.wake-queue.lock.steal/pid" 2>/dev/null)" = "$pid" ] \
+    || fail "fixture: the host does not hold the queue steal mutex while its reclaim link is held"
+  kill -TERM "$pid" 2>/dev/null || true
+  wait_until_deadline 30 host_exited "$home" \
+    || fail "reclaim then TERM: the host did not exit after TERM while reclaiming the queue lock"
+  expect_code 143 "$(cat "$home/host.rc")" "a TERMed host must exit 143"
+  FM_HOME="$home" timeout 10 bash -c '. "$1"; fm_wake_append check probe "check: probe"' _ "$ROOT/bin/fm-wake-lib.sh" \
+    || fail "reclaim then TERM: the stopped host left the wake queue lock held"
+  assert_grep 'check: probe' "$home/state/.wake-queue" "reclaim then TERM: the probe wake did not reach the queue"
+  stop_home_processes "$home"
+  pass "host: a host stopped while reclaiming the queue lock exits and leaves the wake queue usable"
+}
+
 
 # A wrapper may launch the engine in another time zone than the host's (one
 # observed wrapper exports a TZ the main session's hooks never see). The
@@ -920,6 +976,7 @@ fm_test_run \
   test_park_exit_probe_uses_half_second_child_sleeps \
   test_attended_routine_wake_is_handled_on_the_engine_and_stays_off_main \
   test_host_stopped_right_after_a_handled_wake_exits_and_frees_the_queue \
+  test_host_stopped_while_reclaiming_the_queue_lock_exits_and_frees_the_queue \
   test_engine_in_another_time_zone_handles_its_granted_rows \
   test_attended_wizard_outcome_reaches_main_through_branch_outcomes \
   test_wizard_leaving_mid_turn_keeps_its_wizard_outcome_for_the_return \
