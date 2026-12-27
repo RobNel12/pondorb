@@ -5727,8 +5727,8 @@ branch_sync:
 }
 
 # The same live run reads working for every EXECUTING status word the CLI can
-# actually deliver here. `fm_nm_select_run` validates the overview status column
-# against pending|running|completed|failed|cancelled, so those are the only live
+# actually deliver here. `fm_nm_select_run` owns the overview status vocabulary,
+# whose only live words are pending and running, so those are the only live
 # words that reach the predicate; the overview and the id-addressed detail read
 # the same runs.status column, so the fixture carries one word in BOTH surfaces.
 test_live_rebased_run_reads_working_for_every_executing_status() {
