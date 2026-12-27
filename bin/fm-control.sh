@@ -964,7 +964,7 @@ pass_exit_dialog() {  # <dialog-name>
 # submit can return before any read sees a dialog (a native busy verdict needs
 # no composer read, and a cleared composer can be read before the picker
 # renders), so a wait that runs out reads the screen once more.
-finish_exit() {  # <interrupt-result>
+finish_exit() {  # <interrupt-result> <exit-command-result>
   local state dialog
   until state=$(wait_agent_state "$EXIT_WAIT" dead); do
     : > "$FM_COMPOSER_DIALOG_SINK" || true
@@ -972,7 +972,7 @@ finish_exit() {  # <interrupt-result>
     dialog=
     [ ! -s "$FM_COMPOSER_DIALOG_SINK" ] || dialog=$(cat "$FM_COMPOSER_DIALOG_SINK")
     [ -n "$dialog" ] \
-      || die "exit-delivered $ID interrupt=$1 exit-command=delivered$([ "$EXIT_PICKER_CONFIRMED" = 0 ] || printf ' exit-picker=confirmed') agent-state=$state exit=unconfirmed; the agent did not stop within ${EXIT_WAIT}s"
+      || die "exit-delivered $ID interrupt=$1 exit-command=$2$([ "$EXIT_PICKER_CONFIRMED" = 0 ] || printf ' exit-picker=confirmed') agent-state=$state exit=unconfirmed; the agent did not stop within ${EXIT_WAIT}s"
     [ "$EXIT_PICKER_CONFIRMED" = 0 ] || refuse_blocking_prompt "$dialog"
     pass_exit_dialog "$dialog"
   done
@@ -1040,7 +1040,7 @@ do_exit() {
   fm_backend_composer_state "$BACKEND" "$T" "$LABEL" >/dev/null 2>&1 || true
   if [ -s "$FM_COMPOSER_DIALOG_SINK" ]; then
     pass_exit_dialog "$(cat "$FM_COMPOSER_DIALOG_SINK")"
-    finish_exit "$interrupt_result"
+    finish_exit "$interrupt_result" not-needed
     return 0
   fi
   # A busy agent is interrupted first before the exit command is submitted.
@@ -1124,7 +1124,7 @@ do_exit() {
       fi
       ;;
   esac
-  finish_exit "$interrupt_result"
+  finish_exit "$interrupt_result" delivered
 }
 
 # --- transactional relaunch -------------------------------------------------

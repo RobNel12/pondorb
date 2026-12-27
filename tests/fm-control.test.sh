@@ -1376,6 +1376,24 @@ test_exit_confirms_the_picker_only_once() {
   pass "fm-control exit: the picker is confirmed once, and a picker still open after it refuses"
 }
 
+# An already-open picker that closes on its Enter while the agent lives on:
+# exit typed no exit command, so its unconfirmed outcome must not claim one.
+test_exit_reports_no_exit_command_when_only_the_picker_was_confirmed() {
+  local dir out rc
+  dir=$(new_case picker-closed-alive)
+  add_task "$dir" t1 claude
+  alive_as "$dir" claude
+  cp "$EXIT_PICKER_CAPS/picker.pane" "$dir/fake/pane"
+  printf '╭────╮\n│    │\n╰────╯\n' > "$dir/fake/after-enter"
+  out=$(run_control "$dir" t1 exit); rc=$?
+  expect_code 1 "$rc" "an agent alive after the picker closed should be unconfirmed"$'\n'"$out"
+  assert_contains "$out" "exit-delivered t1 interrupt=not-needed exit-command=not-needed exit-picker=confirmed agent-state=alive exit=unconfirmed" \
+    "the outcome should say only the picker was confirmed"
+  [ ! -s "$dir/fake/literal" ] || fail "no exit command should be typed: $(literals "$dir")"
+  assert_equals "$(cat "$dir/fake/keys")" "Enter" "only the confirming Enter should be sent"
+  pass "fm-control exit: confirming an already-open picker is not reported as a delivered exit command"
+}
+
 test_idle_agent_is_not_interrupted() {
   local dir out rc gen
   dir=$(new_case idle)
@@ -1721,6 +1739,7 @@ test_claude_launch_dialogs_get_no_control_key
 test_exit_confirms_the_picker_its_exit_command_opens
 test_exit_confirms_a_picker_that_renders_after_the_submit
 test_exit_confirms_the_picker_only_once
+test_exit_reports_no_exit_command_when_only_the_picker_was_confirmed
 test_interrupt_without_acknowledgement_preserves_busy_state
 test_muse_interrupt_confirms_adapter_acknowledgement
 test_interrupt_revalidates_agent_after_acknowledgement_wait
