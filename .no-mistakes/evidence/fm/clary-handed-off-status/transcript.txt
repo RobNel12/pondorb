@@ -1,0 +1,124 @@
+no-mistakes version v1.106.1 (5732d1e) 2026-10-31T05:16:02Z
+
+=== 1 newer run running, older handed_off
+--- no-mistakes axi (real CLI)
+count: 2 of 2 total
+runs[2]{id,branch,status,head,pr}:
+  "01KZZZZZZ2ABCDEFGHJKMNPQRS",fm/task,running,"05109725",""
+  "01KZZZZZZ1ABCDEFGHJKMNPQRS",fm/task,handed_off,"05109725","https://example.invalid/pr/1"
+BASE  : state: unknown · source: run-step · unrecognized run status; run ids: 01KZZZZZZ2ABCDEFGHJKMNPQRS, 01KZZZZZZ1ABCDEFGHJKMNPQRS; last reported run id: 01KZZZZZZ2ABCDEFGHJKMNPQRS
+TARGET: state: working · source: run-step · validating (running) · run: 01KZZZZZZ2ABCDEFGHJKMNPQRS
+--- axi status
+run:
+  id: "01KZZZZZZ2ABCDEFGHJKMNPQRS"
+  branch: fm/task
+  status: running
+  head: "05109725"
+  head_sha: "051097251324c68bda1eb0edcb06c63e3470e8a1"
+  verification_plan: none
+  findings: none
+  steps[1]{step,status,findings,duration_ms}:
+    review,running,0,0
+  active_steps[1]{step,status,active_for,round_active_for,last_activity,agent_pid,round}:
+    review,running,1m1s,"",unknown,"",starting
+branch_sync:
+  state: pipeline_owned
+  changed: false
+  local:
+    branch: fm/task
+    head: "051097251324c68bda1eb0edcb06c63e3470e8a1"
+    clean: true
+  pipeline:
+
+=== 2 same, inventory capped (sqlite lookup path)
+--- no-mistakes axi (real CLI)
+count: 10 of 16 total
+runs[10]{id,branch,status,head,pr}:
+  "01KZZZZZY12BCDEFGHJKMNPQRS",fm/other-12,completed,"05109725",""
+  "01KZZZZZY10BCDEFGHJKMNPQRS",fm/other-10,completed,"05109725",""
+  "01KZZZZZY08BCDEFGHJKMNPQRS",fm/other-8,completed,"05109725",""
+  "01KZZZZZY06BCDEFGHJKMNPQRS",fm/other-6,completed,"05109725",""
+  "01KZZZZZY04BCDEFGHJKMNPQRS",fm/other-4,completed,"05109725",""
+  "01KZZZZZY02BCDEFGHJKMNPQRS",fm/other-2,completed,"05109725",""
+  "01KZZZZZY00BCDEFGHJKMNPQRS",fm/other-0,completed,"05109725",""
+  "01KZZZZZZ2ABCDEFGHJKMNPQRS",fm/task,running,"05109725",""
+  "01KZZZZZZ1ABCDEFGHJKMNPQRS",fm/task,handed_off,"05109725","https://example.invalid/pr/1"
+  "01KZZZZZY01BCDEFGHJKMNPQRS",fm/other-1,completed,"05109725",""
+BASE  : state: unknown · source: run-step · unrecognized run status; run ids: 01KZZZZZZ2ABCDEFGHJKMNPQRS, 01KZZZZZZ1ABCDEFGHJKMNPQRS; last reported run id: 01KZZZZZZ2ABCDEFGHJKMNPQRS
+TARGET: state: working · source: run-step · validating (running) · run: 01KZZZZZZ2ABCDEFGHJKMNPQRS
+
+=== 3 newer run waiting at review gate, older handed_off
+--- no-mistakes axi (real CLI)
+count: 2 of 2 total
+runs[2]{id,branch,status,head,pr}:
+  "01KZZZZZZ2ABCDEFGHJKMNPQRS",fm/task,running,"05109725",""
+  "01KZZZZZZ1ABCDEFGHJKMNPQRS",fm/task,handed_off,"05109725","https://example.invalid/pr/1"
+BASE  : state: unknown · source: run-step · unrecognized run status; run ids: 01KZZZZZZ2ABCDEFGHJKMNPQRS, 01KZZZZZZ1ABCDEFGHJKMNPQRS; last reported run id: 01KZZZZZZ2ABCDEFGHJKMNPQRS
+TARGET: state: parked · source: run-step · parked at review: 0 finding(s) · run: 01KZZZZZZ2ABCDEFGHJKMNPQRS
+
+=== 4 newer run failed, older handed_off
+--- no-mistakes axi (real CLI)
+count: 2 of 2 total
+runs[2]{id,branch,status,head,pr}:
+  "01KZZZZZZ2ABCDEFGHJKMNPQRS",fm/task,failed,"05109725",""
+  "01KZZZZZZ1ABCDEFGHJKMNPQRS",fm/task,handed_off,"05109725","https://example.invalid/pr/1"
+BASE  : state: unknown · source: run-step · unrecognized run status; run ids: 01KZZZZZZ2ABCDEFGHJKMNPQRS, 01KZZZZZZ1ABCDEFGHJKMNPQRS; last reported run id: 01KZZZZZZ2ABCDEFGHJKMNPQRS
+TARGET: state: failed · source: run-step · run failed · run: 01KZZZZZZ2ABCDEFGHJKMNPQRS
+
+=== 5 newer run completed, older handed_off
+--- no-mistakes axi (real CLI)
+count: 2 of 2 total
+runs[2]{id,branch,status,head,pr}:
+  "01KZZZZZZ2ABCDEFGHJKMNPQRS",fm/task,completed,"05109725","https://example.invalid/pr/1"
+  "01KZZZZZZ1ABCDEFGHJKMNPQRS",fm/task,handed_off,"05109725","https://example.invalid/pr/1"
+BASE  : state: unknown · source: run-step · unrecognized run status; run ids: 01KZZZZZZ2ABCDEFGHJKMNPQRS, 01KZZZZZZ1ABCDEFGHJKMNPQRS; last reported run id: 01KZZZZZZ2ABCDEFGHJKMNPQRS
+TARGET: state: done · source: run-step · run passed: PR state unknown (no PR identity) · run: 01KZZZZZZ2ABCDEFGHJKMNPQRS · pr=https://example.invalid/pr/1
+
+=== 6 newest run is handed_off, older completed
+--- no-mistakes axi (real CLI)
+count: 2 of 2 total
+runs[2]{id,branch,status,head,pr}:
+  "01KZZZZZZ2ABCDEFGHJKMNPQRS",fm/task,handed_off,"05109725","https://example.invalid/pr/1"
+  "01KZZZZZZ1ABCDEFGHJKMNPQRS",fm/task,completed,"05109725","https://example.invalid/pr/1"
+BASE  : state: unknown · source: run-step · unrecognized run status; run ids: 01KZZZZZZ2ABCDEFGHJKMNPQRS, 01KZZZZZZ1ABCDEFGHJKMNPQRS; last reported run id: 01KZZZZZZ2ABCDEFGHJKMNPQRS
+TARGET: state: unknown · source: run-step · run handed off for human review: no verdict; run ids: 01KZZZZZZ2ABCDEFGHJKMNPQRS, 01KZZZZZZ1ABCDEFGHJKMNPQRS; last reported run id: 01KZZZZZZ2ABCDEFGHJKMNPQRS
+--- axi status
+run:
+  id: "01KZZZZZZ2ABCDEFGHJKMNPQRS"
+  branch: fm/task
+  status: handed_off
+  head: "05109725"
+  head_sha: "051097251324c68bda1eb0edcb06c63e3470e8a1"
+  verification_plan: none
+  pr: "https://example.invalid/pr/1"
+  findings: none
+  steps[1]{step,status,findings,duration_ms}:
+    review,completed,0,0
+branch_sync:
+  state: pipeline_owned
+  changed: false
+  local:
+    branch: fm/task
+    head: "051097251324c68bda1eb0edcb06c63e3470e8a1"
+    clean: true
+  pipeline:
+    run: "01KZZZZZZ2ABCDEFGHJKMNPQRS"
+
+=== 7 two live runs plus handed_off
+--- no-mistakes axi (real CLI)
+count: 3 of 3 total
+runs[3]{id,branch,status,head,pr}:
+  "01KZZZZZZ3ABCDEFGHJKMNPQRS",fm/task,running,"05109725",""
+  "01KZZZZZZ2ABCDEFGHJKMNPQRS",fm/task,running,"05109725",""
+  "01KZZZZZZ1ABCDEFGHJKMNPQRS",fm/task,handed_off,"05109725","https://example.invalid/pr/1"
+BASE  : state: unknown · source: run-step · unrecognized run status; run ids: 01KZZZZZZ3ABCDEFGHJKMNPQRS, 01KZZZZZZ2ABCDEFGHJKMNPQRS, 01KZZZZZZ1ABCDEFGHJKMNPQRS; last reported run id: 01KZZZZZZ3ABCDEFGHJKMNPQRS
+TARGET: state: unknown · source: run-step · competing live runs; run ids: 01KZZZZZZ3ABCDEFGHJKMNPQRS, 01KZZZZZZ2ABCDEFGHJKMNPQRS, 01KZZZZZZ1ABCDEFGHJKMNPQRS; last reported run id: 01KZZZZZZ3ABCDEFGHJKMNPQRS
+
+=== 8 truly unrecognized status word
+--- no-mistakes axi (real CLI)
+count: 2 of 2 total
+runs[2]{id,branch,status,head,pr}:
+  "01KZZZZZZ2ABCDEFGHJKMNPQRS",fm/task,running,"05109725",""
+  "01KZZZZZZ1ABCDEFGHJKMNPQRS",fm/task,archived,"05109725",""
+BASE  : state: unknown · source: run-step · unrecognized run status; run ids: 01KZZZZZZ2ABCDEFGHJKMNPQRS, 01KZZZZZZ1ABCDEFGHJKMNPQRS; last reported run id: 01KZZZZZZ2ABCDEFGHJKMNPQRS
+TARGET: state: unknown · source: run-step · unrecognized run status; run ids: 01KZZZZZZ2ABCDEFGHJKMNPQRS, 01KZZZZZZ1ABCDEFGHJKMNPQRS; last reported run id: 01KZZZZZZ2ABCDEFGHJKMNPQRS
