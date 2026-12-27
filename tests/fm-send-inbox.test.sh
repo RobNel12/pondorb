@@ -300,7 +300,7 @@ test_key_is_refused_only_at_claude_launch_dialogs() {
 
   dir=$(setup_case key-exit-picker)
   err="$dir/send.err"
-  printf '%s\n' 'Background work is running' '❯ 1. Exit and stop tasks' 'Enter to confirm · Esc to cancel' > "$dir/gate.pane"
+  printf '%s\n' 'Background work is running' '❯ 1. Exit and stop tasks' '  2. Move to background and exit' '  3. Stay' 'Enter to confirm · Esc to cancel' > "$dir/gate.pane"
   run_send "$dir" "$err" FM_FAKE_TMUX_PANE="$dir/gate.pane" -- t1 --key Escape \
     || fail "--key Escape must still reach Claude's exit picker: $(cat "$err")"
   [ "$(cat "$dir/send.log.keys")" = Escape ] || fail "Claude's exit picker did not get exactly one Escape"

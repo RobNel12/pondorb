@@ -1168,9 +1168,9 @@ test_busy_agent_is_interrupted_before_the_exit_command() {
 exit_picker_screen() {
   printf '%s\n' \
     'Background work is running' \
-    '❯ 1. Exit and stop tasks' \
     'The following will stop when you exit:' \
     'shell · sleep 300' \
+    '❯ 1. Exit and stop tasks' \
     '  2. Move to background and exit' \
     '  3. Stay' \
     'Enter to confirm · Esc to cancel'
@@ -1275,6 +1275,23 @@ test_claude_launch_dialogs_get_no_control_key() {
       [ ! -s "$dir/fake/literal" ] || fail "$verb typed into the $name dialog: $(literals "$dir")"
       [ ! -e "$dir/home/state/t1.control-parked" ] || fail "a refused $verb must not record a park"
     done
+  done
+  # A replacement Claude can stop at its launch dialog below the exit picker
+  # the previous one left in the pane; that old text earns no Enter.
+  for name in bypass trust; do
+    case "$name" in
+      bypass) want='Claude bypass-permissions warning' ;;
+      trust) want='Claude workspace-trust dialog' ;;
+    esac
+    dir=$(new_case "launch-dialog-below-picker-$name")
+    add_task "$dir" t1 claude
+    alive_as "$dir" claude
+    cat "$EXIT_PICKER_CAPS/picker.pane" "$caps/$name.pane" > "$dir/fake/pane"
+    out=$(run_control "$dir" t1 exit); rc=$?
+    expect_code 1 "$rc" "exit at the $name dialog below old picker text should refuse"$'\n'"$out"
+    assert_contains "$out" "blocked on a prompt: $want" "exit should name the $name dialog, not the old picker"
+    [ ! -s "$dir/fake/keys" ] || fail "exit sent keys into the $name dialog below old picker text: $(cat "$dir/fake/keys")"
+    [ ! -s "$dir/fake/literal" ] || fail "exit typed into the $name dialog below old picker text: $(literals "$dir")"
   done
   # The same text quoted above Claude's composer is not a dialog: exit keeps
   # its ordinary composer refusal rather than naming a prompt.

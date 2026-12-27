@@ -1860,14 +1860,14 @@ test_queued_enter_verdict_busy_pending_is_empty
 test_queued_enter_verdict_idle_pending_stays_pending
 test_queued_enter_verdict_does_not_convert_other_states
 
-# The selected row sits on cursor row 1 so a tmux read whose cursor is that
+# The selected row sits on cursor row 3 so a tmux read whose cursor is that
 # row, and a cursorless read, both still see unsubmitted text.
 exit_picker_screen() {
   printf '%s\n' \
     'Background work is running' \
-    '❯ 1. Exit and stop tasks' \
     'The following will stop when you exit:' \
     'shell · sleep 300' \
+    '❯ 1. Exit and stop tasks' \
     '  2. Move to background and exit' \
     '  3. Stay' \
     'Enter to confirm · Esc to cancel'
@@ -1878,7 +1878,7 @@ fm_test_picker_send() {
 }
 
 fm_test_picker_state() {
-  fm_composer_classify_screen 'styled=1' "$FM_TEST_PICKER_SCREEN" 1
+  fm_composer_classify_screen 'styled=1' "$FM_TEST_PICKER_SCREEN" "$FM_TEST_PICKER_CURSOR"
 }
 
 test_background_exit_picker_stays_pending_and_blocks_retry() {
@@ -1896,7 +1896,7 @@ test_background_exit_picker_stays_pending_and_blocks_retry() {
   [ "$rc" -eq 0 ] || fail "blank rows below the footer should still match"
   sink=$(mktemp)
   FM_COMPOSER_DIALOG_SINK=$sink
-  out=$(fm_composer_classify_screen 'styled=1' "$screen" 1)
+  out=$(fm_composer_classify_screen 'styled=1' "$screen" 3)
   [ "$out" = pending ] || fail "cursor on the selected row should stay pending, got '$out'"
   [ "$(cat "$sink")" = 'Claude background-task exit picker' ] || fail "classify should note the dialog, got '$(cat "$sink")'"
   out=$(fm_composer_classify_screen 'styled=1' "$screen")
@@ -1904,6 +1904,7 @@ test_background_exit_picker_stays_pending_and_blocks_retry() {
   unset FM_COMPOSER_DIALOG_SINK
   rm -f "$sink"
   FM_TEST_PICKER_SCREEN=$screen
+  FM_TEST_PICKER_CURSOR=3
   FM_TEST_PICKER_ENTERS=$(mktemp)
   : > "$FM_TEST_PICKER_ENTERS"
   fm_composer_dialog_sink_prepare || fail "the dialog sink could not be prepared"
@@ -1916,7 +1917,7 @@ test_background_exit_picker_stays_pending_and_blocks_retry() {
   [ "$out" = unknown ] || fail "a picker must stop the retry as unknown, got '$out'"
   [ "$enters" -eq 1 ] || fail "a picker must receive one Enter, got $enters"
   rm -f "$FM_TEST_PICKER_ENTERS"
-  unset FM_TEST_PICKER_SCREEN FM_TEST_PICKER_ENTERS
+  unset FM_TEST_PICKER_SCREEN FM_TEST_PICKER_CURSOR FM_TEST_PICKER_ENTERS
   pass "the Claude background-task exit picker stays pending and receives no confirming Enter"
 }
 
@@ -1952,6 +1953,8 @@ quoted_exit_picker_screen() {
     '  The selected row is "❯ 1. Exit and stop tasks" and the footer is "Enter to confirm · Esc to cancel".' \
     'Background work is running' \
     '❯ 1. Exit and stop tasks' \
+    '  2. Move to background and exit' \
+    '  3. Stay' \
     'Enter to confirm · Esc to cancel' \
     '' \
     '╭──────────────╮' \
@@ -1964,6 +1967,8 @@ test_dialog_heading_and_footer_must_be_the_recorded_lines() {
   screen=$(printf '%s\n' \
     'The fixture mentions Background work is running in a sentence' \
     '❯ 1. Exit and stop tasks' \
+    '  2. Move to background and exit' \
+    '  3. Stay' \
     'Enter to confirm · Esc to cancel')
   out=$(fm_composer_blocking_dialog "$screen"); rc=$?
   [ "$rc" -eq 1 ] || fail "a heading buried in a sentence must not match"
@@ -1971,6 +1976,8 @@ test_dialog_heading_and_footer_must_be_the_recorded_lines() {
   screen=$(printf '%s\n' \
     'Background work is running' \
     '❯ 1. Exit and stop tasks' \
+    '  2. Move to background and exit' \
+    '  3. Stay' \
     'Enter to confirm the deployment')
   out=$(fm_composer_blocking_dialog "$screen"); rc=$?
   [ "$rc" -eq 1 ] || fail "a last line that only starts with the confirm words must not match"
@@ -1982,7 +1989,7 @@ test_dialog_classification_without_a_sink() {
   local screen out before after
   screen=$(exit_picker_screen)
   unset FM_COMPOSER_DIALOG_SINK
-  out=$(fm_composer_classify_screen 'styled=1' "$screen" 1)
+  out=$(fm_composer_classify_screen 'styled=1' "$screen" 3)
   [ -z "${FM_COMPOSER_DIALOG_SINK:-}" ] || fail "a classify without a sink must not create one"
   [ "$out" = pending ] || fail "classify without a sink should stay pending, got '$out'"
   trap 'true' RETURN
@@ -2069,6 +2076,33 @@ test_quoted_claude_launch_dialog_text_is_not_a_dialog() {
   pass "quoted Claude launch-dialog text, a partial dialog, and a dialog left above a shell are not dialogs"
 }
 
+# Old picker text can stay above a different live screen that ends in the same
+# footer. The live screen decides the name: a launch dialog is named as itself,
+# and a composer or an unrecorded prompt names nothing.
+test_old_exit_picker_text_does_not_name_the_screen_below_it() {
+  local caps=$ROOT/tests/captures/claude-2.1.358-exit-picker picker name want out
+  for picker in picker picker-moved; do
+    for name in bypass bypass-80col trust trust-worktree; do
+      case "$name" in
+        bypass*) want='Claude bypass-permissions warning' ;;
+        *) want='Claude workspace-trust dialog' ;;
+      esac
+      out=$(fm_composer_blocking_dialog "$(cat "$caps/$picker.pane" "$CLAUDE_LAUNCH_CAPTURES/$name.pane")") \
+        || fail "the $name dialog below old $picker text must be recognized"
+      [ "$out" = "$want" ] || fail "the $name dialog below old $picker text was named '$out', want '$want'"
+    done
+    ! out=$(fm_composer_blocking_dialog "$(cat "$caps/$picker.pane" "$CLAUDE_LAUNCH_CAPTURES/composer.pane")") \
+      || fail "old $picker text above a composer matched '$out'"
+    ! out=$(fm_composer_blocking_dialog "$(cat "$caps/$picker.pane"; printf '%s\n' \
+      '  Do you want to use this API key?' '' '    Yes' '  ❯ No (recommended)' '' '  enter to confirm · esc to cancel')") \
+      || fail "old $picker text above another prompt matched '$out'"
+  done
+  out=$(fm_composer_blocking_dialog "$(cat "$CLAUDE_LAUNCH_CAPTURES/bypass.pane" "$caps/picker.pane")") \
+    || fail "a live picker below an old launch dialog must be recognized"
+  [ "$out" = 'Claude background-task exit picker' ] || fail "a live picker below an old launch dialog was named '$out'"
+  pass "old exit-picker text above a launch dialog, a composer, or another prompt never names the picker"
+}
+
 test_quoted_exit_picker_text_is_not_a_dialog() {
   local screen out rc sink enters
   screen=$(quoted_exit_picker_screen)
@@ -2078,14 +2112,19 @@ test_quoted_exit_picker_text_is_not_a_dialog() {
   out=$(fm_composer_blocking_dialog "$(printf '%s\n' \
     'Background work is running' \
     "+    '❯ 1. Exit and stop tasks' \\" \
+    '  2. Move to background and exit' \
+    '  3. Stay' \
     'Enter to confirm · Esc to cancel')"); rc=$?
   [ "$rc" -eq 1 ] || fail "a selected row that is not alone on its row must not match"
   out=$(fm_composer_blocking_dialog "$(printf '%s\n' \
     '❯ 1. Exit and stop tasks' \
     'Background work is running' \
+    '  2. Move to background and exit' \
+    '  3. Stay' \
     'Enter to confirm · Esc to cancel')"); rc=$?
   [ "$rc" -eq 1 ] || fail "a selected row above the heading must not match"
   FM_TEST_PICKER_SCREEN=$screen
+  FM_TEST_PICKER_CURSOR=1
   FM_TEST_PICKER_ENTERS=$(mktemp)
   : > "$FM_TEST_PICKER_ENTERS"
   fm_composer_dialog_sink_prepare || fail "the dialog sink could not be prepared"
@@ -2097,7 +2136,7 @@ test_quoted_exit_picker_text_is_not_a_dialog() {
   [ "$out" = pending ] || fail "quoted picker text must keep the ordinary pending verdict, got '$out'"
   [ "$enters" -eq 3 ] || fail "quoted picker text must keep the ordinary Enter retries, got $enters"
   rm -f "$FM_TEST_PICKER_ENTERS"
-  unset FM_TEST_PICKER_SCREEN FM_TEST_PICKER_ENTERS
+  unset FM_TEST_PICKER_SCREEN FM_TEST_PICKER_CURSOR FM_TEST_PICKER_ENTERS
   pass "picker text quoted above a normal composer is not read as a live picker"
 }
 
@@ -2157,6 +2196,7 @@ test_codex_hook_screens_hide_the_composer
 test_claude_2_1_358_exit_picker_is_named
 test_dialog_heading_and_footer_must_be_the_recorded_lines
 test_dialog_classification_without_a_sink
+test_old_exit_picker_text_does_not_name_the_screen_below_it
 test_quoted_exit_picker_text_is_not_a_dialog
 test_claude_launch_dialogs_are_blocking_and_not_composers
 test_quoted_claude_launch_dialog_text_is_not_a_dialog

@@ -2346,9 +2346,18 @@ _fm_composer_plain_blocking_dialog() {  # <plain-screen> -> dialog name
     # Claude Code 2.1.289, and 2.1.358 with its footer in lower case: /exit
     # while a background shell is still running. Only row 1 stops the session;
     # row 2 moves it, background work included, into the Claude daemon.
-    /^[ \t]*Background work is running[ \t\r]*$/ { claude_heading = 1 }
-    claude_heading && /^[ \t]*❯ 1\. Exit and stop tasks[ \t\r]*$/ { claude_selected = 1 }
-    claude_heading && /^[ \t]*❯ (2\. Move to background and exit|3\. Stay)[ \t\r]*$/ { claude_moved = 1 }
+    # Heading, then the running tasks, then the three options and directly the
+    # footer: any other row after the first option resets, so an old picker
+    # above a launch dialog with the same footer is not named.
+    exit_rows >= 2 && /[^ \t\r]/ {
+      if (exit_rows == 2 && /^[ \t]*(❯ )?2\. Move to background and exit[ \t\r]*$/) exit_rows = 3
+      else if (exit_rows == 3 && /^[ \t]*(❯ )?3\. Stay[ \t\r]*$/) exit_rows = 4
+      else if (exit_rows == 4 && /^[ \t]*[Ee]nter to confirm · [Ee]sc to cancel[ \t\r]*$/) exit_rows = 5
+      else exit_rows = 0
+    }
+    /^[ \t]*Background work is running[ \t\r]*$/ { exit_rows = 1; exit_choice = 0 }
+    exit_rows == 1 && /^[ \t]*(❯ )?1\. Exit and stop tasks[ \t\r]*$/ { exit_rows = 2 }
+    exit_rows >= 2 && /^[ \t]*❯ / { exit_choice = exit_rows - 1 }
 
     # Claude Code launch dialogs (2.1.357; the trust heading before it read
     # "Quick safety check: ..."; a linked worktree is asked about its
@@ -2388,8 +2397,8 @@ _fm_composer_plain_blocking_dialog() {  # <plain-screen> -> dialog name
 
     /[^ \t\r]/ { last = $0 }
     END {
-      if ((claude_selected || claude_moved) && last ~ /^[ \t]*[Ee]nter to confirm · [Ee]sc to cancel[ \t\r]*$/)
-        printf "%s", (claude_moved ? "Claude background-task exit picker with another option selected" : "Claude background-task exit picker")
+      if (exit_rows == 5 && exit_choice)
+        printf "%s", (exit_choice == 1 ? "Claude background-task exit picker" : "Claude background-task exit picker with another option selected")
       else if (launch == 4)
         printf "%s", (launch_kind == "bypass" ? "Claude bypass-permissions warning" : "Claude workspace-trust dialog")
       else if (picker == 5 && last ~ /^[ \t]*(enter confirm · esc skip|Press enter to confirm or esc to go back)[ \t\r]*$/)
