@@ -1,0 +1,17 @@
+# TARGET: picker already open, row 1 selected
+────────────
+  Background work is running
+  The following will stop when you exit:
+  shell · sleep 17004
+  ❯ 1. Exit and stop tasks
+    2. Move to background and exit
+    3. Stay
+  enter to confirm · esc to cancel
+$ fm-control.sh lab09aa157c1644-mate exit
+fm-control: lab09aa157c1644-mate showed Claude's background-task exit picker; confirmed 'Exit and stop tasks' once, which stops the session's background work: shell · sleep 17004
+stopped lab09aa157c1644-mate harness=claude backend=tmux endpoint=pondorb:fm-lab09aa157c1644-mate worktree=/tmp/fmlab.xhead/mate
+rc=0
+background: []
+$ fm-control.sh lab09aa157c1644-mate exit   # again
+already-stopped lab09aa157c1644-mate harness=claude backend=tmux endpoint=pondorb:fm-lab09aa157c1644-mate worktree=/tmp/fmlab.xhead/mate
+rc=0

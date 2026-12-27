@@ -1,0 +1,23 @@
+# BASE f3e12130 on hc 0.1.23, Claude 2.1.358
+✻ Cooked for 5s · done 12:42 PM · 1 shell still running
+────────────
+❯
+────────────
+  ⏵⏵ auto mode on · 1 shell · ↓ to manage
+[hc] only its screen: it is working; read again once it stops for its history
+before: 2860562 sleep 17011
+$ fm-control.sh xhcbase exit
+error: exit-delivered xhcbase interrupt=not-needed exit-command=delivered agent-state=alive exit=unconfirmed; the agent did not stop within 30s
+rc=1 after 40s
+background after: [2860562 sleep 17011]
+-- screen after:
+✻ Cooked for 5s · done 12:42 PM · 1 shell still running
+────────────
+  Background work is running
+  The following will stop when you exit:
+  shell · sleep 17011
+  ❯ 1. Exit and stop tasks
+    2. Move to background and exit
+    3. Stay
+  enter to confirm · esc to cancel
+[hc] only its screen: it is working; read again once it stops for its history

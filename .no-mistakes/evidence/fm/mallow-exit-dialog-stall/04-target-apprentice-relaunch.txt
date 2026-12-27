@@ -1,0 +1,17 @@
+# TARGET: relaunch of apprentice with background sleep
+before: 2785601 sleep 17002
+$ fm-control.sh lab09aa157c1644-mate relaunch --note ...
+fm-control: lab09aa157c1644-mate showed Claude's background-task exit picker; confirmed 'Exit and stop tasks' once, which stops the session's background work: shell · sleep 17002
+relaunched lab09aa157c1644-mate harness=claude from=claude model=sonnet effort=low backend=tmux endpoint=pondorb:fm-lab09aa157c1644-mate worktree=/tmp/fmlab.xhead/mate
+rc=0
+after: []
+ ▐▛███▛█   Claude Code v2.1.358
+▝▜██████▀  Sonnet 5.6 with low effort · Claude Ultra
+ ▝▝   ▝▝   /tmp/fmlab.xhead/mate
+❯ : Pondorb operational input waiting: read '/tmp/fmlab.xhead/mate/state/operational-inbox/1798375205-d92f240d15ca2eef.msg' and handle its contents as Pondorb operational input.
+* Spinning…
+                                                                                                                                                           You've used 86% of your weekly limit · resets Dec 31, 6pm (UTC)
+──────────── 🧙 Lab09aa157c1644 ─
+❯ 
+────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

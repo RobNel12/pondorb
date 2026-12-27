@@ -1,0 +1,24 @@
+# TARGET baa12570 on hc 0.1.23, Claude 2.1.358
+✻ Baked for 5s · done 12:42 PM · 1 shell still running
+────────────
+❯
+────────────
+  ⏵⏵ auto mode on · 1 shell · ↓ to manage
+[hc] only its screen: it is working; read again once it stops for its history
+before: 2859374 sleep 17012
+$ fm-control.sh xhchead exit
+fm-control: xhchead showed Claude's background-task exit picker; confirmed 'Exit and stop tasks' once, which stops the session's background work: shell · sleep 17012
+stopped xhchead harness=claude backend=hc endpoint=fm-hclab-exitpick-2833036-1205:t2 worktree=~/.treehouse/notes-a45f80/1/notes
+rc=0 after 40s
+background after: []
+-- screen after:
+🌳 Entered worktree at ~/.treehouse/notes-a45f80/1/notes. Type 'exit' to return.
+ubuntu@vps-8d4e0216:~/.treehouse/notes-a45f80/1/notes$ cd -- '~/.treehouse/notes-a45f80/1/notes'
+ubuntu@vps-8d4e0216:~/.treehouse/notes-a45f80/1/notes$ export GOTMPDIR=/tmp/fm-xhchead/gotmp
+ubuntu@vps-8d4e0216:~/.treehouse/notes-a45f80/1/notes$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:~/.treehouse/notes-a45f80/1/notes$ export FM_TASK_ID=xhchead
+ubuntu@vps-8d4e0216:~/.treehouse/notes-a45f80/1/notes$ export FM_HOME='/tmp/fmlab.xhead/home'
+ubuntu@vps-8d4e0216:~/.treehouse/notes-a45f80/1/notes$ . '/tmp/fm-xhchead+cf8f5fd19ce650b1ed0a1a0d714651ff7e2a7c667f0f8484a549b95cc63ac35e/launch.s1798375313.2834000.3216.sh'
+Resume this session with:
+claude --resume e09a3658-cd48-444d-9ac9-179295910304
+ubuntu@vps-8d4e0216:~/.treehouse/notes-a45f80/1/notes$

@@ -1,0 +1,28 @@
+# TARGET: old picker text above a live Claude trust dialog
+────────────
+  Background work is running
+  The following will stop when you exit:
+  shell · Run lab test sleep in background
+  ❯ 1. Exit and stop tasks
+    2. Move to background and exit
+    3. Stay
+  enter to confirm · esc to cancel
+────────────
+ Trust this folder?
+ /tmp/fmlab.xhead/untrusted
+ Files here can run code without asking. Learn more
+ ❯ No, exit
+   Yes, I trust this folder
+ enter to confirm · esc to cancel
+$ fm-control.sh lab09aa157c1644-worker exit
+error: task lab09aa157c1644-worker is blocked on a prompt: Claude workspace-trust dialog. Refusing to send any key: its default answer exits Claude, and so does a cancel. Someone at that terminal has to answer it, then retry 'exit'.
+rc=1
+-- screen after:
+  enter to confirm · esc to cancel
+────────────
+ Trust this folder?
+ /tmp/fmlab.xhead/untrusted
+ Files here can run code without asking. Learn more
+ ❯ No, exit
+   Yes, I trust this folder
+ enter to confirm · esc to cancel

@@ -1,0 +1,22 @@
+# TARGET: picker open with row 2 selected
+────────────
+  Background work is running
+  The following will stop when you exit:
+  shell · sleep 17004
+    1. Exit and stop tasks
+  ❯ 2. Move to background and exit
+    3. Stay
+  enter to confirm · esc to cancel
+$ fm-control.sh lab09aa157c1644-mate exit
+error: task lab09aa157c1644-mate is blocked on a prompt: Claude background-task exit picker with another option selected. Refusing to type Enter into it.
+rc=1
+background: [2819146 sleep 17004]
+-- screen after:
+────────────
+  Background work is running
+  The following will stop when you exit:
+  shell · sleep 17004
+    1. Exit and stop tasks
+  ❯ 2. Move to background and exit
+    3. Stay
+  enter to confirm · esc to cancel

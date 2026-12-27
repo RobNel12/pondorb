@@ -1,0 +1,6 @@
+# TARGET: exit with no background work
+────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)
+$ fm-control.sh lab09aa157c1644-mate exit
+stopped lab09aa157c1644-mate harness=claude backend=tmux endpoint=pondorb:fm-lab09aa157c1644-mate worktree=/tmp/fmlab.xhead/mate
+rc=0

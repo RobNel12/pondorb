@@ -1,0 +1,20 @@
+# TARGET: exit of worker with background sleep
+before: 2785117 sleep 17001
+$ fm-control.sh lab09aa157c1644-worker exit
+fm-control: lab09aa157c1644-worker showed Claude's background-task exit picker; confirmed 'Exit and stop tasks' once, which stops the session's background work: shell · sleep 17001
+stopped lab09aa157c1644-worker harness=claude backend=tmux endpoint=pondorb:fm-lab09aa157c1644-worker worktree=/tmp/fmlab.xhead/treehouse/.treehouse/notes-a45f80/1/notes
+rc=0
+after: []
+treehouse get
+ubuntu@vps-8d4e0216:/tmp/fmlab.xhead/home/projects/notes$ treehouse get
+🌳 Setting up worktree...
+🌳 Entered worktree at /tmp/fmlab.xhead/treehouse/.treehouse/notes-a45f80/1/notes. Type 'exit' to return.
+ubuntu@vps-8d4e0216:/tmp/fmlab.xhead/treehouse/.treehouse/notes-a45f80/1/notes$ cd -- '/tmp/fmlab.xhead/treehouse/.treehouse/notes-a45f80/1/notes'
+ubuntu@vps-8d4e0216:/tmp/fmlab.xhead/treehouse/.treehouse/notes-a45f80/1/notes$ export GOTMPDIR=/tmp/fm-lab09aa157c1644-worker/gotmp
+ubuntu@vps-8d4e0216:/tmp/fmlab.xhead/treehouse/.treehouse/notes-a45f80/1/notes$ export COMPACT_ADVISER_DISABLE=1
+ubuntu@vps-8d4e0216:/tmp/fmlab.xhead/treehouse/.treehouse/notes-a45f80/1/notes$ export FM_TASK_ID=lab09aa157c1644-worker
+ubuntu@vps-8d4e0216:/tmp/fmlab.xhead/treehouse/.treehouse/notes-a45f80/1/notes$ export FM_HOME='/tmp/fmlab.xhead/home'
+ubuntu@vps-8d4e0216:/tmp/fmlab.xhead/treehouse/.treehouse/notes-a45f80/1/notes$ . '/tmp/fm-lab09aa157c1644-worker+cf8f5fd19ce650b1ed0a1a0d714651ff7e2a7c667f0f8484a549b95cc63ac35e/launch.s1798374772.2731283.5985.sh'
+Resume this session with:
+claude --resume 92d707aa-1ca4-4090-b5f6-2131aec0caab
+ubuntu@vps-8d4e0216:/tmp/fmlab.xhead/treehouse/.treehouse/notes-a45f80/1/notes$

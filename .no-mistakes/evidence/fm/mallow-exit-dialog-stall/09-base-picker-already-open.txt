@@ -1,0 +1,26 @@
+# BASE f3e12130: picker already open
+❯ Lab step: use the Bash tool with run_in_background true to run exactly: sleep 17003 . Do not wait for it. Reply only STARTED.
+  Ran 1 shell command
+● STARTED
+✻ Baked for 2s · done 12:39 PM · 1 shell still running
+────────────
+  Background work is running
+  The following will stop when you exit:
+  shell · sleep 17003
+  ❯ 1. Exit and stop tasks
+    2. Move to background and exit
+    3. Stay
+  enter to confirm · esc to cancel
+$ fm-control.sh lab10fca917cac0-worker exit
+error: task lab10fca917cac0-worker's composer visibly holds pending text; refusing to type the /exit exit command because it would concatenate onto that text. Clear or submit the pending text, or pass --discard-composer to delete it, then retry 'exit'
+rc=1
+background: 2785284 sleep 17003
+✻ Baked for 2s · done 12:39 PM · 1 shell still running
+────────────
+  Background work is running
+  The following will stop when you exit:
+  shell · sleep 17003
+  ❯ 1. Exit and stop tasks
+    2. Move to background and exit
+    3. Stay
+  enter to confirm · esc to cancel
