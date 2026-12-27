@@ -1822,6 +1822,30 @@ seed_clone_retire_home() {  # <tag> <variant>
       fi
       ;;
     entry-link-dangling) ln -s ../missing "$subhome/projects/ghost" ;;
+    ignored-clone) printf '.env\n' >> "$clone/.git/info/exclude"; printf 'LOCAL=1\n' > "$clone/.env" ;;
+    ignored-build)
+      printf 'node_modules/\n' >> "$clone/.git/info/exclude"
+      mkdir -p "$clone/node_modules/pkg"
+      printf 'x\n' > "$clone/node_modules/pkg/index.js"
+      ;;
+    ignored-many)
+      printf 'cache-*\n' >> "$clone/.git/info/exclude"
+      for slot in 01 02 03 04 05 06 07 08 09 10 11 12; do : > "$clone/cache-$slot"; done
+      ;;
+    ignored-own|ignored-home|ignored-home-settings|home-unreadable)
+      # The home ignores what a real home's tracked .gitignore and launch
+      # excludes do, and holds Pondorb's own material under those rules.
+      printf '%s\n' data/ state/ config/ projects/ .fm-apprentice-home .fm-apprentice-parent .fm-busy-stop \
+        .env .claude/settings.local.json >> "$fmroot/.git/info/exclude"
+      mkdir -p "$subhome/data" "$subhome/config"
+      printf '# Charter\n' > "$subhome/data/charter.md"
+      printf 'writer=fm-busy-event.sh\n' > "$subhome/.fm-busy-stop"
+      case "$variant" in
+        ignored-home) printf 'LOCAL=1\n' > "$subhome/.env" ;;
+        ignored-home-settings) mkdir -p "$subhome/.claude"; printf '{}\n' > "$subhome/.claude/settings.local.json" ;;
+        home-unreadable) printf 'gitdir: %s\n' "$TMP_ROOT/$tag-missing-gitdir" > "$subhome/.git" ;;
+      esac
+      ;;
     corrupt) rm -f "$clone/.git/HEAD" ;;
     plain-dir)
       rm -rf "$clone"
@@ -2016,6 +2040,112 @@ EOF
   pass "apprentice retirement reports a failed remote refresh only for its own clone"
 }
 
+# Retirement deletes every git-ignored file in the home and its clones, so an
+# ignored entry other than Pondorb's own material refuses before the agent is
+# stopped or any record is removed, by name only, without pointing at --force.
+test_apprentice_teardown_refuses_ignored_entries() {
+  local variant expect where seeded home subhome fmroot fake err
+  for variant in ignored-clone:'  .env' ignored-build:'  node_modules/' ignored-many:'... and 2 more' \
+      ignored-home:'  .env' ignored-home-settings:'  .claude/settings.local.json'; do
+    expect=${variant#*:}
+    variant=${variant%%:*}
+    seeded=$(seed_clone_retire_home "ign-$variant" "$variant")
+    IFS='|' read -r home subhome fmroot fake <<EOF
+$seeded
+EOF
+    case "$variant" in
+      ignored-home*) where="apprentice home $subhome holds 1 git-ignored entry" ;;
+      ignored-many) where="project clone $subhome/projects/alpha holds 12 git-ignored entries" ;;
+      *) where="project clone $subhome/projects/alpha holds 1 git-ignored entry" ;;
+    esac
+    err="$TMP_ROOT/ign-$variant.err"
+    if run_clone_retire "$home" "$fmroot" "$fake" >/dev/null 2>"$err"; then
+      fail "retirement deleted $variant git-ignored entries without a word"
+    fi
+    assert_grep "$where" "$err" "the $variant refusal did not name where the ignored entries are"
+    assert_grep "$expect" "$err" "the $variant refusal did not name the ignored entries"
+    assert_grep 'rerun with --discard-ignored' "$err" "the $variant refusal did not say how to proceed"
+    assert_no_grep 'then --force' "$err" "the $variant refusal pointed at --force"
+    assert_no_grep 'LOCAL=1' "$err" "the $variant refusal printed file contents"
+    assert_no_grep '.fm-busy-stop' "$err" "the $variant refusal named Pondorb's own material"
+    assert_present "$home/state/domain.meta" "a refused $variant retirement removed the apprentice record"
+    assert_no_grep 'kill-window' "$fake/tmux.log" "a refused $variant retirement stopped the apprentice"
+    [ -s "$fake/lease" ] || fail "a refused $variant retirement released the home lease"
+  done
+  assert_present "$TMP_ROOT/ign-ignored-clone-subhome/projects/alpha/.env" "a refused retirement removed the clone's ignored file"
+  assert_present "$TMP_ROOT/ign-ignored-home-subhome/.env" "a refused retirement removed the home's ignored file"
+  pass "apprentice retirement refuses git-ignored entries in the home and its clones, naming them"
+}
+
+# Pondorb's own material is what retirement is for, so a home holding only that
+# under the ignore rules a real home has still retires.
+test_apprentice_teardown_retires_own_ignored_material() {
+  local seeded home subhome fmroot fake err
+  seeded=$(seed_clone_retire_home ign-own ignored-own)
+  IFS='|' read -r home subhome fmroot fake <<EOF
+$seeded
+EOF
+  err="$TMP_ROOT/ign-own.err"
+  run_clone_retire "$home" "$fmroot" "$fake" >/dev/null 2>"$err" \
+    || fail "retirement refused a home holding only Pondorb's own ignored material: $(cat "$err")"
+  assert_absent "$subhome" "retirement of a home with only Pondorb's own material left the home behind"
+  assert_absent "$home/state/domain.meta" "retirement of a home with only Pondorb's own material kept the record"
+  pass "apprentice retirement still removes a home whose only ignored entries are Pondorb's own"
+}
+
+# --discard-ignored lets readable ignored entries go and nothing else: other
+# clone work still refuses, a listing that cannot be read still refuses, and
+# ship cleanup rejects the flag.
+test_apprentice_teardown_discard_ignored_is_narrow() {
+  local seeded home subhome fmroot fake err ship_home
+  seeded=$(seed_clone_retire_home ign-discard ignored-build)
+  IFS='|' read -r home subhome fmroot fake <<EOF
+$seeded
+EOF
+  printf 'LOCAL=1\n' > "$subhome/.env"
+  printf '.env\n' >> "$fmroot/.git/info/exclude"
+  err="$TMP_ROOT/ign-discard.err"
+  run_clone_retire "$home" "$fmroot" "$fake" --discard-ignored >/dev/null 2>"$err" \
+    || fail "--discard-ignored did not retire a home whose only extra content is ignored: $(cat "$err")"
+  assert_absent "$subhome" "--discard-ignored retirement left the home behind"
+
+  seeded=$(seed_clone_retire_home ign-discard-unpushed unpushed)
+  IFS='|' read -r home subhome fmroot fake <<EOF
+$seeded
+EOF
+  printf '.env\n' >> "$subhome/projects/alpha/.git/info/exclude"
+  printf 'LOCAL=1\n' > "$subhome/projects/alpha/.env"
+  err="$TMP_ROOT/ign-discard-unpushed.err"
+  if run_clone_retire "$home" "$fmroot" "$fake" --discard-ignored >/dev/null 2>"$err"; then
+    fail "--discard-ignored let retirement delete an unpushed commit"
+  fi
+  assert_grep 'branch main: 1 commit' "$err" "--discard-ignored hid the unpushed commit"
+  assert_no_grep 'holds 1 git-ignored entry' "$err" "--discard-ignored still reported the ignored entries"
+  assert_present "$home/state/domain.meta" "a refused --discard-ignored retirement removed the record"
+
+  seeded=$(seed_clone_retire_home ign-discard-unreadable home-unreadable)
+  IFS='|' read -r home subhome fmroot fake <<EOF
+$seeded
+EOF
+  err="$TMP_ROOT/ign-discard-unreadable.err"
+  if run_clone_retire "$home" "$fmroot" "$fake" --discard-ignored >/dev/null 2>"$err"; then
+    fail "--discard-ignored retired a home whose ignored entries cannot be listed"
+  fi
+  assert_grep "cannot list the git-ignored entries of apprentice home $subhome" "$err" \
+    "the unlistable home was not named"
+  assert_present "$subhome/data/charter.md" "a refused unlistable-home retirement removed the home"
+
+  ship_home="$TMP_ROOT/ign-ship-home"
+  mkdir -p "$ship_home/state" "$ship_home/data"
+  printf 'window=pondorb:fm-shipx\nworktree=%s\nkind=ship\n' "$TMP_ROOT/ign-ship-wt" > "$ship_home/state/shipx.meta"
+  if FM_HOME="$ship_home" "$ROOT/bin/fm-teardown.sh" shipx --discard-ignored >/dev/null 2>"$TMP_ROOT/ign-ship.err"; then
+    fail "ship cleanup accepted --discard-ignored"
+  fi
+  assert_grep 'applies only to apprentice retirement' "$TMP_ROOT/ign-ship.err" "ship cleanup did not explain the refused flag"
+  assert_present "$ship_home/state/shipx.meta" "ship cleanup with --discard-ignored removed the task record"
+  pass "--discard-ignored skips only the ignored-entry refusal, and only for apprentice retirement"
+}
+
 test_apprentice_force_teardown_discards_clone_work() {
   local seeded home subhome fmroot fake
   seeded=$(seed_clone_retire_home clone-force unpushed)
@@ -2023,11 +2153,13 @@ test_apprentice_force_teardown_discards_clone_work() {
 $seeded
 EOF
   printf 'new\n' > "$subhome/projects/alpha/notes.txt"
+  printf '.env\n' >> "$subhome/projects/alpha/.git/info/exclude"
+  printf 'LOCAL=1\n' > "$subhome/projects/alpha/.env"
   run_clone_retire "$home" "$fmroot" "$fake" --force >/dev/null 2>&1 \
     || fail "forced retirement refused to discard clone work"
   assert_absent "$subhome" "forced retirement left the home behind"
   assert_absent "$home/state/domain.meta" "forced retirement kept the apprentice record"
-  pass "apprentice --force retirement stays the explicit discard path for clone work"
+  pass "apprentice --force retirement stays the explicit discard path for clone work and ignored entries"
 }
 
 # The remote route runs this same retirement on the configured host through
@@ -2085,6 +2217,63 @@ test_remote_apprentice_retire_refuses_clone_work() {
     || fail "forced remote retirement refused to discard clone work: $(cat "$out")"
   assert_absent "$home_dir" "forced remote retirement left the home behind"
   pass "remote host-local retirement refuses clone work and --force still discards it"
+}
+
+# The remote host runs the same check, so a remote clone's ignored .env refuses
+# on the host, and the host accepts --discard-ignored as the parent passes it.
+test_remote_apprentice_retire_refuses_ignored_entries() {
+  local fakebin id home_dir clone account ctl_env out rc
+  if ! command -v jq >/dev/null 2>&1 || ! command -v node >/dev/null 2>&1; then
+    echo "skip: remote ignored-entry retirement needs jq and node"
+    return 0
+  fi
+  # shellcheck source=tests/remote-herdr-fixture.sh disable=SC1091
+  . "$ROOT/tests/remote-herdr-fixture.sh"
+  fakebin="$TMP_ROOT/remote-ign-fakebin"
+  mkdir -p "$fakebin"
+  install_remote_herdr_fixture "$fakebin-root" "$TMP_ROOT/remote-ign-herdr.state" "$TMP_ROOT/remote-ign-herdr.log" \
+    "$TMP_ROOT/remote-ign-herdr-send-fail" "$TMP_ROOT/remote-ign-herdr.sock"
+  mv "$fakebin-root/bin/herdr" "$fakebin/herdr"
+  rmdir "$fakebin-root/bin" "$fakebin-root"
+  ln -sf "$(command -v git)" "$fakebin/git"
+  ln -sf "$(command -v jq)" "$fakebin/jq"
+  ln -sf "$(command -v node)" "$fakebin/node"
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$fakebin/codex"
+  chmod +x "$fakebin/codex"
+  id=sm-ign
+  home_dir=$(cd "$TMP_ROOT" && pwd -P)/remote-ign-home
+  clone="$home_dir/projects/alpha"
+  mkdir -p "$home_dir/bin" "$home_dir/data" "$home_dir/projects"
+  printf '# Pondorb\n' > "$home_dir/AGENTS.md"
+  printf '%s\n' "$id" > "$home_dir/.fm-apprentice-home"
+  printf '# Charter\n\nStand by until steering arrives.\n' > "$home_dir/data/charter.md"
+  git -C "$home_dir" init -q
+  git init -q --bare "$TMP_ROOT/remote-ign-origin.git"
+  git clone -q "$TMP_ROOT/remote-ign-origin.git" "$clone" 2>/dev/null
+  git -C "$clone" symbolic-ref HEAD refs/heads/main
+  fm_git_identity
+  git -C "$clone" commit -q --allow-empty -m pushed
+  git -C "$clone" push -q origin HEAD 2>/dev/null
+  printf '.env\n' >> "$clone/.git/info/exclude"
+  printf 'LOCAL=1\n' > "$clone/.env"
+  account="$TMP_ROOT/remote-ign-account"
+  mkdir -p "$account"
+  out="$TMP_ROOT/remote-ign-retire.out"
+  ctl_env=(env -u FM_BACKEND PATH="$fakebin:/usr/bin:/bin:/usr/sbin:/sbin" TMUX='' FM_GATE_REFUSE_BYPASS=1 FM_SPAWN_NO_GUARD=1
+    HOME="$account" FM_ROOT_OVERRIDE="$ROOT" FM_HOME="$home_dir")
+  "${ctl_env[@]}" "$ROOT/bin/fm-remote-apprentice-control.sh" launch "$id" codex - - herdr >"$out" 2>&1 \
+    || fail "could not launch the host-local remote apprentice fixture: $(cat "$out")"
+  if "${ctl_env[@]}" "$ROOT/bin/fm-remote-apprentice-control.sh" retire "$id" >"$out" 2>&1; then rc=0; else rc=$?; fi
+  [ "$rc" -ne 0 ] || fail "remote host-local retirement deleted a clone's ignored .env"
+  assert_grep "project clone $clone holds 1 git-ignored entry" "$out" "the remote refusal did not name the clone"
+  assert_grep '  .env' "$out" "the remote refusal did not name the ignored file"
+  assert_present "$clone/.env" "a refused remote retirement removed the ignored file"
+  [ "$("${ctl_env[@]}" "$ROOT/bin/fm-remote-apprentice-control.sh" state "$id")" = alive ] \
+    || fail "a refused remote retirement stopped the apprentice"
+  "${ctl_env[@]}" "$ROOT/bin/fm-remote-apprentice-control.sh" retire "$id" --discard-ignored >"$out" 2>&1 \
+    || fail "remote --discard-ignored retirement refused: $(cat "$out")"
+  assert_absent "$home_dir" "remote --discard-ignored retirement left the home behind"
+  pass "remote host-local retirement refuses ignored entries and accepts --discard-ignored"
 }
 
 # An apprentice's status log relays child outcomes, so a merged child PR there
@@ -3696,6 +3885,10 @@ test_apprentice_teardown_inspects_links_inside_home
 test_apprentice_teardown_skips_links_outside_home
 test_apprentice_force_teardown_discards_clone_work
 test_remote_apprentice_retire_refuses_clone_work
+test_apprentice_teardown_refuses_ignored_entries
+test_apprentice_teardown_retires_own_ignored_material
+test_apprentice_teardown_discard_ignored_is_narrow
+test_remote_apprentice_retire_refuses_ignored_entries
 test_branch_actor_cannot_retire_apprentice
 test_apprentice_teardown_refuses_ambiguous_and_mismatched_registry_bindings
 test_apprentice_teardown_sweeps_process_events_before_removal

@@ -13,7 +13,7 @@
 #   fm-remote-apprentice-control.sh observe <id>
 #   fm-remote-apprentice-control.sh sync <id> [<parent-commit>]
 #   fm-remote-apprentice-control.sh update <id>
-#   fm-remote-apprentice-control.sh retire <id> [--force]
+#   fm-remote-apprentice-control.sh retire <id> [--force|--discard-ignored]
 #
 # Remote placement ends here, but the apprentice agent runs only on a session
 # backend whose server survives every SSH disconnection that supervises it:
@@ -88,7 +88,7 @@ validate_id() { case "$1" in ''|*[!A-Za-z0-9._-]*) die "invalid apprentice id: $
 # The accepted arguments match the retire dispatcher's.
 if [ "${1:-}" = retire ] && [ ! -e "$TARGET_HOME" ] && [ ! -L "$TARGET_HOME" ]; then
   case "$#:${3:-}" in
-    2:|3:|3:--force) validate_id "$2"; printf 'already-retired: %s\n' "$2"; exit 0 ;;
+    2:|3:|3:--force|3:--discard-ignored) validate_id "$2"; printf 'already-retired: %s\n' "$2"; exit 0 ;;
     *) usage ;;
   esac
 fi
@@ -578,7 +578,7 @@ cmd_retire() {
   local id=$1 force=${2:-} recorded_server current_server
   validate_id "$id"
   validate_home "$id"
-  [ -z "$force" ] || [ "$force" = --force ] || usage
+  [ -z "$force" ] || [ "$force" = --force ] || [ "$force" = --discard-ignored ] || usage
   remote_endpoint_require "$id"
   if [ "$REMOTE_ENDPOINT_BACKEND" = rex ]; then
     recorded_server=$(fm_backend_meta_exact_value "$REMOTE_ENDPOINT_META" rex_server)
@@ -593,7 +593,7 @@ cmd_retire() {
     FM_HOME="$FM_ROOT" FM_ROOT_OVERRIDE="$FM_ROOT" \
       FM_STATE_OVERRIDE="$CONTROL_STATE" FM_DATA_OVERRIDE="$CONTROL_DATA" \
       FM_CONFIG_OVERRIDE="$TARGET_HOME/config" FM_TEARDOWN_GUARD_DONE=1 \
-      "$SCRIPT_DIR/fm-teardown.sh" "$id" --force
+      "$SCRIPT_DIR/fm-teardown.sh" "$id" "$force"
   else
     FM_HOME="$FM_ROOT" FM_ROOT_OVERRIDE="$FM_ROOT" \
       FM_STATE_OVERRIDE="$CONTROL_STATE" FM_DATA_OVERRIDE="$CONTROL_DATA" \
