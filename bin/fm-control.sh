@@ -44,6 +44,12 @@
 #              every uncommitted change. Interrupts first when the task reads
 #              busy, then submits the harness's exit command. Postcondition:
 #              the backend's recovery-grade classifier reports the agent gone.
+#              When a Claude session still runs background work, /exit opens
+#              Claude's background-task exit picker; exit (and so relaunch)
+#              confirms its selected "Exit and stop tasks" with one Enter, which
+#              stops those background commands too, and names them on stderr.
+#              It sends no key to any other dialog or to a picker whose
+#              selection moved, and refuses there by name instead.
 #              Already-stopped is success (idempotent). For an apprentice it
 #              waits briefly for an automatic liveness check or relaunch, then
 #              refuses with nothing changed if one is still running. An
@@ -921,6 +927,61 @@ discard_pending_composer() {
   die "task $ID's composer still reads '$state' after $i presses of $key; refusing to type the exit command onto what remains"
 }
 
+# exit_picker_tasks: the rows Claude's background-task exit picker lists under
+# "The following will stop when you exit:", joined with "; ".
+exit_picker_tasks() {  # stdin: screen
+  awk '
+    /^[ \t]*The following will stop when you exit:[ \t\r]*$/ { on = 1; next }
+    on && /^[ \t]*(❯ )?1\. / { exit }
+    on && /[^ \t\r]/ { sub(/^[ \t]+/, ""); sub(/[ \t\r]+$/, ""); out = out (out == "" ? "" : "; ") $0 }
+    END { printf "%s", out }
+  '
+}
+
+# pass_exit_dialog: exit's one answer to a dialog its stop meets. Claude's
+# background-task exit picker with "Exit and stop tasks" selected gets a
+# single Enter, which also stops the session's own background commands, after
+# a fresh read of the screen still names it. Every other dialog, a moved
+# selection (row 2 moves the whole session into Claude's daemon instead of
+# stopping it), and a picker still showing after that one Enter are refused.
+EXIT_PICKER='Claude background-task exit picker'
+EXIT_PICKER_CONFIRMED=0
+pass_exit_dialog() {  # <dialog-name>
+  local screen tasks
+  { [ "$1" = "$EXIT_PICKER" ] && [ "$HARNESS" = claude ] && [ "$EXIT_PICKER_CONFIRMED" = 0 ]; } \
+    || refuse_blocking_prompt "$1"
+  screen=$(fm_backend_visible_capture "$BACKEND" "$T" "$LABEL" 2>/dev/null) \
+    && [ "$(fm_composer_blocking_dialog "$screen")" = "$EXIT_PICKER" ] \
+    || die "task $ID showed the $EXIT_PICKER, but a fresh read of its screen no longer shows it with 'Exit and stop tasks' selected; refusing to send Enter into a changed screen. Retry '$VERB' once the screen settles"
+  tasks=$(printf '%s\n' "$screen" | exit_picker_tasks)
+  fm_backend_send_key "$BACKEND" "$T" Enter "$LABEL" \
+    || die "the Enter that confirms 'Exit and stop tasks' could not be sent to task $ID on $BACKEND"
+  EXIT_PICKER_CONFIRMED=1
+  echo "fm-control: $ID showed Claude's background-task exit picker; confirmed 'Exit and stop tasks' once, which stops the session's background work${tasks:+: $tasks}" >&2
+}
+
+# finish_exit: exit's postcondition, the backend reporting the agent gone. A
+# submit can return before any read sees a dialog (a native busy verdict needs
+# no composer read, and a cleared composer can be read before the picker
+# renders), so a wait that runs out reads the screen once more.
+finish_exit() {  # <interrupt-result>
+  local state dialog
+  until state=$(wait_agent_state "$EXIT_WAIT" dead); do
+    : > "$FM_COMPOSER_DIALOG_SINK" || true
+    fm_backend_composer_state "$BACKEND" "$T" "$LABEL" >/dev/null 2>&1 || true
+    dialog=
+    [ ! -s "$FM_COMPOSER_DIALOG_SINK" ] || dialog=$(cat "$FM_COMPOSER_DIALOG_SINK")
+    [ -n "$dialog" ] \
+      || die "exit-delivered $ID interrupt=$1 exit-command=delivered$([ "$EXIT_PICKER_CONFIRMED" = 0 ] || printf ' exit-picker=confirmed') agent-state=$state exit=unconfirmed; the agent did not stop within ${EXIT_WAIT}s"
+    [ "$EXIT_PICKER_CONFIRMED" = 0 ] || refuse_blocking_prompt "$dialog"
+    pass_exit_dialog "$dialog"
+  done
+  # The incarnation is over: retire its busy wiring so no stale record or
+  # orphaned generation survives the agent that produced it.
+  retire_busy_incarnation
+  printf 'stopped'
+}
+
 # do_exit: stop the running agent, preserving endpoint and worktree. Prints
 # `already-stopped`, `endpoint-gone`, or `stopped`.
 do_exit() {
@@ -972,7 +1033,16 @@ do_exit() {
       esac
       ;;
   esac
-  refuse_open_dialog
+  # Read the screen before the first key. Only an exit picker someone already
+  # opened is answered here; any other dialog refuses before a key is sent.
+  : > "$FM_COMPOSER_DIALOG_SINK" \
+    || die "task $ID's dialog check could not be recorded"
+  fm_backend_composer_state "$BACKEND" "$T" "$LABEL" >/dev/null 2>&1 || true
+  if [ -s "$FM_COMPOSER_DIALOG_SINK" ]; then
+    pass_exit_dialog "$(cat "$FM_COMPOSER_DIALOG_SINK")"
+    finish_exit "$interrupt_result"
+    return 0
+  fi
   # A busy agent is interrupted first before the exit command is submitted.
   case "$(busy_verdict)" in
     busy*)
@@ -1043,32 +1113,18 @@ do_exit() {
         || die "the exit command could not be sent to task $ID on $BACKEND"
       [ "$verdict" != send-failed ] \
         || die "the exit command could not be sent to task $ID on $BACKEND"
-      # The submitting Enter can open the picker. The agent is still alive, and
-      # another Enter would confirm the selected row. A dead agent may leave the
-      # same text behind; that is not a prompt still waiting.
+      # The submitting Enter can open a dialog, and the submit stops its Enter
+      # retries there. A dead agent may leave the same text behind; that is
+      # not a prompt still waiting.
       if [ -s "${FM_COMPOSER_DIALOG_SINK:-}" ]; then
         dialog=$(cat "$FM_COMPOSER_DIALOG_SINK")
         if [ "$(agent_state)" != dead ]; then
-          refuse_blocking_prompt "$dialog"
+          pass_exit_dialog "$dialog"
         fi
       fi
       ;;
   esac
-  state=$(wait_agent_state "$EXIT_WAIT" dead) || {
-    # A submit can return before any read sees the picker: a native busy
-    # verdict needs no composer read, and a cleared composer can be read
-    # before the picker renders. Read the screen once more here.
-    : > "$FM_COMPOSER_DIALOG_SINK" || true
-    fm_backend_composer_state "$BACKEND" "$T" "$LABEL" >/dev/null 2>&1 || true
-    if [ -s "$FM_COMPOSER_DIALOG_SINK" ]; then
-      refuse_blocking_prompt "$(cat "$FM_COMPOSER_DIALOG_SINK")"
-    fi
-    die "exit-delivered $ID interrupt=$interrupt_result exit-command=delivered agent-state=$state exit=unconfirmed; the agent did not stop within ${EXIT_WAIT}s"
-  }
-  # The incarnation is over: retire its busy wiring so no stale record or
-  # orphaned generation survives the agent that produced it.
-  retire_busy_incarnation
-  printf 'stopped'
+  finish_exit "$interrupt_result"
 }
 
 # --- transactional relaunch -------------------------------------------------

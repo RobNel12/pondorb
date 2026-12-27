@@ -1920,6 +1920,26 @@ test_background_exit_picker_stays_pending_and_blocks_retry() {
   pass "the Claude background-task exit picker stays pending and receives no confirming Enter"
 }
 
+# Claude Code 2.1.358 renders the picker with a lower-case footer (live
+# capture, tests/captures/claude-2.1.358-exit-picker). With row 1 selected it
+# is the picker exit confirms; with another row selected it is still named, so
+# no submit retry or exit confirmation reaches it.
+test_claude_2_1_358_exit_picker_is_named() {
+  local caps=$ROOT/tests/captures/claude-2.1.358-exit-picker out rc
+  out=$(fm_composer_blocking_dialog "$(cat "$caps/picker.pane")"); rc=$?
+  [ "$rc" -eq 0 ] || fail "the 2.1.358 picker should match"
+  [ "$out" = 'Claude background-task exit picker' ] || fail "2.1.358 picker name was '$out'"
+  out=$(fm_composer_blocking_dialog "$(cat "$caps/picker-moved.pane")"); rc=$?
+  [ "$rc" -eq 0 ] || fail "the 2.1.358 picker with row 2 selected should match"
+  [ "$out" = 'Claude background-task exit picker with another option selected' ] \
+    || fail "the moved picker name was '$out'"
+  out=$(fm_composer_blocking_dialog "$(sed 's/enter to confirm · esc to cancel/enter to confirm · esc to go back/' "$caps/picker.pane")"); rc=$?
+  [ "$rc" -eq 1 ] || fail "a changed footer must not match, got '$out'"
+  out=$(fm_composer_blocking_dialog "$(sed 's/❯ 1\. Exit and stop tasks/❯ 1. Exit and stop everything/' "$caps/picker.pane")"); rc=$?
+  [ "$rc" -eq 1 ] || fail "a changed selected row must not match, got '$out'"
+  pass "the Claude 2.1.358 exit picker is named, by its selection, and a changed footer or row is not"
+}
+
 # The picker's own text, shown the way a worker pane shows it when it prints
 # this repository's diff, verification note, or a test fixture: quoted above a
 # normal composer. No picker is open, so the next Enter confirms nothing.
@@ -2134,6 +2154,7 @@ test_codex_hook_screens_hide_the_composer() {
 
 test_background_exit_picker_stays_pending_and_blocks_retry
 test_codex_hook_screens_hide_the_composer
+test_claude_2_1_358_exit_picker_is_named
 test_dialog_heading_and_footer_must_be_the_recorded_lines
 test_dialog_classification_without_a_sink
 test_quoted_exit_picker_text_is_not_a_dialog

@@ -62,7 +62,9 @@ It names the discarded text on stderr before any key is sent, and refuses untouc
 It deletes the text with the adapter's verified clear key (Claude and muse; other adapters refuse), waiting up to `FM_CONTROL_SETTLE_WAIT` after each press for the composer to redraw, and refuses without another press as soon as a read is anything but `pending` or `empty`.
 It still requires the composer to read `empty` before the exit command is typed.
 `exit` reads the screen before its first key and refuses, naming the dialog as `blocked on a prompt`, when it shows a recognised dialog, so neither the interrupt key a busy agent gets first nor the `--discard-composer` clear key reaches it.
-`exit` also refuses when the Enter that submits its exit command opens such a dialog, and it never sends Escape or chooses an option, so closing the dialog is left to the operator.
+The one dialog `exit` answers is Claude's background-task exit picker with its "Exit and stop tasks" row selected, whether it was already open or opened by the exit command: a fresh read must still name it, it gets a single Enter, and `relaunch` gets through it the same way.
+That Enter also stops the session's own background commands, and `exit` names them on stderr.
+`exit` also refuses when the Enter that submits its exit command opens any other such dialog, or that picker with another row selected ("Move to background and exit" keeps the session running in Claude's own daemon), or a picker still open after its one Enter, and it never sends Escape or chooses another option, so closing the dialog is left to the operator.
 `interrupt` refuses the same way only at Claude's bypass-permissions warning and workspace-trust dialog, where its Escape closes Claude; at every other recognised dialog it delivers its key as usual.
 `fm-send.sh --key` refuses every key at those same two dialogs and records no interrupt.
 A stopped agent whose pane still shows the dialog text is not refused.

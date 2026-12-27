@@ -2343,9 +2343,12 @@ _fm_composer_dialog_candidate() {  # <plain-screen>
 # note, or test fixture can quote the same text above a normal composer.
 _fm_composer_plain_blocking_dialog() {  # <plain-screen> -> dialog name
   printf '%s\n' "$1" | LC_ALL=C awk '
-    # Claude Code 2.1.289: /exit while a background shell is still running.
+    # Claude Code 2.1.289, and 2.1.358 with its footer in lower case: /exit
+    # while a background shell is still running. Only row 1 stops the session;
+    # row 2 moves it, background work included, into the Claude daemon.
     /^[ \t]*Background work is running[ \t\r]*$/ { claude_heading = 1 }
     claude_heading && /^[ \t]*❯ 1\. Exit and stop tasks[ \t\r]*$/ { claude_selected = 1 }
+    claude_heading && /^[ \t]*❯ (2\. Move to background and exit|3\. Stay)[ \t\r]*$/ { claude_moved = 1 }
 
     # Claude Code launch dialogs (2.1.357; the trust heading before it read
     # "Quick safety check: ..."; a linked worktree is asked about its
@@ -2385,8 +2388,8 @@ _fm_composer_plain_blocking_dialog() {  # <plain-screen> -> dialog name
 
     /[^ \t\r]/ { last = $0 }
     END {
-      if (claude_selected && last ~ /^[ \t]*Enter to confirm · Esc to cancel[ \t\r]*$/)
-        printf "%s", "Claude background-task exit picker"
+      if ((claude_selected || claude_moved) && last ~ /^[ \t]*[Ee]nter to confirm · [Ee]sc to cancel[ \t\r]*$/)
+        printf "%s", (claude_moved ? "Claude background-task exit picker with another option selected" : "Claude background-task exit picker")
       else if (launch == 4)
         printf "%s", (launch_kind == "bypass" ? "Claude bypass-permissions warning" : "Claude workspace-trust dialog")
       else if (picker == 5 && last ~ /^[ \t]*(enter confirm · esc skip|Press enter to confirm or esc to go back)[ \t\r]*$/)
