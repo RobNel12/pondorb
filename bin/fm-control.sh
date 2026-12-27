@@ -173,7 +173,8 @@
 #   FM_CONTROL_SETTLE_WAIT       adapter acknowledgement wait after interrupt (5)
 #   FM_CONTROL_ARM_WAIT          wait for an armed interrupt's rendered proof
 #                                after the press gap (1.5)
-#   FM_CONTROL_EXIT_WAIT         alive->dead wait after the exit command (30)
+#   FM_CONTROL_EXIT_WAIT         alive->dead wait after the exit command, or after
+#                                the Enter that confirms Claude's exit picker (30)
 #   FM_CONTROL_LAUNCH_WAIT       dead->alive wait after a relaunch (90)
 #   FM_CONTROL_LIVENESS_WAIT     wait for an apprentice's automatic liveness check
 #                                or relaunch before exit refuses (10)
@@ -513,9 +514,10 @@ refuse_blocking_prompt() {  # <dialog-name>
 }
 
 # refuse_open_dialog: read the screen once before the first key of a verb.
-# `exit` refuses at every recognized dialog. `interrupt` refuses only at
-# Claude's launch dialogs, where its Escape closes Claude; at the others its
-# key is still the way out.
+# `interrupt` passes launch-only and refuses only at Claude's launch dialogs,
+# where its Escape closes Claude; at the others its key is still the way out.
+# `exit` makes its own first read, because it answers one dialog
+# (pass_exit_dialog).
 refuse_open_dialog() {  # [launch-only]
   local dialog
   : > "$FM_COMPOSER_DIALOG_SINK" \
