@@ -82,7 +82,13 @@ case "${1:-}" in
       printf '%s\n' "$payload" >> "$D/literal"
       case "$payload" in
         /exit|/quit)
-          printf 'zsh' > "$D/command"
+          # exit-picker holds a background-task exit picker screen: the
+          # submitting Enter opens it and the next Enter confirms it.
+          if [ -f "$D/exit-picker" ]; then
+            : > "$D/exit-typed"
+          else
+            printf 'zsh' > "$D/command"
+          fi
           [ -z "${FM_FAKE_EXIT_TRANSPORT_FAIL_AFTER_STOP:-}" ] || exit 1
           ;;
         *'encode launch-brief'* | *'Pondorb operational input waiting: read'*)
@@ -93,6 +99,14 @@ case "${1:-}" in
     else
       printf '%s\n' "$payload" >> "$D/keys"
       case "$payload" in
+        Enter)
+          if [ -f "$D/picker-open" ]; then
+            rm -f "$D/picker-open"; : > "$D/picker-confirmed"
+            printf 'zsh' > "$D/command"
+          elif [ -f "$D/exit-typed" ]; then
+            rm -f "$D/exit-typed"; : > "$D/picker-open"
+          fi
+          ;;
         C-u)
           # A composer clear empties the modelled composer unless the test
           # models one whose text survives the key.
@@ -135,6 +149,7 @@ case "${1:-}" in
   capture-pane)
     [ -z "${FM_FAKE_COMPOSER_READ_FAIL:-}" ] || exit 1
     [ ! -f "$D/read-broken" ] || exit 1
+    if [ -f "$D/picker-open" ]; then cat "$D/exit-picker"; exit 0; fi
     # The plain-text capture (no -e) is what names the composer's text.
     if [ -n "${FM_FAKE_TEXT_CAPTURE_FAIL:-}" ]; then
       case " $* " in *' -e '*) ;; *) exit 1 ;; esac
@@ -478,6 +493,26 @@ test_direct_spawn_relaunch_drops_the_park_record() {
   [ ! -e "$dir/home/state/rl51.control-parked" ] \
     || fail "a worker relaunched directly through fm-spawn must not stay parked"
   pass "fm-spawn --relaunch: the replacement agent is not left parked"
+}
+
+# A session with background work answers /exit with Claude's background-task
+# exit picker (Claude Code 2.1.358, live capture). Relaunch confirms it once,
+# says the background work was stopped, and completes.
+test_relaunch_gets_through_the_background_task_exit_picker() {
+  local dir out rc
+  dir=$(new_case exit-picker rl1)
+  add_ship_task "$dir" rl1 claude
+  cp "$ROOT/tests/captures/claude-2.1.358-exit-picker/picker.pane" "$dir/fake/exit-picker"
+  out=$(run_control "$dir" rl1 relaunch --note "background sleep still running"); rc=$?
+  expect_code 0 "$rc" "a relaunch whose exit meets the picker should succeed"$'\n'"$out"
+  assert_contains "$out" "confirmed 'Exit and stop tasks' once, which stops the session's background work: shell · Run lab test sleep in background" \
+    "the relaunch should say the background work was stopped"
+  assert_contains "$out" "relaunched rl1 harness=claude from=claude" "the relaunch should complete"
+  [ -e "$dir/fake/picker-confirmed" ] || fail "the picker should have been confirmed"
+  [ "$(grep -c '^/exit$' "$dir/fake/literal")" -eq 1 ] || fail "the exit command should be typed once"
+  [ "$(journal_field "$dir" rl1 phase)" = complete ] \
+    || fail "the transaction journal should end complete"
+  pass "fm-control relaunch: the background-task exit picker is confirmed once and the replacement launches"
 }
 
 test_relaunch_refuses_before_exit_when_the_composer_holds_pending_text() {
@@ -3643,6 +3678,7 @@ test_same_harness_relaunch_keeps_identity_and_reuses_the_endpoint
 test_relaunch_keeps_a_recorded_pr_valid_for_the_merge_poll
 test_relaunch_drops_the_park_record
 test_direct_spawn_relaunch_drops_the_park_record
+test_relaunch_gets_through_the_background_task_exit_picker
 test_relaunch_refuses_before_exit_when_the_composer_holds_pending_text
 test_discard_composer_clears_pending_text_before_exit
 test_discard_composer_refuses_what_it_cannot_clear

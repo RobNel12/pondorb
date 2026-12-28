@@ -2602,9 +2602,9 @@ test_finished_parked_refusals_name_their_signal() {
   picker="$TMP_ROOT/finished-parked-picker.txt"
   printf '%s\n' \
     'Background work is running' \
-    '❯ 1. Exit and stop tasks' \
     'The following will stop when you exit:' \
     'shell · sleep 300' \
+    '❯ 1. Exit and stop tasks' \
     '  2. Move to background and exit' \
     '  3. Stay' \
     'Enter to confirm · Esc to cancel' > "$picker"

@@ -27,7 +27,7 @@ COMPOSER="${FM_FAKE_COMPOSER:?}"
 case "${1:-}" in
   display-message)
     for a in "$@"; do
-      case "$a" in *cursor_y*) printf '1\n'; exit 0 ;; esac
+      case "$a" in *cursor_y*) printf '%s\n' "${FM_FAKE_CURSOR_ROW:-1}"; exit 0 ;; esac
     done
     exit 0 ;;
   capture-pane)
@@ -361,9 +361,9 @@ test_exit_picker_refuses_confirming_enter() {
   vfile="$dir/verdict"
   printf '%s\n' \
     'Background work is running' \
-    '❯ 1. Exit and stop tasks' \
     'The following will stop when you exit:' \
     'shell · sleep 300' \
+    '❯ 1. Exit and stop tasks' \
     '  2. Move to background and exit' \
     '  3. Stay' \
     'Enter to confirm · Esc to cancel' > "$composer"
@@ -371,7 +371,7 @@ test_exit_picker_refuses_confirming_enter() {
   touch "$dir/.swallow"
   fm_composer_dialog_sink_prepare || fail "the dialog sink could not be prepared"
   PATH="$fakebin:$PATH" FM_FAKE_COMPOSER="$composer" FM_FAKE_SENT="$sent" \
-    FM_FAKE_SWALLOW="$dir/.swallow" FM_FAKE_PERSIST_SWALLOW=1 FM_FAKE_PANE_BUSY=0 \
+    FM_FAKE_SWALLOW="$dir/.swallow" FM_FAKE_PERSIST_SWALLOW=1 FM_FAKE_PANE_BUSY=0 FM_FAKE_CURSOR_ROW=3 \
     fm_tmux_submit_enter_core "win" 3 0 > "$vfile" 2>/dev/null
   fm_composer_dialog_sink_release
   [ "$(cat "$vfile")" = unknown ] || fail "exit picker should return unknown, got '$(cat "$vfile")'"
@@ -393,15 +393,15 @@ test_typed_submit_on_open_exit_picker_types_nothing() {
   err="$dir/err"
   printf '%s\n' \
     'Background work is running' \
-    '❯ 1. Exit and stop tasks' \
     'The following will stop when you exit:' \
     'shell · sleep 300' \
+    '❯ 1. Exit and stop tasks' \
     '  2. Move to background and exit' \
     '  3. Stay' \
     'Enter to confirm · Esc to cancel' > "$composer"
   before=$(cat "$composer")
   : > "$sent"
-  PATH="$fakebin:$PATH" FM_FAKE_COMPOSER="$composer" FM_FAKE_SENT="$sent" \
+  PATH="$fakebin:$PATH" FM_FAKE_COMPOSER="$composer" FM_FAKE_SENT="$sent" FM_FAKE_CURSOR_ROW=3 \
     fm_backend_send_text_submit tmux win 'please continue' 3 0 0 >"$dir/out" 2>"$err" || rc=$?
   [ "$rc" -ne 0 ] || fail "a typed submit onto an open picker should refuse"
   [ ! -s "$sent" ] || fail "a typed submit onto an open picker sent input: $(cat "$sent")"

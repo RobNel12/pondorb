@@ -78,6 +78,12 @@ verified_adapter_contract() {  # <harness> -> exit command, interrupt key, repea
 #            last Escape was a moment ago) ->picker, and picker->idle unless
 #            FM_FAKE_DEVIN_PICKER_STUCK is set. Real sleeps apply while it
 #            exists, so key-times carry the true gap between presses.
+#   after-enter, after-enter-late  optional screen capture-pane shows once an
+#            Enter was sent, and how many captures after it still show the
+#            ordinary pane.
+#   enter-stops-at  optional count: the Enter that brings the sent Enters to
+#            it flips `command` to a shell, as confirming Claude's exit
+#            picker does.
 # Two transitions make it a lifecycle model rather than a recorder: a literal
 # that is the harness's exit command flips `command` to a shell (the agent
 # stopped), and a literal carrying a launch brief flips it to the value in
@@ -138,6 +144,11 @@ case "${1:-}" in
     else
       printf '%s\n' "$payload" >> "$D/keys"
       printf '%s %s\n' "$(perl -MTime::HiRes=time -e 'printf "%.3f", time')" "$payload" >> "$D/key-times"
+      # enter-stops-at <n>: the nth Enter confirms a modelled exit picker.
+      if [ "$payload" = Enter ] && [ -f "$D/enter-stops-at" ] \
+         && [ "$(grep -c '^Enter$' "$D/keys")" -ge "$(cat "$D/enter-stops-at")" ]; then
+        printf 'zsh' > "$D/command"
+      fi
       if [ "$payload" = Escape ] && [ -x "$D/on-escape" ]; then "$D/on-escape"; fi
       if [ "$payload" = Escape ] && [ -f "$D/devin" ]; then
         case "$(cat "$D/devin")" in
@@ -1157,28 +1168,70 @@ test_busy_agent_is_interrupted_before_the_exit_command() {
 exit_picker_screen() {
   printf '%s\n' \
     'Background work is running' \
-    '❯ 1. Exit and stop tasks' \
     'The following will stop when you exit:' \
     'shell · sleep 300' \
+    '❯ 1. Exit and stop tasks' \
     '  2. Move to background and exit' \
     '  3. Stay' \
     'Enter to confirm · Esc to cancel'
 }
 
-test_exit_refuses_an_open_background_picker() {
+# Claude Code 2.1.358's picker, captured live in a lab with a background sleep:
+# row 1 selected, and row 2 selected after one Down. Its footer is lower case.
+EXIT_PICKER_CAPS=$ROOT/tests/captures/claude-2.1.358-exit-picker
+
+# An exit picker already open is confirmed with one Enter and no typed text,
+# and the background work it stops is named.
+test_exit_confirms_an_open_background_picker() {
   local dir out rc
   dir=$(new_case open-picker)
   add_task "$dir" t1 claude
   alive_as "$dir" claude
-  exit_picker_screen > "$dir/fake/pane"
+  cp "$EXIT_PICKER_CAPS/picker.pane" "$dir/fake/pane"
+  printf '1' > "$dir/fake/enter-stops-at"
   out=$(run_control "$dir" t1 exit); rc=$?
-  expect_code 1 "$rc" "an open exit picker should refuse"$'\n'"$out"
-  assert_contains "$out" "blocked on a prompt: Claude background-task exit picker" \
-    "the refusal should name the dialog"
-  assert_not_contains "$out" "Esc" "the refusal must not name a dismissal key"
-  [ ! -s "$dir/fake/literal" ] || fail "an open picker must not be typed into"
-  [ ! -s "$dir/fake/keys" ] || fail "an open picker must receive no keys"
-  pass "fm-control exit: an already-open background-task picker is not typed into"
+  expect_code 0 "$rc" "an open exit picker should be confirmed"$'\n'"$out"
+  assert_contains "$out" "stopped t1 harness=claude" "the stop should be proven"
+  assert_contains "$out" "confirmed 'Exit and stop tasks' once, which stops the session's background work: shell · Run lab test sleep in background" \
+    "the output should say the background work was stopped, and name it"
+  [ ! -s "$dir/fake/literal" ] || fail "an open picker must not be typed into: $(literals "$dir")"
+  assert_equals "$(cat "$dir/fake/keys")" "Enter" "an open picker should get exactly one Enter"
+  [ -e "$dir/home/state/t1.control-parked" ] || fail "a confirmed stop should record its park"
+  pass "fm-control exit: an already-open background-task picker gets one confirming Enter, and the stop is proven"
+}
+
+# Row 2 moves the session into Claude's daemon rather than stopping it, so a
+# moved selection gets no key at all, whether it is already open or opens on
+# the submitting Enter.
+test_exit_refuses_a_picker_with_another_option_selected() {
+  local dir out rc enters
+  dir=$(new_case moved-picker)
+  add_task "$dir" t1 claude
+  alive_as "$dir" claude
+  cp "$EXIT_PICKER_CAPS/picker-moved.pane" "$dir/fake/pane"
+  printf '1' > "$dir/fake/enter-stops-at"
+  out=$(run_control "$dir" t1 exit); rc=$?
+  expect_code 1 "$rc" "a moved picker selection should refuse"$'\n'"$out"
+  assert_contains "$out" "blocked on a prompt: Claude background-task exit picker with another option selected" \
+    "the refusal should name the dialog and its moved selection"
+  [ ! -s "$dir/fake/literal" ] || fail "a moved picker must not be typed into"
+  [ ! -s "$dir/fake/keys" ] || fail "a moved picker must receive no keys: $(cat "$dir/fake/keys")"
+  [ ! -e "$dir/home/state/t1.control-parked" ] || fail "a refused exit must not record a park"
+
+  dir=$(new_case moved-picker-submit)
+  add_task "$dir" t1 claude
+  alive_as "$dir" claude
+  cp "$EXIT_PICKER_CAPS/picker-moved.pane" "$dir/fake/after-enter"
+  printf '2' > "$dir/fake/enter-stops-at"
+  out=$(env FM_FAKE_NEVER_DIES=1 PATH="$dir/fakebin:$PATH" FM_HOME="$dir/home" \
+    FM_FAKE_DIR="$dir/fake" FM_CONTROL_POLL=0.01 FM_CONTROL_EXIT_WAIT=0.05 \
+    "$CONTROL" t1 exit 2>&1); rc=$?
+  expect_code 1 "$rc" "a picker opening with a moved selection should refuse"$'\n'"$out"
+  assert_contains "$out" "blocked on a prompt: Claude background-task exit picker with another option selected" \
+    "the refusal should name the moved picker"
+  enters=$(grep -c '^Enter$' "$dir/fake/keys" || true)
+  [ "$enters" -eq 1 ] || fail "only the submitting Enter should be sent, got $enters"
+  pass "fm-control exit: a picker with another option selected gets no key"
 }
 
 # interrupt refuses only at Claude's launch dialogs. At any other recognized
@@ -1223,6 +1276,23 @@ test_claude_launch_dialogs_get_no_control_key() {
       [ ! -e "$dir/home/state/t1.control-parked" ] || fail "a refused $verb must not record a park"
     done
   done
+  # A replacement Claude can stop at its launch dialog below the exit picker
+  # the previous one left in the pane; that old text earns no Enter.
+  for name in bypass trust; do
+    case "$name" in
+      bypass) want='Claude bypass-permissions warning' ;;
+      trust) want='Claude workspace-trust dialog' ;;
+    esac
+    dir=$(new_case "launch-dialog-below-picker-$name")
+    add_task "$dir" t1 claude
+    alive_as "$dir" claude
+    cat "$EXIT_PICKER_CAPS/picker.pane" "$caps/$name.pane" > "$dir/fake/pane"
+    out=$(run_control "$dir" t1 exit); rc=$?
+    expect_code 1 "$rc" "exit at the $name dialog below old picker text should refuse"$'\n'"$out"
+    assert_contains "$out" "blocked on a prompt: $want" "exit should name the $name dialog, not the old picker"
+    [ ! -s "$dir/fake/keys" ] || fail "exit sent keys into the $name dialog below old picker text: $(cat "$dir/fake/keys")"
+    [ ! -s "$dir/fake/literal" ] || fail "exit typed into the $name dialog below old picker text: $(literals "$dir")"
+  done
   # The same text quoted above Claude's composer is not a dialog: exit keeps
   # its ordinary composer refusal rather than naming a prompt.
   dir=$(new_case launch-dialog-quoted)
@@ -1236,48 +1306,92 @@ test_claude_launch_dialogs_get_no_control_key() {
   pass "fm-control: Claude's launch dialogs get no interrupt, exit, or discard key, and quoted dialog text is not named as one"
 }
 
-test_exit_refuses_the_confirming_enter() {
-  local dir out rc enters
-  dir=$(new_case confirm-picker)
-  add_task "$dir" t1 claude
-  alive_as "$dir" claude
-  exit_picker_screen > "$dir/fake/after-enter"
-  out=$(env FM_FAKE_NEVER_DIES=1 PATH="$dir/fakebin:$PATH" FM_HOME="$dir/home" \
-    FM_FAKE_DIR="$dir/fake" FM_CONTROL_POLL=0.01 FM_CONTROL_EXIT_WAIT=0.05 \
-    "$CONTROL" t1 exit 2>&1); rc=$?
-  expect_code 1 "$rc" "the confirming Enter should refuse"$'\n'"$out"
-  assert_contains "$out" "blocked on a prompt: Claude background-task exit picker" \
-    "the refusal should name the dialog"
-  assert_not_contains "$out" "Esc" "the refusal must not name a dismissal key"
-  [ "$(literals "$dir")" = /exit ] || fail "the exit command should still be typed, got '$(literals "$dir")'"
-  enters=$(grep -c '^Enter$' "$dir/fake/keys" || true)
-  [ "$enters" -eq 1 ] || fail "only the submitting Enter should be sent, got $enters"
-  pass "fm-control exit: the Enter that opens the background-task picker is not followed by a confirming Enter"
+# The Enter that submits /exit opens the picker. Both recorded footers, the
+# 2.1.289 one and the 2.1.358 real capture, get exactly one confirming Enter
+# after the submitting one, and the stop is proven.
+test_exit_confirms_the_picker_its_exit_command_opens() {
+  local dir out rc enters screen
+  for screen in 2.1.289 2.1.358; do
+    dir=$(new_case "confirm-picker-$screen")
+    add_task "$dir" t1 claude
+    alive_as "$dir" claude
+    case "$screen" in
+      2.1.289) exit_picker_screen > "$dir/fake/after-enter" ;;
+      2.1.358) cp "$EXIT_PICKER_CAPS/picker.pane" "$dir/fake/after-enter" ;;
+    esac
+    printf '2' > "$dir/fake/enter-stops-at"
+    out=$(env FM_FAKE_NEVER_DIES=1 PATH="$dir/fakebin:$PATH" FM_HOME="$dir/home" \
+      FM_FAKE_DIR="$dir/fake" FM_CONTROL_POLL=0.01 FM_CONTROL_EXIT_WAIT=0.05 \
+      "$CONTROL" t1 exit 2>&1); rc=$?
+    expect_code 0 "$rc" "the $screen picker should be confirmed"$'\n'"$out"
+    assert_contains "$out" "stopped t1 harness=claude" "the $screen stop should be proven"
+    assert_contains "$out" "confirmed 'Exit and stop tasks' once" "the $screen confirmation should be reported"
+    [ "$(literals "$dir")" = /exit ] || fail "the exit command should be typed once, got '$(literals "$dir")'"
+    enters=$(grep -c '^Enter$' "$dir/fake/keys" || true)
+    [ "$enters" -eq 2 ] || fail "the $screen picker should get the submitting Enter and one confirming Enter, got $enters"
+  done
+  pass "fm-control exit: the picker its exit command opens gets one confirming Enter, on both recorded footers"
 }
 
 # The submit reads a cleared composer before the picker renders, so it reports
 # delivery and no read inside it sees the picker. Exit's own read after the
-# stop wait times out must still name the dialog.
-test_exit_names_a_picker_that_renders_after_the_submit() {
+# stop wait times out finds the picker and confirms it then.
+test_exit_confirms_a_picker_that_renders_after_the_submit() {
   local dir out rc enters
   dir=$(new_case late-picker)
   add_task "$dir" t1 claude
   alive_as "$dir" claude
-  exit_picker_screen > "$dir/fake/after-enter"
+  cp "$EXIT_PICKER_CAPS/picker.pane" "$dir/fake/after-enter"
   printf '1' > "$dir/fake/after-enter-late"
+  printf '2' > "$dir/fake/enter-stops-at"
   out=$(env FM_FAKE_NEVER_DIES=1 PATH="$dir/fakebin:$PATH" FM_HOME="$dir/home" \
     FM_FAKE_DIR="$dir/fake" FM_CONTROL_POLL=0.01 FM_CONTROL_EXIT_WAIT=0.05 \
     "$CONTROL" t1 exit 2>&1); rc=$?
-  expect_code 1 "$rc" "a picker that renders after the submit should refuse"$'\n'"$out"
+  expect_code 0 "$rc" "a picker that renders after the submit should be confirmed"$'\n'"$out"
   [ "$(cat "$dir/fake/after-enter-late")" = 0 ] \
     || fail "the submit should have read the ordinary pane once after Enter"
-  assert_contains "$out" "blocked on a prompt: Claude background-task exit picker" \
-    "the refusal should name the dialog"
+  assert_contains "$out" "stopped t1 harness=claude" "the stop should be proven"
   assert_not_contains "$out" "did not stop within" \
     "a recognised picker must not fall back to the generic timeout message"
   enters=$(grep -c '^Enter$' "$dir/fake/keys" || true)
-  [ "$enters" -eq 1 ] || fail "only the submitting Enter should be sent, got $enters"
-  pass "fm-control exit: a picker that renders after the submit returned is named when the stop wait times out"
+  [ "$enters" -eq 2 ] || fail "the submitting Enter and one confirming Enter should be sent, got $enters"
+  pass "fm-control exit: a picker that renders after the submit returned is confirmed when the stop wait times out"
+}
+
+# One confirmation only: a picker still open after it, and an agent that does
+# not stop, both end in a refusal rather than another Enter.
+test_exit_confirms_the_picker_only_once() {
+  local dir out rc enters
+  dir=$(new_case stuck-picker)
+  add_task "$dir" t1 claude
+  alive_as "$dir" claude
+  cp "$EXIT_PICKER_CAPS/picker.pane" "$dir/fake/pane"
+  out=$(run_control "$dir" t1 exit); rc=$?
+  expect_code 1 "$rc" "a picker that stays open after its Enter should refuse"$'\n'"$out"
+  assert_contains "$out" "blocked on a prompt: Claude background-task exit picker" \
+    "the refusal should name the dialog that is still open"
+  enters=$(grep -c '^Enter$' "$dir/fake/keys" || true)
+  [ "$enters" -eq 1 ] || fail "the picker should get one Enter only, got $enters"
+  [ ! -e "$dir/home/state/t1.control-parked" ] || fail "an unproven stop must not record a park"
+  pass "fm-control exit: the picker is confirmed once, and a picker still open after it refuses"
+}
+
+# An already-open picker that closes on its Enter while the agent lives on:
+# exit typed no exit command, so its unconfirmed outcome must not claim one.
+test_exit_reports_no_exit_command_when_only_the_picker_was_confirmed() {
+  local dir out rc
+  dir=$(new_case picker-closed-alive)
+  add_task "$dir" t1 claude
+  alive_as "$dir" claude
+  cp "$EXIT_PICKER_CAPS/picker.pane" "$dir/fake/pane"
+  printf '╭────╮\n│    │\n╰────╯\n' > "$dir/fake/after-enter"
+  out=$(run_control "$dir" t1 exit); rc=$?
+  expect_code 1 "$rc" "an agent alive after the picker closed should be unconfirmed"$'\n'"$out"
+  assert_contains "$out" "exit-delivered t1 interrupt=not-needed exit-command=not-needed exit-picker=confirmed agent-state=alive exit=unconfirmed" \
+    "the outcome should say only the picker was confirmed"
+  [ ! -s "$dir/fake/literal" ] || fail "no exit command should be typed: $(literals "$dir")"
+  assert_equals "$(cat "$dir/fake/keys")" "Enter" "only the confirming Enter should be sent"
+  pass "fm-control exit: confirming an already-open picker is not reported as a delivered exit command"
 }
 
 test_idle_agent_is_not_interrupted() {
@@ -1618,11 +1732,14 @@ test_ambiguous_endpoint_refuses
 test_busy_agent_is_interrupted_before_the_exit_command
 test_idle_agent_is_not_interrupted
 test_exit_drops_meta_busy_gen_with_the_sidecar
-test_exit_refuses_an_open_background_picker
+test_exit_confirms_an_open_background_picker
+test_exit_refuses_a_picker_with_another_option_selected
 test_interrupt_still_reaches_the_background_picker
 test_claude_launch_dialogs_get_no_control_key
-test_exit_refuses_the_confirming_enter
-test_exit_names_a_picker_that_renders_after_the_submit
+test_exit_confirms_the_picker_its_exit_command_opens
+test_exit_confirms_a_picker_that_renders_after_the_submit
+test_exit_confirms_the_picker_only_once
+test_exit_reports_no_exit_command_when_only_the_picker_was_confirmed
 test_interrupt_without_acknowledgement_preserves_busy_state
 test_muse_interrupt_confirms_adapter_acknowledgement
 test_interrupt_revalidates_agent_after_acknowledgement_wait
