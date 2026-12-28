@@ -1,0 +1,30 @@
+== before (f9422ffb)
+  want=yes got=yes done:\ ok\ corr=0123456789abcdef
+  want=yes got=yes corr=0123456789abcdef
+  want=yes got=yes \(corr=0123456789abcdef\)
+  want=yes got=yes a\ corr=0123456789abcdef\,\ b
+  want=yes got=yes $'x\ncorr=0123456789abcdef\ny'
+  want=no  got=no  xcorr=0123456789abcdef
+  want=no  got=no  corr=0123456789abcdefff
+  want=no  got=no  corr=0123456789abcdef_x
+  want=no  got=no  _corr=0123456789abcdef
+  want=no  got=no  corr=0123456789abcdee
+  want=no  got=no  0123456789abcdef
+  want=no  got=no  ''
+  mismatches=0
+  5000 lines: 2.948s
+== after (8bf0d6bb)
+  want=yes got=yes done:\ ok\ corr=0123456789abcdef
+  want=yes got=yes corr=0123456789abcdef
+  want=yes got=yes \(corr=0123456789abcdef\)
+  want=yes got=yes a\ corr=0123456789abcdef\,\ b
+  want=yes got=yes $'x\ncorr=0123456789abcdef\ny'
+  want=no  got=no  xcorr=0123456789abcdef
+  want=no  got=no  corr=0123456789abcdefff
+  want=no  got=no  corr=0123456789abcdef_x
+  want=no  got=no  _corr=0123456789abcdef
+  want=no  got=no  corr=0123456789abcdee
+  want=no  got=no  0123456789abcdef
+  want=no  got=no  ''
+  mismatches=0
+  5000 lines: 0.167s

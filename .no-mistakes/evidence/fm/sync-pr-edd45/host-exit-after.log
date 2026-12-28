@@ -1,0 +1,14 @@
+== after
+1..6
+ok - grant cleanup stops under contention without changing another owner's state
+ok - host exits within the capped cleanup waits when TERM arrives under a held queue lock
+ok - mid-run grant release keeps waiting for the queue lock
+ok - handback diagnostics print every section header
+ok - host: a host stopped right after a handled wake exits and leaves the wake queue usable
+ok - host: an attended wake the branch may take is handled on the engine, and its routine outcome never wakes main
+FM_TEST_COMPLETE
+
+real	0m30.502s
+user	0m17.795s
+sys	0m8.157s
+exit=0

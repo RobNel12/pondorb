@@ -1,0 +1,21 @@
+CI step copy 1 exit=0
+0.2.6
+pondorb-ci-npm@ /tmp/fm-sync-val.x7t0pI/runner1/fm-ci-npm
+└── @earendil-works/pi-coding-agent@1.10.0
+
+GITHUB_PATH dir has pi
+FM_PI_PACKAGE_DIR resolves
+CI step copy 2 exit=0
+0.2.6
+pondorb-ci-npm@ /tmp/fm-sync-val.x7t0pI/runner2/fm-ci-npm
+└── @earendil-works/pi-coding-agent@1.10.0
+
+GITHUB_PATH dir has pi
+FM_PI_PACKAGE_DIR resolves
+CI step copy 3 exit=0
+0.2.6
+pondorb-ci-npm@ /tmp/fm-sync-val.x7t0pI/runner3/fm-ci-npm
+└── @earendil-works/pi-coding-agent@1.10.0
+
+GITHUB_PATH dir has pi
+FM_PI_PACKAGE_DIR resolves

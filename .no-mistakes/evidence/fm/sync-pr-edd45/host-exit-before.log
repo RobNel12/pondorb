@@ -1,0 +1,16 @@
+== before (f9422ffb) with the new regression test
+1..1
+wait_until_deadline: host_exited timed out for /tmp/fm-supervision-host.SpIyj2/term-held-lock
+--- host.out ---
+watcher: started pid=4076647 (beacon fresh)
+--- .supervision-host.log ---
+1798425555	start	gen=host-4076445-1798425555	primary=claude
+1798425559	handled	turn=host-4076445-1798425555.1	posture=attended	rc=0	reports=1	error=0 cost=0.25 conversation_cost=0.25 input=5 cache_read=100 cache_write=10 output=20 turns=3	signal: /tmp/fm-supervision-host.SpIyj2/term-held-lock/state/demo.status
+--- .supervision-host-health ---
+key=4076258:1033108126:4294967295|claude|sonnet
+errors=0
+cooldown=0
+retry_after=0
+--- process tree --- (removed: unrelated host processes)
+not ok - issue 9200: the host stayed alive on TERM while a live process held the queue lock
+exit=1

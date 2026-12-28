@@ -1,0 +1,42 @@
+1
+2
+3
+--- flag absent: full drain
+1798425579	1	check	probe	check: probe
+WAKE_ACK_REQUIRED: after handling completes run bin/fm-wake-drain.sh --ack-through 1 --recovery-generation 4090350.1798425579.p1hdil
+BRANCH OUTCOMES (wizard outcomes the supervision session recorded for you, one line per task, oldest first; each says what was true when it was recorded, so check the task's current state first, including its still-open decisions listed above under OPEN DECISIONS, and sort them into still open and already settled, such as a decision since answered, a PR since merged, or a task since finished - process the still-open ones as pondorb: tell the wizard, land or merge what is ready, answer or escalate a decision, or act on a blocker; your reply to the wizard covers only those, as if the settled ones had never been listed, and a settled one needs only the acknowledgement):
+[seq 3, recorded 0m ago] beta: beta needs a merge call
+BRANCH OUTCOMES: after processing them run bin/fm-branch-outcome.sh mark-processed --through 3; until then every drain presents them again
+BRANCH OUTCOMES, ROUTINE (handled by the supervision session since your last drain; for your awareness, nothing to acknowledge):
+[seq 1] alpha: rebased, checks running
+[drain exit 0]
+4
+--- flag present: expect 2 (1 wizard, 1 new routine; silent excluded)
+1798425580	2	check	probe	check: probe
+WAKE_ACK_REQUIRED: branch-outcomes=2 (full reader: bin/fm-branch-outcome.sh list). After handling completes run bin/fm-wake-drain.sh --ack-through 2 --recovery-generation 4090350.1798425579.p1hdil
+BRANCH OUTCOMES (wizard outcomes the supervision session recorded for you, one line per task, oldest first; each says what was true when it was recorded, so check the task's current state first, including its still-open decisions listed above under OPEN DECISIONS, and sort them into still open and already settled, such as a decision since answered, a PR since merged, or a task since finished - process the still-open ones as pondorb: tell the wizard, land or merge what is ready, answer or escalate a decision, or act on a blocker; your reply to the wizard covers only those, as if the settled ones had never been listed, and a settled one needs only the acknowledgement):
+[seq 3, recorded 0m ago] beta: beta needs a merge call
+BRANCH OUTCOMES: after processing them run bin/fm-branch-outcome.sh mark-processed --through 3; until then every drain presents them again
+BRANCH OUTCOMES, ROUTINE (handled by the supervision session since your last drain; for your awareness, nothing to acknowledge):
+[seq 4] gamma: checks green
+[drain exit 0]
+--- again: routine read, wizard still waiting: expect 1
+1798425580	2	check	probe	check: probe
+WAKE_ACK_REQUIRED: branch-outcomes=1 (full reader: bin/fm-branch-outcome.sh list). After handling completes run bin/fm-wake-drain.sh --ack-through 2 --recovery-generation 4090350.1798425579.p1hdil
+BRANCH OUTCOMES (wizard outcomes the supervision session recorded for you, one line per task, oldest first; each says what was true when it was recorded, so check the task's current state first, including its still-open decisions listed above under OPEN DECISIONS, and sort them into still open and already settled, such as a decision since answered, a PR since merged, or a task since finished - process the still-open ones as pondorb: tell the wizard, land or merge what is ready, answer or escalate a decision, or act on a blocker; your reply to the wizard covers only those, as if the settled ones had never been listed, and a settled one needs only the acknowledgement):
+[seq 3, recorded 0m ago] beta: beta needs a merge call
+BRANCH OUTCOMES: after processing them run bin/fm-branch-outcome.sh mark-processed --through 3; until then every drain presents them again
+[drain exit 0]
+--- running the printed ack command verbatim
+$ bin/fm-wake-drain.sh --ack-through 2 --recovery-generation 4090350.1798425579.p1hdil
+[exit 0]
+--- processed marker (counting must not acknowledge): absent
+--- corrupt store: expect unknown
+1798425582	3	check	probe	check: probe
+WAKE_ACK_REQUIRED: branch-outcomes=unknown (full reader: bin/fm-branch-outcome.sh list). After handling completes run bin/fm-wake-drain.sh --ack-through 3 --recovery-generation 4093746.1798425582.K5Ts0J
+BRANCH OUTCOMES SKIPPED: the outcome store could not be read safely; repair it before relying on this section.
+[drain exit 1]
+--- supervision-host-off (section not presented): expect plain line
+WAKE_ACK_REQUIRED: after handling completes run bin/fm-wake-drain.sh --ack-through 4 --recovery-generation 4093746.1798425582.K5Ts0J
+--- away record present: expect plain line
+WAKE_ACK_REQUIRED: after handling completes run bin/fm-wake-drain.sh --ack-through 5 --recovery-generation 4093746.1798425582.K5Ts0J
