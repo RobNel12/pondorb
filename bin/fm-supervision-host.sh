@@ -463,7 +463,8 @@ cleanup() {
   # or its late link hands the queue lock to this host after the release. A
   # signal while reclaiming the queue lock from a dead holder leaves its steal
   # mutex held, which refuses every other claim. Either way the grant release
-  # below would wait on this host forever.
+  # below would wait on this host until its --cleanup bound, then fail and
+  # leave the grant behind.
   fm_lock_wait_pending_mutation
   fm_lock_release "$STATE/.watcher-down.lock" 2>/dev/null || true
   fm_lock_release "$FM_WAKE_QUEUE_LOCK" 2>/dev/null || true
@@ -474,8 +475,8 @@ cleanup() {
   retire_arm "$SUCCESSOR_PID" "$SUCCESSOR_OUT"
   retire_arm "$ARM_PID" "$ARM_OUT"
   if [ "$GRANT_ACTIVE" -eq 1 ]; then
-    "$SCRIPT_DIR/fm-wake-grant.sh" release "$GEN" >/dev/null 2>&1 || true
-    "$SCRIPT_DIR/fm-wake-grant.sh" deactivate "$HOST_PID" "$GEN" >/dev/null 2>&1 || true
+    "$SCRIPT_DIR/fm-wake-grant.sh" release "$GEN" --cleanup >/dev/null 2>&1 || true
+    "$SCRIPT_DIR/fm-wake-grant.sh" deactivate "$HOST_PID" "$GEN" --cleanup >/dev/null 2>&1 || true
   fi
   release_branch_leases
   rm -f "$TURN_FILE" "$ENGINE_PID_FILE" 2>/dev/null || true
