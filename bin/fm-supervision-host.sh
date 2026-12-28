@@ -463,7 +463,8 @@ cleanup() {
   # or its late link hands the queue lock to this host after the release. A
   # signal while reclaiming the queue lock from a dead holder leaves its steal
   # mutex held, which refuses every other claim. Either way the grant release
-  # below would wait on this host forever.
+  # below would wait on this host until its --cleanup bound, then fail and
+  # leave the grant behind.
   fm_lock_wait_pending_mutation
   fm_lock_release "$STATE/.watcher-down.lock" 2>/dev/null || true
   fm_lock_release "$FM_WAKE_QUEUE_LOCK" 2>/dev/null || true
