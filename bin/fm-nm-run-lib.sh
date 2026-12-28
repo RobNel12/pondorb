@@ -252,7 +252,11 @@ fm_nm_run_is_newer_than() {  # <branch> <candidate-id> <reported-id> <candidate-
 # The newest same-branch row is the candidate regardless of outcome: an older
 # live run must not hide a newer failure. If the newest is live and another
 # same-branch live run exists, neither has exclusive authority: report all
-# candidate ids as unknown. A newer live row can replace cancelled history,
+# candidate ids as unknown. A newest `handed_off` row (terminal: `axi handoff`
+# ended a green PR's CI monitoring for human review) carries no verdict this
+# reader can verify, so it reports unknown; older handed-off history is
+# terminal and yields to the newer row.
+# A newer live row can replace cancelled history,
 # but the caller must fetch its full status BY ID and prove branch/head,
 # executing status, or active pipeline custody before using its steps.
 # Never reuse another run's gate detail.
@@ -317,7 +321,7 @@ fm_nm_select_run() {  # <branch> <axi-overview> <worktree> [timeout_secs]
       }
       if (first == "") { first = id; first_status = st }
       if (st == "running" || st == "pending") live++
-      if (st !~ /^(pending|running|completed|failed|cancelled)$/) unknown_status = 1
+      if (st !~ /^(pending|running|completed|failed|cancelled|handed_off)$/) unknown_status = 1
       next
     }
     inrows { inrows = 0 }
@@ -329,6 +333,8 @@ fm_nm_select_run() {  # <branch> <axi-overview> <worktree> [timeout_secs]
       else if (invalid_run) print "unknown|unreadable runs table; run ids: " ids
       else if (unknown_status) print "unknown|unrecognized run status; run ids: " ids
       else if (first == "") print "absent"
+      else if (first_status == "handed_off")
+        print "unknown|run handed off for human review: no verdict; run ids: " ids
       else if ((first_status == "running" || first_status == "pending") && live > 1)
         print "unknown|competing live runs; run ids: " ids
       else print "selected|" first "|" first_status "|" ids
@@ -494,8 +500,8 @@ fm_nm_run_is_parked() {  # <toon-output>
 # caller's to license, and fm-coven-state.sh pairs it with an explicit
 # daemon-down probe for exactly that reason.
 # All four accepted words reach here on BOTH surfaces. The overview table
-# fm_nm_select_run validates carries a narrower column
-# (pending|running|completed|failed|cancelled, its unknown_status check), but that column is not
+# fm_nm_select_run validates carries only pending and running as live words
+# (its unknown_status check owns that vocabulary), but that column is not
 # what this predicate reads: the selected-run route re-reads the run by id and
 # passes that DETAIL object, whose own vocabulary check admits `fixing` and `ci`
 # as live, and the legacy bare-status route passes the same detail shape.
