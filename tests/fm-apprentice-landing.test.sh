@@ -228,6 +228,25 @@ test_rebased_ready_report_replaces_the_ready_head() {
   pass 'a rebased ready report replaces the ready head; only an approval of that exact head lands it'
 }
 
+# A repeated ready report at the same head is the newest accepted report, so
+# reading it again after an unreported commit never moves the ready head.
+test_repeated_ready_report_never_adopts_an_unreported_commit() {
+  local a b out
+  make_tower repeat
+  seed kar "$KAR" "Sandbox=$PLAY" >/dev/null || fail 'seed failed'
+  make_task "$KAR" t1 "$KAR/projects/Sandbox"
+  a=$X
+  out=$(report_ready "$KAR" t1 "$KAR/projects/Sandbox" 1790000100) || fail "the repeated ready report was refused: $out"
+  out=$(report_ready "$KAR" t1 "$KAR/projects/Sandbox" 1790000000) || fail "re-reading the first ready report was refused: $out"
+  git -C "$WT" commit -q --allow-empty -m 'unreported work'
+  b=$(git -C "$WT" rev-parse HEAD)
+  refused 'a re-read of the repeated ready report' report_ready "$KAR" t1 "$KAR/projects/Sandbox" 1790000100
+  [ "$(fm_dod_local_done_head "$META")" = "$a" ] || fail 'an unreported commit replaced the ready head'
+  out=$(report_ready "$KAR" t1 "$KAR/projects/Sandbox" 1790000200) || fail "reporting the new commit was refused: $out"
+  [ "$(fm_dod_local_done_head "$META")" = "$b" ] || fail 'a newer ready report did not record the new commit'
+  pass 'a repeated ready report keeps its head until the worker reports the next commit'
+}
+
 # A newer ready report whose head is not the task branch's tip never moves the
 # ready head, even in a routed apprentice home.
 test_ready_report_off_the_task_branch_keeps_the_ready_head() {
@@ -314,6 +333,23 @@ test_wrong_owner_cannot_be_approved_or_land() {
   pass 'only the route owner can be approved or land, and an apprentice without a route lands nothing'
 }
 
+# A link the seed cannot make stops it before any route or registry entry.
+test_seed_refuses_when_the_landing_link_cannot_be_made() {
+  if [ "$(id -u)" = 0 ]; then
+    pass 'unwritable projects directory (skipped: running as root)'
+    return
+  fi
+  make_tower nolink
+  mkdir -p "$KAR/projects"
+  chmod 555 "$KAR/projects"
+  refused 'a seed that cannot link the checkout' seed kar "$KAR" "Sandbox=$PLAY"
+  chmod 755 "$KAR/projects"
+  assert_contains "$REFUSAL" 'could not link' 'link failure refusal unclear'
+  [ ! -s "$MAIN/data/apprentice-landing.md" ] || fail 'a failed link still granted the landing route'
+  [ ! -s "$MAIN/data/apprentices.md" ] || fail 'a failed link still registered the apprentice'
+  pass 'a seed that cannot link the designated checkout grants nothing'
+}
+
 test_remote_routes_never_take_local_only_work() {
   local remote="$TMP_ROOT/remote/far-home" out sha
   make_tower remote
@@ -335,7 +371,11 @@ test_remote_routes_never_take_local_only_work() {
   assert_contains "$REFUSAL" 'is on a remote route' 'remote approval refusal unclear'
 
   if command -v tasks-axi >/dev/null 2>&1; then
-    printf '## Queued\n- [ ] sandbox-far - sandbox work (repo: Sandbox)\n\n## Done\n' > "$MAIN/data/backlog.md"
+    printf '%s\n' '- Reef [local-only forge=external] - unresolvable posture (added 2026-12-18)' >> "$MAIN/data/projects.md"
+    printf '## Queued\n- [ ] sandbox-far - sandbox work (repo: Sandbox)\n- [ ] reef-far - reef work (repo: Reef)\n\n## Done\n' > "$MAIN/data/backlog.md"
+    refused 'handing unresolvable work to a remote apprentice' env FM_HOME="$MAIN" bash "$ROOT/bin/fm-backlog-handoff.sh" far reef-far
+    assert_contains "$REFUSAL" 'does not resolve to a delivery posture' 'remote posture refusal unclear'
+    assert_grep 'reef-far' "$MAIN/data/backlog.md" 'a refused posture moved the item to a remote apprentice'
     refused 'handing local-only work to a remote apprentice' env FM_HOME="$MAIN" bash "$ROOT/bin/fm-backlog-handoff.sh" far sandbox-far
     assert_contains "$REFUSAL" 'remote apprentices never take local-only work' 'remote handoff refusal unclear'
     assert_grep 'sandbox-far' "$MAIN/data/backlog.md" 'a refused remote handoff moved the item'
@@ -368,7 +408,8 @@ test_handoff_moves_local_only_work_only_to_the_route_owner() {
   seed kar "$KAR" "Sandbox=$PLAY" >/dev/null || fail 'seed failed'
   make_home "$other"
   seed other "$other" --no-projects >/dev/null || fail 'seeding a second apprentice failed'
-  printf '%s\n' '- Deck [local-only] - unrouted local project (added 2026-12-16)' >> "$MAIN/data/projects.md"
+  printf '%s\n' '- Deck [local-only] - unrouted local project (added 2026-12-16)' \
+    '- Reef [local-only forge=external] - unresolvable posture (added 2026-12-16)' >> "$MAIN/data/projects.md"
   cat > "$MAIN/data/backlog.md" <<'EOF'
 ## In flight
 - [ ] sandbox-live - live main work stays put (repo: Sandbox)
@@ -377,6 +418,7 @@ test_handoff_moves_local_only_work_only_to_the_route_owner() {
 - [ ] sandbox-a - sandbox work (repo: Sandbox)
   body line stays with its item
 - [ ] deck-a - deck work (repo: Deck)
+- [ ] reef-a - reef work (repo: Reef)
 
 ## Done
 EOF
@@ -386,6 +428,9 @@ EOF
   assert_contains "$REFUSAL" 'lands through apprentice kar, not other' 'non-owner handoff refusal unclear'
   refused 'handing unrouted local-only work' env FM_HOME="$MAIN" bash "$ROOT/bin/fm-backlog-handoff.sh" kar deck-a
   assert_contains "$REFUSAL" 'grants apprentice kar no landing route' 'unrouted handoff refusal unclear'
+  refused 'handing work with an unresolvable posture' env FM_HOME="$MAIN" bash "$ROOT/bin/fm-backlog-handoff.sh" kar reef-a
+  assert_contains "$REFUSAL" 'is registered local-only with forge=external' 'the posture refusal reason was dropped'
+  assert_grep 'reef-a' "$MAIN/data/backlog.md" 'a refused posture moved the item'
   refused 'handing live main work' env FM_HOME="$MAIN" bash "$ROOT/bin/fm-backlog-handoff.sh" kar sandbox-live
   assert_grep 'sandbox-a' "$MAIN/data/backlog.md" 'a refused handoff moved the routed item'
   assert_grep 'sandbox-live' "$MAIN/data/backlog.md" 'a refused handoff moved the live item'
@@ -413,5 +458,6 @@ EOF
 fm_test_run test_seed_grants_only_the_single_designated_checkout test_failed_seed_removes_only_its_link \
   test_main_approval_lets_the_apprentice_land_the_exact_head test_stale_approval_refuses \
   test_rebased_ready_report_replaces_the_ready_head test_ready_report_off_the_task_branch_keeps_the_ready_head \
+  test_repeated_ready_report_never_adopts_an_unreported_commit test_seed_refuses_when_the_landing_link_cannot_be_made \
   test_dirty_wrong_branch_and_diverged_targets_refuse test_wrong_owner_cannot_be_approved_or_land \
   test_remote_routes_never_take_local_only_work test_handoff_moves_local_only_work_only_to_the_route_owner

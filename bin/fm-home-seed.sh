@@ -586,7 +586,7 @@ link_landing_project() {  # <home> <project> <canonical-checkout>
     echo "error: $dst already exists and is not a link to the designated checkout $canon; a landing route never uses a separate clone" >&2
     return 1
   fi
-  ln -s -- "$canon" "$dst"
+  ln -s -- "$canon" "$dst" || { echo "error: could not link $dst to $canon" >&2; return 1; }
   printf '%s\n' "$dst" >> "$SEED_CREATED_LINKS_FILE"
 }
 

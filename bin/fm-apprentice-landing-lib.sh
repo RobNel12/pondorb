@@ -189,17 +189,6 @@ fm_landing_routes_drop_apprentice() {  # <routes-file> <apprentice-id>
   done < "$file" > "$tmp" && mv -f -- "$tmp" "$file"
 }
 
-# Print each project routed to <apprentice-id>, one per line.
-fm_landing_routes_for_apprentice() {  # <routes-file> <apprentice-id>
-  local file=$1 id=$2 line
-  [ -f "$file" ] && [ ! -L "$file" ] || return 0
-  while IFS= read -r line || [ -n "$line" ]; do
-    fm_landing_route_parse_line "$line" || continue
-    [ "$FM_LANDING_APPRENTICE" = "$id" ] && printf '%s\n' "$FM_LANDING_PROJECT"
-  done < "$file"
-  return 0
-}
-
 # Set FM_LANDING_CHECKOUT to the canonical top level of an existing, non-bare
 # Git checkout at the absolute <path>, or fail with FM_LANDING_ERROR.
 fm_landing_designated_checkout() {  # <path>

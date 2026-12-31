@@ -942,7 +942,7 @@ fm_dod_local_done_head() {  # <meta>
 # qualifies), and <sha> is the tip of the task's ship branch in its project
 # (a head on any other branch never qualifies).
 fm_dod_pin_local_done_head() (  # <state> <id> <meta> <sha> <captured-meta> <done-at> [control-locked|meta-locked] [<pinned-meta-copy>]
-  local state=$1 id=$2 meta=$3 sha=$4 captured=$5 done_at=$6 script_dir live control='' lock='' tmp='' pinned pinned_at branch marker
+  local state=$1 id=$2 meta=$3 sha=$4 captured=$5 done_at=$6 script_dir live control='' lock='' tmp='' pinned pinned_at newer=0 branch marker
   script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
   # These lazy imports are canonical lint roots. Keep their subshell-local
   # initializers out of ShellCheck's analysis of the sourcing caller's globals.
@@ -972,17 +972,23 @@ fm_dod_pin_local_done_head() (  # <state> <id> <meta> <sha> <captured-meta> <don
   case "$done_at" in *[!0-9]*) return 1 ;; esac
   if grep -q '^local_done_head=' "$live"; then
     pinned=$(fm_dod_local_done_head "$live") || return 1
-    [ "$pinned" != "$sha" ] || return 0
     marker="${FM_HOME:-}/.fm-apprentice-home"
-    { [ -n "${FM_HOME:-}" ] && [ -f "$marker" ] && [ ! -L "$marker" ]; } || return 1
-    [ "$(grep -c '^local_done_at=' "$live")" = 1 ] || return 1
     pinned_at=$(fm_dod_meta_value "$live" local_done_at)
-    case "$pinned_at" in ''|*[!0-9]*) return 1 ;; esac
-    [ -n "$done_at" ] && [ "$done_at" -gt "$pinned_at" ] || return 1
-    branch=$(fm_dod_meta_value "$live" branch)
-    [ -n "$branch" ] || branch="fm/$id"
-    [ "$(git -C "$(fm_dod_meta_value "$live" project)" rev-parse --verify --quiet "refs/heads/$branch^{commit}" 2>/dev/null)" = "$sha" ] \
-      || return 1
+    case "$pinned_at" in *[!0-9]*) pinned_at='' ;; esac
+    if [ -n "${FM_HOME:-}" ] && [ -f "$marker" ] && [ ! -L "$marker" ] \
+      && [ "$(grep -c '^local_done_at=' "$live")" = 1 ] \
+      && [ -n "$pinned_at" ] && [ -n "$done_at" ] && [ "$done_at" -gt "$pinned_at" ]; then
+      newer=1
+    fi
+    if [ "$pinned" = "$sha" ]; then
+      [ "$newer" = 1 ] || return 0
+    else
+      [ "$newer" = 1 ] || return 1
+      branch=$(fm_dod_meta_value "$live" branch)
+      [ -n "$branch" ] || branch="fm/$id"
+      [ "$(git -C "$(fm_dod_meta_value "$live" project)" rev-parse --verify --quiet "refs/heads/$branch^{commit}" 2>/dev/null)" = "$sha" ] \
+        || return 1
+    fi
     tmp=$(mktemp "$state/.local-done-$id.XXXXXX") || return 1
     { awk -F= '$1 != "local_done_head" && $1 != "local_done_at"' "$live" \
       && printf 'local_done_head=%s\nlocal_done_at=%s\n' "$sha" "$done_at"; } > "$tmp" || return 1

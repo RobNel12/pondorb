@@ -350,7 +350,12 @@ refuse_unrouted_local_only_items() { # <apprentice-id> <remote:0|1> <item-key>..
   for key in "$@"; do
     repo=$(backlog_key_repo "$MAIN_BACKLOG" "$key")
     [ -n "$repo" ] || continue
-    mode_line=$(FM_HOME="$FM_HOME" FM_DATA_OVERRIDE="$DATA" "$SCRIPT_DIR/fm-project-mode.sh" "$repo" 2>/dev/null) || continue
+    mode_line=$(FM_HOME="$FM_HOME" FM_DATA_OVERRIDE="$DATA" "$SCRIPT_DIR/fm-project-mode.sh" "$repo" 2>/dev/null) || {
+      FM_HOME="$FM_HOME" FM_DATA_OVERRIDE="$DATA" "$SCRIPT_DIR/fm-project-mode.sh" "$repo" >/dev/null || true
+      echo "error: refusing to hand off $key: $repo does not resolve to a delivery posture (see the refusal above); correct $DATA/projects.md" >&2
+      failed=1
+      continue
+    }
     [ "${mode_line%% *}" = local-only ] || continue
     if [ "$remote" = 1 ]; then
       echo "error: refusing to hand off $key: $repo is local-only and apprentice $id is remote; remote apprentices never take local-only work" >&2
