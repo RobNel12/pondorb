@@ -1,0 +1,56 @@
+ok - an interrupted answer preserves its hold age until close retry
+ok - a bound channel's captured answers close their wizard-held tasks at answer time
+ok - --resolve-key refuses a key transferred to several calls instead of answering the wrong one
+ok - wizard-hold mutations address the beads backend without a markdown override
+exit=0
+ok - answer intake and resolution records stay unchanged without the dedicated opt-in
+ok - a deferred wizard call leaves the live Wizard's Call until its date and stays answerable
+ok - only a bound captured source creates reconcile requests
+ok - complete closes a transfer whose inventory was already settled, once
+ok - skipped on markdown-only tasks-axi: wizard-hold create under due.required without types.custom
+exit=0
+ok - wizard holds become visible only after their hold-set timestamp is durable
+ok - apprentice resolutions publish before retiring durable retry triggers
+ok - --resolve-key answers a call through its transfer and records the steer
+ok - skipped on markdown-only tasks-axi: verify a derived pre-collapse key
+exit=0
+ok - marked hold reasons round-trip through public reads, tower, startup, and return without changing other fields
+ok - an out-of-band close is recordable with the wizard's word and nothing else
+ok - normal answers and their replays retire reconcile requests
+ok - completion and verification validate origins before constructing paths
+exit=0
+ok - report-only unresolved wizard call is reproduced and completion refuses before loss
+ok - ended visual review follows the same wizard-hold completion owner
+ok - reconcile closes a moot call with evidence and keeps an active one open with a note
+ok - a status resolution over a still-open wizard-held task is signalled, not closed
+exit=0
+ok - the completion gate attests wizard-held inventory and transfers open status decisions
+ok - resolved findings and decision-like prose do not create wizard-held tasks
+ok - reconcile outcomes apply durable mutations once across partial failures
+ok - a wizard call with no routed work, a verified transfer, an open decision, and an answered call all stay silent
+exit=0
+ok - answer records the wizard's words, closes idempotently, and releases routed work
+ok - completion keeps an armed PR identity last in the task record
+ok - a channel source with no decision binding closes nothing
+ok - skipped on markdown-only tasks-axi: verify against a beads-migrated hold
+exit=0
+ok - option answers keep their displayed words and expose one selected-answer line
+ok - completion replaces a completion pair recorded after pr= by the previous writer
+ok - legacy identities, metadata, bindings, and the shim keep working
+ok - skipped on markdown-only tasks-axi: verify against a prefix-migrated hold
+exit=0
+ok - release frees held work with the wizard's words recorded and the body preserved
+ok - terminal single-owner stale status decisions do not block empty inventory
+ok - a board answer reaches the keyed-answer intake and wakes pondorb
+ok - skipped on markdown-only tasks-axi: prefer a marker-noted row over a prefix namesake
+exit=0
+ok - a wizard hold is released only in an attended session: away refuses, quiet and no record release
+ok - main-home and apprentice-home wizard calls remain correctly routed
+ok - the chat channel feeds the same keyed-answer intake a captured review does
+ok - skipped on markdown-only tasks-axi: complete against a beads-migrated hold
+exit=0
+ok - a release waiting on the task lock rechecks the away posture under the lock
+ok - an apprentice home publishes each hold occurrence and its answer on the parent channel
+ok - settling a wizard call closes the decision its homunculus transferred, once
+ok - skipped on markdown-only tasks-axi: verify an unresolvable beads legacy id
+exit=0

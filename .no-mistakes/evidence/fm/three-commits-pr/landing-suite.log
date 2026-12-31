@@ -1,0 +1,15 @@
+1..12
+ok - seeding links one apprentice to the single designated checkout and refuses every other path, owner, or mode
+ok - a failed seed removes only the link and route it made, never the designated checkout
+ok - main approves the exact ready head and the apprentice fast-forwards the play copy itself
+ok - a newer ready head or a relaunch makes an approval stale until main approves again
+ok - a rebased ready report replaces the ready head; only an approval of that exact head lands it
+ok - a ready report at a head off the task branch keeps the recorded ready head
+ok - a repeated ready report keeps its head until the worker reports the next commit
+ok - a seed that cannot link the designated checkout grants nothing
+ok - an approved landing still refuses a dirty, wrong-branch, or diverged play copy
+ok - only the route owner can be approved or land, and an apprentice without a route lands nothing
+ok - remote seeding, routes, approvals, handoffs, and landings never take local-only work
+ok - local-only queued work moves only to its route owner and live main work stays put
+FM_TEST_COMPLETE
+exit=0

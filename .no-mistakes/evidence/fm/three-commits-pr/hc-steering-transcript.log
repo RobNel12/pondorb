@@ -1,0 +1,44 @@
+lab core session fm-hclab-drive-3225484-16952 ready (server pid 3226495)
+== open decision
+{"root":{"app":"pondorb-opencode","state":"idle","title":"fm-n1"},"notice":{"app":"pondorb-opencode","kind":"question","msg":"Needs your decision: approve the release? ","state":"blocked","title":"fm-n1"}}
+$ fm-send.sh n1 please continue
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fmhcd.cHih/home
+[exit 0]
+typed into terminal so far:
+  | : Pondorb instruction waiting: list "$FM_TASK_INBOX"/*.msg in your 'n1.inbox' steering inbox, read and act on each in numeric order, then mv each into its handled/.
+$ fm-send.sh n1 /compact
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fmhcd.cHih/home
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+error: text not submitted to fm-hclab-drive-3225484-16952:t1 (delivery unconfirmed; verdict=unknown; tried meta=/tmp/fmhcd.cHih/home/state/n1.meta; backend=from-meta)
+[exit 1]
+typed into terminal so far:
+  | : Pondorb instruction waiting: list "$FM_TASK_INBOX"/*.msg in your 'n1.inbox' steering inbox, read and act on each in numeric order, then mv each into its handled/.
+  | /compact
+== decision resolved
+{"root":{"app":"pondorb-opencode","state":"idle","title":"fm-n1"},"notice":null}
+== wizard-held
+{"root":{"app":"pondorb-opencode","state":"idle","title":"fm-n1"},"notice":{"app":"pondorb-opencode","kind":"question","msg":"Needs your decision: waiting for wizard","state":"blocked","title":"fm-n1"}}
+== watcher retired
+{"root":{"app":"pondorb-opencode","state":"idle","title":"fm-n1"},"notice":null}
+== the agent's own dialog
+{"root":{"app":"agent","kind":"permission","msg":"Allow rm?","state":"blocked"},"notice":null}
+$ fm-send.sh n1 /compact
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fmhcd.cHih/home
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+error: hc send refused fm-hclab-drive-3225484-16952:t1 - the terminal is blocked waiting on input (never forced): {"error":{"hint":"typing would answer its dialog; read its screen first (hc read t1), or --force","kind":"blocked","message":"t1 is blocked (permission)"}}
+error: text not sent to fm-hclab-drive-3225484-16952:t1 (hc send failed; tried meta=/tmp/fmhcd.cHih/home/state/n1.meta; backend=from-meta)
+[exit 1]
+typed into terminal so far:
+  | : Pondorb instruction waiting: list "$FM_TASK_INBOX"/*.msg in your 'n1.inbox' steering inbox, read and act on each in numeric order, then mv each into its handled/.
+  | /compact
+$ fm-send.sh n1 steer during dialog
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fmhcd.cHih/home
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+fm-send: doorbell refused because the terminal fm-hclab-drive-3225484-16952:t1 reports it is blocked waiting on input, so nothing was typed (never forced); the steer is durably recorded at /tmp/fmhcd.cHih/home/state/n1.inbox/002.msg and the watcher will re-ring. The agent's own screen holds a dialog; Pondorb's decision notices never block the terminal
+[exit 0]
+typed into terminal so far:
+  | : Pondorb instruction waiting: list "$FM_TASK_INBOX"/*.msg in your 'n1.inbox' steering inbox, read and act on each in numeric order, then mv each into its handled/.
+  | /compact
+== same decision on a non-hc terminal (raw bytes; Rex reads the root record)
+^[]7501;state=blocked:kind=question:app=pondorb-opencode:title=Zm0tbjE=:msg=TmVlZHMgeW91ciBkZWNpc2lvbjogYXBwcm92ZSB0aGUgcmVsZWFzZT8g^[\^[]7501;state=idle:app=pondorb-opencode:title=Zm0tbjE=^[\
+lab teardown exit=0

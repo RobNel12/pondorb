@@ -1,0 +1,91 @@
+/tmp/fmland.mPW8/main
+== seed without, then with, the landing route
+
+$ env FM_HOME=/tmp/fmland.mPW8/main FM_APPRENTICE_CHARTER=x FM_APPRENTICE_SCOPE=x bin/fm-home-seed.sh kar /tmp/fmland.mPW8/kar Sandbox
+error: project Sandbox is local-only; apprentice routes support only no-mistakes and direct-PR projects unless main grants a landing route with Sandbox=<designated checkout>
+[exit 1]
+
+$ env FM_HOME=/tmp/fmland.mPW8/main FM_APPRENTICE_CHARTER=Sandbox work FM_APPRENTICE_SCOPE=sandbox bin/fm-home-seed.sh kar /tmp/fmland.mPW8/kar Sandbox=/tmp/fmland.mPW8/play
+scaffolded: /tmp/fmland.mPW8/main/data/kar/brief.md (apprentice charter)
+home=/tmp/fmland.mPW8/kar
+[exit 0]
+- Sandbox (apprentice: kar; checkout: /tmp/fmland.mPW8/play; added 2026-12-31)
+total 0
+lrwxrwxrwx 1 robert_nelson robert_nelson 21 Dec 31 12:44 Sandbox -> /tmp/fmland.mPW8/play
+
+== first ready report, A=d0946973d513e43cd682510fabe936cd2f45be64
+
+$ env -u TMUX TMUX_TMPDIR=/tmp/fml.T1ZLEl FM_HOME=/tmp/fmland.mPW8/kar FM_COVEN_STATE_NO_FORGE=1 bin/fm-coven-state.sh t1
+state: done · source: status-log · ready in branch fm/t1
+[exit 0]
+local_done_head=d0946973d513e43cd682510fabe936cd2f45be64
+local_done_at=1798749779
+
+$ env FM_HOME=/tmp/fmland.mPW8/kar bin/fm-merge-local.sh t1
+error: local merge refused: no main approval is recorded for this task at /tmp/fmland.mPW8/main/state/apprentice-landing/kar/t1.approval
+[exit 1]
+
+$ env FM_HOME=/tmp/fmland.mPW8/main bin/fm-apprentice-land-approve.sh kar t1 d0946973d513e43cd682510fabe936cd2f45be64
+approved t1 at d0946973d513e43cd682510fabe936cd2f45be64 for apprentice kar to land in /tmp/fmland.mPW8/play
+next: relay it with bin/fm-send.sh kar; the apprentice runs bin/fm-merge-local.sh t1
+[exit 0]
+== main moves; worker rebases
+B=35fa1aa97c495f4aae7c1eafdceb4a92efa3ebd9
+-- before re-report
+
+$ env -u TMUX TMUX_TMPDIR=/tmp/fml.T1ZLEl FM_HOME=/tmp/fmland.mPW8/kar FM_COVEN_STATE_NO_FORGE=1 bin/fm-coven-state.sh t1
+state: blocked · source: status-log · local-only done head could not be recorded or differs from the recorded head; outside an apprentice home's newer stamped ready report at the task branch's tip, revised work requires a new task/approval record
+[exit 0]
+local_done_head=d0946973d513e43cd682510fabe936cd2f45be64
+local_done_at=1798749779
+-- after re-report
+
+$ env -u TMUX TMUX_TMPDIR=/tmp/fml.T1ZLEl FM_HOME=/tmp/fmland.mPW8/kar FM_COVEN_STATE_NO_FORGE=1 bin/fm-coven-state.sh t1
+state: done · source: status-log · ready in branch fm/t1
+[exit 0]
+local_done_head=35fa1aa97c495f4aae7c1eafdceb4a92efa3ebd9
+local_done_at=1798749829
+-- unreported commit after ready, re-read
+
+$ env -u TMUX TMUX_TMPDIR=/tmp/fml.T1ZLEl FM_HOME=/tmp/fmland.mPW8/kar FM_COVEN_STATE_NO_FORGE=1 bin/fm-coven-state.sh t1
+state: blocked · source: status-log · local-only done head could not be recorded or differs from the recorded head; outside an apprentice home's newer stamped ready report at the task branch's tip, revised work requires a new task/approval record
+[exit 0]
+local_done_head=35fa1aa97c495f4aae7c1eafdceb4a92efa3ebd9
+local_done_at=1798749829
+
+$ env FM_HOME=/tmp/fmland.mPW8/kar bin/fm-merge-local.sh t1
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+error: local merge refused: main approval is stale or for other work: its head is 'd0946973d513e43cd682510fabe936cd2f45be64', this landing needs '35fa1aa97c495f4aae7c1eafdceb4a92efa3ebd9'
+[exit 1]
+
+$ env FM_HOME=/tmp/fmland.mPW8/main bin/fm-apprentice-land-approve.sh kar t1 d0946973d513e43cd682510fabe936cd2f45be64
+error: task t1 is ready at 35fa1aa97c495f4aae7c1eafdceb4a92efa3ebd9, not d0946973d513e43cd682510fabe936cd2f45be64; review and approve the recorded head
+[exit 1]
+
+$ env FM_HOME=/tmp/fmland.mPW8/main bin/fm-apprentice-land-approve.sh kar t1 35fa1aa97c495f4aae7c1eafdceb4a92efa3ebd9
+approved t1 at 35fa1aa97c495f4aae7c1eafdceb4a92efa3ebd9 for apprentice kar to land in /tmp/fmland.mPW8/play
+next: relay it with bin/fm-send.sh kar; the apprentice runs bin/fm-merge-local.sh t1
+[exit 0]
+
+$ env FM_HOME=/tmp/fmland.mPW8/kar bin/fm-merge-local.sh t1
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+merged fm/t1 into local main (127d3ecb84ca9b0103df2525bc499db5997f3946 -> 35fa1aa) in /tmp/fmland.mPW8/kar/projects/Sandbox - so it is woven
+[exit 0]
+play main=35fa1aa97c495f4aae7c1eafdceb4a92efa3ebd9 expected B=35fa1aa97c495f4aae7c1eafdceb4a92efa3ebd9 dirty=[]
+
+== retire apprentice
+/tmp/fmland.mPW8/main/state/apprentice-landing:
+kar
+
+/tmp/fmland.mPW8/main/state/apprentice-landing/kar:
+t1.approval
+
+$ env -u TMUX TMUX_TMPDIR=/tmp/fml.T1ZLEl FM_HOME=/tmp/fmland.mPW8/main bin/fm-teardown.sh kar
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fmland.mPW8/main
+teardown kar complete (window pondorb:fm-kar, worktree /tmp/fmland.mPW8/kar) - the homunculus is released, so it is woven
+[exit 0]
+apprentice home exists? no
+routes:
+registry:
+/tmp/fmland.mPW8/main/state/apprentice-landing:
+play copy after retirement: main=35fa1aa97c495f4aae7c1eafdceb4a92efa3ebd9 files=README.md t1.txt dirty=[]

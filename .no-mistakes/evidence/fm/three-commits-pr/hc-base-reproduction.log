@@ -1,0 +1,10 @@
+# new real-hc smoke test run against BASE dfe614b0 product code
+lab core session fm-hclab-smoke-3211561-3311 ready (server pid 3211837)
+ok - hc smoke: create_task started fm-hclab-smoke-3211561-3311:t1
+ok - hc smoke: current_path follows the shell's cwd
+ok - hc smoke: send_text_line ran the command and capture shows its output
+ok - hc smoke: send_text_submit delivers through send --wait (verdict unknown)
+ok - hc smoke: agent_state reads dead for a shell and alive for an agent-named foreground
+ok - hc smoke: kill closes and removes the terminal
+not ok - the bridge's decision notice never reached hc ({"address":"t2","argv":["/bin/bash"],"cols":200,"created_ms":1798749649530,"cwd":"/tmp/fm-backend-hc-smoke.7uNTV8/work","die_with_parent":false,"exit_code":null,"finished_ms":null,"foreground":{"argv":["/tmp/fm-backend-hc-smoke.7uNTV8/bin/agent/claude","/tmp/fm-backend-hc-smoke.7uNTV8/notice/agent.sh","/tmp/fm-backend-hc-smoke.7uNTV8/notice"],"cwd":"/tmp/fm-backend-hc-smoke.7uNTV8/work","name":"claude","pid":3213183},"identity":"ghostty 1.3.2-dev","keep":false,"labels":{"herdr.space":"fm-pondorb-2f03d67c","herdr.tab":"pondorb-2f03d67c-fm-smoke2","pondorb.home":"pondorb-2f03d67c","pondorb.task":"fm-smoke2"},"name":null,"notify":false,"parent":null,"pid":3213183,"reason":null,"reported":true,"rm":false,"rows":120,"screen":"exact","signal":null,"state":"live","status":{"app":"pondorb-opencode","kind":"question","msg":"Needs your decision: approve the release? ","state":"blocked","title":"fm-n1"},"status_ms":1798749651048,"template":null,"title":"robert_nelson@Bobby-PC: /tmp/fm-backend-hc-smoke.7uNTV8/work","turn":0})
+exit=1
