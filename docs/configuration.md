@@ -1758,7 +1758,8 @@ Teardown of a leased home fails closed if `treehouse return` cannot release the 
 
 ### Project modes and backlog handoff
 
-Apprentice routes cover `no-mistakes` and `direct-PR` projects; `local-only` projects remain main-pondorb work.
+Apprentice routes cover `no-mistakes` and `direct-PR` projects; `local-only` projects remain main-pondorb work unless main grants one project's landing route to a local apprentice by seeding it as `<project>=<checkout>`, which links the apprentice to that single existing checkout instead of cloning it.
+The [`apprentice-provisioning` skill](../.agents/skills/apprentice-provisioning/SKILL.md#local-only-landing-routes) owns that procedure, and [`bin/fm-apprentice-landing-lib.sh`](../bin/fm-apprentice-landing-lib.sh) owns the route and approval records.
 For `no-mistakes` projects, seeding initializes only projects newly cloned into an apprentice home and refuses to mutate a preexisting clone that is not already initialized.
 
 After creating an apprentice, move existing main-backlog queued items that you have judged in-scope with `fm-backlog-handoff.sh <apprentice-id> <item-key>...`; it refuses In flight, Done, or non-apprentice homes, and its [script header](../bin/fm-backlog-handoff.sh) owns route-specific wake outcomes and retries.

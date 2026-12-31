@@ -66,6 +66,22 @@ test_branch_advance_does_not_change_approval() {
   pass 'branch advance refuses, and restoring the reported X lands exactly X'
 }
 
+# Main's own landing approval is not bound to a head, so outside an apprentice
+# home a rebased ready report never moves the recorded ready head.
+test_main_home_rebased_report_keeps_the_ready_head() {
+  make_case main-rebase
+  record_done || fail 'done head was not accepted'
+  git -C "$PROJ" commit -q --allow-empty -m 'main moved on'
+  BASE=$(git -C "$PROJ" rev-parse HEAD)
+  git -C "$WT" rebase -q main || fail 'the fixture rebase failed'
+  FM_HOME="$HOME_DIR" fm_dod_accept_ship_done ship local-only "$WT" "$PROJ" \
+    'done [at=1790000100]: ready in branch fm/local-task' \
+    "$HOME_DIR/state" local-task "$META" >/dev/null && fail 'a main-home rebased report moved the ready head'
+  [ "$(fm_dod_local_done_head "$META")" = "$X" ] || fail 'the main-home ready head changed'
+  assert_refused
+  pass 'outside an apprentice home a rebased ready report keeps the first ready head'
+}
+
 test_missing_and_malformed_head_refuse() {
   local value
   for value in missing empty abbreviated expression duplicate; do
@@ -423,6 +439,7 @@ test_recorded_base_shadowed_by_a_tag_lands_on_the_branch() {
 }
 
 fm_test_run test_two_tasks_cannot_undo_a_same_tree_landing test_branch_advance_does_not_change_approval \
+  test_main_home_rebased_report_keeps_the_ready_head \
   test_missing_and_malformed_head_refuse test_change_after_hold_check_refuses \
   test_diverged_default_refuses test_change_during_approval_check_refuses \
   test_snapshot_cannot_pin_a_replacement_task test_done_recording_preserves_caller_locks \

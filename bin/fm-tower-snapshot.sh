@@ -7,7 +7,8 @@
 # mutate backlog state, or write reports. Its default ledger collector may
 # atomically refresh parent-side cached copies of remote home summaries under
 # state/apprentice-summary-cache. Local current-state reads may also pin a
-# local-only ship's first accepted done head via bin/fm-dod-lib.sh.
+# local-only ship's accepted done head via bin/fm-dod-lib.sh, which owns when a
+# later report may replace it.
 #
 # Home-summary inventory (`--apprentice-home-summary`):
 # A failed child or a done child still listed In flight is a
@@ -715,7 +716,7 @@ prefetch_task_observations() {  # <meta> <id>
   # still outstanding rather than after every read has finished.
   status_open_decisions "$status_capture" "$kind" > "$open_file" || current_rc=1
   [ -z "$current_pid" ] || wait "$current_pid" || current_rc=1
-  # The coven-state read can pin the first local done head. Its private copy
+  # The coven-state read can pin or replace the local done head. Its private copy
   # includes that write and still identifies the same task generation.
   if [ -f "$pinned_meta_copy" ] && jq -e '.state == "done"' "$current_file" >/dev/null; then
     observed_meta=$pinned_meta_copy
