@@ -147,7 +147,7 @@ An entry the backlog proves absent counts as settled; an entry whose state canno
 `bin/fm-wizard-hold.sh`'s `settle_transferred_status_keys` owns those rules.
 
 Known limit: because every transfer event names the whole inventory, an origin with two or more open wizard calls whose keys are not task ids keeps its question notice after one call is answered, until every call in the inventory settles.
-The notice never blocks the terminal, so the steer carrying the answer is still delivered.
+On hc the notice stays off the root status record, so the terminal still accepts the steer carrying the answer.
 
 ### Checking before scout teardown (`verify`)
 

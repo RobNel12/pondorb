@@ -2799,8 +2799,8 @@ transferred_keys_held() {  # <home> <origin> <key>
     "$ROOT/bin/fm-classify-lib.sh" "$1/state/$2.status" "$3"
 }
 
-# Pondorb's own OSC 7501 bridge over <origin>'s status, idle activity, writing
-# records to <cap>. Prints the watcher pid.
+# Pondorb's own OSC 7501 bridge over <origin>'s status on hc, idle activity,
+# writing records to <cap>. Prints the watcher pid.
 start_status_bridge() {  # <home> <origin> <cap>
   local home=$1 id=$2 cap=$3
   printf 'g1\n' > "$home/state/$id.busy-gen"
@@ -2810,7 +2810,7 @@ start_status_bridge() {  # <home> <origin> <cap>
   env -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET -u HC_SCOPE -u HC_SESSION -u HC_SOCKET \
     -u HERDR_ENV -u HERDR_PANE_ID -u HERDR_SESSION -u HERDR_SOCKET_PATH -u HERDR_TAB_ID \
     -u HERDR_WORKSPACE_ID -u REX_BLOCK -u REX_SESSION -u TERM_PROGRAM \
-    FM_OSC7501_TTY="$cap" FM_OSC7501_INTERVAL=1 \
+    HC_TERMINAL_ID=x FM_OSC7501_TTY="$cap" FM_OSC7501_INTERVAL=1 \
     bash "$ROOT/bin/fm-osc7501.sh" watch --task "$id" --kind ship --state "$home/state" \
     --harness opencode --parent "$$" >/dev/null 2>&1 &
   printf '%s\n' "$!"

@@ -1347,9 +1347,9 @@ fm_backend_rex_wait_transition() {  # <session> <timeout_secs> <state_dir> <wind
     msg=$(printf '%s' "$line" | cut -f6)
     fm_backend_rex_id_valid block "$block" || continue
     # Pondorb's own records (bin/fm-rex-marks.sh, the wedge alarm, and the
-    # bin/fm-osc7501.sh bridge's root and notice records) are never the
-    # worker's state; rex-eventwait.lua drops them, matching the bridge by its
-    # title, and this app check repeats the part the stream line still carries.
+    # bin/fm-osc7501.sh bridge's root record) are never the worker's state;
+    # rex-eventwait.lua drops them, matching the bridge by its title, and this
+    # app check repeats the part the stream line still carries.
     case "$app" in "$FM_BACKEND_REX_MARK_APP" | "$FM_BACKEND_REX_MARK_APP"-*) continue ;; esac
     case "$(fm_transition_policy "$to")" in
       actionable|absorb)

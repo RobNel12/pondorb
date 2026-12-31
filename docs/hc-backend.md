@@ -190,7 +190,7 @@ A record written before `hc_socket=` existed cannot prove absence, so its relaun
   A started turn or a still-working wait confirms it natively; otherwise the adapter falls back to the composer screen, with Enter retries only for a proven pending composer.
   A blocked terminal (exit 9) returns `send-failed` without typing or retrying and is never forced, so a steer or doorbell it refuses reports as undelivered.
   The steering doorbell reads the terminal's `blocked` status first, so a refused ring types nothing and `fm-send` reports it; the watcher re-rings it on its ordinary ladder and, once that ladder is spent while the terminal still reads blocked, escalates it with that cause; it rings again as soon as the terminal stops reading blocked.
-  Only the agent's own dialog reads `blocked`: Pondorb's OSC 7501 bridge publishes an open or wizard-held decision as the separate `fm-notice` record, which leaves the terminal accepting input.
+  Only the agent's own dialog reads `blocked`: on hc, Pondorb's OSC 7501 bridge publishes an open or wizard-held decision as the separate `fm-notice` record, which leaves the terminal accepting input.
   Claude Code 2.1.357 publishes no status at its bypass-permissions warning or trust dialog, where `hc send`'s Enter closes it, so the doorbell also refuses, typing nothing, while the screen shows a dialog [`fm_composer_blocking_dialog`](../bin/fm-composer-lib.sh) recognises ([evidence](verification/runtime-backends.md#claude-launch-dialogs)).
   A steer escalated at such a dialog rings again once the dialog is gone, like one escalated at a blocked terminal.
 - hc reports one foreground process per terminal.

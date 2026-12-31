@@ -173,7 +173,7 @@ t_status_transitions_and_final_done() {
   sleep 300 &
   holder=$!
   busy_rec "$d/state" t3 idle
-  env "${CLEAN_UNSET[@]}" FM_OSC7501_TTY="$TERM_SLAVE" FM_OSC7501_INTERVAL=1 \
+  env "${CLEAN_UNSET[@]}" HC_TERMINAL_ID=x FM_OSC7501_TTY="$TERM_SLAVE" FM_OSC7501_INTERVAL=1 \
     bash "$SCRIPT" watch --task t3 --kind ship --state "$d/state" --harness opencode \
     --parent "$holder" &
   local wpid=$!
@@ -194,7 +194,7 @@ t_status_transitions_and_final_done() {
   pass "status transitions: notice->done, final record survives parent death"
 }
 
-# Contract: a Pondorb status notice is never the root record. hc refuses
+# Contract: on hc a Pondorb status notice is never the root record. hc refuses
 # every typed line while the root reads blocked, so a root notice would lock
 # Pondorb's own steering out of an idle worker. Each open notice kind lands
 # on the id=fm-notice child with the root following activity; closing it
@@ -210,7 +210,7 @@ t_notice_never_blocks_root() {
     printf 'needs-decision [at=1] [key=k1]: ship it?\n' >"$d/state/t40.status"
     sleep 300 &
     local holder=$!
-    env "${CLEAN_UNSET[@]}" FM_OSC7501_TTY="$d/cap" FM_OSC7501_INTERVAL=1 \
+    env "${CLEAN_UNSET[@]}" HC_TERMINAL_ID=x FM_OSC7501_TTY="$d/cap" FM_OSC7501_INTERVAL=1 \
       bash "$SCRIPT" watch --task t40 --kind ship --state "$d/state" --harness opencode \
       --parent "$holder" &
     wpid=$!
@@ -242,7 +242,61 @@ t_notice_never_blocks_root() {
     assert_equals "state=idle" "$(root_states "$d/cap" | tail -1)" \
       "notice ($act): the exit write parks the root at idle"
   done
-  pass "mapping: notices ride the fm-notice child, never a blocked root"
+  pass "mapping: on hc notices ride the fm-notice child, never a blocked root"
+}
+
+# Contract: off hc a notice is the root record itself, because Rex's sounds
+# and notifications follow a pane's root program status only
+# (docs/rex-backend.md). An open decision or a wizard hold reads
+# question-blocked on the root whatever the activity, closing it returns the
+# root to activity, no id=fm-notice record is ever written, and retirement
+# parks a standing notice at idle.
+t_notice_blocks_root_off_hc() {
+  local d=$TMP_ROOT/rootnotice term act root wpid holder
+  mkhome "$d"
+  for term in REX_BLOCK=b1 TERM_PROGRAM=ghostty; do
+    for act in idle busy; do
+      : >"$d/cap"
+      root=idle
+      [ "$act" != busy ] || root=working
+      busy_rec "$d/state" t41 "$act"
+      printf 'needs-decision [at=1] [key=k1]: ship it?\n' >"$d/state/t41.status"
+      sleep 300 &
+      holder=$!
+      env "${CLEAN_UNSET[@]}" "$term" FM_OSC7501_TTY="$d/cap" FM_OSC7501_INTERVAL=1 \
+        bash "$SCRIPT" watch --task t41 --kind ship --state "$d/state" --harness opencode \
+        --parent "$holder" &
+      wpid=$!
+      wait_cap 'state=blocked:kind=question:app=pondorb-opencode' "$d/cap" 60 \
+        || fail "root notice ($term $act): an open decision did not block the root record"
+      printf 'resolved [at=2] [key=k1]: yes\n' >>"$d/state/t41.status"
+      wait_last_state "state=$root" "$d/cap" 60 \
+        || fail "root notice ($term $act): the closed decision did not return the root to $act activity"
+      : >"$d/cap"
+      printf 'wizard-held [at=3] [key=k2]: tracked by k2\n' >>"$d/state/t41.status"
+      wait_cap 'state=blocked:kind=question:app=pondorb-opencode' "$d/cap" 60 \
+        || fail "root notice ($term $act): a wizard hold did not block the root record"
+      kill "$holder" 2>/dev/null; wait "$holder" 2>/dev/null || true
+      wait_gone "$wpid" || fail "root notice ($term $act): the watcher did not exit after parent death"
+      wait "$wpid" 2>/dev/null || true
+      wait_last_state 'state=idle' "$d/cap" 10 \
+        || fail "root notice ($term $act): the exit write left the notice standing"
+      grep -q 'fm-notice' "$d/cap" && fail "root notice ($term $act): an fm-notice record was written"
+    done
+  done
+  : >"$d/cap"
+  printf 'needs-decision [at=4] [key=k3]: again?\n' >"$d/state/t41.status"
+  env "${CLEAN_UNSET[@]}" REX_BLOCK=b1 FM_OSC7501_TTY="$d/cap" FM_OSC7501_INTERVAL=1 \
+    bash "$SCRIPT" arm --task t41 --harness opencode --agent-bin opencode --backend rex --kind ship \
+    --state "$d/state" --config "$d/config"
+  wpid=$(watcher_pid "$d/state") || fail "root notice: no watcher armed on Rex"
+  wait_cap 'state=blocked:kind=question' "$d/cap" 60 || fail "root notice: the armed watcher did not block the root"
+  kill -KILL "$wpid" 2>/dev/null
+  env "${CLEAN_UNSET[@]}" REX_BLOCK=b1 FM_OSC7501_TTY="$d/cap" bash "$SCRIPT" disarm --state "$d/state"
+  assert_equals "state=idle" "$(root_states "$d/cap" | tail -1)" \
+    "root notice: disarm parks a killed watcher's notice at idle"
+  grep -q 'fm-notice' "$d/cap" && fail "root notice: disarm wrote an fm-notice record off hc"
+  pass "mapping: off hc notices block the root record and never use the fm-notice child"
 }
 
 # A worker that dies mid-task leaves no working/blocked ghost: the watcher's
@@ -504,7 +558,7 @@ t_unknown_activity_keeps_record_honest() {
   local holder=$!
   busy_rec "$d/state" t28 idle
   printf 'needs-decision [at=1] [key=k1]: ship it?\n' >"$d/state/t28.status"
-  env "${CLEAN_UNSET[@]}" FM_OSC7501_TTY="$d/cap" FM_OSC7501_INTERVAL=1 FM_OSC7501_HEARTBEAT=1 \
+  env "${CLEAN_UNSET[@]}" HC_TERMINAL_ID=x FM_OSC7501_TTY="$d/cap" FM_OSC7501_INTERVAL=1 FM_OSC7501_HEARTBEAT=1 \
     bash "$SCRIPT" watch --task t28 --kind ship --state "$d/state" --harness opencode \
     --parent "$holder" &
   local wpid=$!
@@ -582,7 +636,7 @@ t_rovo_reports_through_unknown() {
   sleep 300 &
   local holder=$!
   printf 'Rovo is thinking...\n' >"$d/pane"
-  env "${CLEAN_UNSET[@]}" FM_OSC7501_TTY="$d/cap" FM_OSC7501_INTERVAL=1 PATH="$d/bin:$PATH" \
+  env "${CLEAN_UNSET[@]}" HC_TERMINAL_ID=x FM_OSC7501_TTY="$d/cap" FM_OSC7501_INTERVAL=1 PATH="$d/bin:$PATH" \
     bash "$SCRIPT" watch --task t31 --kind ship --state "$d/state" --harness rovo \
     --backend tmux --target '%9' --parent "$holder" &
   local wpid=$!
@@ -1132,7 +1186,7 @@ t_turn_then_terminal_line() {
   pass "mapping: working while a turn runs, done after it, done as the final record"
 }
 
-# Contract: a standing wizard hold waits on the wizard even though its
+# Contract: on hc a standing wizard hold waits on the wizard even though its
 # keyed decision is closed. Its question notice must stand for idle and busy
 # activity, beside a root record that follows activity, and clear once the
 # hold is superseded. This rejects treating the closed decision as permission
@@ -1144,7 +1198,7 @@ t_wizard_hold_keeps_question_notice() {
     : >"$d/cap"
     busy_rec "$d/state" t26 "$act"
     printf 'needs-decision [key=choice]: choose\nwizard-held [key=choice]: wizard will decide\n' >"$d/state/t26.status"
-    env "${CLEAN_UNSET[@]}" FM_OSC7501_TTY="$d/cap" FM_OSC7501_INTERVAL=1 \
+    env "${CLEAN_UNSET[@]}" HC_TERMINAL_ID=x FM_OSC7501_TTY="$d/cap" FM_OSC7501_INTERVAL=1 \
       bash "$SCRIPT" watch --task t26 --kind ship --state "$d/state" --harness opencode \
       --parent "$$" &
     wpid=$!
@@ -1273,6 +1327,7 @@ fm_test_run \
   t_ghostty_arms_watcher \
   t_status_transitions_and_final_done \
   t_notice_never_blocks_root \
+  t_notice_blocks_root_off_hc \
   t_final_idle_after_working \
   t_native_claude_skips_everything \
   t_term_resistant_probe_allows_worker_launch \

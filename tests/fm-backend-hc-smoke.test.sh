@@ -161,7 +161,7 @@ AGENT_TTY=$(cat "$NDIR/tty")
 printf 'g1\n' > "$NDIR/state/n1.busy-gen"
 printf 'v1 gen=g1 seq=1 state=idle source=fm-spawn event=test ts=%s\n' "$(date +%s)" > "$NDIR/state/n1.busy-state"
 printf 'needs-decision [at=1] [key=k1]: approve the release?\n' > "$NDIR/state/n1.status"
-FM_OSC7501_TTY=$AGENT_TTY FM_OSC7501_INTERVAL=1 bash "$ROOT/bin/fm-osc7501.sh" watch \
+HC_TERMINAL_ID=$ADDR2 FM_OSC7501_TTY=$AGENT_TTY FM_OSC7501_INTERVAL=1 bash "$ROOT/bin/fm-osc7501.sh" watch \
   --task n1 --kind ship --state "$NDIR/state" --harness opencode --parent "$$" &
 WATCH_PID=$!
 notice_up() { fm_backend_hc_get "$T2" | jq -e '.records["fm-notice"].state == "blocked"' >/dev/null 2>&1; }
