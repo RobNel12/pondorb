@@ -25,7 +25,8 @@
 #   - moving an item whose `(repo: <project>)` names a registered local-only
 #     project only to the LOCAL apprentice this home's landing route grants
 #     that project (bin/fm-apprentice-landing-lib.sh), refusing it for any
-#     other apprentice and for every remote route;
+#     other apprentice and for every remote route, and refusing an item whose
+#     project's registered delivery posture does not resolve;
 #   - the multi-key classification and idempotent per-key reporting: a key
 #     already present in the apprentice backlog is reported and skipped, and if
 #     any key matches neither backlog nothing is moved;

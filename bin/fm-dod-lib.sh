@@ -940,7 +940,9 @@ fm_dod_local_done_head() {  # <meta>
 # approval of the old head never carries over), the pin recorded a done stamp,
 # <done-at> is strictly later than it (a re-read of the pinning report never
 # qualifies), and <sha> is the tip of the task's ship branch in its project
-# (a head on any other branch never qualifies).
+# (a head on any other branch never qualifies). A qualifying later report of the
+# same <sha> advances only the recorded stamp, so re-reading that report after
+# an unreported commit cannot move the head either.
 fm_dod_pin_local_done_head() (  # <state> <id> <meta> <sha> <captured-meta> <done-at> [control-locked|meta-locked] [<pinned-meta-copy>]
   local state=$1 id=$2 meta=$3 sha=$4 captured=$5 done_at=$6 script_dir live control='' lock='' tmp='' pinned pinned_at newer=0 branch marker
   script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

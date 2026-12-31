@@ -61,13 +61,13 @@
 # FM_TASK_INBOX_RING_MAX attempts without an acknowledgement it escalates. A
 # ring refused because the terminal is blocked waiting on input or shows a
 # recognized dialog (fm_task_inbox_ring 4) is an attempt like any other:
-# resolving the decision or answering the dialog unblocks the terminal, so the
+# answering the agent's own dialog unblocks the terminal, so the
 # next ring can land, and an escalation while it still holds names that cause. Such a blocked escalation does
 # not silence the inbox for good: while it is the oldest record's marker the due
 # action is `unblock`, and the watcher, probing the backend only then, stays
 # quiet while the terminal reads blocked or shows a dialog and otherwise re-arms a fresh ladder
-# and rings at once, so the oldest record and every later one (an answer that
-# resolved the decision, say) are delivered in order. The
+# and rings at once, so the oldest record and every later one are delivered
+# in order. The
 # caller owns the busy and recovery-grade endpoint checks: due actions deferred
 # by the caller's delivery guard consume a separate durable consecutive-poll budget,
 # FM_TASK_INBOX_BUSY_MAX. At that bound the same escalation path surfaces a
