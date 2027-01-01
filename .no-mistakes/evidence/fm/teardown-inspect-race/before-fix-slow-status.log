@@ -1,0 +1,369 @@
+== scenario=clean code=base treehouse=v3.1.8 tracked-files=2000 slow-status=1
+-- pane process tree before:
+    PID    PPID COMMAND
+1150565 1150532 bash --norc
+1151172 1150565 treehouse get
+1151590 1151172 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+teardown: reaping leaked worktree process(es) for task-x1: 1151590
+teardown: force-killing leaked worktree process(es) for task-x1: 1151590
+teardown: reaping leaked worktree process(es) for task-x1: 1166529 1166538 1166540
+teardown: reaping leaked worktree process(es) for task-x1: 1166960 1167565 1167567
+REFUSED: leaked worktree processes for task-x1 remain after 3 reap attempts; preserving the worktree/tasktmp for manual inspection or retry.
+exit=1
+-- after: copy=present task-record=present late.txt=none HEAD=work branch=fm/task-x1
+$ fm-teardown.sh task-x1   (attempt 2)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+REFUSED: worktree <X>/pool/.treehouse/demo-929486/1/demo has uncommitted changes.
+uncommitted changes present (includes tracked edits)
+Commit them (or get the wizard's explicit OK to discard, then --force).
+exit=1
+-- after: copy=present task-record=present late.txt=none HEAD=base branch=fm/task-x1
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     available    <X>/pool/.treehouse/demo-929486/1/demo  (detached)
+2     in-use       <X>/pool/.treehouse/demo-929486/2/demo  (detached)
+                   bash (1153576)
+== scenario=clean code=base treehouse=v3.1.8 tracked-files=2000 slow-status=1
+-- pane process tree before:
+    PID    PPID COMMAND
+1150561 1150531 bash --norc
+1151142 1150561 treehouse get
+1151583 1151142 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+teardown: reaping leaked worktree process(es) for task-x1: 1151583
+teardown: force-killing leaked worktree process(es) for task-x1: 1151583
+teardown: reaping leaked worktree process(es) for task-x1: 1166768 1166773 1166775
+teardown: reaping leaked worktree process(es) for task-x1: 1167112 1167609 1167611
+REFUSED: leaked worktree processes for task-x1 remain after 3 reap attempts; preserving the worktree/tasktmp for manual inspection or retry.
+exit=1
+-- after: copy=present task-record=present late.txt=none HEAD=work branch=fm/task-x1
+$ fm-teardown.sh task-x1   (attempt 2)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+REFUSED: worktree <X>/pool/.treehouse/demo-678f01/1/demo has uncommitted changes.
+uncommitted changes present (includes tracked edits)
+Commit them (or get the wizard's explicit OK to discard, then --force).
+exit=1
+-- after: copy=present task-record=present late.txt=none HEAD=base branch=fm/task-x1
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     available    <X>/pool/.treehouse/demo-678f01/1/demo  (detached)
+2     in-use       <X>/pool/.treehouse/demo-678f01/2/demo  (detached)
+                   bash (1153585)
+== scenario=clean code=base treehouse=v3.1.8 tracked-files=1000 slow-status=0.1
+-- pane process tree before:
+    PID    PPID COMMAND
+1184743 1184730 bash --norc
+1184956 1184743 treehouse get
+1185347 1184956 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+teardown: reaping leaked worktree process(es) for task-x1: 1185347
+teardown: force-killing leaked worktree process(es) for task-x1: 1185347
+teardown: reaping leaked worktree process(es) for task-x1: 1195403 1195405 1195406
+🌳 Worktree returned to pool.
+demo: already current
+teardown task-x1 complete (window pondorb:fm-task-x1, worktree <X>/pool/.treehouse/demo-f9e214/1/demo) - the homunculus is released, so it is woven
+Backlog: task-x1 just finished (this home keeps no markdown backlog at <LAB>/data/backlog.md). Update <LAB>/data/backlog.md - move task-x1 to Done, keep Done to the 10 most recent, then re-scan Queued and dispatch only work whose blockers are gone and date is due.
+exit=0
+-- after: copy=present task-record=gone late.txt=none HEAD=base branch=fm/task-x1
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     available    <X>/pool/.treehouse/demo-f9e214/1/demo  (detached)
+2     in-use       <X>/pool/.treehouse/demo-f9e214/2/demo  (detached)
+                   bash (1186158)
+== scenario=clean code=base treehouse=v3.1.8 tracked-files=1000 slow-status=0.2
+-- pane process tree before:
+    PID    PPID COMMAND
+1184600 1184517 bash --norc
+1184786 1184600 treehouse get
+1185163 1184786 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+teardown: reaping leaked worktree process(es) for task-x1: 1185163
+teardown: force-killing leaked worktree process(es) for task-x1: 1185163
+teardown: reaping leaked worktree process(es) for task-x1: 1195582 1195598 1195601
+teardown: reaping leaked worktree process(es) for task-x1: 1198515 1198519 1198520
+REFUSED: worktree <X>/pool/.treehouse/demo-a405c5/1/demo has uncommitted changes.
+uncommitted changes present (includes tracked edits)
+Commit them (or get the wizard's explicit OK to discard, then --force).
+exit=1
+-- after: copy=present task-record=present late.txt=none HEAD=work branch=fm/task-x1
+$ fm-teardown.sh task-x1   (attempt 2)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+REFUSED: worktree <X>/pool/.treehouse/demo-a405c5/1/demo has uncommitted changes.
+uncommitted changes present (includes tracked edits)
+Commit them (or get the wizard's explicit OK to discard, then --force).
+exit=1
+-- after: copy=present task-record=present late.txt=none HEAD=work branch=fm/task-x1
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     dirty        <X>/pool/.treehouse/demo-a405c5/1/demo  [fm/task-x1]
+2     in-use       <X>/pool/.treehouse/demo-a405c5/2/demo  (detached)
+                   bash (1185890)
+== scenario=clean code=base treehouse=v3.1.8 tracked-files=1000 slow-status=0.3
+-- pane process tree before:
+    PID    PPID COMMAND
+1184698 1184673 bash --norc
+1184836 1184698 treehouse get
+1185286 1184836 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+teardown: reaping leaked worktree process(es) for task-x1: 1185286
+teardown: force-killing leaked worktree process(es) for task-x1: 1185286
+teardown: reaping leaked worktree process(es) for task-x1: 1196027 1196031 1196033
+teardown: reaping leaked worktree process(es) for task-x1: 1198069 1198705 1198708
+🌳 Worktree returned to pool.
+demo: already current
+teardown task-x1 complete (window pondorb:fm-task-x1, worktree <X>/pool/.treehouse/demo-c8fea4/1/demo) - the homunculus is released, so it is woven
+Backlog: task-x1 just finished (this home keeps no markdown backlog at <LAB>/data/backlog.md). Update <LAB>/data/backlog.md - move task-x1 to Done, keep Done to the 10 most recent, then re-scan Queued and dispatch only work whose blockers are gone and date is due.
+exit=0
+-- after: copy=present task-record=gone late.txt=none HEAD=base branch=
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     available    <X>/pool/.treehouse/demo-c8fea4/1/demo  (detached)
+2     in-use       <X>/pool/.treehouse/demo-c8fea4/2/demo  (detached)
+                   bash (1186083)
+== scenario=clean code=base treehouse=v3.1.8 tracked-files=1000 slow-status=0.45
+-- pane process tree before:
+    PID    PPID COMMAND
+1184708 1184672 bash --norc
+1184865 1184708 treehouse get
+1185249 1184865 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+teardown: reaping leaked worktree process(es) for task-x1: 1185249
+teardown: force-killing leaked worktree process(es) for task-x1: 1185249
+teardown: reaping leaked worktree process(es) for task-x1: 1196873 1196878 1196882
+teardown: reaping leaked worktree process(es) for task-x1: 1199652 1199657 1199658
+🌳 Worktree returned to pool.
+demo: already current
+teardown task-x1 complete (window pondorb:fm-task-x1, worktree <X>/pool/.treehouse/demo-446e8d/1/demo) - the homunculus is released, so it is woven
+Backlog: task-x1 just finished (this home keeps no markdown backlog at <LAB>/data/backlog.md). Update <LAB>/data/backlog.md - move task-x1 to Done, keep Done to the 10 most recent, then re-scan Queued and dispatch only work whose blockers are gone and date is due.
+exit=0
+-- after: copy=present task-record=gone late.txt=none HEAD=base branch=
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     available    <X>/pool/.treehouse/demo-446e8d/1/demo  (detached)
+2     in-use       <X>/pool/.treehouse/demo-446e8d/2/demo  (detached)
+                   bash (1186132)
+== scenario=clean code=base treehouse=v3.1.8 tracked-files=1000 slow-status=0.6
+-- pane process tree before:
+    PID    PPID COMMAND
+1184710 1184682 bash --norc
+1184855 1184710 treehouse get
+1185238 1184855 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+teardown: reaping leaked worktree process(es) for task-x1: 1185238
+teardown: force-killing leaked worktree process(es) for task-x1: 1185238
+teardown: reaping leaked worktree process(es) for task-x1: 1197640 1197642 1197643
+teardown: reaping leaked worktree process(es) for task-x1: 1198128 1199542 1199548
+REFUSED: leaked worktree processes for task-x1 remain after 3 reap attempts; preserving the worktree/tasktmp for manual inspection or retry.
+exit=1
+-- after: copy=present task-record=present late.txt=none HEAD=work branch=fm/task-x1
+$ fm-teardown.sh task-x1   (attempt 2)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+🌳 Worktree returned to pool.
+demo: already current
+teardown task-x1 complete (window pondorb:fm-task-x1, worktree <X>/pool/.treehouse/demo-d9fe8d/1/demo) - the homunculus is released, so it is woven
+Backlog: task-x1 just finished (this home keeps no markdown backlog at <LAB>/data/backlog.md). Update <LAB>/data/backlog.md - move task-x1 to Done, keep Done to the 10 most recent, then re-scan Queued and dispatch only work whose blockers are gone and date is due.
+exit=0
+-- after: copy=present task-record=gone late.txt=none HEAD=base branch=fm/task-x1
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     available    <X>/pool/.treehouse/demo-d9fe8d/1/demo  (detached)
+2     in-use       <X>/pool/.treehouse/demo-d9fe8d/2/demo  (detached)
+                   bash (1186122)
+== scenario=clean code=base treehouse=v3.1.8 tracked-files=1000 slow-status=0.33
+-- pane process tree before:
+    PID    PPID COMMAND
+1214563 1214540 bash --norc
+1214800 1214563 treehouse get
+1215124 1214800 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+teardown: reaping leaked worktree process(es) for task-x1: 1215124
+teardown: force-killing leaked worktree process(es) for task-x1: 1215124
+teardown: reaping leaked worktree process(es) for task-x1: 1222774 1222777 1222780
+teardown: reaping leaked worktree process(es) for task-x1: 1224096 1224176 1224177
+🌳 Worktree returned to pool.
+demo: already current
+teardown task-x1 complete (window pondorb:fm-task-x1, worktree <X>/pool/.treehouse/demo-998663/1/demo) - the homunculus is released, so it is woven
+Backlog: task-x1 just finished (this home keeps no markdown backlog at <LAB>/data/backlog.md). Update <LAB>/data/backlog.md - move task-x1 to Done, keep Done to the 10 most recent, then re-scan Queued and dispatch only work whose blockers are gone and date is due.
+exit=0
+-- after: copy=present task-record=gone late.txt=none HEAD=base branch=
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     available    <X>/pool/.treehouse/demo-998663/1/demo  (detached)
+2     in-use       <X>/pool/.treehouse/demo-998663/2/demo  (detached)
+                   bash (1216096)
+== scenario=clean code=base treehouse=v3.1.8 tracked-files=1000 slow-status=0.36
+-- pane process tree before:
+    PID    PPID COMMAND
+1214580 1214559 bash --norc
+1214898 1214580 treehouse get
+1215177 1214898 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+teardown: reaping leaked worktree process(es) for task-x1: 1215177
+teardown: force-killing leaked worktree process(es) for task-x1: 1215177
+teardown: reaping leaked worktree process(es) for task-x1: 1222781 1222784 1222785
+teardown: reaping leaked worktree process(es) for task-x1: 1224130 1224332 1224333
+🌳 Worktree returned to pool.
+demo: already current
+teardown task-x1 complete (window pondorb:fm-task-x1, worktree <X>/pool/.treehouse/demo-63d4f7/1/demo) - the homunculus is released, so it is woven
+Backlog: task-x1 just finished (this home keeps no markdown backlog at <LAB>/data/backlog.md). Update <LAB>/data/backlog.md - move task-x1 to Done, keep Done to the 10 most recent, then re-scan Queued and dispatch only work whose blockers are gone and date is due.
+exit=0
+-- after: copy=present task-record=gone late.txt=none HEAD=base branch=
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     available    <X>/pool/.treehouse/demo-63d4f7/1/demo  (detached)
+2     in-use       <X>/pool/.treehouse/demo-63d4f7/2/demo  (detached)
+                   bash (1216145)
+== scenario=clean code=base treehouse=v3.1.8 tracked-files=1000 slow-status=0.39
+-- pane process tree before:
+    PID    PPID COMMAND
+1214525 1214492 bash --norc
+1214742 1214525 treehouse get
+1215082 1214742 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+teardown: reaping leaked worktree process(es) for task-x1: 1215082
+teardown: force-killing leaked worktree process(es) for task-x1: 1215082
+teardown: reaping leaked worktree process(es) for task-x1: 1222825 1222826 1222828
+teardown: reaping leaked worktree process(es) for task-x1: 1224151 1224152 1224153
+🌳 Worktree returned to pool.
+demo: already current
+teardown task-x1 complete (window pondorb:fm-task-x1, worktree <X>/pool/.treehouse/demo-ef2f27/1/demo) - the homunculus is released, so it is woven
+Backlog: task-x1 just finished (this home keeps no markdown backlog at <LAB>/data/backlog.md). Update <LAB>/data/backlog.md - move task-x1 to Done, keep Done to the 10 most recent, then re-scan Queued and dispatch only work whose blockers are gone and date is due.
+exit=0
+-- after: copy=present task-record=gone late.txt=none HEAD=base branch=
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     available    <X>/pool/.treehouse/demo-ef2f27/1/demo  (detached)
+2     in-use       <X>/pool/.treehouse/demo-ef2f27/2/demo  (detached)
+                   bash (1216053)
+== scenario=clean code=base treehouse=v3.1.8 tracked-files=1000 slow-status=0.42
+-- pane process tree before:
+    PID    PPID COMMAND
+1214589 1214581 bash --norc
+1214939 1214589 treehouse get
+1215175 1214939 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+teardown: reaping leaked worktree process(es) for task-x1: 1215175
+teardown: force-killing leaked worktree process(es) for task-x1: 1215175
+teardown: reaping leaked worktree process(es) for task-x1: 1223203 1223207 1223208
+teardown: reaping leaked worktree process(es) for task-x1: 1224329 1224330 1224331
+🌳 Worktree returned to pool.
+demo: already current
+teardown task-x1 complete (window pondorb:fm-task-x1, worktree <X>/pool/.treehouse/demo-7b4054/1/demo) - the homunculus is released, so it is woven
+Backlog: task-x1 just finished (this home keeps no markdown backlog at <LAB>/data/backlog.md). Update <LAB>/data/backlog.md - move task-x1 to Done, keep Done to the 10 most recent, then re-scan Queued and dispatch only work whose blockers are gone and date is due.
+exit=0
+-- after: copy=present task-record=gone late.txt=none HEAD=base branch=
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     available    <X>/pool/.treehouse/demo-7b4054/1/demo  (detached)
+2     in-use       <X>/pool/.treehouse/demo-7b4054/2/demo  (detached)
+                   bash (1216138)
+== scenario=clean code=base treehouse=v3.1.8 tracked-files=1000 slow-status=0.48
+-- pane process tree before:
+    PID    PPID COMMAND
+1214571 1214546 bash --norc
+1214859 1214571 treehouse get
+1215160 1214859 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+teardown: reaping leaked worktree process(es) for task-x1: 1215160
+teardown: force-killing leaked worktree process(es) for task-x1: 1215160
+teardown: reaping leaked worktree process(es) for task-x1: 1223419 1223424 1223427
+teardown: reaping leaked worktree process(es) for task-x1: 1224668 1224669 1224670
+🌳 Worktree returned to pool.
+demo: already current
+teardown task-x1 complete (window pondorb:fm-task-x1, worktree <X>/pool/.treehouse/demo-ab6b34/1/demo) - the homunculus is released, so it is woven
+Backlog: task-x1 just finished (this home keeps no markdown backlog at <LAB>/data/backlog.md). Update <LAB>/data/backlog.md - move task-x1 to Done, keep Done to the 10 most recent, then re-scan Queued and dispatch only work whose blockers are gone and date is due.
+exit=0
+-- after: copy=present task-record=gone late.txt=none HEAD=base branch=
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     available    <X>/pool/.treehouse/demo-ab6b34/1/demo  (detached)
+2     in-use       <X>/pool/.treehouse/demo-ab6b34/2/demo  (detached)
+                   bash (1216122)
+== scenario=clean code=base treehouse=v3.1.8 tracked-files=1000 slow-status=0.51
+-- pane process tree before:
+    PID    PPID COMMAND
+1214564 1214539 bash --norc
+1214801 1214564 treehouse get
+1215144 1214801 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+teardown: reaping leaked worktree process(es) for task-x1: 1215144
+teardown: force-killing leaked worktree process(es) for task-x1: 1215144
+teardown: reaping leaked worktree process(es) for task-x1: 1223612 1223618 1223620
+teardown: reaping leaked worktree process(es) for task-x1: 1224852 1224855 1224856
+🌳 Worktree returned to pool.
+demo: already current
+teardown task-x1 complete (window pondorb:fm-task-x1, worktree <X>/pool/.treehouse/demo-0803f4/1/demo) - the homunculus is released, so it is woven
+Backlog: task-x1 just finished (this home keeps no markdown backlog at <LAB>/data/backlog.md). Update <LAB>/data/backlog.md - move task-x1 to Done, keep Done to the 10 most recent, then re-scan Queued and dispatch only work whose blockers are gone and date is due.
+exit=0
+-- after: copy=present task-record=gone late.txt=none HEAD=base branch=
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     available    <X>/pool/.treehouse/demo-0803f4/1/demo  (detached)
+2     in-use       <X>/pool/.treehouse/demo-0803f4/2/demo  (detached)
+                   bash (1216097)
+== scenario=clean code=base treehouse=v3.1.8 tracked-files=1000 slow-status=0.54
+-- pane process tree before:
+    PID    PPID COMMAND
+1214549 1214507 bash --norc
+1214769 1214549 treehouse get
+1215126 1214769 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+teardown: reaping leaked worktree process(es) for task-x1: 1215126
+teardown: force-killing leaked worktree process(es) for task-x1: 1215126
+teardown: reaping leaked worktree process(es) for task-x1: 1223628 1223632 1223635
+teardown: reaping leaked worktree process(es) for task-x1: 1225092 1225093 1225094
+🌳 Worktree returned to pool.
+demo: already current
+teardown task-x1 complete (window pondorb:fm-task-x1, worktree <X>/pool/.treehouse/demo-e1dbf7/1/demo) - the homunculus is released, so it is woven
+Backlog: task-x1 just finished (this home keeps no markdown backlog at <LAB>/data/backlog.md). Update <LAB>/data/backlog.md - move task-x1 to Done, keep Done to the 10 most recent, then re-scan Queued and dispatch only work whose blockers are gone and date is due.
+exit=0
+-- after: copy=present task-record=gone late.txt=none HEAD=base branch=
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     available    <X>/pool/.treehouse/demo-e1dbf7/1/demo  (detached)
+2     in-use       <X>/pool/.treehouse/demo-e1dbf7/2/demo  (detached)
+                   bash (1216076)
+== scenario=clean code=base treehouse=v3.1.8 tracked-files=1000 slow-status=0.57
+-- pane process tree before:
+    PID    PPID COMMAND
+1214560 1214532 bash --norc
+1214783 1214560 treehouse get
+1215125 1214783 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+teardown: reaping leaked worktree process(es) for task-x1: 1215125
+teardown: force-killing leaked worktree process(es) for task-x1: 1215125
+teardown: reaping leaked worktree process(es) for task-x1: 1223804 1223808 1223811
+REFUSED: worktree <X>/pool/.treehouse/demo-c0bda3/1/demo has uncommitted changes.
+uncommitted changes present (includes tracked edits)
+Commit them (or get the wizard's explicit OK to discard, then --force).
+exit=1
+-- after: copy=present task-record=present late.txt=none HEAD=work branch=fm/task-x1
+$ fm-teardown.sh task-x1   (attempt 2)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+🌳 Worktree returned to pool.
+demo: already current
+teardown task-x1 complete (window pondorb:fm-task-x1, worktree <X>/pool/.treehouse/demo-c0bda3/1/demo) - the homunculus is released, so it is woven
+Backlog: task-x1 just finished (this home keeps no markdown backlog at <LAB>/data/backlog.md). Update <LAB>/data/backlog.md - move task-x1 to Done, keep Done to the 10 most recent, then re-scan Queued and dispatch only work whose blockers are gone and date is due.
+exit=0
+-- after: copy=present task-record=gone late.txt=none HEAD=base branch=fm/task-x1
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     available    <X>/pool/.treehouse/demo-c0bda3/1/demo  (detached)
+2     in-use       <X>/pool/.treehouse/demo-c0bda3/2/demo  (detached)
+                   bash (1216091)

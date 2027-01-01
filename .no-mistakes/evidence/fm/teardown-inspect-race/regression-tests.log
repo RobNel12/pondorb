@@ -1,0 +1,21 @@
+## BEFORE FIX (e04f73a0)
+teardown: reaping leaked worktree process(es) for task-x1: 1214362
+teardown: force-killing leaked worktree process(es) for task-x1: 1214362
+REFUSED: cannot inspect worktree /tmp/fm-teardown-tests.ORfAkg/treehouse-get-owner/wt for uncommitted changes.
+Restore the git index state, or get the wizard's explicit OK to discard, then --force.
+not ok - treehouse-get-owner: first teardown should succeed: expected exit 0, got 1
+exit=1
+## AFTER FIX (8ffc3393)
+ok - the treehouse get owning a leaked shell is stopped first, so the copy stays inspectable
+ok - a worktree that cannot be inspected still refuses teardown
+exit=0
+## existing reap tests, AFTER FIX
+ok - a leaked descendant process rooted under the task's worktree is reaped by teardown, not left surviving
+ok - a leaked descendant process rooted under the task's per-task tasktmp is reaped by teardown too
+ok - missing lsof falls back to reaping the tmux pane process group
+ok - an erroring lsof scan refuses teardown and preserves the task
+ok - a reused pid with a different start time is never force-killed
+ok - an exec change preserves birth identity and the process is reaped
+ok - a process spawned during grace is reaped on a later pass
+ok - persistent leaked processes refuse teardown after bounded retries
+exit=0

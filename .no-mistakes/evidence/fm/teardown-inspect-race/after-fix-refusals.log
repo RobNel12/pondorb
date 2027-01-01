@@ -1,0 +1,103 @@
+== scenario=corrupt code=01MB9R07E3EQWZ3C23VXJKM5FV treehouse=v3.1.8 tracked-files=2000 slow-status=no
+-- pane process tree before:
+    PID    PPID COMMAND
+1150614 1150596 bash --norc
+1151348 1150614 treehouse get
+1151687 1151348 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+REFUSED: cannot inspect worktree <X>/pool/.treehouse/demo-1a07e3/1/demo for uncommitted changes.
+Restore the git index state, or get the wizard's explicit OK to discard, then --force.
+exit=1
+-- after: copy=present task-record=present late.txt=none HEAD=work branch=fm/task-x1
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     in-use       <X>/pool/.treehouse/demo-1a07e3/1/demo  [fm/task-x1]
+                   bash (1151687)
+2     in-use       <X>/pool/.treehouse/demo-1a07e3/2/demo  (detached)
+                   bash (1153654)
+== scenario=late-commit code=01MB9R07E3EQWZ3C23VXJKM5FV treehouse=v3.1.8 tracked-files=2000 slow-status=no
+-- pane process tree before:
+    PID    PPID COMMAND
+1150606 1150592 bash --norc
+1151295 1150606 treehouse get
+1151658 1151295 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+teardown: reaping leaked worktree process(es) for task-x1: 1151658 1155147 1162421
+teardown: stopping the treehouse get that owns leaked shell 1151658 for task-x1: 1151295
+teardown: force-killing leaked worktree process(es) for task-x1: 1151658
+REFUSED: worktree <X>/pool/.treehouse/demo-423927/1/demo has work not on any remote and not landed.
+unpushed commits:
+fcedc0e late
+Push the branch, land its PR, or get the wizard's explicit OK to discard, then --force.
+exit=1
+-- after: copy=present task-record=present late.txt=precious HEAD=late branch=fm/task-x1
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     available    <X>/pool/.treehouse/demo-423927/1/demo  [fm/task-x1]
+2     in-use       <X>/pool/.treehouse/demo-423927/2/demo  (detached)
+                   bash (1153652)
+== scenario=late-corrupt code=01MB9R07E3EQWZ3C23VXJKM5FV treehouse=v3.1.8 tracked-files=2000 slow-status=no
+-- pane process tree before:
+    PID    PPID COMMAND
+1150536 1150496 bash --norc
+1151119 1150536 treehouse get
+1151595 1151119 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+teardown: reaping leaked worktree process(es) for task-x1: 1151595 1155022
+teardown: stopping the treehouse get that owns leaked shell 1151595 for task-x1: 1151119
+teardown: force-killing leaked worktree process(es) for task-x1: 1151595
+REFUSED: cannot inspect worktree <X>/pool/.treehouse/demo-26167f/1/demo for uncommitted changes.
+Restore the git index state, or get the wizard's explicit OK to discard, then --force.
+exit=1
+-- after: copy=present task-record=present late.txt=none HEAD=work branch=fm/task-x1
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     available    <X>/pool/.treehouse/demo-26167f/1/demo  [fm/task-x1]
+2     in-use       <X>/pool/.treehouse/demo-26167f/2/demo  (detached)
+                   bash (1153578)
+== scenario=late-edit code=01MB9R07E3EQWZ3C23VXJKM5FV treehouse=v3.1.8 tracked-files=2000 slow-status=no
+-- pane process tree before:
+    PID    PPID COMMAND
+1150508 1150472 bash --norc
+1151096 1150508 treehouse get
+1151555 1151096 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+teardown: reaping leaked worktree process(es) for task-x1: 1151555 1154961
+teardown: stopping the treehouse get that owns leaked shell 1151555 for task-x1: 1151096
+teardown: force-killing leaked worktree process(es) for task-x1: 1151555
+REFUSED: worktree <X>/pool/.treehouse/demo-088ab2/1/demo has uncommitted changes.
+uncommitted changes present (untracked-only leftovers)
+untracked paths (up to 10):
+  late.txt
+Commit them (or get the wizard's explicit OK to discard, then --force).
+exit=1
+-- after: copy=present task-record=present late.txt=precious HEAD=work branch=fm/task-x1
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     dirty        <X>/pool/.treehouse/demo-088ab2/1/demo  [fm/task-x1]
+2     in-use       <X>/pool/.treehouse/demo-088ab2/2/demo  (detached)
+                   bash (1153565)
+== scenario=unlanded code=01MB9R07E3EQWZ3C23VXJKM5FV treehouse=v3.1.8 tracked-files=2000 slow-status=no
+-- pane process tree before:
+    PID    PPID COMMAND
+1150582 1150556 bash --norc
+1151222 1150582 treehouse get
+1151635 1151222 /bin/bash -i -l
+$ fm-teardown.sh task-x1   (attempt 1)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home <LAB>
+REFUSED: worktree <X>/pool/.treehouse/demo-1a71e1/1/demo has work not on any remote and not landed.
+unpushed commits:
+543eea1 late
+Push the branch, land its PR, or get the wizard's explicit OK to discard, then --force.
+exit=1
+-- after: copy=present task-record=present late.txt=precious HEAD=late branch=fm/task-x1
+-- neighbour task's treehouse get still running: treehouse get; its copy present
+base  main  (repository default)
+1     in-use       <X>/pool/.treehouse/demo-1a71e1/1/demo  [fm/task-x1]
+                   bash (1151635)
+2     in-use       <X>/pool/.treehouse/demo-1a71e1/2/demo  (detached)
+                   bash (1153616)
