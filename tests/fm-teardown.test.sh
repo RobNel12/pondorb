@@ -5614,6 +5614,81 @@ test_leaked_tasktmp_process_is_reaped() {
   pass "a leaked descendant process rooted under the task's per-task tasktmp is reaped by teardown too"
 }
 
+# An interactive `treehouse get` answers its subshell's death by terminating the
+# processes then in the copy. The stand-in owner does the same to any git
+# inspection it can find there, and the slowed `git status` keeps one in flight,
+# so a reap that leaves the owner running makes the next safety check fail.
+test_treehouse_get_owner_is_stopped_before_its_shell_is_reaped() {
+  local case_dir rc owner shell_pid
+  case_dir=$(make_case treehouse-get-owner)
+  write_meta "$case_dir" no-mistakes ship
+  land_shippable_commit "$case_dir"
+  cat > "$case_dir/fake-treehouse-get.sh" <<'SH'
+#!/usr/bin/env bash
+wt=$1 case_dir=$2
+( cd "$wt" && trap '' TERM && exec sleep 300 ) &
+printf '%s\n' "$!" > "$case_dir/shell.pid"
+wait "$!" 2>/dev/null
+: > "$case_dir/owner-cleaned-up"
+for _ in $(seq 1 200); do
+  if [ -s "$case_dir/status.pid" ]; then
+    kill -TERM "$(cat "$case_dir/status.pid")" 2>/dev/null && break
+  fi
+  sleep 0.05
+done
+SH
+  cat > "$case_dir/fakebin/git" <<'SH'
+#!/usr/bin/env bash
+case " $* " in
+  *" status --porcelain "*)
+    printf '%s\n' "$$" > "$STATUS_PID_FILE"
+    sleep 1
+    ;;
+esac
+exec "$REAL_GIT_FOR_TEST" "$@"
+SH
+  chmod +x "$case_dir/fakebin/git"
+
+  ( exec -a treehouse bash "$case_dir/fake-treehouse-get.sh" "$case_dir/wt" "$case_dir" get ) &
+  owner=$!
+  disown
+  for _ in $(seq 1 100); do
+    [ -s "$case_dir/shell.pid" ] && break
+    sleep 0.05
+  done
+  shell_pid=$(cat "$case_dir/shell.pid" 2>/dev/null) || fail "treehouse-get-owner: setup shell did not start"
+
+  rc=0
+  REAL_GIT_FOR_TEST=$(command -v git) STATUS_PID_FILE="$case_dir/status.pid" \
+    run_teardown "$case_dir" > "$case_dir/stdout" 2> "$case_dir/stderr" || rc=$?
+  kill -KILL "$shell_pid" "$owner" 2>/dev/null || true
+
+  expect_code 0 "$rc" "treehouse-get-owner: first teardown should succeed"
+  assert_grep "force-killing leaked worktree process" "$case_dir/stderr" \
+    "treehouse-get-owner: the shell was not force-killed"
+  assert_absent "$case_dir/owner-cleaned-up" \
+    "treehouse-get-owner: treehouse get outlived its shell and cleaned up the copy"
+  pass "the treehouse get owning a leaked shell is stopped first, so the copy stays inspectable"
+}
+
+test_uninspectable_worktree_refuses() {
+  local case_dir rc head
+  case_dir=$(make_case uninspectable-wt)
+  write_meta "$case_dir" no-mistakes ship
+  land_shippable_commit "$case_dir"
+  head=$(git -C "$case_dir/wt" rev-parse HEAD)
+  printf 'not an index\n' > "$(git -C "$case_dir/wt" rev-parse --git-path index)"
+
+  rc=0
+  run_teardown "$case_dir" > "$case_dir/stdout" 2> "$case_dir/stderr" || rc=$?
+
+  expect_code 1 "$rc" "uninspectable-wt: teardown should refuse"
+  assert_grep "cannot inspect worktree" "$case_dir/stderr" \
+    "uninspectable-wt: refusal did not say the copy could not be inspected"
+  assert_refusal_retained_task_state "$case_dir" uninspectable-wt "$head"
+  pass "a worktree that cannot be inspected still refuses teardown"
+}
+
 test_lsof_absent_reaps_tmux_process_group() {
   local case_dir rc pid path_without_lsof
   case_dir=$(make_case lsof-absent-process-group-reap)
@@ -6909,6 +6984,8 @@ test_another_branchs_parked_run_is_never_touched
 test_own_autonomous_run_is_left_alone
 test_leaked_worktree_process_is_reaped
 test_leaked_tasktmp_process_is_reaped
+test_treehouse_get_owner_is_stopped_before_its_shell_is_reaped
+test_uninspectable_worktree_refuses
 test_lsof_absent_reaps_tmux_process_group
 test_lsof_error_refuses_before_removal
 test_reused_pid_identity_is_not_force_killed

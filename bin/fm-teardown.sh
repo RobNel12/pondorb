@@ -337,7 +337,9 @@
 #     grace period to any survivor whose process identity still matches. Both
 #     roots are unique per task and never
 #     shared, so this can never reach another task's or the primary's
-#     processes. Idempotent: nothing left to find is a silent no-op.
+#     processes, apart from an interactive `treehouse get` that owns a reaped
+#     shell (see stop_treehouse_get_owner). Idempotent: nothing left to find is
+#     a silent no-op.
 #   Fix 3 - sweep abandoned remote job workers. A remote job worker started
 #     from a worktree's own bin/ outlives that worktree's removal without
 #     being reachable by Fix 2, because its working directory is wherever it
@@ -2788,6 +2790,26 @@ reap_task_backend_process_group() {  # <label>
   fi
 }
 
+# An interactive `treehouse get` treats the death of its subshell as the end of
+# the session: it signals every process then in the copy, including teardown's
+# own git inspection, and resets a clean copy. So the reap stops that owner
+# first, leaving the copy untouched for the post-reap safety check; teardown
+# returns the slot itself. SIGKILL gives the owner no exit handler to run.
+stop_treehouse_get_owner() {  # <subshell-pid>
+  local pid=$1 owner identity args
+  local -a words
+  owner=$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d '[:space:]') || return 0
+  case "$owner" in ''|*[!0-9]*|0|1) return 0 ;; esac
+  identity=$(task_process_identity "$owner") || return 0
+  args=$(ps -o args= -p "$owner" 2>/dev/null) || return 0
+  read -r -a words <<< "$args"
+  [ "${#words[@]}" -gt 0 ] && [ "${words[0]##*/}" = treehouse ] || return 0
+  case " ${words[*]} " in *" get "*) ;; *) return 0 ;; esac
+  task_process_identity_matches "$owner" "$identity" || return 0
+  echo "teardown: stopping the treehouse get that owns leaked shell $pid for $ID: $owner" >&2
+  kill -KILL "$owner" 2>/dev/null || true
+}
+
 # Reap every process rooted (by cwd) under this task's own worktree or tasktmp
 # - both unique per task and never shared - before either is removed. TERM
 # first, then KILL after a short grace period for anything still alive; a
@@ -2844,6 +2866,7 @@ EOF
       identity=${tracked_identities[$i]}
       if task_pid_list_contains "$current_pids" "$pid" \
          && task_process_identity_matches "$pid" "$identity"; then
+        stop_treehouse_get_owner "$pid"
         kill -TERM "$pid" 2>/dev/null || true
       fi
     done
