@@ -1978,10 +1978,13 @@ retired_rc=0
 remote_control_retire ios --force > "$TMP_ROOT/retired-force.out" 2>&1 || retired_rc=$?
 [ "$retired_rc" -eq 0 ] || fail "forced retirement of an absent home failed ($retired_rc): $(cat "$TMP_ROOT/retired-force.out")"
 assert_grep 'already-retired: ios' "$TMP_ROOT/retired-force.out" "forced retirement of an absent home was not a no-op"
+remote_control_retire ios --discard-ignored > "$TMP_ROOT/retired-discard.out" 2>&1 \
+  || fail "--discard-ignored retirement of an absent home failed: $(cat "$TMP_ROOT/retired-discard.out")"
+assert_grep 'already-retired: ios' "$TMP_ROOT/retired-discard.out" "--discard-ignored retirement of an absent home was not a no-op"
 bogus_rc=0
 remote_control_retire ios --bogus > "$TMP_ROOT/retired-bogus.out" 2>&1 || bogus_rc=$?
 [ "$bogus_rc" -eq 2 ] || fail "an invalid retire option on an absent home did not fail with usage (exit $bogus_rc)"
-assert_grep 'fm-remote-apprentice-control.sh retire <id> [--force]' "$TMP_ROOT/retired-bogus.out" "an invalid retire option did not print usage"
+assert_grep 'fm-remote-apprentice-control.sh retire <id> [--force|--discard-ignored]' "$TMP_ROOT/retired-bogus.out" "an invalid retire option did not print usage"
 assert_no_grep 'already-retired' "$TMP_ROOT/retired-bogus.out" "an invalid retire option reported a retirement"
 assert_absent "$REMOTE_HOME" "retiring an absent home recreated it"
 pass "an absent remote home retires only with the dispatcher's arguments and is never recreated"

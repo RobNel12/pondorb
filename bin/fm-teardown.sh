@@ -219,9 +219,18 @@
 # counts. An entry under projects/ that is a symlink is inspected when its
 # target lies in a deleted path and refuses when it cannot be resolved; when the
 # target survives, only its linked worktrees in a deleted path are inspected. A
-# commit held only by a tag is not detected. The check runs
-# before the endpoint closes and again after it, before any record is removed;
-# the remote route gets it from the same teardown on its host.
+# commit held only by a tag is not detected. It also refuses, naming them, while
+# the home or a clone it deletes, initialized submodules of the clone included,
+# holds git-ignored entries (a local .env, node_modules/) other than Pondorb's
+# own material in the home (APPRENTICE_HOME_OWN_PATHS), and while those entries
+# cannot be listed (a home with no .git has no ignore rules, so nothing in it is
+# git-ignored);
+# --discard-ignored lets the readable ones go and keeps every other check.
+# Ignored files in linked worktrees that retirement deletes (the home's Treehouse
+# pool or the recorded temp root) are not checked and go without a warning. The
+# check runs before the endpoint closes and again after it, before any record is
+# removed; the remote route gets it from the same teardown on its host, which
+# the parent passes --discard-ignored to.
 # Teardown then discards child
 # work, kills child runtime endpoints, and removes the retired home. Removing a
 # leased home releases its durable treehouse lease so the pool slot is freed,
@@ -232,11 +241,13 @@
 # return succeeds; the freed slot is then clean enough to seed again. If the
 # treehouse return fails, that material is moved back and teardown leaves the
 # leased home and state in place instead of hiding a still-held lease.
-# Usage: fm-teardown.sh <task-id> [--force] [--legacy-record]
+# Usage: fm-teardown.sh <task-id> [--force] [--discard-ignored] [--legacy-record]
 #   --force skips ordinary-task dirty and landed-work checks, skips scout report
 #   checks and closes the scout as discarded with no report recorded, and
 #   discards apprentice child and project-clone work for kind=apprentice. Only use it when the
 #   wizard has explicitly said to discard the work.
+#   --discard-ignored, for kind=apprentice only, lets retirement delete the
+#   git-ignored entries of the home and its clones instead of refusing over them.
 #   --legacy-record accepts a task record that predates the spawn_gen field:
 #   teardown then proceeds only when the recorded endpoint is confirmed dead or
 #   agent-less (bin/fm-backend.sh's recovery-grade classifier), and without
@@ -570,11 +581,13 @@ fi
 ID=$1
 TEARDOWN_LOST_SLOT_EXIT=4
 FORCE=
+DISCARD_IGNORED=0
 LEGACY_RECORD_GIVEN=0
 shift
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --force) FORCE=--force ;;
+    --discard-ignored) DISCARD_IGNORED=1 ;;
     --legacy-record) LEGACY_RECORD_GIVEN=1 ;;
     *)
       echo "error: invalid teardown request" >&2
@@ -705,6 +718,10 @@ fm_backlog_record_present "$META" "task record" "$STATE" || {
 }
 TEARDOWN_META_KIND=$(fm_meta_get "$META" kind)
 [ -n "$TEARDOWN_META_KIND" ] || TEARDOWN_META_KIND=ship
+if [ "$DISCARD_IGNORED" = 1 ] && [ "$TEARDOWN_META_KIND" != apprentice ]; then
+  echo "error: --discard-ignored applies only to apprentice retirement; nothing was changed" >&2
+  exit 2
+fi
 # Retiring a persistent apprentice is main's alone in both postures; the kind
 # is read under the metadata lock (role partition: bin/fm-lease-lib.sh).
 [ "$TEARDOWN_META_KIND" != apprentice ] || fm_lease_forbid_branch "apprentice retirement (fm-teardown)"
@@ -1222,6 +1239,8 @@ remote_apprentice_teardown() {
   "$FM_ROOT/bin/fm-guard.sh" || true
   if [ "$FORCE" = --force ]; then
     if out=$("$SCRIPT_DIR/fm-on.sh" "$ID" fm-remote-apprentice-control.sh retire "$ID" --force < /dev/null 2>&1); then rc=0; else rc=$?; fi
+  elif [ "$DISCARD_IGNORED" = 1 ]; then
+    if out=$("$SCRIPT_DIR/fm-on.sh" "$ID" fm-remote-apprentice-control.sh retire "$ID" --discard-ignored < /dev/null 2>&1); then rc=0; else rc=$?; fi
   else
     if out=$("$SCRIPT_DIR/fm-on.sh" "$ID" fm-remote-apprentice-control.sh retire "$ID" < /dev/null 2>&1); then rc=0; else rc=$?; fi
   fi
@@ -2488,23 +2507,126 @@ apprentice_clone_link_target() {  # <link>
   perl -MCwd=realpath -e '$p = realpath($ARGV[0]); defined($p) or exit 1; print "$p\n"' "$1" 2>/dev/null
 }
 
+# Pondorb's own material in an apprentice home, by exact path: the operational
+# layout, the identity markers, per-runtime launch files fm-spawn.sh writes
+# there, and the bytecode cache of the Python modules bin/ imports. Any other
+# ignored entry counts. The T3 files .claude/settings.local.json and
+# .codex/config.toml, and the generated .lavish/scry-board.html, are left out on
+# purpose: those paths can hold someone's own content, so retirement names them
+# and --discard-ignored lets them go.
+APPRENTICE_HOME_OWN_PATHS=(data state config projects .fm-apprentice-home .fm-apprentice-parent
+  .fm-busy-stop .fm-grok-turnend .fm-kimi-turnend .opencode/plugins/fm-busy-state.js
+  .polytoken/hooks.json .polytoken/facets/pondorb-worker.md .commandcode/taste bin/__pycache__)
+
+# Reports to stderr the names of the git-ignored entries under <dir> that are
+# not one of the exempt paths, at most 10 plus the count, and returns 1; returns
+# 0 when there are none or --discard-ignored was given, and 2 when <dir> is not
+# a readable git top-level or its ignored entries cannot be listed. git also
+# lists an untracked directory that holds ignored files, so a directory entry
+# counts only when it is itself ignored. Names only, never contents. These
+# listings switch off core.fsmonitor, which names a command git would run.
+apprentice_ignored_report() {  # <dir> <what> [exempt path]...
+  local dir=$1 what=$2 real list entry own rc count=0 names=''
+  shift 2
+  real=$(CDPATH='' cd -- "$dir" 2>/dev/null && pwd -P) || return 2
+  [ "$(git -C "$real" rev-parse --show-toplevel 2>/dev/null)" = "$real" ] || return 2
+  list=$(mktemp "${TMPDIR:-/tmp}/fm-retire-ignored.XXXXXX") || return 2
+  if ! git -C "$real" -c core.fsmonitor=false ls-files -z --others --ignored --exclude-standard --directory > "$list" 2>/dev/null; then
+    rm -f -- "$list"
+    return 2
+  fi
+  [ "$DISCARD_IGNORED" != 1 ] || { rm -f -- "$list"; return 0; }
+  while IFS= read -r -d '' entry; do
+    for own in "$@"; do
+      [ "${entry%/}" != "$own" ] || continue 2
+    done
+    case "$entry" in
+      */)
+        rc=0
+        git -C "$real" -c core.fsmonitor=false check-ignore -q -- "$entry" 2>/dev/null || rc=$?
+        [ "$rc" -ne 1 ] || continue
+        ;;
+    esac
+    count=$((count + 1))
+    [ "$count" -gt 10 ] || names="$names  $entry"$'\n'
+  done < "$list"
+  rm -f -- "$list"
+  [ "$count" -gt 0 ] || return 0
+  echo "$what $dir holds $count git-ignored entr$([ "$count" -eq 1 ] && echo y || echo ies) that retirement would delete:" >&2
+  printf '%s' "$names" >&2
+  [ "$count" -le 10 ] || echo "  ... and $((count - 10)) more" >&2
+  return 1
+}
+
+# Runs apprentice_ignored_report on a project clone and, recursively, on each
+# submodule checkout inside it, which git lists for neither. Returns 0 when
+# nothing counts, else the sum of 1 for ignored entries and 2 for a listing that
+# cannot be read. A missing or empty submodule directory is uninitialized and
+# holds nothing; a link in its place loses only the link.
+apprentice_clone_ignored_report() {  # <dir> <what>
+  local dir=$1 what=$2 list entry path rc=0 found=0
+  apprentice_ignored_report "$dir" "$what" || found=$?
+  if [ "$found" -gt 1 ]; then
+    echo "cannot list the git-ignored entries of $what $dir; refusing rather than treating them as discardable." >&2
+    return 2
+  fi
+  if ! list=$(mktemp "${TMPDIR:-/tmp}/fm-retire-submodules.XXXXXX") \
+      || ! git -C "$dir" -c core.fsmonitor=false ls-files -z --stage > "$list" 2>/dev/null; then
+    [ -z "$list" ] || rm -f -- "$list"
+    echo "cannot list the submodules of $what $dir; refusing rather than treating their git-ignored entries as discardable." >&2
+    return $((found | 2))
+  fi
+  while IFS= read -r -d '' entry; do
+    case "$entry" in '160000 '*) ;; *) continue ;; esac
+    path=$dir/${entry#*$'\t'}
+    [ -e "$path" ] && [ ! -L "$path" ] || continue
+    if [ -d "$path" ] && [ -r "$path" ] && [ -x "$path" ] \
+        && [ -z "$(find "$path/" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" ]; then
+      continue
+    fi
+    rc=0
+    apprentice_clone_ignored_report "$path" submodule || rc=$?
+    found=$((found | rc))
+  done < "$list"
+  rm -f -- "$list"
+  return "$found"
+}
+
 # Non-forced retirement removes the whole apprentice home, so it refuses while
 # any entry under the home's projects/ holds work that exists nowhere else, or
-# cannot be read as a git clone. Every clone is named before the refusal. An
-# entry that is a symlink is inspected like any other clone when retirement
-# deletes its target, and refuses when it cannot be resolved; when its target
-# survives, only the linked worktrees retirement deletes are inspected. An empty
-# directory holds nothing to lose. projects/ itself never resolves outside the
-# home here: validate_pondorb_operational_dirs_for_removal refuses that first.
+# cannot be read as a git clone, and while the home or a clone, submodules
+# included, holds git-ignored entries other than Pondorb's own material
+# (apprentice_ignored_report, apprentice_clone_ignored_report), unless
+# --discard-ignored says they may go; a listing that cannot be read refuses
+# even then. Every clone is named before the refusal. An entry that is a
+# symlink is inspected like any other clone when retirement deletes its target,
+# and refuses when it cannot be resolved; when its target survives, only the
+# linked worktrees retirement deletes are inspected. An empty directory holds
+# nothing to lose. projects/ itself never resolves outside the home here:
+# validate_pondorb_operational_dirs_for_removal refuses that first.
 apprentice_clone_work_refuse() {  # <home> [recheck]
-  local home=$1 phase=${2:-} entry rc refused=0 real_home projects target wt_lost
+  local home=$1 phase=${2:-} entry rc refused=0 ignored=0 real_home='' projects target wt_lost
   [ -n "$home" ] || return 0
-  [ -e "$home/projects" ] || return 0
+  # A home that is already gone has nothing left to lose, as remove_pondorb_home holds.
+  [ -e "$home" ] || return 0
   projects=$home/projects
   [ ! -L "$projects" ] || projects=$(apprentice_clone_link_target "$projects") || projects=
   if ! real_home=$(CDPATH='' cd -- "$home" 2>/dev/null && pwd -P); then
     echo "REFUSED: cannot resolve apprentice $ID's home $home; refusing rather than treating its project clones as clean." >&2
     refused=1
+  elif [ ! -e "$home/.git" ] && [ ! -L "$home/.git" ]; then
+    # Not a git checkout, so it has no ignore rules and nothing in it is git-ignored.
+    :
+  elif apprentice_ignored_report "$home" "apprentice home" "${APPRENTICE_HOME_OWN_PATHS[@]}"; then
+    :
+  elif [ "$?" = 1 ]; then
+    ignored=1
+  else
+    echo "cannot list the git-ignored entries of apprentice home $home; refusing rather than treating them as discardable." >&2
+    refused=1
+  fi
+  if [ -z "$real_home" ] || [ ! -e "$home/projects" ]; then
+    :
   elif [ ! -d "$projects" ] || [ ! -r "$projects" ] || [ ! -x "$projects" ]; then
     echo "REFUSED: cannot read apprentice $ID's project clones at $home/projects; refusing rather than treating them as clean." >&2
     refused=1
@@ -2536,17 +2658,24 @@ apprentice_clone_work_refuse() {  # <home> [recheck]
         *)
           echo "cannot read $entry as a git clone; refusing rather than treating it as clean." >&2
           refused=1
+          continue
           ;;
       esac
+      if apprentice_clone_ignored_report "$entry" "project clone"; then rc=0; else rc=$?; fi
+      [ $((rc & 1)) = 0 ] || ignored=1
+      [ $((rc & 2)) = 0 ] || refused=1
     done < <(find "$projects" -mindepth 1 -maxdepth 1 -print0 2>/dev/null | sort -z)
   fi
-  [ "$refused" = 1 ] || return 0
+  [ "$refused" = 1 ] || [ "$ignored" = 1 ] || return 0
   if [ "$phase" = recheck ]; then
-    echo "REFUSED: apprentice $ID's project clones gained work during retirement; its endpoint is already closed, but the home and every record are kept." >&2
+    echo "REFUSED: apprentice $ID's home or project clones gained work or git-ignored entries during retirement; its endpoint is already closed, but the home and every record are kept." >&2
   else
-    echo "REFUSED: apprentice $ID's project clones hold work that retirement would delete, or cannot be read; nothing was changed." >&2
+    echo "REFUSED: apprentice $ID's home or project clones hold work or git-ignored entries that retirement would delete, or cannot be read; nothing was changed." >&2
   fi
-  echo "Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force." >&2
+  [ "$refused" = 0 ] \
+    || echo "Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force." >&2
+  [ "$ignored" = 0 ] \
+    || echo "Copy the named git-ignored entries somewhere outside the home if they are still needed, or rerun with --discard-ignored once they may be deleted." >&2
   return 1
 }
 

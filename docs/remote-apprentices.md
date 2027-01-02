@@ -721,6 +721,7 @@ It refuses while any of these holds:
 
 - The remote home has child work.
 - A project clone in the remote home holds work that no remote has, or cannot be read.
+- The remote home or one of its clones holds git-ignored entries other than Pondorb's own material, unless `--discard-ignored` is given; an older host copy rejects that flag and keeps everything.
 - The primary has an unfinished backlog outbox.
 - A routed reply remains unresolved; one that will never be answered is withdrawn in this primary with `bin/fm-send.sh <id> --withdraw-reply`, as for a local apprentice.
 
