@@ -1855,6 +1855,15 @@ seed_clone_retire_home() {  # <tag> <variant>
           git -C "$clone" submodule --quiet deinit -f --all
           printf 'LOCAL=1\n' > "$clone/libs/my lib/.env"
           ;;
+        submodule-link-out)
+          # A landing link: projects/alpha names a checkout outside the home.
+          printf 'LOCAL=1\n' > "$clone/libs/my lib/.env"
+          printf '.env\n' >> "$clone/.git/info/exclude"
+          printf 'LOCAL=1\n' > "$clone/.env"
+          mkdir -p "$TMP_ROOT/$tag-outside"
+          mv "$clone" "$TMP_ROOT/$tag-outside/alpha"
+          ln -s "$TMP_ROOT/$tag-outside/alpha" "$clone"
+          ;;
       esac
       ;;
     ignored-own|ignored-home|ignored-home-settings|home-unreadable)
@@ -2221,6 +2230,33 @@ EOF
     "the unreadable submodule was not named"
   assert_present "$subhome/projects/alpha/libs/my lib/.env" "a refused unreadable-submodule retirement removed its file"
   pass "apprentice retirement checks submodules of a clone for ignored entries, at any depth"
+}
+
+# A link under projects/ to a checkout outside the home, such as a landing
+# route's, loses only the link, so that checkout's ignored files, a
+# submodule's included, are neither refused over nor named as discardable.
+test_apprentice_teardown_leaves_ignored_entries_behind_outside_links() {
+  local flag tag seeded home subhome fmroot fake err outside
+  for flag in '' --discard-ignored; do
+    tag=ign-link-out${flag:+-discard}
+    seeded=$(seed_clone_retire_home "$tag" submodule-link-out)
+    IFS='|' read -r home subhome fmroot fake <<EOF
+$seeded
+EOF
+    outside="$TMP_ROOT/$tag-outside/alpha"
+    err="$TMP_ROOT/$tag.err"
+    git -C "$outside" ls-files --others --ignored --exclude-standard | grep -Fx .env >/dev/null \
+      || fail "the outside checkout's .env is not git-ignored, so the $tag case proves nothing"
+    git -C "$outside/libs/my lib" ls-files --others --ignored --exclude-standard | grep -Fx .env >/dev/null \
+      || fail "the outside submodule's .env is not git-ignored, so the $tag case proves nothing"
+    run_clone_retire "$home" "$fmroot" "$fake" $flag >/dev/null 2>"$err" \
+      || fail "retirement ${flag:-without a flag} refused over a link to a checkout outside the home: $(cat "$err")"
+    assert_no_grep 'git-ignored' "$err" "retirement ${flag:-without a flag} named an outside checkout's ignored files"
+    assert_absent "$subhome" "retirement ${flag:-without a flag} with an outside project link left the home behind"
+    assert_present "$outside/.env" "retirement ${flag:-without a flag} followed a project link and removed the outside .env"
+    assert_present "$outside/libs/my lib/.env" "retirement ${flag:-without a flag} removed the outside submodule's .env"
+  done
+  pass "apprentice retirement leaves ignored files in a linked checkout outside the home alone"
 }
 
 test_apprentice_force_teardown_discards_clone_work() {
@@ -3966,6 +4002,7 @@ test_apprentice_teardown_refuses_ignored_entries
 test_apprentice_teardown_retires_own_ignored_material
 test_apprentice_teardown_discard_ignored_is_narrow
 test_apprentice_teardown_checks_submodule_ignored_entries
+test_apprentice_teardown_leaves_ignored_entries_behind_outside_links
 test_remote_apprentice_retire_refuses_ignored_entries
 test_branch_actor_cannot_retire_apprentice
 test_apprentice_teardown_refuses_ambiguous_and_mismatched_registry_bindings
