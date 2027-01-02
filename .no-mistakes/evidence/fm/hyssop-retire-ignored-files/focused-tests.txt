@@ -1,0 +1,6 @@
+ok - apprentice retirement refuses git-ignored entries in the home and its clones, naming them
+ok - apprentice retirement still removes a home whose only ignored entries are Pondorb's own
+ok - --discard-ignored skips only the ignored-entry refusal, and only for apprentice retirement
+ok - apprentice retirement checks submodules of a clone for ignored entries, at any depth
+ok - remote host-local retirement refuses ignored entries and accepts --discard-ignored
+ok - apprentice --force retirement stays the explicit discard path for clone work and ignored entries

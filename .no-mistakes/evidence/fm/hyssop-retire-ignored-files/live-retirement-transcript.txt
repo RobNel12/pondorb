@@ -1,0 +1,170 @@
+
+### 1. BASE f3e12130: clone holds an ignored .env
+$ bin/fm-teardown.sh lrbase 
+fm-gate-refuse: gate agent lifecycle permitted only against lab home $W/fm-lab.BEER
+teardown lrbase complete (window pondorb:fm-lrbase, worktree $W/h-base) - the homunculus is released, so it is woven
+[exit 0]
+state: home=GONE record=GONE route=0 terminal=closed
+  projects/alpha/.env: GONE
+
+### 2. NEW: same setup refuses; then .env moved out, plain retirement works
+$ bin/fm-teardown.sh lrclone 
+fm-gate-refuse: gate agent lifecycle permitted only against lab home $W/fm-lab.EoIn
+project clone $W/h-clone/projects/alpha holds 1 git-ignored entry that retirement would delete:
+  .env
+REFUSED: apprentice lrclone's home or project clones hold work or git-ignored entries that retirement would delete, or cannot be read; nothing was changed.
+Copy the named git-ignored entries somewhere outside the home if they are still needed, or rerun with --discard-ignored once they may be deleted.
+[exit 1]
+state: home=present record=present route=1 terminal=running
+  projects/alpha/.env: present
+$ bin/fm-teardown.sh lrclone 
+fm-gate-refuse: gate agent lifecycle permitted only against lab home $W/fm-lab.EoIn
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+teardown lrclone complete (window pondorb:fm-lrclone, worktree $W/h-clone) - the homunculus is released, so it is woven
+[exit 0]
+state: home=GONE record=GONE route=0 terminal=closed
+
+### 3. NEW: ignored .env in the home itself
+$ bin/fm-teardown.sh lrhome 
+fm-gate-refuse: gate agent lifecycle permitted only against lab home $W/fm-lab.EoIn
+apprentice home $W/h-home holds 1 git-ignored entry that retirement would delete:
+  .env
+REFUSED: apprentice lrhome's home or project clones hold work or git-ignored entries that retirement would delete, or cannot be read; nothing was changed.
+Copy the named git-ignored entries somewhere outside the home if they are still needed, or rerun with --discard-ignored once they may be deleted.
+[exit 1]
+state: home=present record=present route=1 terminal=running
+  .env: present
+
+### 3b. only Pondorb's own ignored material left
+!! .fm-apprentice-home
+!! .fm-apprentice-parent
+!! bin/__pycache__/
+!! data/
+!! projects/
+$ bin/fm-teardown.sh lrhome 
+fm-gate-refuse: gate agent lifecycle permitted only against lab home $W/fm-lab.EoIn
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+teardown lrhome complete (window pondorb:fm-lrhome, worktree $W/h-home) - the homunculus is released, so it is woven
+[exit 0]
+state: home=GONE record=GONE route=0 terminal=closed
+
+### 4. --discard-ignored with unpushed commit, then after push
+$ bin/fm-teardown.sh lrdisc --discard-ignored
+fm-gate-refuse: gate agent lifecycle permitted only against lab home $W/fm-lab.EoIn
+project clone $W/h-disc/projects/alpha holds work that is on no remote:
+commits not on any remote:
+  branch main: 1 commit(s)
+  a9e8429 local-only
+REFUSED: apprentice lrdisc's home or project clones hold work or git-ignored entries that retirement would delete, or cannot be read; nothing was changed.
+Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+[exit 1]
+state: home=present record=present route=1 terminal=running
+  projects/alpha/.env: present
+$ bin/fm-teardown.sh lrdisc 
+fm-gate-refuse: gate agent lifecycle permitted only against lab home $W/fm-lab.EoIn
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+project clone $W/h-disc/projects/alpha holds 2 git-ignored entries that retirement would delete:
+  .env
+  node_modules/
+REFUSED: apprentice lrdisc's home or project clones hold work or git-ignored entries that retirement would delete, or cannot be read; nothing was changed.
+Copy the named git-ignored entries somewhere outside the home if they are still needed, or rerun with --discard-ignored once they may be deleted.
+[exit 1]
+$ bin/fm-teardown.sh lrdisc --discard-ignored
+fm-gate-refuse: gate agent lifecycle permitted only against lab home $W/fm-lab.EoIn
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+teardown lrdisc complete (window pondorb:fm-lrdisc, worktree $W/h-disc) - the homunculus is released, so it is woven
+[exit 0]
+state: home=GONE record=GONE route=0 terminal=closed
+
+### 5. ignored .env in an initialized submodule
+git status of clone: []
+$ bin/fm-teardown.sh lrsub 
+fm-gate-refuse: gate agent lifecycle permitted only against lab home $W/fm-lab.EoIn
+submodule $W/h-sub/projects/alpha/vendor/lib holds 1 git-ignored entry that retirement would delete:
+  .env
+REFUSED: apprentice lrsub's home or project clones hold work or git-ignored entries that retirement would delete, or cannot be read; nothing was changed.
+Copy the named git-ignored entries somewhere outside the home if they are still needed, or rerun with --discard-ignored once they may be deleted.
+[exit 1]
+state: home=present record=present route=1 terminal=running
+  projects/alpha/vendor/lib/.env: present
+
+### 5b. --force stays the explicit discard
+$ bin/fm-teardown.sh lrsub --force
+fm-gate-refuse: gate agent lifecycle permitted only against lab home $W/fm-lab.EoIn
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+teardown lrsub complete (window pondorb:fm-lrsub, worktree $W/h-sub) - the homunculus is released, so it is woven
+[exit 0]
+state: home=GONE record=GONE route=0 terminal=closed
+
+### 6. agent writes .env while retirement is closing its terminal
+spawned lrrace harness=exec kind=apprentice mode=apprentice yolo=off window=pondorb:fm-lrrace worktree=$W/h-race
+The work is afoot: lrrace has its instructions.
+$ bin/fm-teardown.sh lrrace 
+fm-gate-refuse: gate agent lifecycle permitted only against lab home $W/fm-lab.EoIn
+project clone $W/h-race/projects/alpha holds 1 git-ignored entry that retirement would delete:
+  .env
+REFUSED: apprentice lrrace's home or project clones gained work or git-ignored entries during retirement; its endpoint is already closed, but the home and every record are kept.
+Copy the named git-ignored entries somewhere outside the home if they are still needed, or rerun with --discard-ignored once they may be deleted.
+[exit 1]
+state: home=present record=present route=1 terminal=closed
+  projects/alpha/.env: present
+
+
+### 7. Treehouse-leased home
+leased home: $W/pool/.treehouse/new-8bc569/1/new
+$ bin/fm-teardown.sh lrlease 
+fm-gate-refuse: gate agent lifecycle permitted only against lab home $W/fm-lab.en5t
+project clone $W/pool/.treehouse/new-8bc569/1/new/projects/alpha holds 1 git-ignored entry that retirement would delete:
+  .env
+REFUSED: apprentice lrlease's home or project clones hold work or git-ignored entries that retirement would delete, or cannot be read; nothing was changed.
+Copy the named git-ignored entries somewhere outside the home if they are still needed, or rerun with --discard-ignored once they may be deleted.
+[exit 1]
+state: home=present record=present route=1 terminal=running
+  projects/alpha/.env: present
+base  main  (repository default)
+1     leased       $W/pool/.treehouse/new-8bc569/1/new  (detached)  (held by lrlease)
+                   bash (201459), sleep (203999)
+$ bin/fm-teardown.sh lrlease --discard-ignored
+fm-gate-refuse: gate agent lifecycle permitted only against lab home $W/fm-lab.en5t
+WARNING: watcher still down (same stale episode; last beat: never, grace 300s) - full banner already printed this episode.
+🌳 Worktree returned to pool.
+teardown lrlease complete (window pondorb:fm-lrlease, worktree $W/pool/.treehouse/new-8bc569/1/new) - the homunculus is released, so it is woven
+[exit 0]
+state: home=present record=GONE route=0 terminal=closed
+  projects/alpha/.env: GONE
+base  main  (repository default)
+1     available    $W/pool/.treehouse/new-8bc569/1/new  (detached)
+
+### 8. home launched through the real Claude adapter (isolated, logged-out HOME)
+fm-gate-refuse: gate agent lifecycle permitted only against lab home $W/fm-lab.9WKD
+spawned lrclaude harness=claude kind=apprentice mode=apprentice yolo=off window=pondorb:fm-lrclaude worktree=$W/h-claude
+warning: the start of lrclaude could not be confirmed: Claude neither began its first turn nor showed a launch dialog Pondorb recognizes before the wait ran out. It may still be starting; inspect window pondorb:fm-lrclaude before relaunching it.
+[spawn 0]
+!! .fm-apprentice-home
+!! .fm-apprentice-parent
+!! .fm-busy-stop
+!! data/
+!! projects/
+!! state/
+pondorb:0: bash* (1 panes) [80x24] 
+pondorb:1: fm-lrclaude (1 panes) [80x24] 
+Welcome to Claude Code v2.1.358
+
+ Let's get started.
+
+ Choose the text style that looks best with your terminal
+ To change this later, run /theme
+
+ ❯ ✔ Auto (match terminal)
+     Dark mode
+     Light mode
+     Dark mode (colorblind-friendly)
+     Light mode (colorblind-friendly)
+     Dark mode (ANSI colors only)
+     Light mode (ANSI colors only)
+
+$ bin/fm-teardown.sh lrclaude 
+fm-gate-refuse: gate agent lifecycle permitted only against lab home $W/fm-lab.9WKD
+teardown lrclaude complete (window pondorb:fm-lrclaude, worktree $W/h-claude) - the homunculus is released, so it is woven
+[exit 0]
+state: home=GONE record=GONE route=0 terminal=closed
