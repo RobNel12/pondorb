@@ -2518,14 +2518,15 @@ APPRENTICE_HOME_OWN_PATHS=(data state config projects .fm-apprentice-home .fm-ap
 # 0 when there are none or --discard-ignored was given, and 2 when <dir> is not
 # a readable git top-level or its ignored entries cannot be listed. git also
 # lists an untracked directory that holds ignored files, so a directory entry
-# counts only when it is itself ignored. Names only, never contents.
+# counts only when it is itself ignored. Names only, never contents. These
+# listings switch off core.fsmonitor, which names a command git would run.
 apprentice_ignored_report() {  # <dir> <what> [exempt path]...
   local dir=$1 what=$2 real list entry own rc count=0 names=''
   shift 2
   real=$(CDPATH='' cd -- "$dir" 2>/dev/null && pwd -P) || return 2
   [ "$(git -C "$real" rev-parse --show-toplevel 2>/dev/null)" = "$real" ] || return 2
   list=$(mktemp "${TMPDIR:-/tmp}/fm-retire-ignored.XXXXXX") || return 2
-  if ! git -C "$real" ls-files -z --others --ignored --exclude-standard --directory > "$list" 2>/dev/null; then
+  if ! git -C "$real" -c core.fsmonitor=false ls-files -z --others --ignored --exclude-standard --directory > "$list" 2>/dev/null; then
     rm -f -- "$list"
     return 2
   fi
@@ -2537,7 +2538,7 @@ apprentice_ignored_report() {  # <dir> <what> [exempt path]...
     case "$entry" in
       */)
         rc=0
-        git -C "$real" check-ignore -q -- "$entry" 2>/dev/null || rc=$?
+        git -C "$real" -c core.fsmonitor=false check-ignore -q -- "$entry" 2>/dev/null || rc=$?
         [ "$rc" -ne 1 ] || continue
         ;;
     esac
@@ -2552,10 +2553,45 @@ apprentice_ignored_report() {  # <dir> <what> [exempt path]...
   return 1
 }
 
+# Runs apprentice_ignored_report on a project clone and, recursively, on each
+# submodule checkout inside it, which git lists for neither. Returns 0 when
+# nothing counts, else the sum of 1 for ignored entries and 2 for a listing that
+# cannot be read. A missing or empty submodule directory is uninitialized and
+# holds nothing; a link in its place loses only the link.
+apprentice_clone_ignored_report() {  # <dir> <what>
+  local dir=$1 what=$2 list entry path rc=0 found=0
+  apprentice_ignored_report "$dir" "$what" || found=$?
+  if [ "$found" -gt 1 ]; then
+    echo "cannot list the git-ignored entries of $what $dir; refusing rather than treating them as discardable." >&2
+    return 2
+  fi
+  if ! list=$(mktemp "${TMPDIR:-/tmp}/fm-retire-submodules.XXXXXX") \
+      || ! git -C "$dir" -c core.fsmonitor=false ls-files -z --stage > "$list" 2>/dev/null; then
+    [ -z "$list" ] || rm -f -- "$list"
+    echo "cannot list the submodules of $what $dir; refusing rather than treating their git-ignored entries as discardable." >&2
+    return $((found | 2))
+  fi
+  while IFS= read -r -d '' entry; do
+    case "$entry" in '160000 '*) ;; *) continue ;; esac
+    path=$dir/${entry#*$'\t'}
+    [ -e "$path" ] && [ ! -L "$path" ] || continue
+    if [ -d "$path" ] && [ -r "$path" ] && [ -x "$path" ] \
+        && [ -z "$(find "$path/" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" ]; then
+      continue
+    fi
+    rc=0
+    apprentice_clone_ignored_report "$path" submodule || rc=$?
+    found=$((found | rc))
+  done < "$list"
+  rm -f -- "$list"
+  return "$found"
+}
+
 # Non-forced retirement removes the whole apprentice home, so it refuses while
 # any entry under the home's projects/ holds work that exists nowhere else, or
-# cannot be read as a git clone, and while the home or a clone holds git-ignored
-# entries other than Pondorb's own material (apprentice_ignored_report), unless
+# cannot be read as a git clone, and while the home or a clone, submodules
+# included, holds git-ignored entries other than Pondorb's own material
+# (apprentice_ignored_report, apprentice_clone_ignored_report), unless
 # --discard-ignored says they may go; a listing that cannot be read refuses
 # even then. Every clone is named before the refusal. An entry that is a
 # symlink is inspected like any other clone when retirement deletes its target,
@@ -2620,15 +2656,9 @@ apprentice_clone_work_refuse() {  # <home> [recheck]
           continue
           ;;
       esac
-      if apprentice_ignored_report "$entry" "project clone"; then rc=0; else rc=$?; fi
-      case "$rc" in
-        0) ;;
-        1) ignored=1 ;;
-        *)
-          echo "cannot list the git-ignored entries of $entry; refusing rather than treating them as discardable." >&2
-          refused=1
-          ;;
-      esac
+      if apprentice_clone_ignored_report "$entry" "project clone"; then rc=0; else rc=$?; fi
+      [ $((rc & 1)) = 0 ] || ignored=1
+      [ $((rc & 2)) = 0 ] || refused=1
     done < <(find "$projects" -mindepth 1 -maxdepth 1 -print0 2>/dev/null | sort -z)
   fi
   [ "$refused" = 1 ] || [ "$ignored" = 1 ] || return 0

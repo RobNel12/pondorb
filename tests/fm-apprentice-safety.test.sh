@@ -1832,6 +1832,31 @@ seed_clone_retire_home() {  # <tag> <variant>
       printf 'cache-*\n' >> "$clone/.git/info/exclude"
       for slot in 01 02 03 04 05 06 07 08 09 10 11 12; do : > "$clone/cache-$slot"; done
       ;;
+    submodule-*)
+      # A pushed clone with a submodule that has a submodule of its own.
+      for slot in inner lib; do
+        git init -q "$TMP_ROOT/$tag-$slot"
+        printf '.env\n' > "$TMP_ROOT/$tag-$slot/.gitignore"
+        git -C "$TMP_ROOT/$tag-$slot" add .gitignore
+        [ "$slot" = inner ] \
+          || git -C "$TMP_ROOT/$tag-$slot" -c protocol.file.allow=always submodule --quiet add "$TMP_ROOT/$tag-inner" inner 2>/dev/null
+        git -C "$TMP_ROOT/$tag-$slot" commit -qm "$slot"
+      done
+      git -C "$clone" -c protocol.file.allow=always submodule --quiet add "$TMP_ROOT/$tag-lib" 'libs/my lib' 2>/dev/null
+      git -C "$clone" commit -qm submodule
+      git -C "$clone" push -q origin HEAD 2>/dev/null
+      [ "$variant" = submodule-partial ] \
+        || git -C "$clone" -c protocol.file.allow=always submodule --quiet update --init --recursive 2>/dev/null
+      case "$variant" in
+        submodule-ignored) printf 'LOCAL=1\n' > "$clone/libs/my lib/.env" ;;
+        submodule-nested) printf 'LOCAL=1\n' > "$clone/libs/my lib/inner/.env" ;;
+        submodule-uninitialized) git -C "$clone" submodule --quiet deinit -f --all ;;
+        submodule-stray)
+          git -C "$clone" submodule --quiet deinit -f --all
+          printf 'LOCAL=1\n' > "$clone/libs/my lib/.env"
+          ;;
+      esac
+      ;;
     ignored-own|ignored-home|ignored-home-settings|home-unreadable)
       # The home ignores what a real home's tracked .gitignore and launch
       # excludes do, and holds Pondorb's own material under those rules.
@@ -2144,6 +2169,58 @@ EOF
   assert_grep 'applies only to apprentice retirement' "$TMP_ROOT/ign-ship.err" "ship cleanup did not explain the refused flag"
   assert_present "$ship_home/state/shipx.meta" "ship cleanup with --discard-ignored removed the task record"
   pass "--discard-ignored skips only the ignored-entry refusal, and only for apprentice retirement"
+}
+
+# A submodule checkout is deleted with its clone, yet git lists its ignored
+# files for neither the clone nor an outer submodule, so each is checked itself.
+test_apprentice_teardown_checks_submodule_ignored_entries() {
+  local variant where seeded home subhome fmroot fake err
+  for variant in submodule-ignored:'libs/my lib' submodule-nested:'libs/my lib/inner'; do
+    where=${variant#*:}
+    variant=${variant%%:*}
+    seeded=$(seed_clone_retire_home "ign-$variant" "$variant")
+    IFS='|' read -r home subhome fmroot fake <<EOF
+$seeded
+EOF
+    err="$TMP_ROOT/ign-$variant.err"
+    if run_clone_retire "$home" "$fmroot" "$fake" >/dev/null 2>"$err"; then
+      fail "retirement deleted the ignored file of $variant without a word"
+    fi
+    assert_grep "submodule $subhome/projects/alpha/$where holds 1 git-ignored entry" "$err" "the $variant refusal did not name the submodule"
+    assert_grep '  .env' "$err" "the $variant refusal did not name the ignored file"
+    assert_no_grep 'LOCAL=1' "$err" "the $variant refusal printed file contents"
+    assert_no_grep 'then --force' "$err" "the $variant refusal pointed at --force"
+    assert_present "$subhome/projects/alpha/$where/.env" "a refused $variant retirement removed the ignored file"
+    assert_present "$home/state/domain.meta" "a refused $variant retirement removed the apprentice record"
+    assert_no_grep 'kill-window' "$fake/tmux.log" "a refused $variant retirement stopped the apprentice"
+    run_clone_retire "$home" "$fmroot" "$fake" --discard-ignored >/dev/null 2>"$err" \
+      || fail "--discard-ignored did not let the ignored file of $variant go: $(cat "$err")"
+    assert_absent "$subhome" "--discard-ignored retirement of $variant left the home behind"
+  done
+
+  for variant in submodule-clean submodule-partial submodule-uninitialized; do
+    seeded=$(seed_clone_retire_home "ign-$variant" "$variant")
+    IFS='|' read -r home subhome fmroot fake <<EOF
+$seeded
+EOF
+    err="$TMP_ROOT/ign-$variant.err"
+    run_clone_retire "$home" "$fmroot" "$fake" >/dev/null 2>"$err" \
+      || fail "retirement refused a clone with nothing to lose in $variant: $(cat "$err")"
+    assert_absent "$subhome" "retirement of $variant left the home behind"
+  done
+
+  seeded=$(seed_clone_retire_home ign-submodule-stray submodule-stray)
+  IFS='|' read -r home subhome fmroot fake <<EOF
+$seeded
+EOF
+  err="$TMP_ROOT/ign-submodule-stray.err"
+  if run_clone_retire "$home" "$fmroot" "$fake" --discard-ignored >/dev/null 2>"$err"; then
+    fail "--discard-ignored retired a clone whose submodule directory cannot be read"
+  fi
+  assert_grep "cannot list the git-ignored entries of submodule $subhome/projects/alpha/libs/my lib" "$err" \
+    "the unreadable submodule was not named"
+  assert_present "$subhome/projects/alpha/libs/my lib/.env" "a refused unreadable-submodule retirement removed its file"
+  pass "apprentice retirement checks submodules of a clone for ignored entries, at any depth"
 }
 
 test_apprentice_force_teardown_discards_clone_work() {
@@ -3888,6 +3965,7 @@ test_remote_apprentice_retire_refuses_clone_work
 test_apprentice_teardown_refuses_ignored_entries
 test_apprentice_teardown_retires_own_ignored_material
 test_apprentice_teardown_discard_ignored_is_narrow
+test_apprentice_teardown_checks_submodule_ignored_entries
 test_remote_apprentice_retire_refuses_ignored_entries
 test_branch_actor_cannot_retire_apprentice
 test_apprentice_teardown_refuses_ambiguous_and_mismatched_registry_bindings
