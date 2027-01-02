@@ -2799,8 +2799,8 @@ transferred_keys_held() {  # <home> <origin> <key>
     "$ROOT/bin/fm-classify-lib.sh" "$1/state/$2.status" "$3"
 }
 
-# Pondorb's own OSC 7501 bridge over <origin>'s status, idle activity, writing
-# records to <cap>. Prints the watcher pid.
+# Pondorb's own OSC 7501 bridge over <origin>'s status on hc, idle activity,
+# writing records to <cap>. Prints the watcher pid.
 start_status_bridge() {  # <home> <origin> <cap>
   local home=$1 id=$2 cap=$3
   printf 'g1\n' > "$home/state/$id.busy-gen"
@@ -2810,16 +2810,16 @@ start_status_bridge() {  # <home> <origin> <cap>
   env -u HC_TERMINAL_ID -u HC_TERMINAL_SOCKET -u HC_SCOPE -u HC_SESSION -u HC_SOCKET \
     -u HERDR_ENV -u HERDR_PANE_ID -u HERDR_SESSION -u HERDR_SOCKET_PATH -u HERDR_TAB_ID \
     -u HERDR_WORKSPACE_ID -u REX_BLOCK -u REX_SESSION -u TERM_PROGRAM \
-    FM_OSC7501_TTY="$cap" FM_OSC7501_INTERVAL=1 \
+    HC_TERMINAL_ID=x FM_OSC7501_TTY="$cap" FM_OSC7501_INTERVAL=1 \
     bash "$ROOT/bin/fm-osc7501.sh" watch --task "$id" --kind ship --state "$home/state" \
     --harness opencode --parent "$$" >/dev/null 2>&1 &
   printf '%s\n' "$!"
 }
 
-# 0 once the newest record the bridge wrote to <cap> is <state=...>.
-bridge_reaches() {  # <cap> <state=X>
+# 0 once the newest notice record the bridge wrote to <cap> is <state=...>.
+notice_reaches() {  # <cap> <state=X>
   local i=0
-  while [ "$(grep -o 'state=[a-z]*' "$1" 2>/dev/null | tail -1)" != "$2" ]; do
+  while [ "$(grep -o 'state=[a-z]*:id=fm-notice' "$1" 2>/dev/null | tail -1)" != "$2:id=fm-notice" ]; do
     [ "$i" -lt 100 ] || return 1
     sleep 0.1
     i=$((i + 1))
@@ -2828,9 +2828,8 @@ bridge_reaches() {  # <cap> <state=X>
 
 # A homunculus whose keyed question was transferred to a wizard-held task kept
 # reading as waiting on the wizard after the wizard answered: nothing closed
-# its key, so its status bridge kept publishing question-blocked, and a
-# terminal honouring that refuses every steering doorbell. Settling the call
-# closes the key once; a key with no task of its own waits for its whole
+# its key, so its status bridge kept publishing the question notice. Settling
+# the call closes the key once; a key with no task of its own waits for its whole
 # inventory, while a key whose task is in the inventory follows that task.
 test_settling_a_call_unblocks_the_transferring_homunculus() {
   local home id pair cap wpid open
@@ -2851,19 +2850,19 @@ test_settling_a_call_unblocks_the_transferring_homunculus() {
 
   cap="$home/bridge.cap"
   wpid=$(start_status_bridge "$home" "$id" "$cap")
-  if ! bridge_reaches "$cap" state=blocked; then
+  if ! notice_reaches "$cap" state=blocked; then
     kill "$wpid" 2>/dev/null
-    fail "precondition: the transferred decision did not read as question-blocked"
+    fail "precondition: the transferred decision did not publish a question notice"
   fi
-  grep -F 'state=blocked:kind=question' "$cap" >/dev/null \
+  grep -F 'state=blocked:id=fm-notice:kind=question' "$cap" >/dev/null \
     || { kill "$wpid" 2>/dev/null; fail "precondition: the transferred decision was not a question"; }
 
   printf 'Use the acpx agent.\n' > "$home/decision.txt"
   run_wizard "$home" answer sample-agent-config --decision-file "$home/decision.txt" >/dev/null \
     || { kill "$wpid" 2>/dev/null; fail "answer failed"; }
-  if ! bridge_reaches "$cap" state=idle; then
+  if ! notice_reaches "$cap" state=clear; then
     kill "$wpid" 2>/dev/null
-    fail "the answered call left the ship's status bridge blocked: $(tail -n 3 "$cap")"
+    fail "the answered call left the ship's question notice standing: $(tail -n 3 "$cap")"
   fi
   kill "$wpid" 2>/dev/null
   wait "$wpid" 2>/dev/null || true

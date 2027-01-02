@@ -11,7 +11,7 @@ metadata:
 
 Use this reference before creating, seeding, validating, launching, handing backlog to, recovering, pushing inherited local material into, or retiring a persistent apprentice, and before editing `data/apprentices.md`.
 
-Keep the always-inline routing rules in `AGENTS.md` authoritative: route by natural-language `scope:`, local-only projects stay with the main pondorb, and apprentices are idle by default.
+Keep the always-inline routing rules in `AGENTS.md` authoritative: route by natural-language `scope:`, local-only projects stay with the main pondorb unless main grants a [landing route](#local-only-landing-routes), and apprentices are idle by default.
 
 ## Routing table
 
@@ -154,9 +154,25 @@ Run `bin/fm-home-seed.sh validate` when checking registry integrity; its header 
 Seeding is transactional.
 If validation, cloning, no-mistakes initialization, or registry update fails, generated briefs, new homes, new project clones, and registry edits are rolled back.
 
-Apprentice project lists may include `no-mistakes` and `direct-PR` projects only.
-`local-only` projects stay with the main pondorb.
+Apprentice project lists may include `no-mistakes` and `direct-PR` projects, plus a `local-only` project only as a [landing route](#local-only-landing-routes).
+Otherwise `local-only` projects stay with the main pondorb.
 For `no-mistakes` projects, seeding initializes only projects newly cloned into an apprentice home and refuses to mutate a preexisting clone that is not already initialized.
+
+## Local-only landing routes
+
+A landing route lets one LOCAL apprentice work a `local-only` project in that project's single designated existing checkout and land its own tasks there, keeping the no-remote, no-PR workflow.
+Grant it only on the wizard's explicit word for that project and apprentice; without a route, local-only work stays main-owned, and main keeps landing the tasks it already owns in that checkout.
+[`bin/fm-apprentice-landing-lib.sh`](../../../bin/fm-apprentice-landing-lib.sh) owns the route and approval records and every ownership check; this section owns the procedure.
+
+1. Provision: pass the project as `<project>=<checkout>` to `bin/fm-home-seed.sh`, naming the absolute path of the existing checkout this home's own `projects/<project>` resolves to.
+   The seed never clones it: it links the apprentice's `projects/<project>` to that checkout and records the route, refusing any other path, a project or checkout another route owns, and a remote placement.
+2. Hand off: `bin/fm-backlog-handoff.sh` moves a queued item whose `(repo: <project>)` names a local-only project only to the apprentice holding that project's route, and refuses it for every other or remote apprentice.
+   Never move an in-flight main task; it stays with main until it lands or is cleaned up.
+3. Approve: when the apprentice's child reports ready, review that exact commit and get the wizard's approval (or apply standing `yolo` authority), then run `bin/fm-apprentice-land-approve.sh <apprentice-id> <task-id> <head>` here.
+   It refuses a head other than the task's recorded ready head, a moved branch, another apprentice's checkout, and a remote route.
+4. Relay: send the approval to the apprentice with `bin/fm-send.sh`; the apprentice releases any hold of its own and runs `bin/fm-merge-local.sh <task-id>` itself, which lands only with a matching route and approval plus the usual exact-head, expected-branch, clean-tree, and fast-forward guards.
+   A refusal is reported back through the apprentice's normal parent channel; never land the apprentice's task from the main home.
+5. Retire: retiring the apprentice drops its routes and approvals and detaches its links before its home is removed, so the checkout itself is never touched.
 
 ## Record intake for an existing or inherited domain
 
@@ -206,7 +222,7 @@ It is idempotent; an item already in the apprentice backlog is skipped.
 After a successful move it warns for any moved key that still owes a public relay reply bound to `main/<key>`, because that binding no longer names the home owning the work; rebind the commitment to `secondmate:<id>` through the `fmx-respond` promised-final procedure, which owns those commands.
 That same rule governs routing generally: a Relay-linked request whose work goes to an apprentice cannot use the home-local mention link at all and needs a promised-final commitment bound to that apprentice's home.
 It refuses any destination that is not a genuine seeded pondorb home with safe operational directories and a matching `.fm-apprentice-home` marker, so a move can never land in a project.
-Do not hand off `local-only` items.
+Hand off a `local-only` item only to the apprentice holding that project's [landing route](#local-only-landing-routes); the helper refuses every other destination.
 
 ## Recovery
 

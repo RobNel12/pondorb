@@ -5637,6 +5637,62 @@ branch_sync:
   pass 'superseded cancelled run preserves the replacement review gate'
 }
 
+# `no-mistakes axi handoff` ends a green PR's CI monitoring and records the
+# terminal status `handed_off` (outcome `handed-off`), after which a new run
+# may start on the same branch (observed on v1.106.1).
+run_handed_off() {  # <branch>
+  cat <<EOF
+run:
+  id: "01RUN"
+  branch: $1
+  status: handed_off
+  head: "${FM_FAKE_RUN_HEAD:-abc1234}"
+  pr: "https://github.com/o/r/pull/1"
+  findings: none
+outcome: handed-off
+EOF
+}
+
+# Handed-off history is terminal, so the newer live run decides the task's
+# state instead of the whole branch reading unknown.
+test_handed_off_history_yields_to_newer_run() {
+  local d out
+  make_competing_runs_case handed-off-history running handed_off
+  d=$TMP_ROOT/handed-off-history
+  FM_FAKE_AXI_STATUS="$(run_running fm/competing | sed 's/01RUN/01NEW/')"
+  FM_FAKE_AXI_STATUS_RUN=$FM_FAKE_AXI_STATUS
+  out=$(run_coven_state "$d" competing)
+  assert_contains "$out" 'state: working' 'the newer live run reads working'
+  assert_contains "$out" '01NEW' 'the newer live run is the one reported'
+  assert_not_contains "$out" 'unrecognized run status' 'handed_off is a recognized run status'
+  pass 'handed-off history yields to the newer live run on the same branch'
+}
+
+# A handed-off run carries no verdict pondorb can verify, so when it is the
+# branch's newest run the task reads unknown, never done or working; a truly
+# unrecognized status word still reads unknown as before.
+test_newest_handed_off_run_reads_unknown() {
+  local d out
+  make_competing_runs_case newest-handed-off handed_off completed
+  d=$TMP_ROOT/newest-handed-off
+  FM_FAKE_AXI_STATUS="$(run_handed_off fm/competing | sed 's/01RUN/01NEW/')"
+  FM_FAKE_AXI_STATUS_RUN=$FM_FAKE_AXI_STATUS
+  out=$(run_coven_state "$d" competing)
+  assert_contains "$out" 'state: unknown' 'a newest handed-off run has no verified verdict'
+  assert_contains "$out" 'run handed off for human review' 'the handoff is named rather than called unrecognized'
+  assert_contains "$out" '01NEW' 'the handed-off run remains identifiable'
+  assert_not_contains "$out" 'state: done' 'a handed-off run never reads as passed'
+  assert_not_contains "$out" 'state: working' 'a handed-off run never reads as working'
+  make_competing_runs_case still-unrecognized running archived
+  d=$TMP_ROOT/still-unrecognized
+  FM_FAKE_AXI_STATUS="$(run_running fm/competing | sed 's/01RUN/01NEW/')"
+  FM_FAKE_AXI_STATUS_RUN=$FM_FAKE_AXI_STATUS
+  out=$(run_coven_state "$d" competing)
+  assert_contains "$out" 'state: unknown' 'an unrecognized status word still reads unknown'
+  assert_contains "$out" 'unrecognized run status' 'the unrecognized word is still reported as such'
+  pass 'a newest handed-off run reads unknown and unrecognized words stay unknown'
+}
+
 # A commit the task copy HAS but that is neither the local head, an ancestor,
 # nor a descendant of it: exactly what a pipeline rebase leaves as the run head.
 make_rebased_head() {  # <worktree> -> echoes the diverged commit's short sha
@@ -5671,8 +5727,8 @@ branch_sync:
 }
 
 # The same live run reads working for every EXECUTING status word the CLI can
-# actually deliver here. `fm_nm_select_run` validates the overview status column
-# against pending|running|completed|failed|cancelled, so those are the only live
+# actually deliver here. `fm_nm_select_run` owns the overview status vocabulary,
+# whose only live words are pending and running, so those are the only live
 # words that reach the predicate; the overview and the id-addressed detail read
 # the same runs.status column, so the fixture carries one word in BOTH surfaces.
 test_live_rebased_run_reads_working_for_every_executing_status() {
@@ -7183,6 +7239,8 @@ test_uninitialized_idle_worker_uses_status
 test_historical_inventory_uses_current_pane
 test_historical_inventory_uses_current_status
 test_superseded_cancelled_run_preserves_replacement_gate
+test_handed_off_history_yields_to_newer_run
+test_newest_handed_off_run_reads_unknown
 test_live_rebased_run_beats_older_failed_run_at_local_head
 test_live_rebased_run_reads_working_for_every_executing_status
 test_legacy_live_rebased_run_is_authoritative

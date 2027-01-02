@@ -1543,12 +1543,7 @@ else
       if [ -n "${FM_TASK_INBOX_RING_DIALOG:-}" ]; then
         echo "fm-send: doorbell refused because $T shows a dialog ($FM_TASK_INBOX_RING_DIALOG) that a typed line or Enter would answer, so nothing was typed; the steer is durably recorded at $INBOX_RECORD and $ring_retry. Someone at that terminal has to answer the dialog" >&2
       else
-        if [ -n "$RESOLVE_KEYS" ]; then
-          blocked_hint="The terminal's status may still be catching up with the decision this send resolved"
-        else
-          blocked_hint="An open or wizard-held decision on the task reads as blocked until it is resolved"
-        fi
-        echo "fm-send: doorbell refused because the terminal $T reports it is blocked waiting on input, so nothing was typed (never forced); the steer is durably recorded at $INBOX_RECORD and $ring_retry. $blocked_hint" >&2
+        echo "fm-send: doorbell refused because the terminal $T reports it is blocked waiting on input, so nothing was typed (never forced); the steer is durably recorded at $INBOX_RECORD and $ring_retry. The agent's own screen holds a dialog; Pondorb's decision notices never block the terminal" >&2
       fi
       ;;
     esac

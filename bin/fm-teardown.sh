@@ -348,7 +348,9 @@
 #     grace period to any survivor whose process identity still matches. Both
 #     roots are unique per task and never
 #     shared, so this can never reach another task's or the primary's
-#     processes. Idempotent: nothing left to find is a silent no-op.
+#     processes, apart from an interactive `treehouse get` that owns a reaped
+#     shell (see stop_treehouse_get_owner). Idempotent: nothing left to find is
+#     a silent no-op.
 #   Fix 3 - sweep abandoned remote job workers. A remote job worker started
 #     from a worktree's own bin/ outlives that worktree's removal without
 #     being reachable by Fix 2, because its working directory is wherever it
@@ -467,6 +469,8 @@ unset _teardown_source
 . "$SCRIPT_DIR/fm-public-followup-lib.sh"
 # shellcheck source=bin/fm-apprentice-registry-lib.sh
 . "$SCRIPT_DIR/fm-apprentice-registry-lib.sh"
+# shellcheck source=bin/fm-apprentice-landing-lib.sh
+. "$SCRIPT_DIR/fm-apprentice-landing-lib.sh"
 # shellcheck source=bin/fm-apprentice-parent-lib.sh
 . "$SCRIPT_DIR/fm-apprentice-parent-lib.sh"
 # shellcheck source=bin/fm-nm-run-lib.sh
@@ -2915,6 +2919,26 @@ reap_task_backend_process_group() {  # <label>
   fi
 }
 
+# An interactive `treehouse get` treats the death of its subshell as the end of
+# the session: it signals every process then in the copy, including teardown's
+# own git inspection, and resets a clean copy. So the reap stops that owner
+# first, leaving the copy untouched for the post-reap safety check; teardown
+# returns the slot itself. SIGKILL gives the owner no exit handler to run.
+stop_treehouse_get_owner() {  # <subshell-pid>
+  local pid=$1 owner identity args
+  local -a words
+  owner=$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d '[:space:]') || return 0
+  case "$owner" in ''|*[!0-9]*|0|1) return 0 ;; esac
+  identity=$(task_process_identity "$owner") || return 0
+  args=$(ps -o args= -p "$owner" 2>/dev/null) || return 0
+  read -r -a words <<< "$args"
+  [ "${#words[@]}" -gt 0 ] && [ "${words[0]##*/}" = treehouse ] || return 0
+  case " ${words[*]} " in *" get "*) ;; *) return 0 ;; esac
+  task_process_identity_matches "$owner" "$identity" || return 0
+  echo "teardown: stopping the treehouse get that owns leaked shell $pid for $ID: $owner" >&2
+  kill -KILL "$owner" 2>/dev/null || true
+}
+
 # Reap every process rooted (by cwd) under this task's own worktree or tasktmp
 # - both unique per task and never shared - before either is removed. TERM
 # first, then KILL after a short grace period for anything still alive; a
@@ -2971,6 +2995,7 @@ EOF
       identity=${tracked_identities[$i]}
       if task_pid_list_contains "$current_pids" "$pid" \
          && task_process_identity_matches "$pid" "$identity"; then
+        stop_treehouse_get_owner "$pid"
         kill -TERM "$pid" 2>/dev/null || true
       fi
     done
@@ -3390,6 +3415,33 @@ t3code_apprentice_home_shutdown_barrier() {  # <home> <task-id>
   reap_task_worktree_processes "apprentice home" "$1"
 }
 
+# A landing route links an apprentice home's projects/<project> to a designated
+# checkout outside the home (bin/fm-apprentice-landing-lib.sh). Detach every
+# such link before the home is returned or removed, so no removal path can reach
+# the checkout, and restore the links when the removal fails.
+LANDING_LINKS_DETACHED=
+detach_home_landing_links() {  # <abs-home>
+  local link target
+  LANDING_LINKS_DETACHED=
+  for link in "$1/projects"/* "$1/projects"/.[!.]* "$1/projects"/..?*; do
+    [ -L "$link" ] || continue
+    target=$(readlink "$link") || return 1
+    rm -f -- "$link" || return 1
+    LANDING_LINKS_DETACHED="$LANDING_LINKS_DETACHED$link"$'\t'"$target"$'\n'
+  done
+}
+restore_home_landing_links() {
+  local link target
+  while IFS=$'\t' read -r link target; do
+    [ -n "$link" ] || continue
+    [ -e "$link" ] || [ -L "$link" ] || ln -s -- "$target" "$link" \
+      || echo "error: could not restore landing link $link -> $target" >&2
+  done <<EOF
+$LANDING_LINKS_DETACHED
+EOF
+  LANDING_LINKS_DETACHED=
+}
+
 # Move a retiring pooled home's gitignored entries aside before its return (see
 # the script header). Runs in the caller's shell, recording what moved in
 # RETIRED_HOME_STAGE and RETIRED_HOME_MOVED for the restore or discard below.
@@ -3455,11 +3507,28 @@ discard_retired_home_ignored() {  # <label>
 }
 
 remove_pondorb_home() {  # <home> <label> <task-id> <backend>
-  local home=$1 label=$2 expected_id=${3:-} backend=${4:-} abs_home_path process_event_backup pool_root
+  local home=$1 label=$2 expected_id=${3:-} backend=${4:-} abs_home_path rc
   [ -n "$home" ] || return 0
   [ -e "$home" ] || return 0
   abs_home_path=$(validate_pondorb_home_for_removal "$home" "$label" "$expected_id") || return 1
   [ -n "$abs_home_path" ] || return 0
+  if ! detach_home_landing_links "$abs_home_path"; then
+    restore_home_landing_links
+    echo "REFUSED: could not detach the landing links in $label $abs_home_path" >&2
+    return 1
+  fi
+  if remove_pondorb_home_detached "$abs_home_path" "$label" "$expected_id" "$backend"; then
+    LANDING_LINKS_DETACHED=
+    return 0
+  else
+    rc=$?
+    restore_home_landing_links
+    return "$rc"
+  fi
+}
+
+remove_pondorb_home_detached() {  # <abs-home> <label> <task-id> <backend>
+  local abs_home_path=$1 label=$2 expected_id=${3:-} backend=${4:-} process_event_backup pool_root
   pool_root=$(fm_treehouse_spawn_root "$abs_home_path") || pool_root=
   # A T3 apprentice's home carries the environment its spawn wrote there.
   # Remove it after home validation and before returning its pooled Git index.
@@ -4191,6 +4260,8 @@ remove_apprentice_registry_entry() {
   tmp="$APPRENTICE_REG.tmp.$$"
   grep -vE "^- $id( |$)" "$APPRENTICE_REG" > "$tmp" || true
   mv "$tmp" "$APPRENTICE_REG" || rc=$?
+  fm_landing_routes_drop_apprentice "$(fm_landing_routes_path "$DATA")" "$id" || rc=$?
+  rm -rf -- "$(fm_landing_approval_dir "$STATE" "$id")" || rc=$?
   [ "$acquired" -eq 0 ] || fm_lock_release "$lock"
   return "$rc"
 }

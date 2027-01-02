@@ -11,8 +11,12 @@
 # mode; an unknown mode is refused rather than silently rendered as the pipeline
 # contract.
 # For local-only tasks, the first accepted done head is latched as exactly one
-# local_done_head= full commit id in the live task metadata. Observing done again
-# never changes that identity. Revised work needs a new task/approval record.
+# local_done_head= full commit id in the live task metadata, beside the done
+# line's [at=] stamp as local_done_at=. Observing the same done again never
+# changes that identity. Only in a seeded apprentice home, where landing needs
+# main's exact-head approval, a later-stamped done whose head is the task
+# branch's current tip replaces the head (fm_dod_pin_local_done_head); anywhere
+# else revised work needs a new task/approval record.
 # The optional third argument is the task's full ship-branch name (a project's
 # registered prefix may replace the legacy `fm/` one); it defaults to `fm/<task-id>`
 # and is the immutable task branch rendered in every delivery contract.
@@ -930,8 +934,17 @@ fm_dod_local_done_head() {  # <meta>
 # meta lock is taken; one already holding the live meta lock passes meta-locked
 # and retains its locks. A snapshot may request a private copy of newly pinned
 # metadata so it can compose its observation without reopening the live record.
-fm_dod_pin_local_done_head() (  # <state> <id> <meta> <sha> <captured-meta> [control-locked|meta-locked] [<pinned-meta-copy>]
-  local state=$1 id=$2 meta=$3 sha=$4 captured=$5 script_dir live control='' lock='' tmp='' pinned
+# <done-at> is the accepted done line's [at=] epoch, or empty when unstamped.
+# A different <sha> replaces the pinned head only when FM_HOME is a seeded
+# apprentice home (its landing needs main's approval of that exact head, so an
+# approval of the old head never carries over), the pin recorded a done stamp,
+# <done-at> is strictly later than it (a re-read of the pinning report never
+# qualifies), and <sha> is the tip of the task's ship branch in its project
+# (a head on any other branch never qualifies). A qualifying later report of the
+# same <sha> advances only the recorded stamp, so re-reading that report after
+# an unreported commit cannot move the head either.
+fm_dod_pin_local_done_head() (  # <state> <id> <meta> <sha> <captured-meta> <done-at> [control-locked|meta-locked] [<pinned-meta-copy>]
+  local state=$1 id=$2 meta=$3 sha=$4 captured=$5 done_at=$6 script_dir live control='' lock='' tmp='' pinned pinned_at newer=0 branch marker
   script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
   # These lazy imports are canonical lint roots. Keep their subshell-local
   # initializers out of ShellCheck's analysis of the sourcing caller's globals.
@@ -940,7 +953,7 @@ fm_dod_pin_local_done_head() (  # <state> <id> <meta> <sha> <captured-meta> [con
   # shellcheck source=/dev/null
   . "$script_dir/fm-backlog-transition-lib.sh"
   live="$state/$id.meta"
-  case "${6:-}" in
+  case "${7:-}" in
     meta-locked) ;;
     control-locked)
       lock=$(fm_meta_lock_path "$live") || return 1
@@ -958,14 +971,35 @@ fm_dod_pin_local_done_head() (  # <state> <id> <meta> <sha> <captured-meta> [con
   fm_backlog_record_present "$live" 'local readiness metadata' "$state" || return 1
   cmp -s "$meta" "$live" || return 1
   [ "$(cat "$live")" = "$captured" ] || return 1
+  case "$done_at" in *[!0-9]*) return 1 ;; esac
   if grep -q '^local_done_head=' "$live"; then
     pinned=$(fm_dod_local_done_head "$live") || return 1
-    [ "$pinned" = "$sha" ]
-    return
+    marker="${FM_HOME:-}/.fm-apprentice-home"
+    pinned_at=$(fm_dod_meta_value "$live" local_done_at)
+    case "$pinned_at" in *[!0-9]*) pinned_at='' ;; esac
+    if [ -n "${FM_HOME:-}" ] && [ -f "$marker" ] && [ ! -L "$marker" ] \
+      && [ "$(grep -c '^local_done_at=' "$live")" = 1 ] \
+      && [ -n "$pinned_at" ] && [ -n "$done_at" ] && [ "$done_at" -gt "$pinned_at" ]; then
+      newer=1
+    fi
+    if [ "$pinned" = "$sha" ]; then
+      [ "$newer" = 1 ] || return 0
+    else
+      [ "$newer" = 1 ] || return 1
+      branch=$(fm_dod_meta_value "$live" branch)
+      [ -n "$branch" ] || branch="fm/$id"
+      [ "$(git -C "$(fm_dod_meta_value "$live" project)" rev-parse --verify --quiet "refs/heads/$branch^{commit}" 2>/dev/null)" = "$sha" ] \
+        || return 1
+    fi
+    tmp=$(mktemp "$state/.local-done-$id.XXXXXX") || return 1
+    { awk -F= '$1 != "local_done_head" && $1 != "local_done_at"' "$live" \
+      && printf 'local_done_head=%s\nlocal_done_at=%s\n' "$sha" "$done_at"; } > "$tmp" || return 1
+  else
+    tmp=$(mktemp "$state/.local-done-$id.XXXXXX") || return 1
+    { cat "$live" && printf '\nlocal_done_head=%s\n' "$sha" \
+      && { [ -z "$done_at" ] || printf 'local_done_at=%s\n' "$done_at"; }; } > "$tmp" || return 1
   fi
-  tmp=$(mktemp "$state/.local-done-$id.XXXXXX") || return 1
-  { cat "$live" && printf '\nlocal_done_head=%s\n' "$sha"; } > "$tmp" || return 1
-  [ -z "${7:-}" ] || cp -- "$tmp" "$7" || return 1
+  [ -z "${8:-}" ] || cp -- "$tmp" "$8" || return 1
   fm_backlog_record_publish "$tmp" "$live" 'local readiness metadata' "$state"
 )
 
@@ -1183,7 +1217,7 @@ fm_dod_named_head_reachable_outside_worktree() {  # <worktree> <project> <mode> 
 # pr_head=, and the merge-notified marker; <meta> may be a captured copy
 # (bin/fm-tower-snapshot.sh), so the marker is read from <state>.
 fm_dod_accept_ship_done() {  # <kind> <mode> <worktree> <project> <line> [<state> <id> <meta> [control-locked|meta-locked] [<pinned-meta-copy>]]
-  local kind=$1 mode=$2 wt=$3 project=$4 line=$5 state=${6:-} id=${7:-} meta=${8:-} url sha gerrit captured=''
+  local kind=$1 mode=$2 wt=$3 project=$4 line=$5 state=${6:-} id=${7:-} meta=${8:-} url sha gerrit captured='' done_at
   fm_dod_should_gate_ship_done "$kind" "$mode" "$line" || return 0
   if [ "$mode" = local-only ] && [ -n "$meta" ]; then
     captured=$(cat "$meta") || return 1
@@ -1232,9 +1266,10 @@ fm_dod_accept_ship_done() {  # <kind> <mode> <worktree> <project> <line> [<state
   fi
   if fm_dod_named_head_reachable_outside_worktree "$wt" "$project" "$mode" "$sha"; then
     if [ "$mode" = local-only ] && [ -n "$meta" ]; then
+      done_at=$(status_line_at_epoch "$line") || done_at=
       if [ -z "$state" ] || [ -z "$id" ] \
-        || ! fm_dod_pin_local_done_head "$state" "$id" "$meta" "$sha" "$captured" "${9:-}" "${10:-}"; then
-        printf '%s\n' "local-only done head could not be recorded or differs from the recorded head; revised work requires a new task/approval record"
+        || ! fm_dod_pin_local_done_head "$state" "$id" "$meta" "$sha" "$captured" "$done_at" "${9:-}" "${10:-}"; then
+        printf '%s\n' "local-only done head could not be recorded or differs from the recorded head; outside an apprentice home's newer stamped ready report at the task branch's tip, revised work requires a new task/approval record"
         return 1
       fi
     fi

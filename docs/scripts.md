@@ -74,7 +74,9 @@ The shared no-mistakes gate lifecycle boundary is summarized in [architecture.md
 | `fm-arm-command-policy.mjs` | Semantic owner of the watcher-arm PreToolUse policy (docs/arm-pretool-check.md)   |
 | `fm-subagent-pretool-check.sh` | Primary-home delegation-shape PreToolUse guard (docs/subagent-guard.md) |
 | `fm-supervision-instructions.sh` | Render the session-start primary-harness supervision block or the one-line repair instruction |
-| `fm-home-seed.sh`        | Transactionally provision a local apprentice home and maintain `data/apprentices.md` |
+| `fm-home-seed.sh`        | Transactionally provision a local apprentice home and maintain `data/apprentices.md` and any local-only landing route it grants |
+| [`fm-apprentice-landing-lib.sh`](../bin/fm-apprentice-landing-lib.sh) | Local-only landing route and exact-head approval records, and the ownership checks seeding, handoff, approval, landing, and retirement share |
+| [`fm-apprentice-land-approve.sh`](../bin/fm-apprentice-land-approve.sh) | Record main's exact-head approval for a landing-route apprentice to land one local-only task itself |
 | `fm-remote-home-seed.sh` | Register and provision a whole apprentice home on an SSH-reachable host              |
 | `fm-remote-readiness-lib.sh` | Shared remote apprentice readiness gate: check and, when needed, repair then re-check through `fm-remote-doctor.sh` |
 | [`fm-project-origin-lib.sh`](../bin/fm-project-origin-lib.sh) | Accepted origin-form owner shared by both remote provisioning boundaries |
@@ -98,7 +100,7 @@ The shared no-mistakes gate lifecycle boundary is summarized in [architecture.md
 | `fm-config-push.sh`      | Push declared inherited local material to live local or remote apprentices and send the placement-specific config reread when changed |
 | `fm-project-mode.sh`     | Resolve a project's registered delivery posture, forge binding, PR-text binding, or ship-branch prefix from `data/projects.md` for tower sync, home seeding, and the forge and PR-text agreements a ship spawn or scout promotion applies |
 | `fm-forge-detect.sh`     | Propose a clone's forge binding from its origin remote for project-add intake, never recording it |
-| [`fm-merge-local.sh`](../bin/fm-merge-local.sh) | Fast-forward a `local-only` task's local landing branch (its recorded base branch, else the default branch) to the approved recorded commit |
+| [`fm-merge-local.sh`](../bin/fm-merge-local.sh) | Fast-forward a `local-only` task's local landing branch (its recorded base branch, else the default branch) to the approved recorded commit, in an apprentice home only through main's landing route and approval |
 | `fm-review-diff.sh`      | Review a homunculus branch or resolved PR head against the authoritative base          |
 | `fm-marker-lib.sh`       | Compatibility entry point for the from-pondorb carrier owned by `fm-operational-input.sh` |
 | `fm-task-inbox-lib.sh`   | Single owner of durable steering-inbox records, acknowledgement, doorbells, and the delivery-attempt ladder |

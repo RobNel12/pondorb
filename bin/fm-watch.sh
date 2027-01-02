@@ -652,7 +652,7 @@ window_label() {
 . "$SCRIPT_DIR/fm-watch-key-lib.sh"
 
 inbox_steer_blocked_reason() {  # <window> <record>
-  printf 'stale: %s (unread pondorb instruction: %s is unhandled and the terminal reports it is blocked waiting on input, so the doorbell was refused and nothing was typed; answer or resolve the decision holding the task, or inspect the homunculus)' "$1" "$2"
+  printf 'stale: %s (unread pondorb instruction: %s is unhandled and the terminal reports it is blocked waiting on input, so the doorbell was refused and nothing was typed; the agent'"'"'s own screen holds a dialog - inspect the homunculus)' "$1" "$2"
 }
 
 # A recognized dialog refuses the ring the same way (fm_task_inbox_ring 4),

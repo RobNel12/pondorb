@@ -472,9 +472,10 @@ fm_backend_hc_composer_state() {  # <target> [expected-label] -> empty|pending|p
 # started:null once the bounded wait times out; the send still typed and
 # entered, so the verdict falls back to the composer screen, and only a
 # proven pending composer gets Enter retries through the shared loop. A
-# blocked terminal refuses with exit 9 before typing - unknown, with a
-# diagnostic and no retries, never forced. The other structured refusals
-# (3 not_found, 11 finished) and any other failure are send-failed.
+# blocked terminal refuses with exit 9 before typing - send-failed, with a
+# diagnostic and no retries, never forced: nothing reached the terminal, so
+# no caller may count it as delivered. The other structured refusals
+# (3 not_found, 11 finished) and any other failure are send-failed too.
 fm_backend_hc_send_text_submit() {  # <target> <text> <retries> <enter-sleep> <settle> [expected-label]
   local target=$1 text=$2 retries=$3 sleep_s=$4 settle=$5 expected=${6:-}
   local wait_secs out rc started wait_status verdict
@@ -491,7 +492,7 @@ fm_backend_hc_send_text_submit() {  # <target> <text> <retries> <enter-sleep> <s
     0) ;;
     9)
       echo "error: hc send refused $target - the terminal is blocked waiting on input (never forced): $out" >&2
-      printf 'unknown'
+      printf 'send-failed'
       return 0
       ;;
     *) printf 'send-failed'; return 0 ;;
@@ -513,9 +514,10 @@ fm_backend_hc_send_text_submit() {  # <target> <text> <retries> <enter-sleep> <s
   esac
 }
 
-# fm_backend_hc_input_blocked: 0 when the terminal's status record, whoever
-# wrote it (Pondorb's own OSC 7501 bridge included), is `blocked` - the state
-# in which `hc send` refuses with exit 9 before typing anything.
+# fm_backend_hc_input_blocked: 0 when the terminal's root status record is
+# `blocked` - the agent's own dialog, the state in which `hc send` refuses
+# with exit 9 before typing anything. Pondorb's OSC 7501 bridge keeps its
+# decision notices on the separate fm-notice record, so they never read here.
 fm_backend_hc_input_blocked() {  # <target>
   local json
   json=$(fm_backend_hc_get "$1") || return 1

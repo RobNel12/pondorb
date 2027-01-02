@@ -1809,6 +1809,8 @@ write_quoted_exit_picker() {  # <file>
   printf '%s\n' \
     'Background work is running' \
     '❯ 1. Exit and stop tasks' \
+    '  2. Move to background and exit' \
+    '  3. Stay' \
     'Enter to confirm · Esc to cancel' \
     '╭──────────────╮' \
     '│ > next steer │' \

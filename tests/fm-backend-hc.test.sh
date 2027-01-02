@@ -556,9 +556,11 @@ test_send_text_submit_confirms_through_send_wait() {
   assert_contains "$log" $'\x1f--\x1fdeploy now' "the text must arrive after the -- delimiter"
   printf '9\n' > "$D/send.exit"
   printf 'blocked\n' > "$D/send.kind"
-  out=$(hc_shell 'fm_backend_hc_send_text_submit fmtest:t1 "deploy now" 3 0.4 0 fm-a1' 2>&1)
-  assert_contains "$out" unknown "a blocked terminal is unknown, never forced"
+  out=$(hc_shell 'fm_backend_hc_send_text_submit fmtest:t1 "deploy now" 3 0.4 0 fm-a1' 2>/dev/null)
+  assert_equals "$out" send-failed "a blocked terminal's refusal is an undelivered send, never forced"
+  out=$(hc_shell 'fm_backend_hc_send_text_submit fmtest:t1 "deploy now" 3 0.4 0 fm-a1' 2>&1 >/dev/null)
   assert_contains "$out" blocked "the refusal must name the blocked cause"
+  assert_not_contains "$(grep $'\x1fsend\x1f' "$D/log")" --force "a blocked terminal is never forced"
   printf '11\n' > "$D/send.exit"
   out=$(hc_shell 'fm_backend_hc_send_text_submit fmtest:t1 "deploy now" 3 0.4 0 fm-a1')
   assert_equals "$out" send-failed "a finished terminal is send-failed"
@@ -611,10 +613,11 @@ test_required_tool_check_uses_the_adapter_resolver() {
   pass "hc: the bootstrap tool check resolves hc exactly as the adapter does"
 }
 
-# A terminal whose status reads blocked - Pondorb's own OSC 7501 bridge
-# publishes that for an open or wizard-held decision - refuses `hc send` (exit
-# 9) before typing. The doorbell must report that refusal rather than count it
-# as rung: the ring returns its refused outcome without sending anything, and
+# A terminal whose root status reads blocked - the agent's own dialog; the
+# OSC 7501 bridge keeps Pondorb's decision notices off the root record -
+# refuses `hc send` (exit 9) before typing. The doorbell must report that
+# refusal rather than count it as rung: the ring returns its refused outcome
+# without sending anything, and
 # fm-send names the refusal on stderr while still recording the steer. Once
 # the terminal is no longer blocked the same steer rings.
 test_doorbell_reports_a_blocked_terminal_and_never_types() {

@@ -484,6 +484,15 @@ The host reads its presence at each main-only pass-through, so enabling it needs
 Removing it, or turning the supervision host off, stops further cycle replacement and leaves the current watcher for the ordinary next park.
 [Supervision host](supervision-host.md#attended) owns the behavior.
 
+### Outcome count on the acknowledgement line (config/ack-outcome-count)
+
+Create the empty, home-local `config/ack-outcome-count` file to make the wake drain's `WAKE_ACK_REQUIRED` line count the supervision outcomes its BRANCH OUTCOMES section presents.
+The flag is off when absent, is not inherited, and has no effect where the drain does not present that section.
+With it present, the line opens with `branch-outcomes=<count> (full reader: bin/fm-branch-outcome.sh list).`, so an output filter that keeps only that line still shows that outcomes are waiting.
+The count is read before the section marks any outcome read, reads `unknown` when the outcome store cannot be read, and acknowledges nothing.
+The drain reads the file at every run, so enabling it needs no session restart.
+[Supervision host](supervision-host.md#wizard-outcomes) owns the section.
+
 ## Codex native Stop park (config/codex-stop-park)
 
 Create the empty, home-local `config/codex-stop-park` file to let a Codex primary wait for watcher wakes outside the model between turns.
@@ -1749,7 +1758,8 @@ Teardown of a leased home fails closed if `treehouse return` cannot release the 
 
 ### Project modes and backlog handoff
 
-Apprentice routes cover `no-mistakes` and `direct-PR` projects; `local-only` projects remain main-pondorb work.
+Apprentice routes cover `no-mistakes` and `direct-PR` projects; `local-only` projects remain main-pondorb work unless main grants one project's landing route to a local apprentice by seeding it as `<project>=<checkout>`, which links the apprentice to that single existing checkout instead of cloning it.
+The [`apprentice-provisioning` skill](../.agents/skills/apprentice-provisioning/SKILL.md#local-only-landing-routes) owns that procedure, and [`bin/fm-apprentice-landing-lib.sh`](../bin/fm-apprentice-landing-lib.sh) owns the route and approval records.
 For `no-mistakes` projects, seeding initializes only projects newly cloned into an apprentice home and refuses to mutate a preexisting clone that is not already initialized.
 
 After creating an apprentice, move existing main-backlog queued items that you have judged in-scope with `fm-backlog-handoff.sh <apprentice-id> <item-key>...`; it refuses In flight, Done, or non-apprentice homes, and its [script header](../bin/fm-backlog-handoff.sh) owns route-specific wake outcomes and retries.

@@ -1831,9 +1831,9 @@ publish_parent_resolution_then_retire() {  # <task-id> <occurrence> <note>
 # [key=<key>]: tracked by <inventory>` line, and that line stays the origin's
 # newest word on the key until something else lands. Every reader of the
 # origin's status keeps treating it as waiting on the wizard: the OSC 7501
-# bridge (bin/fm-osc7501.sh) publishes it question-blocked, and a terminal that
-# honours that state refuses the doorbell that would deliver the answer. So
-# when a call those keys moved to settles - answered, released, reconciled, or
+# bridge (bin/fm-osc7501.sh) keeps publishing its question notice, and the
+# key's decision never closes. So when a call those keys moved to settles -
+# answered, released, reconciled, or
 # settled by its PR - this appends the same `resolved [key=<key>]` close an
 # answer-time `fm-send --resolve-key` writes. A key whose inventory holds its
 # own task (the key as a task id, or the legacy <origin>-decision-<key>

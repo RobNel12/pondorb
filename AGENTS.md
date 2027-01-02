@@ -144,7 +144,7 @@ Project creation never authorizes an unmentioned remote, and project removal nev
 
 Load `apprentice-provisioning` before creating, seeding, validating, launching, handing backlog to, recovering, pushing inherited local material into, or retiring an apprentice home, and before editing `data/apprentices.md`.
 Its scope field drives routing and its project list is non-exclusive provisioning data, not ownership.
-Keep `local-only` work in the main home.
+Keep `local-only` work in the main home unless main has granted that project's landing route to a local apprentice under `apprentice-provisioning`.
 
 An apprentice is idle by default and acts only on work routed by the main pondorb.
 It reconciles its own work afoot after restart, then waits silently; an empty queue never authorizes a survey, audit, or self-directed improvement sweep.
@@ -178,7 +178,7 @@ An explicit project wins, a clear follow-up inherits its referent, and otherwise
 Proceed on one confident match while naming the project in plain language; ask one concise question when multiple or no projects plausibly match.
 
 Route by the nature of the work against each registered apprentice scope, not by a non-exclusive clone list.
-Keep `local-only` work in the main home.
+Keep `local-only` work in the main home unless its project's landing route names the fitting local apprentice.
 Send in-scope work to the fitting apprentice unless it is blocked or the wizard explicitly redirects it; do not read the apprentice's chat because marked routed replies return through its status or referenced document.
 If no apprentice scope fits, use the main home or discuss creating an appropriate persistent apprentice.
 For one-off or infrequent operational work, start with the simplest direct end-to-end path.

@@ -1830,12 +1830,11 @@ The Herdr lab was not running, so the Herdr path is covered by the existing fake
 Typing `/exit` while a background shell is still running opens a picker whose selected row is "Exit and stop tasks" and whose footer is "Enter to confirm · Esc to cancel".
 That screen still classifies as pending, the same verdict as unsubmitted composer text.
 A second Enter would confirm the selected row.
-The picker is recognised by its recorded structure only: the heading on its own line, then the selected row alone on its row, with `Enter to confirm · Esc to cancel` as the last non-blank row.
+The picker is recognised by its recorded structure only: the heading on its own line, the running tasks, then its three option rows, one of them selected, directly followed by its footer, `Enter to confirm · Esc to cancel` in either letter case, as the last non-blank row.
+Any other row after the first option ends the match, so an old picker left above a Claude launch dialog, which has the same footer, is named as that launch dialog.
 The same strings quoted above a normal composer, as a diff, this note, or a test fixture shows them, are not a picker.
 Submit retries now stop after the Enter that opened the picker and report unknown.
 A typed submit to a pane that already shows the picker types nothing and sends no Enter.
-Exit reports that the homunculus is blocked on the Claude background-task exit picker and does not type another Enter.
-A submit can return before any read sees the picker, so exit reads the screen once more when its wait for the agent to stop times out, and names the picker there too.
 Exit does not report a stopped agent whose pane still shows the picker text as blocked on a prompt.
 The watcher reads the picker with the same matcher on the stale-path capture it already takes for a homunculus.
 A homunculus pane parked on it keeps the ordinary stale triage and schedule, and its plain stale reason and its final wedge escalation reason name the picker after `blocked-on-prompt:`; the deferral, dead-record, and declared-wait recheck reasons do not.
@@ -1843,6 +1842,38 @@ An apprentice stays off that path, and a finished homunculus in away mode is han
 That watcher and away-daemon reporting is covered by fakes in `tests/fm-watch-triage.test.sh` and `tests/fm-daemon.test.sh`, not by a live measurement.
 No recorded screen was available for a model-downgrade confirmation, an MCP approval, or a Claude exit confirmation other than this picker, so those dialogs are not covered.
 Refusing an Enter that would confirm a dialog restores an existing safety path, so it is not gated behind a flag.
+
+Measured 2026-12-27 against Claude Code 2.1.358 in a private tmux lab (`bin/fm-live-lab.sh up --harness claude --worker`), with the lab worker holding `sleep 1700` as a background shell.
+The footer is now lower case, so the 2.1.289 match missed the picker and nothing named it:
+
+```
+  Background work is running
+  The following will stop when you exit:
+
+  shell · Run lab test sleep in background
+
+  ❯ 1. Exit and stop tasks
+    2. Move to background and exit
+    3. Stay
+
+  enter to confirm · esc to cancel
+```
+
+Unrecognised, it read `pending` on tmux, where the submit's retried Enter confirmed row 1 without a word, and `unknown` through hc's cursorless read, where no Enter followed and exit ended in `exit=unconfirmed` once its wait ran out.
+Row 1 exits Claude and stops the background shell, and Escape closes the picker and keeps both.
+Row 2 ends the pane's Claude process but moves the session, background shell included, into a `claude daemon` process that keeps running (`backgrounded · <id>`, stopped with `claude stop <id>`), so a pane that reads stopped does not prove the session stopped.
+Both footers are now recognised: row 1 selected is named `Claude background-task exit picker`, and row 2 or 3 selected is named `Claude background-task exit picker with another option selected`.
+`bin/fm-control.sh <id> exit` against that worker, from a branch carrying the change, answered:
+
+```
+fm-control: <id> showed Claude's background-task exit picker; confirmed 'Exit and stop tasks' once, which stops the session's background work: shell · Sleep for 1700 seconds (lab test step)
+stopped <id> harness=claude backend=tmux endpoint=pondorb:fm-<id> worktree=<worktree>
+```
+
+`relaunch` printed the same confirmation line and then `relaunched <id> harness=claude from=claude ...`, and the background shell was gone after both.
+With row 2 selected by hand, `exit` answered `error: task <id> is blocked on a prompt: Claude background-task exit picker with another option selected. Refusing to type Enter into it.` and sent no key.
+The captures in `tests/captures/claude-2.1.358-exit-picker/` drive `tests/fm-control.test.sh`, `tests/fm-control-relaunch.test.sh`, and `tests/fm-composer-lib.test.sh`.
+hc was not run live: its `unknown` above is that capture read through hc's own composer classifier, and recognition does not depend on that verdict.
 
 ### Claude launch dialogs
 
