@@ -1,0 +1,21 @@
+### Clean at start; .env appears the moment the agent's window closes
+state: home=present record=present agent=claude
+$ bin/fm-teardown.sh race
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.KLkUYE/tower
+(.env written after agent closed)
+project clone /tmp/fm-lab.KLkUYE/home-race/projects/alpha holds 1 git-ignored entry that retirement would delete:
+  .env
+REFUSED: apprentice race's home or project clones gained work or git-ignored entries during retirement; its endpoint is already closed, but the home and every record are kept.
+Copy the named git-ignored entries somewhere outside the home if they are still needed, or rerun with --discard-ignored once they may be deleted.
+exit=1
+state: home=present record=present agent=closed
+/tmp/fm-lab.KLkUYE/home-race/projects/alpha/.env
+1
+
+### operator moves the file out as told, reruns without flags
+$ bin/fm-teardown.sh race
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.KLkUYE/tower
+teardown race complete (window primary:fm-race, worktree /tmp/fm-lab.KLkUYE/home-race) - the homunculus is released, so it is woven
+exit=0
+state: home=GONE record=GONE agent=closed
+LATE=1

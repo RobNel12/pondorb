@@ -1,0 +1,10 @@
+### Only named ignored files left; --discard-ignored on live agent
+state: home=present record=present agent=claude
+!! .env
+!! node_modules/
+$ bin/fm-teardown.sh guard --discard-ignored
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.KLkUYE/tower
+teardown guard complete (window primary:fm-guard, worktree /tmp/fm-lab.KLkUYE/home-guard) - the homunculus is released, so it is woven
+exit=0
+state: home=GONE record=GONE agent=closed
+0

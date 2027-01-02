@@ -1,0 +1,7 @@
+### --discard-ignored on a ship task record
+$ bin/fm-teardown.sh shipx --discard-ignored
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.KLkUYE/tower
+error: --discard-ignored applies only to apprentice retirement; nothing was changed
+exit=2
+/tmp/fm-lab.KLkUYE/tower/projects/alpha/README.md
+/tmp/fm-lab.KLkUYE/tower/state/shipx.meta

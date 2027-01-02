@@ -1,0 +1,2 @@
+ok - remote host-local retirement refuses ignored entries and accepts --discard-ignored
+exit=0

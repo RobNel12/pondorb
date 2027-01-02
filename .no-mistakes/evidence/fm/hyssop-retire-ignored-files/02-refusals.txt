@@ -1,0 +1,76 @@
+### A. ignored files in clone, submodule, home
+state: home=present record=present agent=claude
+$ bin/fm-teardown.sh guard
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.KLkUYE/tower
+apprentice home /tmp/fm-lab.KLkUYE/home-guard holds 1 git-ignored entry that retirement would delete:
+  .env
+project clone /tmp/fm-lab.KLkUYE/home-guard/projects/alpha holds 2 git-ignored entries that retirement would delete:
+  .env
+  node_modules/
+submodule /tmp/fm-lab.KLkUYE/home-guard/projects/alpha/vendor/lib holds 1 git-ignored entry that retirement would delete:
+  .env
+REFUSED: apprentice guard's home or project clones hold work or git-ignored entries that retirement would delete, or cannot be read; nothing was changed.
+Copy the named git-ignored entries somewhere outside the home if they are still needed, or rerun with --discard-ignored once they may be deleted.
+exit=1
+state: home=present record=present agent=claude
+/tmp/fm-lab.KLkUYE/home-guard/.env
+/tmp/fm-lab.KLkUYE/home-guard/projects/alpha/.env
+/tmp/fm-lab.KLkUYE/home-guard/projects/alpha/node_modules/p/i.js
+/tmp/fm-lab.KLkUYE/home-guard/projects/alpha/vendor/lib/.env
+
+### B. --discard-ignored, unpushed commit in clone
+$ bin/fm-teardown.sh guard --discard-ignored
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.KLkUYE/tower
+project clone /tmp/fm-lab.KLkUYE/home-guard/projects/alpha holds work that is on no remote:
+commits not on any remote:
+  branch main: 1 commit(s)
+  c98ef90 UNPUSHED
+REFUSED: apprentice guard's home or project clones hold work or git-ignored entries that retirement would delete, or cannot be read; nothing was changed.
+Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+exit=1
+state: home=present record=present agent=claude
+
+### C. --discard-ignored, untracked file
+$ bin/fm-teardown.sh guard --discard-ignored
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.KLkUYE/tower
+project clone /tmp/fm-lab.KLkUYE/home-guard/projects/alpha holds work that is on no remote:
+uncommitted changes present (untracked-only leftovers)
+untracked paths (up to 10):
+  notes.txt
+REFUSED: apprentice guard's home or project clones hold work or git-ignored entries that retirement would delete, or cannot be read; nothing was changed.
+Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+exit=1
+state: home=present record=present agent=claude
+
+### D. --discard-ignored, uncommitted edit
+$ bin/fm-teardown.sh guard --discard-ignored
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.KLkUYE/tower
+project clone /tmp/fm-lab.KLkUYE/home-guard/projects/alpha holds work that is on no remote:
+uncommitted changes present (includes tracked edits)
+REFUSED: apprentice guard's home or project clones hold work or git-ignored entries that retirement would delete, or cannot be read; nothing was changed.
+Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+exit=1
+state: home=present record=present agent=claude
+
+### E. --discard-ignored, stash
+$ bin/fm-teardown.sh guard --discard-ignored
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.KLkUYE/tower
+project clone /tmp/fm-lab.KLkUYE/home-guard/projects/alpha holds work that is on no remote:
+stashed changes:
+  stash@{0}: WIP on main: 11ac1d2 init
+REFUSED: apprentice guard's home or project clones hold work or git-ignored entries that retirement would delete, or cannot be read; nothing was changed.
+Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+exit=1
+state: home=present record=present agent=claude
+
+### F. --discard-ignored, home ignore listing unreadable
+$ bin/fm-teardown.sh guard --discard-ignored
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.KLkUYE/tower
+cannot list the git-ignored entries of apprentice home /tmp/fm-lab.KLkUYE/home-guard; refusing rather than treating them as discardable.
+REFUSED: apprentice guard's home or project clones hold work or git-ignored entries that retirement would delete, or cannot be read; nothing was changed.
+Push, commit, or remove that work in each named clone, or get the wizard's explicit OK to discard it, then --force.
+exit=1
+state: home=present record=present agent=claude
+/tmp/fm-lab.KLkUYE/home-guard/.env
+/tmp/fm-lab.KLkUYE/home-guard/projects/alpha/.env
+/tmp/fm-lab.KLkUYE/home-guard/projects/alpha/vendor/lib/.env

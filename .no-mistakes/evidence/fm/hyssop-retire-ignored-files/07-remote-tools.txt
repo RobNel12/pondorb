@@ -1,0 +1,3 @@
+$ command -v herdr; command -v rex
+herdr: not found
+rex: not found

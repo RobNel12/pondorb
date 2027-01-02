@@ -1,0 +1,13 @@
+### Clean apprentice, only Pondorb's own ignored material
+!! .fm-apprentice-home
+!! .fm-apprentice-parent
+!! .fm-busy-stop
+!! data/
+!! projects/
+!! state/
+state: home=present record=present agent=claude
+$ bin/fm-teardown.sh clean
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.KLkUYE/tower
+teardown clean complete (window primary:fm-clean, worktree /tmp/fm-lab.KLkUYE/home-clean) - the homunculus is released, so it is woven
+exit=0
+state: home=GONE record=GONE agent=closed

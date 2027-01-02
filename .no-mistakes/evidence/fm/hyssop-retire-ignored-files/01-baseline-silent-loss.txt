@@ -1,0 +1,9 @@
+### BASELINE ff4b06a6: clone holds only an ignored .env; ordinary retirement
+-rw-rw-r-- 1 ubuntu ubuntu 14 Jan  2 11:12 /tmp/fm-lab.KLkUYE/home-repro/projects/alpha/.env
+state: home=present record=present agent=claude
+$ bin/fm-teardown.sh repro
+fm-gate-refuse: gate agent lifecycle permitted only against lab home /tmp/fm-lab.KLkUYE/tower
+teardown repro complete (window primary:fm-repro, worktree /tmp/fm-lab.KLkUYE/home-repro) - the homunculus is released, so it is woven
+exit=0
+state: home=GONE record=GONE agent=closed
+ls: cannot access '/tmp/fm-lab.KLkUYE/home-repro/projects/alpha/.env': No such file or directory
