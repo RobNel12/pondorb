@@ -220,10 +220,11 @@
 # target lies in a deleted path and refuses when it cannot be resolved; when the
 # target survives, only its linked worktrees in a deleted path are inspected. A
 # commit held only by a tag is not detected. It also refuses, naming them, while
-# the home or a clone it deletes holds git-ignored entries (a local .env,
-# node_modules/) other than Pondorb's own material in the home
-# (APPRENTICE_HOME_OWN_PATHS), and while those entries cannot be listed (a home
-# with no .git has no ignore rules, so nothing in it is git-ignored);
+# the home or a clone it deletes, initialized submodules of the clone included,
+# holds git-ignored entries (a local .env, node_modules/) other than Pondorb's
+# own material in the home (APPRENTICE_HOME_OWN_PATHS), and while those entries
+# cannot be listed (a home with no .git has no ignore rules, so nothing in it is
+# git-ignored);
 # --discard-ignored lets the readable ones go and keeps every other check.
 # Ignored files in linked worktrees that retirement deletes (the home's Treehouse
 # pool or the recorded temp root) are not checked and go without a warning. The
