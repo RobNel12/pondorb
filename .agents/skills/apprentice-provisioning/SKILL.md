@@ -254,6 +254,7 @@ Non-forced retirement also checks the home's project clones, once before it stop
 A link under `projects/` is checked like a clone when retirement deletes its target; when the target survives, only its linked worktrees that retirement deletes are checked. A clone, a linked worktree that retirement deletes, or a link that it cannot read or resolve refuses too, and the refusal names each clone and what it holds.
 At the same two points it refuses, naming them, while the home or a clone that retirement deletes holds git-ignored entries, such as a local `.env` or `node_modules/`, other than Pondorb's own material in the home, and while those entries cannot be listed.
 Once those named entries may be deleted, `bin/fm-teardown.sh <id> --discard-ignored` skips only that refusal and keeps every other check; it is never a reason to use `--force`.
+Ignored files in linked worktrees that retirement deletes (the home's Treehouse pool or the recorded temp root) are not checked, so retirement deletes them without naming them.
 A remote route delegates the in-flight and project-clone guards to its configured host and additionally refuses while the primary has a pending handoff outbox.
 SSH exit 255 preserves the route and local records because remote completion is unknown.
 When retirement proceeds, teardown kills the direct endpoint, removes every parent pending-reply record for that id including resolved leftovers and its delivery confirmation, removes the `data/apprentices.md` route, clears the main home metadata, and removes the retired apprentice home.

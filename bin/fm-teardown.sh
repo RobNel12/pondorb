@@ -224,7 +224,9 @@
 # node_modules/) other than Pondorb's own material in the home
 # (APPRENTICE_HOME_OWN_PATHS), and while those entries cannot be listed (a home
 # with no .git has no ignore rules, so nothing in it is git-ignored);
-# --discard-ignored lets the readable ones go and keeps every other check. The
+# --discard-ignored lets the readable ones go and keeps every other check.
+# Ignored files in linked worktrees that retirement deletes (the home's Treehouse
+# pool or the recorded temp root) are not checked and go without a warning. The
 # check runs before the endpoint closes and again after it, before any record is
 # removed; the remote route gets it from the same teardown on its host, which
 # the parent passes --discard-ignored to.
@@ -2501,9 +2503,12 @@ apprentice_clone_link_target() {  # <link>
 }
 
 # Pondorb's own material in an apprentice home, by exact path: the operational
-# layout, the identity markers, the per-runtime launch files fm-spawn.sh writes
-# there (its exclude_path calls), and the bytecode cache of the Python modules
-# bin/ imports. Any other ignored entry counts.
+# layout, the identity markers, per-runtime launch files fm-spawn.sh writes
+# there, and the bytecode cache of the Python modules bin/ imports. Any other
+# ignored entry counts. The T3 files .claude/settings.local.json and
+# .codex/config.toml, and the generated .lavish/scry-board.html, are left out on
+# purpose: those paths can hold someone's own content, so retirement names them
+# and --discard-ignored lets them go.
 APPRENTICE_HOME_OWN_PATHS=(data state config projects .fm-apprentice-home .fm-apprentice-parent
   .fm-busy-stop .fm-grok-turnend .fm-kimi-turnend .opencode/plugins/fm-busy-state.js
   .polytoken/hooks.json .polytoken/facets/pondorb-worker.md .commandcode/taste bin/__pycache__)
